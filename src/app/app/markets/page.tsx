@@ -137,7 +137,7 @@ function PerpsTable() {
   return (
     <div className="card mt-4 overflow-hidden">
       <div className="hidden grid-cols-[1.5fr_1fr_0.8fr_1.2fr_1fr_1fr_0.8fr] gap-3 border-b border-line px-6 py-3 lg:grid">
-        {["Perpetual", "Mark (Pyth)", "24h", "Open interest L / S", "Funding 1h", "Dividend multiplier", ""].map((h) => <div key={h} className="micro !text-[9px] text-faint">{h}</div>)}
+        {["Perpetual", "Mark", "24h", "Open interest L / S", "Funding 1h", "Dividend multiplier", ""].map((h) => <div key={h} className="micro !text-[9px] text-faint">{h}</div>)}
       </div>
       {!ms.length && <div className="px-6 py-8 text-center text-sm text-dim">{data ? "Perps markets are not reachable right now." : "Loading perps…"}</div>}
       {ms.map((m, i) => (
@@ -146,7 +146,7 @@ function PerpsTable() {
             <Logo symbol={m.symbol} size={34} />
             <div><div className="num text-[15px] text-ink">{m.symbol}-PERP <span className="ml-1 rounded bg-lime/15 px-1.5 py-0.5 text-[10px] font-bold text-lime">{m.maxLeverage}x</span></div><div className="text-xs text-dim">{m.name}</div></div>
           </div>
-          <Cell l="Mark (Pyth)" v={fmtPx(m.price)} />
+          <Cell l="Mark" v={fmtPx(m.price)} />
           <Cell l="24h" v={<span className={(m.change24h ?? 0) >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{m.change24h == null ? "·" : `${signed(m.change24h)}%`}</span>} />
           <Cell l="Open interest" v={<><span className="text-[#16C784]">{fmtCompact(m.longOi)}</span><span className="text-faint"> / </span><span className="text-[#EA3943]">{fmtCompact(m.shortOi)}</span></>} />
           <Cell l="Funding 1h (long)" v={<span className={m.fundingLongHour >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{signed(m.fundingLongHour * 100, 4)}%</span>} />
@@ -156,19 +156,20 @@ function PerpsTable() {
           </div>
         </motion.div>
       ))}
+      {data && <div className="border-t border-line px-6 py-3 text-[11px] text-faint">{data.cluster === "local" ? "Local validator. Marks are live xStock prices written as Pyth price accounts until the devnet Pyth feed is connected." : `Pyth marks on ${data.cluster}.`}</div>}
     </div>
   );
 }
 
 function PredictTable() {
-  const { markets } = usePredictMarkets();
+  const { markets, error } = usePredictMarkets();
   const ms = (markets ?? []).slice().sort((a, b) => Number(a.resolved) - Number(b.resolved) || a.endTs - b.endTs);
   return (
     <div className="card mt-4 overflow-hidden">
       <div className="hidden grid-cols-[2.4fr_0.8fr_0.9fr_0.9fr_0.8fr] gap-3 border-b border-line px-6 py-3 lg:grid">
         {["Market", "YES", "Volume", "Ends", ""].map((h) => <div key={h} className="micro !text-[9px] text-faint">{h}</div>)}
       </div>
-      {!markets && <div className="px-6 py-8 text-center text-sm text-dim">Loading markets…</div>}
+      {!markets && <div className="px-6 py-8 text-center text-sm text-dim">{error ? "Prediction markets are not reachable right now." : "Loading markets…"}</div>}
       {ms.map((m) => {
         const st = statusOf(m);
         return (
