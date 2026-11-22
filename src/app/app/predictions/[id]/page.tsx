@@ -422,9 +422,9 @@ function Trades({ m, me }: { m: MarketLive; me?: string }) {
           {rows.map((r) => (
             <tr key={r.sig} className="border-t border-line/60">
               <td className={`py-1.5 font-semibold ${r.side === "YES" ? "text-[#16C784]" : r.side === "NO" ? "text-[#EA3943]" : "text-ink"}`}>{r.kind === "buy" || r.kind === "sell" ? `${r.kind === "buy" ? "Buy" : "Sell"} ${r.side}` : r.kind[0].toUpperCase() + r.kind.slice(1)}</td>
-              <td className="num">{r.shares ? r.shares.toFixed(2) : ""}</td>
-              <td className="num">{r.usdc ? r.usdc.toFixed(2) : ""}</td>
-              <td className="num">{r.price != null ? cents(r.price) : ""}</td>
+              <td className="num">{r.shares ? r.shares.toFixed(2) : "·"}</td>
+              <td className="num">{r.usdc ? r.usdc.toFixed(2) : "·"}</td>
+              <td className="num">{r.price != null ? cents(r.price) : "·"}</td>
               <td className="num hidden text-dim sm:table-cell">{r.wallet === me ? "you" : short(r.wallet)}</td>
               <td className="num text-right"><a className="text-lime underline" href={solscanTx(r.sig)} target="_blank" rel="noreferrer">{new Date(r.ts * 1000).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })}</a></td>
             </tr>
