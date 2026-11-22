@@ -990,7 +990,7 @@ fn close<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResu
         check_leverage(&pos, &m, p.price)?;
     }
     pay_out(vault, usdc, user_usdc, auth, token, f.payout, pid)?;
-    msg!("close size={} price={} payout={} fee={}", size, px, f.payout, f.fee);
+    msg!("close side={} size={} price={} payout={} fee={}", pos.side, size, px, f.payout, f.fee);
     m.last_price = p.price;
     m.last_price_ts = p.publish_time;
     save_position(position, &pos)?;
@@ -1085,7 +1085,7 @@ fn liquidate<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     let to_owner = f.payout - liq_fee;
     pay_out(vault, usdc, liq_usdc, auth, token, liq_fee, pid)?;
     pay_out(vault, usdc, owner_usdc, auth, token, to_owner, pid)?;
-    msg!("liquidated size={} price={} equity={} liq_fee={} owner={}", size, p.price, eq, liq_fee, to_owner);
+    msg!("liquidated side={} size={} price={} equity={} liq_fee={} owner={}", pos.side, size, p.price, eq, liq_fee, to_owner);
     save_position(position, &pos)?;
     save_market(market, &m)?;
     save_config(config, &cfg)
@@ -1211,7 +1211,7 @@ fn execute_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
         let fee_bps = cfg.params.open_fee_bps;
         let f = decrease(&mut pos, &mut m, &mut cfg, size, px, fee_bps)?;
         pay_out(vault, usdc, owner_usdc, auth, token, f.payout, pid)?;
-        msg!("{} filled size={} price={} payout={}", if o.kind == order_kind::TAKE_PROFIT { "take profit" } else { "stop loss" }, size, px, f.payout);
+        msg!("{} filled side={} size={} price={} payout={}", if o.kind == order_kind::TAKE_PROFIT { "take profit" } else { "stop loss" }, o.side, size, px, f.payout);
     }
     m.last_price = p.price;
     m.last_price_ts = p.publish_time;

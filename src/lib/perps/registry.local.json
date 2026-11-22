@@ -2,11 +2,11 @@
   "cluster": "local",
   "rpc": "http://127.0.0.1:8899",
   "programId": "FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg",
-  "usdcMint": "hNUy1pL4Fjpz6Fsayo1BBqkvtCVYNkCJaDfu3JYPruu",
+  "usdcMint": "DroCbA7Ca61hB6LoNFHUfhMKJ4s7teMtt2kvre8cVghH",
   "faucet": "local",
   "keeper": "7WFRcBsFwAxDKKV9FU5SHUZR5afB3m5ygjTNqbmQ5mwG",
-  "deployedAt": 1795328801,
-  "initSig": "4FCvVXbTdSNS4JFGfKu7ry4bL54ko4Tyz94sCfKcLLS1KGYRAnChwghwc41U5vMjrxJdv1FuAVziekdhYeGRv2Nx",
+  "deployedAt": 1795329023,
+  "initSig": "4jiRiVz9CfWJMZLwsrHvVydNWuio1fNnDzxotSFkfu6sqXDkZVBm2mXBAnKigBGqswuB9W1bWjpuMo4UpGbi8PyX",
   "markets": [
     {
       "symbol": "NVDAx",

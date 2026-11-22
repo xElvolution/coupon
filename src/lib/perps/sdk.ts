@@ -145,29 +145,29 @@ export function decodeConfig(d: Buffer): ConfigState {
   return {
     admin: new PublicKey(d.subarray(8, 40)), keeper: new PublicKey(d.subarray(40, 72)), usdc: new PublicKey(d.subarray(72, 104)),
     params: { openFeeBps: d.readUInt16LE(104), liqFeeBps: d.readUInt16LE(106), maintBps: d.readUInt16LE(108), maxConfBps: d.readUInt16LE(110), maxAge: d.readUInt32LE(112), fundBpsHour: d.readUInt32LE(116), paused: d[120] },
-    totalCollateral: d.readBigUInt64LE(121), totalEscrow: d.readBigUInt64LE(129),
+    totalCollateral: rdU64(d, 121), totalEscrow: rdU64(d, 129),
     markets: Array.from({ length: n }, (_, i) => new PublicKey(d.subarray(138 + i * 32, 170 + i * 32))),
   };
 }
 export function decodeMarket(address: PublicKey, d: Buffer): MarketState {
   if (d.subarray(0, 8).toString() !== TAGS.market) throw new Error("not a perps market");
   return {
-    address, symbol: d.subarray(8, 16).toString().replace(/\0+$/, ""), feed: d.subarray(16, 48).toString("hex"), maxLeverage: d[48], maxOi: d.readBigUInt64LE(49),
-    longSize: d.readBigUInt64LE(57), longUnits: d.readBigUInt64LE(65), shortSize: d.readBigUInt64LE(73), shortUnits: d.readBigUInt64LE(81),
-    idxLong: i128(d, 89), idxShort: i128(d, 105), lastFundingTs: Number(d.readBigInt64LE(121)), multiplier: d.readBigUInt64LE(129), dividends: d.readUInt32LE(137),
-    lastPrice: d.readBigUInt64LE(141), lastPriceTs: Number(d.readBigInt64LE(149)),
+    address, symbol: d.subarray(8, 16).toString().replace(/\0+$/, ""), feed: d.subarray(16, 48).toString("hex"), maxLeverage: d[48], maxOi: rdU64(d, 49),
+    longSize: rdU64(d, 57), longUnits: rdU64(d, 65), shortSize: rdU64(d, 73), shortUnits: rdU64(d, 81),
+    idxLong: i128(d, 89), idxShort: i128(d, 105), lastFundingTs: Number(rdI64(d, 121)), multiplier: rdU64(d, 129), dividends: d.readUInt32LE(137),
+    lastPrice: rdU64(d, 141), lastPriceTs: Number(rdI64(d, 149)),
   };
 }
 export function decodePosition(address: PublicKey, d: Buffer): PositionState {
   return {
     address, owner: new PublicKey(d.subarray(8, 40)), market: new PublicKey(d.subarray(40, 72)), side: d[72] as Side,
-    size: d.readBigUInt64LE(73), units: d.readBigUInt64LE(81), collateral: d.readBigUInt64LE(89), entryIdx: i128(d, 97), openedTs: Number(d.readBigInt64LE(113)),
+    size: rdU64(d, 73), units: rdU64(d, 81), collateral: rdU64(d, 89), entryIdx: i128(d, 97), openedTs: Number(rdI64(d, 113)),
   };
 }
 export function decodeOrder(address: PublicKey, d: Buffer): OrderState {
   return {
     address, owner: new PublicKey(d.subarray(8, 40)), market: new PublicKey(d.subarray(40, 72)), side: d[72] as Side, kind: d[73],
-    trigger: d.readBigUInt64LE(74), size: d.readBigUInt64LE(82), collateral: d.readBigUInt64LE(90), fee: d.readBigUInt64LE(98), nonce: d.readBigUInt64LE(106), created: Number(d.readBigInt64LE(114)),
+    trigger: rdU64(d, 74), size: rdU64(d, 82), collateral: rdU64(d, 90), fee: rdU64(d, 98), nonce: rdU64(d, 106), created: Number(rdI64(d, 114)),
   };
 }
 /** PriceUpdateV2 (Pyth receiver) to a float USD price */
@@ -177,7 +177,7 @@ export function decodePrice(a: AccountInfo<Buffer> | null): OraclePrice | null {
   const o = d[40] === 1 ? 41 : 42;
   const expo = d.readInt32LE(o + 48);
   const k = Math.pow(10, expo);
-  return { feed: d.subarray(o, o + 32).toString("hex"), price: Number(d.readBigInt64LE(o + 32)) * k, conf: Number(d.readBigUInt64LE(o + 40)) * k, publishTime: Number(d.readBigInt64LE(o + 52)) };
+  return { feed: d.subarray(o, o + 32).toString("hex"), price: Number(rdI64(d, o + 32)) * k, conf: Number(rdU64(d, o + 40)) * k, publishTime: Number(rdI64(d, o + 52)) };
 }
 
 // ---------- math (mirrors the program) ----------
@@ -224,9 +224,13 @@ export function sym8(s: string) {
 }
 export function u64(v: bigint | number) {
   const b = Buffer.alloc(8);
-  b.writeBigUInt64LE(BigInt(v));
+  new DataView(b.buffer, b.byteOffset, 8).setBigUint64(0, BigInt(v), true);
   return b;
 }
+// DataView based: some browser Buffer polyfills lack the BigInt helpers
+const dv = (d: Uint8Array) => new DataView(d.buffer, d.byteOffset, d.byteLength);
+export const rdU64 = (d: Uint8Array, o: number) => dv(d).getBigUint64(o, true);
+export const rdI64 = (d: Uint8Array, o: number) => dv(d).getBigInt64(o, true);
 function params(p: Params) {
   const b = Buffer.alloc(17);
   b.writeUInt16LE(p.openFeeBps, 0); b.writeUInt16LE(p.liqFeeBps, 2); b.writeUInt16LE(p.maintBps, 4); b.writeUInt16LE(p.maxConfBps, 6);
@@ -234,7 +238,7 @@ function params(p: Params) {
   return b;
 }
 function i128(d: Buffer, o: number) {
-  const lo = d.readBigUInt64LE(o), hi = d.readBigInt64LE(o + 8);
+  const lo = rdU64(d, o), hi = rdI64(d, o + 8);
   return (hi << 64n) + lo;
 }
 const ALPHA = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";

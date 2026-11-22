@@ -1,0 +1,41 @@
+import { NextRequest, NextResponse } from "next/server";
+import { specBySymbol } from "@/lib/perps/markets";
+
+export const dynamic = "force-dynamic";
+
+/** Real xStock spot candles from the deepest Solana pool (GeckoTerminal), cached a minute. */
+const TF: Record<string, { unit: "minute" | "hour" | "day"; agg: number }> = {
+  "15m": { unit: "minute", agg: 15 }, "1h": { unit: "hour", agg: 1 }, "4h": { unit: "hour", agg: 4 }, "1D": { unit: "day", agg: 1 },
+};
+const pools = new Map<string, string>();
+const cache = new Map<string, { at: number; v: unknown }>();
+
+export async function GET(req: NextRequest) {
+  const sym = req.nextUrl.searchParams.get("symbol") ?? "";
+  const tf = req.nextUrl.searchParams.get("tf") ?? "1h";
+  const spec = specBySymbol(sym);
+  const t = TF[tf];
+  if (!spec || !t) return NextResponse.json({ error: "bad params" }, { status: 400 });
+  const ck = `${spec.symbol}:${tf}`;
+  const hit = cache.get(ck);
+  if (hit && Date.now() - hit.at < 60_000) return NextResponse.json(hit.v);
+  try {
+    let pool = pools.get(spec.mint);
+    if (!pool) {
+      const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${spec.mint}/pools?page=1`, { headers: { accept: "application/json" } });
+      const j = (await r.json()) as { data: { attributes: { address: string } }[] };
+      pool = j.data[0]?.attributes.address;
+      if (!pool) throw new Error("no pool");
+      pools.set(spec.mint, pool);
+    }
+    const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pool}/ohlcv/${t.unit}?aggregate=${t.agg}&limit=120&token=${spec.mint}&currency=usd`, { headers: { accept: "application/json" } });
+    const j = (await r.json()) as { data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } };
+    const rows = [...j.data.attributes.ohlcv_list].reverse();
+    const v = { symbol: spec.symbol, tf, pool, source: "GeckoTerminal", candles: rows.map(([ts, o, h, l, c, vol]) => ({ ts, open: o, high: h, low: l, close: c, volume: vol })) };
+    cache.set(ck, { at: Date.now(), v });
+    return NextResponse.json(v);
+  } catch (e) {
+    if (hit) return NextResponse.json(hit.v);
+    return NextResponse.json({ error: String(e).slice(0, 160) }, { status: 502 });
+  }
+}

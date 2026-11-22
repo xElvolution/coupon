@@ -32,6 +32,8 @@ interface TraderCtx {
   fund: () => Promise<{ ok: boolean; msg: string; sig?: string }>;
   exportKey: () => string | null;
   resetBurner: () => void;
+  /** signs any transaction as `owner` (wallet or burner); used by perps on its own cluster */
+  sign: ((tx: Transaction) => Promise<Transaction>) | null;
 }
 
 const Ctx = createContext<TraderCtx | null>(null);
@@ -159,8 +161,17 @@ export function TraderProvider({ children }: { children: React.ReactNode }) {
     return () => clearInterval(id);
   }, [owner, refresh]);
 
+  const sign = useMemo(() => {
+    if (useWalletMode && wallet.signTransaction) {
+      const st = wallet.signTransaction;
+      return (tx: Transaction) => st(tx);
+    }
+    if (!burner) return null;
+    return async (tx: Transaction) => { tx.partialSign(burner); return tx; };
+  }, [useWalletMode, wallet.signTransaction, burner]);
+
   const value: TraderCtx = {
-    mode, owner, client, readClient, connection, sol, usdc, tokens, status, error, refresh, fund,
+    mode, owner, client, readClient, connection, sol, usdc, tokens, status, error, refresh, fund, sign,
     exportKey: () => exportBurner(KEY),
     resetBurner: () => {
       resetBurner(KEY);

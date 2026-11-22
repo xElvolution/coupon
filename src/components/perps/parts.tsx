@@ -1,0 +1,117 @@
+"use client";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import { TOKEN_LOGOS } from "@/lib/token-logos";
+import { short } from "@/lib/format";
+import { perpsTx, PERPS } from "@/lib/perps/config";
+
+export const GREEN = "#16C784";
+export const RED = "#EA3943";
+
+export function Portal({ children }: { children: React.ReactNode }) {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useEffect(() => setEl(document.body), []);
+  return el ? createPortal(children, el) : null;
+}
+
+export function Logo({ symbol, size = 28 }: { symbol: string; size?: number }) {
+  const src = TOKEN_LOGOS[symbol];
+  return src ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={symbol} width={size} height={size} className="shrink-0 rounded-full border border-line-2" style={{ width: size, height: size }} />
+  ) : (
+    <span className="flex shrink-0 items-center justify-center rounded-full border border-line-2 bg-surface-2 text-[10px] font-bold text-ink" style={{ width: size, height: size }}>{symbol.slice(0, 2)}</span>
+  );
+}
+
+export const fmtPx = (n: number | null | undefined) =>
+  n == null || !isFinite(n) || n <= 0 ? "·" : n >= 1000 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 });
+export const fmtUsd = (n: number | null | undefined, d = 2) =>
+  n == null || !isFinite(n) ? "·" : `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+export const fmtCompact = (n: number) =>
+  !isFinite(n) ? "·" : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`;
+export const signed = (n: number, d = 2) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(d)}`;
+export const timeAgo = (ts: number) => {
+  const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));
+  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : s < 86400 ? `${Math.floor(s / 3600)}h` : `${Math.floor(s / 86400)}d`;
+};
+
+export interface Receipt { title: string; symbol: string; lines: [string, string][]; sig: string; tone: "long" | "short" | "neutral" }
+export type TxView = { state: "idle" } | { state: "pending"; label: string } | { state: "err"; label: string; error: string } | { state: "ok"; receipt: Receipt };
+
+export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
+  const open = tx.state !== "idle";
+  const where = PERPS.cluster === "devnet" ? "devnet" : "the local validator";
+  return (
+    <Portal>
+      <AnimatePresence>
+        {open && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[90] flex items-end justify-center bg-bg/70 p-3 backdrop-blur-[12px] sm:items-center" onClick={tx.state === "pending" ? undefined : onClose}>
+            <motion.div initial={{ y: 40, opacity: 0, scale: 0.98 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: 20, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 32 }} onClick={(e) => e.stopPropagation()} className="w-full max-w-sm overflow-hidden rounded-2xl border border-line-2 bg-surface">
+              {tx.state === "pending" && (
+                <div className="p-6">
+                  <div className="micro text-lime">Signing and confirming</div>
+                  <div className="mt-3 text-xl font-semibold text-ink">{tx.label}</div>
+                  <div className="mt-5 flex items-center gap-2 text-sm text-dim"><span className="live-dot h-2 w-2 rounded-full bg-lime" /> Waiting for {where}…</div>
+                </div>
+              )}
+              {tx.state === "err" && (
+                <div className="p-6">
+                  <div className="micro text-[#EA3943]">Not executed</div>
+                  <div className="mt-3 text-xl font-semibold text-ink">{tx.label}</div>
+                  <p className="mt-3 text-sm leading-relaxed text-dim">{tx.error}</p>
+                  <button onClick={onClose} className="btn btn-line mt-5 h-11 w-full">Close</button>
+                </div>
+              )}
+              {tx.state === "ok" && (
+                <div>
+                  <div className={`h-1 w-full ${tx.receipt.tone === "long" ? "bg-[#16C784]" : tx.receipt.tone === "short" ? "bg-[#EA3943]" : "bg-lime"}`} />
+                  <div className="p-6">
+                    <div className="flex items-center justify-between">
+                      <span className="micro text-lime">Confirmed on {where}</span>
+                      <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 420, damping: 14 }} className="flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg">✓</motion.span>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2.5 text-xl font-semibold text-ink"><Logo symbol={tx.receipt.symbol} size={26} />{tx.receipt.title}</div>
+                    <div className="mt-4 divide-y divide-line text-sm">
+                      {tx.receipt.lines.map(([k, v]) => (
+                        <div key={k} className="flex items-center justify-between py-2"><span className="text-dim">{k}</span><span className="num text-ink">{v}</span></div>
+                      ))}
+                    </div>
+                    <a href={perpsTx(tx.receipt.sig)} target="_blank" rel="noreferrer" className="num mt-4 flex items-center justify-between rounded-lg border border-line-2 px-3 py-2.5 text-xs text-lime hover:border-lime/50">
+                      <span>{short(tx.receipt.sig, 8, 8)}</span><span>Explorer ↗</span>
+                    </a>
+                    <button onClick={onClose} className="btn btn-lime mt-4 h-11 w-full">Done</button>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Portal>
+  );
+}
+
+export function BottomSheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string }) {
+  return (
+    <Portal>
+      <AnimatePresence>
+        {open && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] bg-bg/60 backdrop-blur-[6px] lg:hidden" onClick={onClose}>
+            <motion.div
+              initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
+              drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.4 }} onDragEnd={(_, i) => i.offset.y > 120 && onClose()}
+              onClick={(e) => e.stopPropagation()}
+              className="no-scrollbar absolute inset-x-0 bottom-0 max-h-[88svh] overflow-y-auto rounded-t-3xl border-t border-line-2 bg-[#0F1116] px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2"
+            >
+              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-2" />
+              {title && <div className="mb-3 text-sm font-semibold text-ink">{title}</div>}
+              {children}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </Portal>
+  );
+}
