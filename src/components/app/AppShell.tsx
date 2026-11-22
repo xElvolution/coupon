@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Logo from "../Logo";
 import WalletButton from "../WalletButton";
 import { useMarkets } from "../useMarkets";
+import { PERPS } from "@/lib/perps/config";
 
 type NavItem = {
   href: string;
@@ -16,19 +17,26 @@ type NavItem = {
 
 const PRIMARY_NAV: NavItem[] = [
   { href: "/app/markets", label: "Markets", icon: "M3 17l5-5 4 4 8-8M14 8h6v6" },
-  { href: "/app/split", label: "Split", icon: "M12 3v6M12 9l-6 6M12 9l6 6M4 19h4M16 19h4" },
   { href: "/app/trade", label: "Trade", icon: "M7 7h13l-3-3M17 17H4l3 3" },
+  { href: "/app/perps", label: "Perps", icon: "M4 18l5-6 4 3 7-9M15 6h5v5", badge: "20x" },
+  { href: "/app/predictions", label: "Predict", icon: "M12 3a9 9 0 1 0 9 9M12 7v5l3 3M19 3v4M17 5h4" },
+  { href: "/app/split", label: "Split", icon: "M12 3v6M12 9l-6 6M12 9l6 6M4 19h4M16 19h4" },
   { href: "/app/portfolio", label: "Portfolio", icon: "M4 7h16v12H4zM8 7V5h8v2" },
 ];
 
 const MORE_NAV: NavItem[] = [
-  { href: "/app/predictions", label: "Predictions", icon: "M12 3a9 9 0 1 0 9 9M12 7v5l3 3M19 3v4M17 5h4", badge: "New" },
-  { href: "/app/perps", label: "Perpetuals", icon: "M4 18l5-6 4 3 7-9M15 6h5v5", badge: "20x" },
-  { href: "/app/faucet", label: "Faucet", icon: "M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z" },
+  { href: "/app/earn", label: "Earn", icon: "M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11", badge: "Next" },
+  { href: "/app/share", label: "Shares", icon: "M4 7h16v12H4zM8 7V5h8v2", badge: "Next" },
+  { href: "/app/borrow", label: "Borrow", icon: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z", badge: "Next" },
   { href: "/app/referrals", label: "Referrals", icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" },
+  { href: "/app/faucet", label: "Faucet", icon: "M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z" },
 ];
 
-const MORE_PATHS = ["/app/predictions", "/app/perps", "/app/faucet", "/app/referrals"];
+/** mobile dock: five slots plus More */
+const MOBILE_PRIMARY = ["/app/markets", "/app/trade", "/app/perps", "/app/predictions", "/app/portfolio"];
+const MOBILE_MORE_EXTRA = ["/app/split"];
+
+const MORE_PATHS = MORE_NAV.map((n) => n.href);
 
 function Icon({ d }: { d: string }) {
   return (
@@ -65,8 +73,9 @@ function Status() {
         <span className={`live-dot h-1.5 w-1.5 rounded-full ${ok ? "bg-lime" : "bg-dim"}`} />
         {spy ? (spy.priceSource === "pyth" ? "Pyth live" : spy.priceSource === "jupiter" ? "Prices live" : "Pyth last update") : error ? "Prices offline" : "Prices …"}
       </span>
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim">Multipliers · Mainnet</span>
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-share/30 bg-share/10 px-2.5 py-1 text-share">Vault · Devnet</span>
+      <span className="hidden items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim 2xl:inline-flex">Multipliers · Mainnet</span>
+      <span className="hidden items-center gap-1.5 rounded-full border border-share/30 bg-share/10 px-2.5 py-1 text-share 2xl:inline-flex">Vault · Devnet</span>
+      <span className="hidden items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim 2xl:inline-flex">Perps · {PERPS.cluster === "devnet" ? "Devnet" : "Local"}</span>
     </div>
   );
 }
@@ -79,7 +88,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (MORE_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) {
       setMenuMode("more");
-    } else if (PRIMARY_NAV.some((p) => path === p.href || path === "/app")) {
+    } else if (PRIMARY_NAV.some((p) => path === p.href || path.startsWith(`${p.href}/`) || path === "/app")) {
       setMenuMode("primary");
     }
   }, [path]);
@@ -90,6 +99,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     (h === "/app/markets" && path === "/app");
 
   const items = menuMode === "primary" ? PRIMARY_NAV : MORE_NAV;
+  const mobileItems = menuMode === "primary"
+    ? PRIMARY_NAV.filter((n) => MOBILE_PRIMARY.includes(n.href))
+    : [...PRIMARY_NAV.filter((n) => MOBILE_MORE_EXTRA.includes(n.href)), ...MORE_NAV.filter((n) => n.href !== "/app/referrals")];
 
   return (
     <div className="min-h-screen">
@@ -212,7 +224,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
             className="flex flex-1 items-center justify-around"
           >
-            {items.map((n) => (
+            {mobileItems.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}

@@ -14,12 +14,11 @@ import { USDC_DECIMALS, X_DECIMALS, fromRaw } from "@/lib/vault/sdk";
 import { explorerAddr, explorerTx } from "@/lib/vault/deployment";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { useTrader } from "@/components/predict/TraderProvider";
-import {
-  PERP_MARKETS,
-  loadPerpPositions,
-  savePerpPositions,
-  type UserPerpPosition,
-} from "@/lib/perps-data";
+import { usePerpsAccount, usePerpsState } from "@/components/perps/usePerps";
+import { positionView } from "@/components/perps/view";
+import { perpsClient } from "@/lib/perps/config";
+import { errorText } from "@/lib/perps/sdk";
+import { PublicKey } from "@solana/web3.js";
 
 interface Holding { x: string; mint: string; baseUnits: number; uiAmount: number }
 
@@ -28,7 +27,10 @@ export default function Portfolio() {
   const v = useVault();
   const { publicKey } = useWallet();
   const [chain, setChain] = useState<{ state: "idle" | "loading" | "ok" | "err"; h: Holding[] }>({ state: "idle", h: [] });
-  const [perpPositions, setPerpPositions] = useState<UserPerpPosition[]>([]);
+  const { data: perps } = usePerpsState(4000);
+  const pacct = usePerpsAccount(perps?.usdcMint);
+  const [closing, setClosing] = useState<string | null>(null);
+  const [perpMsg, setPerpMsg] = useState<string | null>(null);
   const { markets: predMarkets } = usePredictMarkets();
   const trader = useTrader();
   const me = trader.owner?.toBase58();
@@ -45,10 +47,6 @@ export default function Portfolio() {
       return [{ id: `${m.spec.market}-${side}`, marketId: m.spec.market, symbol: m.spec.symbol, title: m.spec.question, side, shares, avgPriceCents: Math.round(avg * 1000) / 10, markCents: Math.round(mark * 1000) / 10, costUsd: shares * avg }];
     }),
   );
-
-  useEffect(() => {
-    setPerpPositions(loadPerpPositions());
-  }, []);
 
   useEffect(() => {
     if (!publicKey) { setChain({ state: "idle", h: [] }); return; }
@@ -93,29 +91,35 @@ export default function Portfolio() {
   // Include active prediction tickets and perpetual margin in valuation
   const predValue = predPositions.reduce((acc, p) => acc + p.shares * (p.markCents / 100), 0);
 
-  const perpValue = perpPositions.reduce((acc, p) => {
-    const mkt = PERP_MARKETS.find((m) => m.ticker === p.ticker);
-    const mark = mkt ? mkt.markPrice : p.entryPrice;
-    const diff = p.side === "LONG" ? mark - p.entryPrice : p.entryPrice - mark;
-    const pnl = diff * p.sizeUnits;
-    return acc + Math.max(0, p.collateralUsd + pnl);
-  }, 0);
-
-  const perpAnnualCarry = perpPositions.reduce((acc, p) => {
-    const mkt = PERP_MARKETS.find((m) => m.ticker === p.ticker);
-    if (!mkt || p.side !== "LONG") return acc;
-    return acc + p.sizeUsd * (mkt.dividendYieldApy / 100);
-  }, 0);
-
-  const combinedTotal = total + predValue + perpValue;
+  const perpRows = perps ? pacct.positions.flatMap((p) => {
+    const m = perps.markets.find((x) => x.market === p.market.toBase58());
+    const view = m ? positionView(p, m, perps) : null;
+    return m && view ? [{ p, m, view }] : [];
+  }) : [];
+  const perpValue = perpRows.reduce((acc, r) => acc + Math.max(0, r.view.equity), 0) + (pacct.balance ?? 0) + pacct.lp * (perps?.pool?.sharePrice ?? 1);
+  const perpAnnualCarry = 0;
+  const tradingCash = (pacct.balance ?? 0) + trader.usdc;
+  const perpEquity = perpRows.reduce((acc, r) => acc + Math.max(0, r.view.equity), 0);
+  const combinedTotal = (v.owner ? total : 0) + predValue + perpValue + trader.usdc;
   const combinedTicketsVal = dVal + predValue;
   const combinedProjected = proj + perpAnnualCarry;
   const hist = v.history;
 
-  const handleClosePerp = (id: string) => {
-    const next = perpPositions.filter((p) => p.id !== id);
-    setPerpPositions(next);
-    savePerpPositions(next);
+  const closePerp = async (r: (typeof perpRows)[number]) => {
+    if (!perps) return;
+    const key = r.p.address.toBase58();
+    setClosing(key);
+    setPerpMsg(null);
+    try {
+      const long = r.p.side === 0;
+      const exit = long ? (r.m.price - r.m.conf) * 0.99 : (r.m.price + r.m.conf) * 1.01;
+      await pacct.send([perpsClient.close(pacct.owner!, r.p.market, new PublicKey(r.m.priceAccount), new PublicKey(perps.usdcMint), pacct.ata!, r.p.side, 0n, BigInt(Math.round(exit * 1e6)))]);
+      setPerpMsg(`${r.m.symbol} ${long ? "long" : "short"} closed`);
+    } catch (e) {
+      setPerpMsg(errorText(e));
+    } finally {
+      setClosing(null);
+    }
   };
 
   return (
@@ -141,29 +145,25 @@ export default function Portfolio() {
 
       {v.owner && <GasNote sol={v.sol} />}
 
+      <div className="flex flex-wrap items-center gap-2 text-[11px]">
+        <span className="text-faint">Accounts</span>
+        <span className="num inline-flex items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim">
+          <span className="h-1.5 w-1.5 rounded-full bg-lime" />
+          Trading {trader.mode === "burner" ? "(one tap wallet)" : "(your wallet)"} · {trader.owner ? short(trader.owner.toBase58()) : "·"}
+        </span>
+        <span className="num inline-flex items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim">
+          <span className={`h-1.5 w-1.5 rounded-full ${v.owner ? "bg-share" : "bg-faint"}`} />
+          Vault · {v.owner ? short(v.owner.toBase58()) : "connect a wallet"}
+        </span>
+      </div>
+
       {/* 4-Cell Institutional Metric Strip */}
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
         {[
-          [
-            "Portfolio Value",
-            usd(v.owner ? combinedTotal : 0),
-            "Equities, coupons & active positions",
-          ],
-          [
-            "Available Cash",
-            usd(v.owner ? cash : 0),
-            "USDC buying power",
-          ],
-          [
-            "Outcome Tickets & Coupons",
-            usd(v.owner ? combinedTicketsVal : 0),
-            "Active d-coupons & event contracts",
-          ],
-          [
-            "Dividend Yield & Carry",
-            usd(v.owner ? combinedProjected : 0),
-            claim > 0 ? `${usd(claim)} claimable now` : "Annualized coupon & perp carry",
-          ],
+          ["Portfolio value", usd(combinedTotal), "Vault, perps, predictions and cash"],
+          ["Cash", usd((v.owner ? cash : 0) + tradingCash), `${usd(pacct.balance ?? 0)} perps · ${usd(trader.usdc)} mUSDC${v.owner ? ` · ${usd(cash)} vault` : ""}`],
+          ["Perps and predictions", usd(perpEquity + predValue), `${perpRows.length} perp${perpRows.length === 1 ? "" : "s"} · ${predPositions.length} outcome ticket${predPositions.length === 1 ? "" : "s"}`],
+          ["Coupon income", usd(v.owner ? combinedProjected : 0), claim > 0 ? `${usd(claim)} claimable now` : "Annualized from your coupons"],
         ].map(([label, value, sub], i) => (
           <motion.div
             key={String(label)}
@@ -362,132 +362,73 @@ export default function Portfolio() {
           )}
         </div>
 
-        {/* Perpetual Positions: Clean Bybit Position Cards */}
+        {/* Perpetual positions: read from the coupon_perps program */}
         <div className="card relative overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
             <div>
               <div className="display text-2xl">Perpetual Positions</div>
-              <div className="text-[11px] text-dim">Up to 25x with continuous dividend carry</div>
+              <div className="text-[11px] text-dim">
+                coupon_perps · {perps?.cluster === "devnet" ? "devnet" : "local validator"} · {usd(pacct.balance ?? 0)} margin USDC
+                {pacct.lp > 0 && ` · LP ${usd(pacct.lp * (perps?.pool?.sharePrice ?? 1))}`}
+              </div>
             </div>
             <Link href="/app/perps" className="text-xs font-medium text-lime hover:underline">
               Perpetuals →
             </Link>
           </div>
-
-          {perpPositions.length === 0 ? (
+          {perpMsg && <div className="border-b border-line bg-bg/50 px-5 py-2 text-[11px] text-dim">{perpMsg}</div>}
+          {perpRows.length === 0 ? (
             <div className="px-4 py-6 text-center text-xs text-dim sm:text-sm">
-              No open perpetual contracts.{" "}
+              No open perpetual positions.{" "}
               <Link href="/app/perps" className="text-lime hover:underline">
-                Open a Long or Short perp →
+                Open a long or short →
               </Link>
             </div>
           ) : (
             <div className="divide-y divide-line">
-              {perpPositions.map((pos) => {
-                const mkt = PERP_MARKETS.find((m) => m.ticker === pos.ticker);
-                const mark = mkt ? mkt.markPrice : pos.entryPrice;
-                const diff = pos.side === "LONG" ? mark - pos.entryPrice : pos.entryPrice - mark;
-                const pnl = diff * pos.sizeUnits;
-                const roe = pos.collateralUsd > 0 ? (pnl / pos.collateralUsd) * 100 : 0;
-                const divApy = mkt ? mkt.dividendYieldApy : 0;
-                const theme = STOCK_THEMES[pos.symbol] ?? STOCK_THEMES.SPYx;
+              {perpRows.map((r) => {
+                const { p, m, view } = r;
+                const long = p.side === 0;
+                const net = view.pnl + view.funding;
+                const theme = STOCK_THEMES[m.symbol] ?? STOCK_THEMES.SPYx;
                 return (
-                  <div key={pos.id} className="p-4 sm:p-5">
-                    {/* Row 1: Position Header & Unrealized PnL */}
+                  <div key={p.address.toBase58()} className="p-4 sm:p-5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <TokenDot m={{ x: pos.symbol, under: pos.symbol, hue: theme.primary }} size={24} badge="d" />
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <Link
-                              href="/app/perps"
-                              className="num text-xs font-bold text-ink hover:text-lime sm:text-sm"
-                            >
-                              {pos.ticker}
-                            </Link>
-                            <span
-                              className={`num rounded px-1.5 py-0.5 text-[10px] font-bold ${
-                                pos.side === "LONG"
-                                  ? "bg-[#16C784]/15 text-[#16C784]"
-                                  : "bg-[#EA3943]/15 text-[#EA3943]"
-                              }`}
-                            >
-                              {pos.side} {pos.leverage}x
-                            </span>
-                            <span className="rounded border border-line-2 bg-bg px-1.5 py-0.5 text-[9px] text-dim">
-                              Cross
-                            </span>
-                          </div>
-                        </div>
+                        <TokenDot m={{ x: m.symbol, under: m.symbol, hue: theme.primary }} size={24} />
+                        <Link href="/app/perps" className="num text-xs font-bold text-ink hover:text-lime sm:text-sm">{m.symbol}-PERP</Link>
+                        <span className={`num rounded px-1.5 py-0.5 text-[10px] font-bold ${long ? "bg-[#16C784]/15 text-[#16C784]" : "bg-[#EA3943]/15 text-[#EA3943]"}`}>
+                          {long ? "Long" : "Short"} {view.lev.toFixed(1)}x
+                        </span>
+                        <span className="rounded border border-line-2 bg-bg px-1.5 py-0.5 text-[9px] text-dim">Isolated</span>
                       </div>
                       <div className="text-right">
-                        <div className="micro !text-[8px] text-faint">Unrealized PnL (ROE%)</div>
-                        <div
-                          className={`num text-xs font-bold sm:text-sm ${
-                            pnl >= 0 ? "text-[#16C784]" : "text-[#EA3943]"
-                          }`}
-                        >
-                          {pnl >= 0 ? "+" : ""}
-                          {usd(pnl)} ({roe >= 0 ? "+" : ""}
-                          {roe.toFixed(2)}%)
+                        <div className="micro !text-[8px] text-faint">PnL incl. funding (ROE)</div>
+                        <div className={`num text-xs font-bold sm:text-sm ${net >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}`}>
+                          {net >= 0 ? "+" : ""}{usd(net)} ({view.roe >= 0 ? "+" : ""}{(view.roe * 100).toFixed(2)}%)
                         </div>
                       </div>
                     </div>
-
-                    {/* Row 2: Structured 3x2 Metric Grid */}
                     <div className="mt-2.5 grid grid-cols-3 gap-2 rounded-lg bg-bg/60 px-3 py-2">
-                      <div>
-                        <div className="micro !text-[8px] text-faint">Size (USD)</div>
-                        <div className="num mt-0.5 text-xs font-semibold text-ink">
-                          {usd(pos.sizeUsd)}{" "}
-                          <span className="text-[10px] font-normal text-dim">
-                            ({units(pos.sizeUnits, 2)} {pos.symbol})
-                          </span>
+                      {([
+                        ["Size", usd(view.size)], ["Margin", usd(view.coll)], ["Funding", usd(view.funding)],
+                        ["Entry", `$${view.entry.toFixed(2)}`], ["Mark (Pyth)", `$${view.mark.toFixed(2)}`], ["Liq. price", `$${view.liq.toFixed(2)}`],
+                      ] as [string, string][]).map(([k, val], i) => (
+                        <div key={k}>
+                          <div className="micro !text-[8px] text-faint">{k}</div>
+                          <div className={`num mt-0.5 text-xs font-semibold ${i === 5 ? "text-amber-400" : "text-ink"}`}>{val}</div>
                         </div>
-                      </div>
-                      <div>
-                        <div className="micro !text-[8px] text-faint">Margin (USDC)</div>
-                        <div className="num mt-0.5 text-xs font-semibold text-ink">{usd(pos.collateralUsd)}</div>
-                      </div>
-                      <div>
-                        <div className="micro !text-[8px] text-faint">Div Carry APY</div>
-                        <div className="num mt-0.5 text-xs font-semibold text-[#16C784]">
-                          {pos.side === "LONG" ? "+" : "-"}
-                          {divApy.toFixed(2)}%
-                        </div>
-                      </div>
-                      <div>
-                        <div className="micro !text-[8px] text-faint">Entry Price</div>
-                        <div className="num mt-0.5 text-xs font-semibold text-ink">${pos.entryPrice.toFixed(2)}</div>
-                      </div>
-                      <div>
-                        <div className="micro !text-[8px] text-faint">Mark Price</div>
-                        <div className="num mt-0.5 text-xs font-semibold text-ink">${mark.toFixed(2)}</div>
-                      </div>
-                      <div>
-                        <div className="micro !text-[8px] text-faint">Liq. Price</div>
-                        <div className="num mt-0.5 text-xs font-semibold text-amber-400">${pos.liqPrice.toFixed(2)}</div>
-                      </div>
+                      ))}
                     </div>
-
-                    {/* Row 3: Compact Action Bar */}
                     <div className="mt-2 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 text-[11px] text-dim">
-                        {pos.takeProfit || pos.stopLoss ? (
-                          <span className="num rounded border border-line-2 bg-bg px-2 py-0.5 text-[10px]">
-                            TP/SL: {pos.takeProfit ? `$${pos.takeProfit}` : "none"} /{" "}
-                            {pos.stopLoss ? `$${pos.stopLoss}` : "none"}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-faint">TP/SL: Not set</span>
-                        )}
-                      </div>
+                      <span className="text-[10px] text-faint">Dividends: {long ? "credited to longs" : "charged to shorts"} when booked (×{m.multiplier.toFixed(6)})</span>
                       <button
                         type="button"
-                        onClick={() => handleClosePerp(pos.id)}
-                        className="h-7 rounded-lg border border-line-2 bg-surface-2 px-3 text-[11px] font-semibold text-ink transition-colors hover:border-[#EA3943]/50 hover:text-[#EA3943]"
+                        disabled={closing === p.address.toBase58()}
+                        onClick={() => closePerp(r)}
+                        className="h-7 rounded-lg border border-line-2 bg-surface-2 px-3 text-[11px] font-semibold text-ink transition-colors hover:border-[#EA3943]/50 hover:text-[#EA3943] disabled:opacity-60"
                       >
-                        Close Position
+                        {closing === p.address.toBase58() ? "Closing…" : "Close position"}
                       </button>
                     </div>
                   </div>

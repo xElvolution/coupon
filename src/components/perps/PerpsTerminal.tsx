@@ -5,9 +5,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { PublicKey } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction } from "@solana/spl-token";
 import { perpsClient, PERPS, perpsAddr, perpsTx } from "@/lib/perps/config";
-import { ORDER_KIND, TOKEN_2022, accrued, entryPrice, errorText, funding, liqPrice, pnl, type OrderState, type PositionState, type Side } from "@/lib/perps/sdk";
+import { ORDER_KIND, TOKEN_2022, errorText, type OrderState, type PositionState, type Side } from "@/lib/perps/sdk";
 import type { PerpMarketLive, PerpsState, PerpTrade } from "@/lib/perps/server";
 import { usePerpsAccount, usePerpsState } from "./usePerps";
+import { positionView } from "./view";
 import { CandleChart, withMas, type PerpCandle } from "./CandleChart";
 import { BottomSheet, GREEN, Logo, RED, TxSheet, fmtCompact, fmtPx, fmtUsd, signed, timeAgo, type TxView } from "./parts";
 import { short } from "@/lib/format";
@@ -42,26 +43,14 @@ function useCandles(symbol: string, tf: Tf) {
   return { rows, source };
 }
 
-/** live numbers for one position at the current oracle price */
-function positionView(p: PositionState, m: PerpMarketLive | undefined, s: PerpsState) {
-  if (!m || !s.params) return null;
-  const px = BigInt(Math.round(m.price * 1e6));
-  const idx = accrued({ idxLong: BigInt(m.idxLong), idxShort: BigInt(m.idxShort), longSize: BigInt(Math.round(m.longOi * 1e6)), shortSize: BigInt(Math.round(m.shortOi * 1e6)), lastFundingTs: m.lastFundingTs } as never, Math.floor(Date.now() / 1000), s.params.fundBpsHour);
-  const f = funding(p, idx);
-  const u = pnl(p, px);
-  const size = Number(p.size) / 1e6, coll = Number(p.collateral) / 1e6;
-  const eq = coll + Number(u) / 1e6 + Number(f) / 1e6;
-  return {
-    size, coll, units: Number(p.units) / 1e6, entry: entryPrice(p), mark: m.price,
-    pnl: Number(u) / 1e6, funding: Number(f) / 1e6, equity: eq, lev: eq > 0 ? size / eq : Infinity,
-    liq: liqPrice(p, f, s.params.maintBps), roe: coll > 0 ? (Number(u) / 1e6 + Number(f) / 1e6) / coll : 0,
-  };
-}
-
 export default function PerpsTerminal() {
   const { data: s, error } = usePerpsState(2500);
   const acct = usePerpsAccount(s?.usdcMint);
   const [symbol, setSymbol] = useState("NVDAx");
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("m");
+    if (q) setSymbol(q);
+  }, []);
   const [tf, setTf] = useState<Tf>("1h");
   const [picker, setPicker] = useState(false);
   const [sheet, setSheet] = useState<null | Side>(null);
