@@ -212,6 +212,12 @@ was left out on purpose because it would strand any outside holder and add an ad
 The owner keyed `pos` accounts from before the per account layout are orphaned (the
 program no longer reads them).
 
+## Perps
+
+USDC margined xStock perps up to 20x with Pyth pricing, skew and dividend funding,
+liquidations, limit / take profit / stop loss orders and an LP pool. Tested on LiteSVM and a
+local validator; devnet deploy pending. See [docs/perps.md](docs/perps.md).
+
 ## Remaining gaps
 
 - Test tokens only; nothing trades on mainnet. The keeper copies mainnet multipliers onto
