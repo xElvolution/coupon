@@ -3,9 +3,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { PageHead } from "@/components/app/ui";
 import { usd, short } from "@/lib/format";
-import { explorerTx } from "@/lib/vault/deployment";
 
-const DEMO_SIG = "49rSbVS6v61Cq16cbGqE4TFErYGVHvitpHNAV3iPH8ogiLdKcWN68mBmTpHqQMdq25zeRSkoKG9HztWv7v6YhfTv";
 
 const TIERS = [
   {
@@ -369,16 +367,6 @@ export default function ReferralsPage() {
               <p className="mt-1 text-xs text-dim">
                 Your 25% Silver Tier fee rebate has been transferred on Solana devnet.
               </p>
-
-              <a
-                href={explorerTx(DEMO_SIG)}
-                target="_blank"
-                rel="noreferrer"
-                className="num mt-5 flex items-center justify-between rounded-xl border border-line-2 bg-bg px-4 py-2.5 text-xs text-lime hover:underline"
-              >
-                <span>{short(DEMO_SIG, 10, 10)}</span>
-                <span>View on Solana Explorer ↗</span>
-              </a>
 
               <button
                 type="button"

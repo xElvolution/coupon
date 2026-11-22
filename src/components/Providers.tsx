@@ -3,6 +3,7 @@ import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { MarketsProvider } from "./useMarkets";
 import { VaultProvider } from "./useVault";
+import { TraderProvider } from "./predict/TraderProvider";
 import { RPC_URL } from "@/lib/vault/deployment";
 
 
@@ -15,7 +16,9 @@ export default function Providers({ children, initial, initialMarkets }: { child
       <WalletProvider wallets={[]} autoConnect>
         <WalletModalProvider>
           <MarketsProvider initial={initial}>
-            <VaultProvider initialMarkets={initialMarkets}>{children}</VaultProvider>
+            <VaultProvider initialMarkets={initialMarkets}>
+              <TraderProvider>{children}</TraderProvider>
+            </VaultProvider>
           </MarketsProvider>
         </WalletModalProvider>
       </WalletProvider>

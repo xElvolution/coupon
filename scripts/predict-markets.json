@@ -1,0 +1,63 @@
+[
+ {
+  "kind": "price",
+  "symbol": "SPYx",
+  "strike": 700,
+  "endTs": 1795813200
+ },
+ {
+  "kind": "price",
+  "symbol": "NVDAx",
+  "strike": 130,
+  "endTs": 1795640400
+ },
+ {
+  "kind": "price",
+  "symbol": "AAPLx",
+  "strike": 350,
+  "endTs": 1795726800
+ },
+ {
+  "kind": "price",
+  "symbol": "TSLAx",
+  "strike": 350,
+  "endTs": 1795554000
+ },
+ {
+  "kind": "price",
+  "symbol": "MSFTx",
+  "strike": 500,
+  "endTs": 1796418000,
+  "seedBps": 4500
+ },
+ {
+  "kind": "dividend",
+  "symbol": "NVDAx",
+  "endTs": 1798758000,
+  "seedBps": 7000
+ },
+ {
+  "kind": "dividend",
+  "symbol": "GOOGLx",
+  "endTs": 1797807600,
+  "seedBps": 6500
+ },
+ {
+  "kind": "dividend",
+  "symbol": "QQQx",
+  "endTs": 1798758000,
+  "seedBps": 5000
+ },
+ {
+  "kind": "dividend",
+  "symbol": "METAx",
+  "endTs": 1798153200,
+  "seedBps": 6500
+ },
+ {
+  "kind": "dividend",
+  "symbol": "SPYx",
+  "endTs": 1798758000,
+  "seedBps": 7500
+ }
+]

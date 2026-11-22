@@ -84,6 +84,7 @@ export function MarketArtwork({
   points = [48, 52, 50, 56, 61, 59, 64, 68],
   height = "h-36",
   compact = false,
+  badge = "pm-AMM · devnet",
 }: {
   symbol: string;
   category?: string;
@@ -93,6 +94,7 @@ export function MarketArtwork({
   points?: number[];
   height?: string;
   compact?: boolean;
+  badge?: string;
 }) {
   const theme = STOCK_THEMES[symbol] ?? STOCK_THEMES.SPYx;
   const logo = TOKEN_LOGOS[symbol];
@@ -225,7 +227,7 @@ export function MarketArtwork({
                     change24h.startsWith("+") ? "text-lime" : "text-rose-400"
                   }`}
                 >
-                  {change24h} 24h
+                  {change24h}
                 </div>
               )}
             </div>
@@ -236,10 +238,10 @@ export function MarketArtwork({
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-bg/70 px-2.5 py-0.5 text-[10px] text-dim backdrop-blur-sm">
               <span className="live-dot h-1.5 w-1.5 rounded-full bg-lime" />
-              Resolves {endDate}
+              {endDate}
             </span>
             <span className="micro rounded-full border border-white/10 bg-bg/70 px-2 py-0.5 !text-[8px] text-share backdrop-blur-sm">
-              Onchain Oracle
+              {badge}
             </span>
           </div>
         )}

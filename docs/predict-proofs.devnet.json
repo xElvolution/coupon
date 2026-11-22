@@ -1,0 +1,16 @@
+{
+  "cluster": "devnet",
+  "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "collateral": "3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ",
+  "resolver": "CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3",
+  "note": "Every signature below was produced by the Coupon app UI (one tap wallet) or the Coupon Resolver keeper on 2026-11-22. Market creation signatures are in src/lib/predict/registry.devnet.json.",
+  "flows": [
+    { "action": "buy YES 25 mUSDC", "market": "GobnBjDGDVpa1wuyBsEKCrriSVbXsUC8tmw767KtXNn6", "question": "TSLAx above $350 at Nov 24 21:00 UTC?", "sig": "2i5bKRxsxgurLCPBKsAJamQce8LMCPDnYeiiDn6dPE2AVMdRksomm3nZvNMrcFGtv6z3ZEkpNd5aZzvgeo4S7sRx", "via": "app" },
+    { "action": "sell 10 YES", "market": "GobnBjDGDVpa1wuyBsEKCrriSVbXsUC8tmw767KtXNn6", "sig": "4PMnXz15MZBgyy5FzrFY823bVHABmSxPrCtQnLLnGd47bbLXrwgv7pohEYjZoEUhRzsi7HubGC3XoeAjPW8yMUzQ", "via": "app" },
+    { "action": "add liquidity 50 mUSDC", "market": "GobnBjDGDVpa1wuyBsEKCrriSVbXsUC8tmw767KtXNn6", "sig": "3znU9dNXakuGTGZfGpDpZMk5b8K2LaZR3cLj7XppHBzd4h8gcgtnBWx7QBRA4DpACa3YrRSiycKwnwtkNvCFeRZT", "via": "app" },
+    { "action": "buy NO 15 mUSDC", "market": "GKv7u5WHhPaqumTQJkQHV8Hxp9kR8HtwSPgDM7hGRqC8", "question": "AAPLx pays a dividend by Nov 22 05:49 UTC?", "sig": "4Y1WbQgtr41GF3mHNaBoBr6XPHaDK4zwxReWWEHPgXkZE7Zz7VG6DfxzExZydpfj3dpMnGtdoCrDSJdzypyq9YCm", "via": "app" },
+    { "action": "resolve NO from the AAPLx Token-2022 multiplier on mainnet (1.0038023030588032, unchanged)", "market": "GKv7u5WHhPaqumTQJkQHV8Hxp9kR8HtwSPgDM7hGRqC8", "sig": "3B2EdKAu4Kx7CViyHRRwvgcE4vKCVeqUsFmUAKyp1oLXPmPZrL186PuxQ2QpMsCiq9t2doyqfrwhkdRYH1qs1F5B", "via": "keeper" },
+    { "action": "claim 24.46 mUSDC of winnings", "market": "GKv7u5WHhPaqumTQJkQHV8Hxp9kR8HtwSPgDM7hGRqC8", "sig": "4gWMdchCBpEdAjjQSw9xkry5CJM1ibXrSGZVWobjYPFRAw2UiRPL9xT1jDAiVyGnEUGnPd7Q6xwN8w2iGiXnoDSi", "via": "app" },
+    { "action": "resolve NO from the SPYx Token-2022 multiplier on mainnet", "question": "SPYx pays a dividend by Nov 22 05:40 UTC?", "sig": "5cDPNsvHhUWN3Bkne3QkL8D9wpoBTFoPD98hDSv7w7N2E2yXSMzzfaPLHdxGMq7XKPmFMX1FRi4f9JjJLd7TYDtM", "via": "keeper" }
+  ]
+}

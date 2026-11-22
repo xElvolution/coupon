@@ -7,6 +7,12 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // Lets a second local build (for example against a local validator) live beside the main one.
   distDir: process.env.NEXT_DIST_DIR || ".next",
+  // Anchor's browser build references node fs behind a server-only branch.
+  turbopack: { resolveAlias: { fs: { browser: "./src/lib/shims/empty.js" } } },
+  webpack: (config, { isServer }) => {
+    if (!isServer) config.resolve.fallback = { ...(config.resolve.fallback ?? {}), fs: false };
+    return config;
+  },
 };
 
 export default nextConfig;

@@ -90,6 +90,23 @@ payer w, System Program]`; `sync_metas` (ix 10, admin) rewrites the list of an e
 mint after an upgrade, so no mint had to be recreated. If the payer ever runs dry the
 transfer still succeeds and the receiver's position opens at its first claim instead.
 
+## Prediction markets on the pm-AMM
+
+Coupon prediction markets are pools on PREDICT's pm-AMM (Paradigm's prediction market AMM, Anchor program
+`GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`), Solana devnet, collateral mUSDC
+`3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ`.
+
+| Piece | What it does |
+|---|---|
+| Coupon Resolver `CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3` | Creates every Coupon market (so it is the market authority and earns the creator half of the 2% fee) and settles it. `scripts/predict-keeper.ts` (`seed`, `add`, `resolve`, `watch`) |
+| Price markets | "SPYx above $700 at Nov 27 21:00 UTC?" Settled on the Pyth xStock feed: the first print at or after the end time (Hermes with `PYTH_API_KEY`, or the Pyth push account on mainnet when it published within 120 s of the end) |
+| Dividend markets | "QQQx pays a dividend by Dec 31 23:00 UTC?" Settled on the effective Token-2022 ScaledUiAmount multiplier of the real xStock mint on mainnet, versus its value when the market opened |
+| Registry | `src/lib/predict/registry.devnet.json`: every market, its rules, creation signature and resolution (source, value, timestamp, settle signature) |
+| App | `/app/predictions` lists live pools; `/app/predictions/<market>` trades (buy, sell), shows exact pool depth, LP deposit and withdraw, pair redeem and claims. Signs with a connected wallet on devnet, or a one tap devnet wallet in the browser funded by the pm-AMM faucet plus a small Coupon devnet SOL drip |
+| Activity | `/api/predict` reads pool state and parses each market's transactions (fills, volume, traders) straight from devnet |
+
+Signatures for the full cycle (create, buy, sell, add liquidity, resolve, claim) are in `docs/predict-proofs.devnet.json`.
+
 ## Program
 
 Devnet deployment (`src/lib/vault/deployment.devnet.json`):

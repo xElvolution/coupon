@@ -12,12 +12,8 @@ import { units, usd, short } from "@/lib/format";
 import { getJSON } from "@/lib/api";
 import { USDC_DECIMALS, X_DECIMALS, fromRaw } from "@/lib/vault/sdk";
 import { explorerAddr, explorerTx } from "@/lib/vault/deployment";
-import {
-  PREDICTION_MARKETS,
-  loadPredictionPositions,
-  savePredictionPositions,
-  type UserPredictionPosition,
-} from "@/lib/predictions-data";
+import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
+import { useTrader } from "@/components/predict/TraderProvider";
 import {
   PERP_MARKETS,
   loadPerpPositions,
@@ -32,11 +28,25 @@ export default function Portfolio() {
   const v = useVault();
   const { publicKey } = useWallet();
   const [chain, setChain] = useState<{ state: "idle" | "loading" | "ok" | "err"; h: Holding[] }>({ state: "idle", h: [] });
-  const [predPositions, setPredPositions] = useState<UserPredictionPosition[]>([]);
   const [perpPositions, setPerpPositions] = useState<UserPerpPosition[]>([]);
+  const { markets: predMarkets } = usePredictMarkets();
+  const trader = useTrader();
+  const me = trader.owner?.toBase58();
+  // real outcome positions: pm-AMM YES/NO balances of the trading wallet, cost basis from its own fills
+  const predPositions = (predMarkets ?? []).flatMap((m) =>
+    (["YES", "NO"] as const).flatMap((side) => {
+      const shares = trader.tokens[side === "YES" ? m.yesMint : m.noMint] ?? 0;
+      if (shares < 0.005) return [];
+      const buys = m.trades.filter((t) => t.wallet === me && t.kind === "buy" && t.side === side);
+      const bought = buys.reduce((a, t) => a + t.shares, 0);
+      const paid = buys.reduce((a, t) => a + t.usdc, 0);
+      const avg = bought > 0 ? paid / bought : side === "YES" ? m.price : 1 - m.price;
+      const mark = m.resolved ? (m.winner === side.toLowerCase() ? 1 : 0) : side === "YES" ? m.price : 1 - m.price;
+      return [{ id: `${m.spec.market}-${side}`, marketId: m.spec.market, symbol: m.spec.symbol, title: m.spec.question, side, shares, avgPriceCents: Math.round(avg * 1000) / 10, markCents: Math.round(mark * 1000) / 10, costUsd: shares * avg }];
+    }),
+  );
 
   useEffect(() => {
-    setPredPositions(loadPredictionPositions());
     setPerpPositions(loadPerpPositions());
   }, []);
 
@@ -81,11 +91,7 @@ export default function Portfolio() {
   }
 
   // Include active prediction tickets and perpetual margin in valuation
-  const predValue = predPositions.reduce((acc, p) => {
-    const mkt = PREDICTION_MARKETS.find((m) => m.id === p.marketId);
-    const markCents = mkt ? (p.side === "YES" ? mkt.yesCents : mkt.noCents) : p.avgPriceCents;
-    return acc + p.shares * (markCents / 100);
-  }, 0);
+  const predValue = predPositions.reduce((acc, p) => acc + p.shares * (p.markCents / 100), 0);
 
   const perpValue = perpPositions.reduce((acc, p) => {
     const mkt = PERP_MARKETS.find((m) => m.ticker === p.ticker);
@@ -105,12 +111,6 @@ export default function Portfolio() {
   const combinedTicketsVal = dVal + predValue;
   const combinedProjected = proj + perpAnnualCarry;
   const hist = v.history;
-
-  const handleClosePred = (id: string) => {
-    const next = predPositions.filter((p) => p.id !== id);
-    setPredPositions(next);
-    savePredictionPositions(next);
-  };
 
   const handleClosePerp = (id: string) => {
     const next = perpPositions.filter((p) => p.id !== id);
@@ -262,13 +262,13 @@ export default function Portfolio() {
 
       {/* Active Outcome Tickets & Perpetual Positions */}
       <div className="grid gap-4 lg:grid-cols-2">
-        {/* Outcome Tickets — Clean 2-Tier Institutional Cards */}
+        {/* Outcome Tickets: Clean 2-Tier Institutional Cards */}
         <div className="card relative overflow-hidden">
           <Rosette size={200} className="pointer-events-none absolute -right-16 -top-16 text-lime" opacity={0.04} />
           <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
             <div>
               <div className="display text-2xl">Outcome Tickets</div>
-              <div className="text-[11px] text-dim">Redeem 1:1 for $1.00 USDC when resolved</div>
+              <div className="text-[11px] text-dim">pm-AMM shares on devnet · winners redeem 1:1 for mUSDC</div>
             </div>
             <Link href="/app/predictions" className="text-xs font-medium text-lime hover:underline">
               Predictions →
@@ -285,8 +285,7 @@ export default function Portfolio() {
           ) : (
             <div className="divide-y divide-line">
               {predPositions.map((pos) => {
-                const mkt = PREDICTION_MARKETS.find((m) => m.id === pos.marketId);
-                const markCents = mkt ? (pos.side === "YES" ? mkt.yesCents : mkt.noCents) : pos.avgPriceCents;
+                const markCents = pos.markCents;
                 const valNow = pos.shares * (markCents / 100);
                 const pnl = valNow - pos.costUsd;
                 const theme = STOCK_THEMES[pos.symbol] ?? STOCK_THEMES.SPYx;
@@ -320,13 +319,12 @@ export default function Portfolio() {
                           {pos.title}
                         </Link>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => handleClosePred(pos.id)}
-                        className="h-7 shrink-0 rounded-lg border border-line-2 bg-surface-2 px-2.5 text-[11px] font-semibold text-ink transition-colors hover:border-lime/50 hover:text-lime"
+                      <Link
+                        href={`/app/predictions/${pos.marketId}?side=${pos.side}`}
+                        className="flex h-7 shrink-0 items-center rounded-lg border border-line-2 bg-surface-2 px-2.5 text-[11px] font-semibold text-ink transition-colors hover:border-lime/50 hover:text-lime"
                       >
-                        Cash Out
-                      </button>
+                        Trade
+                      </Link>
                     </div>
 
                     {/* Bottom Row: 4-Column Tabular Metrics Strip */}
@@ -364,7 +362,7 @@ export default function Portfolio() {
           )}
         </div>
 
-        {/* Perpetual Positions — Clean Bybit Position Cards */}
+        {/* Perpetual Positions: Clean Bybit Position Cards */}
         <div className="card relative overflow-hidden">
           <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
             <div>
@@ -477,8 +475,8 @@ export default function Portfolio() {
                       <div className="flex items-center gap-1.5 text-[11px] text-dim">
                         {pos.takeProfit || pos.stopLoss ? (
                           <span className="num rounded border border-line-2 bg-bg px-2 py-0.5 text-[10px]">
-                            TP/SL: {pos.takeProfit ? `$${pos.takeProfit}` : "—"} /{" "}
-                            {pos.stopLoss ? `$${pos.stopLoss}` : "—"}
+                            TP/SL: {pos.takeProfit ? `$${pos.takeProfit}` : "none"} /{" "}
+                            {pos.stopLoss ? `$${pos.stopLoss}` : "none"}
                           </span>
                         ) : (
                           <span className="text-[10px] text-faint">TP/SL: Not set</span>
