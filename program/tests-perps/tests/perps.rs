@@ -1,0 +1,601 @@
+//! LiteSVM tests for coupon_perps: the built .so, real Token-2022, mocked Pyth PriceUpdateV2 accounts.
+use litesvm::LiteSVM;
+use litesvm_token::{CreateAccount, CreateMint, MintTo};
+use solana_account::Account;
+use solana_address::Address;
+use solana_clock::Clock;
+use solana_instruction::{AccountMeta, Instruction};
+use solana_keypair::Keypair;
+use solana_signer::Signer;
+use solana_transaction::Transaction;
+use std::str::FromStr;
+
+const TOKEN_2022: &str = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+const PYTH_RECEIVER: &str = "rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ";
+const DISC: [u8; 8] = [34, 241, 35, 99, 157, 126, 244, 205];
+const USD: u64 = 1_000_000;
+const T0: i64 = 1_790_000_000;
+const MULT0: u64 = 1_000_000_000_000;
+
+fn a(s: &str) -> Address {
+    Address::from_str(s).unwrap()
+}
+fn tok() -> Address {
+    a(TOKEN_2022)
+}
+fn sys() -> Address {
+    Address::default()
+}
+
+struct Env {
+    svm: LiteSVM,
+    pid: Address,
+    admin: Keypair,
+    keeper: Keypair,
+    usdc: Address,
+    feed: [u8; 32],
+    pyth: Address,
+    market: Address,
+    now: i64,
+}
+
+fn w(k: Address) -> AccountMeta {
+    AccountMeta::new(k, false)
+}
+fn r(k: Address) -> AccountMeta {
+    AccountMeta::new_readonly(k, false)
+}
+fn s(k: Address) -> AccountMeta {
+    AccountMeta::new(k, true)
+}
+
+impl Env {
+    fn new() -> Self {
+        let mut svm = LiteSVM::new();
+        let pid = a("FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg");
+        let so = concat!(env!("CARGO_MANIFEST_DIR"), "/../target/deploy/coupon_perps.so");
+        svm.add_program_from_file(pid, so).unwrap();
+        let admin = Keypair::new();
+        let keeper = Keypair::new();
+        svm.airdrop(&admin.pubkey(), 100_000_000_000).unwrap();
+        svm.airdrop(&keeper.pubkey(), 10_000_000_000).unwrap();
+        let t = tok();
+        let usdc = CreateMint::new(&mut svm, &admin).decimals(6).token_program_id(&t).send().unwrap();
+        let mut feed = [0u8; 32];
+        feed[0] = 0x5a;
+        feed[31] = 0x01;
+        let pyth = Keypair::new().pubkey();
+        let mut e = Env { svm, pid, admin, keeper, usdc, feed, pyth, market: Address::default(), now: T0 };
+        e.set_clock(T0);
+        e
+    }
+    fn pda(&self, seeds: &[&[u8]]) -> Address {
+        Address::find_program_address(seeds, &self.pid).0
+    }
+    fn set_clock(&mut self, t: i64) {
+        self.now = t;
+        let mut c: Clock = self.svm.get_sysvar();
+        c.unix_timestamp = t;
+        c.slot += 1;
+        self.svm.set_sysvar(&c);
+    }
+    fn warp(&mut self, dt: i64) {
+        let t = self.now + dt;
+        self.set_clock(t);
+    }
+    /// write a PriceUpdateV2 with expo -8. `verified` false writes Partial verification.
+    fn price_full(&mut self, key: Address, owner: Address, price_usd_1e6: u64, conf_1e6: u64, publish: i64, verified: bool) {
+        let mut d = Vec::with_capacity(134);
+        d.extend_from_slice(&DISC);
+        d.extend_from_slice(&[7u8; 32]);
+        if verified {
+            d.push(1);
+        } else {
+            d.push(0);
+            d.push(3);
+        }
+        d.extend_from_slice(&self.feed);
+        d.extend_from_slice(&((price_usd_1e6 as i64) * 100).to_le_bytes());
+        d.extend_from_slice(&(conf_1e6 * 100).to_le_bytes());
+        d.extend_from_slice(&(-8i32).to_le_bytes());
+        d.extend_from_slice(&publish.to_le_bytes());
+        d.extend_from_slice(&(publish - 1).to_le_bytes());
+        d.extend_from_slice(&((price_usd_1e6 as i64) * 100).to_le_bytes());
+        d.extend_from_slice(&(conf_1e6 * 100).to_le_bytes());
+        d.extend_from_slice(&1u64.to_le_bytes());
+        d.resize(134, 0);
+        self.svm.set_account(key, Account { lamports: 2_000_000, data: d, owner, executable: false, rent_epoch: 0 }).unwrap();
+    }
+    fn price(&mut self, p: u64, conf: u64) {
+        let (k, n) = (self.pyth, self.now);
+        self.price_full(k, a(PYTH_RECEIVER), p, conf, n, true);
+    }
+    fn send(&mut self, ix: Instruction, signers: &[&Keypair]) -> Result<Vec<String>, String> {
+        let payer = signers[0].pubkey();
+        let tx = Transaction::new_signed_with_payer(&[ix], Some(&payer), signers, self.svm.latest_blockhash());
+        let res = self.svm.send_transaction(tx);
+        self.svm.expire_blockhash();
+        match res {
+            Ok(m) => Ok(m.logs),
+            Err(e) => Err(format!("{:?} {:?}", e.err, e.meta.logs)),
+        }
+    }
+    fn user(&mut self, usd: u64) -> (Keypair, Address) {
+        let u = Keypair::new();
+        self.svm.airdrop(&u.pubkey(), 10_000_000_000).unwrap();
+        let t = tok();
+        let mint = self.usdc;
+        let ta = CreateAccount::new(&mut self.svm, &u, &mint).owner(&u.pubkey()).token_program_id(&t).send().unwrap();
+        if usd > 0 {
+            MintTo::new(&mut self.svm, &self.admin, &mint, &ta, usd * USD).token_program_id(&t).send().unwrap();
+        }
+        (u, ta)
+    }
+    fn lp_account(&mut self, u: &Keypair) -> Address {
+        let t = tok();
+        let lp = self.pda(&[b"lp"]);
+        CreateAccount::new(&mut self.svm, u, &lp).owner(&u.pubkey()).token_program_id(&t).send().unwrap()
+    }
+    fn bal(&self, ta: &Address) -> u64 {
+        let d = self.svm.get_account(ta).unwrap().data;
+        u64::from_le_bytes(d[64..72].try_into().unwrap())
+    }
+    fn vault(&self) -> u64 {
+        self.bal(&self.pda(&[b"vault"]))
+    }
+
+    fn params(open_fee: u16, liq_fee: u16, maint: u16, conf: u16, age: u32, fund: u32, paused: u8) -> Vec<u8> {
+        let mut v = vec![];
+        v.extend_from_slice(&open_fee.to_le_bytes());
+        v.extend_from_slice(&liq_fee.to_le_bytes());
+        v.extend_from_slice(&maint.to_le_bytes());
+        v.extend_from_slice(&conf.to_le_bytes());
+        v.extend_from_slice(&age.to_le_bytes());
+        v.extend_from_slice(&fund.to_le_bytes());
+        v.push(paused);
+        v
+    }
+    /// fees 6 bps, liq fee 50 bps, maintenance 250 bps, conf cap 100 bps, 60 s staleness
+    fn init(&mut self, fund_bps_hour: u32) {
+        let mut d = vec![0u8];
+        d.extend_from_slice(self.keeper.pubkey().as_ref());
+        d.extend(Self::params(6, 50, 250, 100, 60, fund_bps_hour, 0));
+        let ix = Instruction {
+            program_id: self.pid,
+            accounts: vec![s(self.admin.pubkey()), w(self.pda(&[b"config"])), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), w(self.pda(&[b"lp"])), r(self.usdc), r(tok()), r(sys())],
+            data: d,
+        };
+        let admin = self.admin.insecure_clone();
+        self.send(ix, &[&admin]).unwrap();
+        let sym = *b"SPYx\0\0\0\0";
+        self.market = self.pda(&[b"market", &sym]);
+        let mut d = vec![1u8];
+        d.extend_from_slice(&sym);
+        d.extend_from_slice(&self.feed);
+        d.push(20);
+        d.extend_from_slice(&(1_000_000 * USD).to_le_bytes());
+        d.extend_from_slice(&MULT0.to_le_bytes());
+        let ix = Instruction { program_id: self.pid, accounts: vec![s(self.admin.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(sys())], data: d };
+        self.send(ix, &[&admin]).unwrap();
+        self.price(500 * USD, 0);
+    }
+    fn lp_ix(&self, tag: u8, u: &Keypair, uta: Address, ulp: Address, amount: u64, min: u64) -> Instruction {
+        let mut d = vec![tag];
+        d.extend_from_slice(&amount.to_le_bytes());
+        d.extend_from_slice(&min.to_le_bytes());
+        Instruction {
+            program_id: self.pid,
+            accounts: vec![s(u.pubkey()), r(self.pda(&[b"config"])), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), w(self.pda(&[b"lp"])), r(self.usdc), w(uta), w(ulp), r(tok()), r(self.market), r(self.pyth)],
+            data: d,
+        }
+    }
+    fn pos_key(&self, u: &Address, side: u8) -> Address {
+        self.pda(&[b"pos", self.market.as_ref(), u.as_ref(), &[side]])
+    }
+    fn open(&mut self, u: &Keypair, uta: Address, side: u8, size: u64, coll: u64) -> Result<Vec<String>, String> {
+        let acceptable = if side == 0 { u64::MAX } else { 0 };
+        self.open_px(u, uta, side, size, coll, acceptable)
+    }
+    fn open_px(&mut self, u: &Keypair, uta: Address, side: u8, size: u64, coll: u64, acceptable: u64) -> Result<Vec<String>, String> {
+        let mut d = vec![5u8, side];
+        d.extend_from_slice(&size.to_le_bytes());
+        d.extend_from_slice(&coll.to_le_bytes());
+        d.extend_from_slice(&acceptable.to_le_bytes());
+        let ix = Instruction {
+            program_id: self.pid,
+            accounts: vec![s(u.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(self.pos_key(&u.pubkey(), side)), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(uta), r(tok()), r(sys())],
+            data: d,
+        };
+        self.send(ix, &[u])
+    }
+    fn close(&mut self, u: &Keypair, uta: Address, side: u8, size: u64) -> Result<Vec<String>, String> {
+        let acceptable = if side == 0 { 0 } else { u64::MAX };
+        let mut d = vec![6u8];
+        d.extend_from_slice(&size.to_le_bytes());
+        d.extend_from_slice(&acceptable.to_le_bytes());
+        let ix = Instruction {
+            program_id: self.pid,
+            accounts: vec![s(u.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(self.pos_key(&u.pubkey(), side)), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(uta), r(tok())],
+            data: d,
+        };
+        self.send(ix, &[u])
+    }
+    fn collateral_ix(&mut self, add: bool, u: &Keypair, uta: Address, side: u8, amount: u64) -> Result<Vec<String>, String> {
+        let pos = self.pos_key(&u.pubkey(), side);
+        let accounts = if add {
+            vec![s(u.pubkey()), w(self.pda(&[b"config"])), w(self.market), w(pos), w(self.pda(&[b"vault"])), r(self.usdc), w(uta), r(tok())]
+        } else {
+            vec![s(u.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(pos), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(uta), r(tok())]
+        };
+        let mut d = vec![if add { 7u8 } else { 8u8 }];
+        d.extend_from_slice(&amount.to_le_bytes());
+        self.send(Instruction { program_id: self.pid, accounts, data: d }, &[u])
+    }
+    fn liquidate(&mut self, liq: &Keypair, liq_ta: Address, owner: &Address, owner_ta: Address, side: u8) -> Result<Vec<String>, String> {
+        let ix = Instruction {
+            program_id: self.pid,
+            accounts: vec![s(liq.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(self.pos_key(owner, side)), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(liq_ta), w(owner_ta), r(tok())],
+            data: vec![9u8],
+        };
+        self.send(ix, &[liq])
+    }
+    fn order_key(&self, u: &Address, nonce: u64) -> Address {
+        self.pda(&[b"order", u.as_ref(), &nonce.to_le_bytes()])
+    }
+    fn place(&mut self, u: &Keypair, uta: Address, nonce: u64, kind: u8, side: u8, trigger: u64, size: u64, coll: u64) -> Result<Vec<String>, String> {
+        let mut d = vec![10u8];
+        d.extend_from_slice(&nonce.to_le_bytes());
+        d.push(kind);
+        d.push(side);
+        d.extend_from_slice(&trigger.to_le_bytes());
+        d.extend_from_slice(&size.to_le_bytes());
+        d.extend_from_slice(&coll.to_le_bytes());
+        let ix = Instruction {
+            program_id: self.pid,
+            accounts: vec![s(u.pubkey()), w(self.pda(&[b"config"])), r(self.market), w(self.order_key(&u.pubkey(), nonce)), w(self.pos_key(&u.pubkey(), side)), w(self.pda(&[b"vault"])), r(self.usdc), w(uta), r(tok()), r(sys())],
+            data: d,
+        };
+        self.send(ix, &[u])
+    }
+    fn cancel(&mut self, u: &Keypair, uta: Address, nonce: u64) -> Result<Vec<String>, String> {
+        let ix = Instruction {
+            program_id: self.pid,
+            accounts: vec![s(u.pubkey()), w(self.pda(&[b"config"])), w(self.order_key(&u.pubkey(), nonce)), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(uta), r(tok())],
+            data: vec![11u8],
+        };
+        self.send(ix, &[u])
+    }
+    fn execute(&mut self, owner: &Address, owner_ta: Address, nonce: u64, side: u8) -> Result<Vec<String>, String> {
+        let k = self.keeper.insecure_clone();
+        let ix = Instruction {
+            program_id: self.pid,
+            accounts: vec![s(k.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(self.order_key(owner, nonce)), w(self.pos_key(owner, side)), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(owner_ta), w(*owner), r(tok())],
+            data: vec![12u8],
+        };
+        self.send(ix, &[&k])
+    }
+    fn book_dividend(&mut self, signer: &Keypair, mult: u64) -> Result<Vec<String>, String> {
+        let mut d = vec![14u8];
+        d.extend_from_slice(&mult.to_le_bytes());
+        let ix = Instruction { program_id: self.pid, accounts: vec![s(signer.pubkey()), r(self.pda(&[b"config"])), w(self.market)], data: d };
+        self.send(ix, &[signer])
+    }
+    fn seed_pool(&mut self, usd: u64) -> (Keypair, Address, Address) {
+        let (lp, lta) = self.user(usd);
+        let llp = self.lp_account(&lp);
+        let ix = self.lp_ix(3, &lp, lta, llp, usd * USD, 0);
+        self.send(ix, &[&lp]).unwrap();
+        (lp, lta, llp)
+    }
+    fn pos(&self, u: &Address, side: u8) -> (u64, u64, u64) {
+        let d = self.svm.get_account(&self.pos_key(u, side)).unwrap().data;
+        let g = |o: usize| u64::from_le_bytes(d[o..o + 8].try_into().unwrap());
+        (g(73), g(81), g(89))
+    }
+    fn market_oi(&self) -> (u64, u64) {
+        let d = self.svm.get_account(&self.market).unwrap().data;
+        let g = |o: usize| u64::from_le_bytes(d[o..o + 8].try_into().unwrap());
+        (g(57), g(73))
+    }
+    fn totals(&self) -> (u64, u64) {
+        let d = self.svm.get_account(&self.pda(&[b"config"])).unwrap().data;
+        let g = |o: usize| u64::from_le_bytes(d[o..o + 8].try_into().unwrap());
+        (g(121), g(129))
+    }
+}
+
+fn err_code(e: &Result<Vec<String>, String>, code: u32) {
+    let s = e.as_ref().err().unwrap_or_else(|| panic!("expected error {code}, got Ok"));
+    assert!(s.contains(&format!("Custom({code})")), "expected Custom({code}), got {s}");
+}
+
+#[test]
+fn long_round_trip_pays_pnl_minus_fees() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    assert_eq!(e.bal(&uta), 1_000 * USD - 100 * USD - 600_000);
+    let (size, units, coll) = e.pos(&u.pubkey(), 0);
+    assert_eq!((size, units, coll), (1_000 * USD, 2 * USD, 100 * USD));
+    assert_eq!(e.totals().0, 100 * USD);
+    e.warp(30);
+    e.price(550 * USD, 0);
+    e.close(&u, uta, 0, 0).unwrap();
+    assert_eq!(e.bal(&uta), 1_000 * USD - 600_000 + 100 * USD - 600_000);
+    assert_eq!(e.pos(&u.pubkey(), 0), (0, 0, 0));
+    assert_eq!(e.market_oi(), (0, 0));
+    assert_eq!(e.totals(), (0, 0));
+    assert_eq!(e.vault(), 100_000 * USD - 100 * USD + 1_200_000);
+}
+
+#[test]
+fn short_profits_when_price_falls_and_fills_cross_confidence() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.price(500 * USD, 250_000);
+    e.open(&u, uta, 1, 1_000 * USD, 200 * USD).unwrap();
+    let (_, units, _) = e.pos(&u.pubkey(), 1);
+    assert_eq!(units, (1_000u128 * USD as u128 * USD as u128 / 499_750_000) as u64);
+    e.warp(10);
+    e.price(450 * USD, 250_000);
+    let before = e.bal(&uta);
+    e.close(&u, uta, 1, 0).unwrap();
+    let value = units as u128 * 450_250_000 / USD as u128;
+    let pnl = 1_000 * USD as i128 - value as i128;
+    let expect = 200 * USD as i128 + pnl - 600_000;
+    assert_eq!(e.bal(&uta) - before, expect as u64);
+    assert!(pnl > 99 * USD as i128);
+}
+
+#[test]
+fn slippage_guard_rejects_bad_fill() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(10_000);
+    let (u, uta) = e.user(1_000);
+    let r = e.open_px(&u, uta, 0, 1_000 * USD, 100 * USD, 499 * USD);
+    assert!(r.unwrap_err().contains("Custom("));
+}
+
+#[test]
+fn leverage_capped_at_20x() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    err_code(&e.open(&u, uta, 0, 2_001 * USD, 100 * USD), 102);
+    e.open(&u, uta, 0, 2_000 * USD, 100 * USD).unwrap();
+    err_code(&e.collateral_ix(false, &u, uta, 0, 10 * USD), 102);
+    e.collateral_ix(true, &u, uta, 0, 50 * USD).unwrap();
+    assert_eq!(e.pos(&u.pubkey(), 0).2, 150 * USD);
+    e.collateral_ix(false, &u, uta, 0, 40 * USD).unwrap();
+    assert_eq!(e.pos(&u.pubkey(), 0).2, 110 * USD);
+    assert_eq!(e.totals().0, 110 * USD);
+}
+
+#[test]
+fn oracle_checks_stale_wide_unverified_and_fake_owner() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(10_000);
+    let (u, uta) = e.user(1_000);
+    let (k, n) = (e.pyth, e.now);
+    e.price_full(k, a(PYTH_RECEIVER), 500 * USD, 0, n - 61, true);
+    err_code(&e.open(&u, uta, 0, 100 * USD, 50 * USD), 100);
+    e.price_full(k, a(PYTH_RECEIVER), 500 * USD, 6 * USD, n, true);
+    err_code(&e.open(&u, uta, 0, 100 * USD, 50 * USD), 101);
+    e.price_full(k, a(PYTH_RECEIVER), 500 * USD, 0, n, false);
+    err_code(&e.open(&u, uta, 0, 100 * USD, 50 * USD), 110);
+    let fake = Keypair::new().pubkey();
+    e.price_full(fake, Keypair::new().pubkey(), 500 * USD, 0, n, true);
+    e.pyth = fake;
+    assert!(e.open(&u, uta, 0, 100 * USD, 50 * USD).is_err());
+    e.pyth = k;
+    e.price_full(k, a(PYTH_RECEIVER), 500 * USD, 0, n, true);
+    e.open(&u, uta, 0, 100 * USD, 50 * USD).unwrap();
+}
+
+#[test]
+fn skew_funding_charges_the_crowded_side() {
+    let mut e = Env::new();
+    e.init(10);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    let after_open = e.bal(&uta);
+    e.warp(3600);
+    e.price(500 * USD, 0);
+    e.close(&u, uta, 0, 0).unwrap();
+    assert_eq!(e.bal(&uta) - after_open, 100 * USD - 1_000_000 - 600_000);
+}
+
+#[test]
+fn balanced_book_pays_no_skew_funding() {
+    let mut e = Env::new();
+    e.init(10);
+    e.seed_pool(100_000);
+    let (l, lta) = e.user(1_000);
+    let (s_, sta) = e.user(1_000);
+    e.open(&l, lta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.open(&s_, sta, 1, 1_000 * USD, 100 * USD).unwrap();
+    e.warp(7200);
+    e.price(500 * USD, 0);
+    let b = e.bal(&lta);
+    e.close(&l, lta, 0, 0).unwrap();
+    assert_eq!(e.bal(&lta) - b, 100 * USD - 600_000);
+}
+
+#[test]
+fn dividend_booking_pays_longs_and_charges_shorts() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (l, lta) = e.user(1_000);
+    let (sh, sta) = e.user(1_000);
+    e.open(&l, lta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.open(&sh, sta, 1, 1_000 * USD, 100 * USD).unwrap();
+    let (rando, _) = e.user(0);
+    assert!(e.book_dividend(&rando, MULT0 * 1005 / 1000).is_err());
+    let k = e.keeper.insecure_clone();
+    assert!(e.book_dividend(&k, MULT0 * 111 / 100).is_err());
+    e.book_dividend(&k, MULT0 * 1005 / 1000).unwrap();
+    assert!(e.book_dividend(&k, MULT0 * 1005 / 1000).is_err());
+    e.warp(5);
+    e.price(500 * USD, 0);
+    let (bl, bs) = (e.bal(&lta), e.bal(&sta));
+    e.close(&l, lta, 0, 0).unwrap();
+    e.close(&sh, sta, 1, 0).unwrap();
+    assert_eq!(e.bal(&lta) - bl, 100 * USD + 5 * USD - 600_000);
+    assert_eq!(e.bal(&sta) - bs, 100 * USD - 5 * USD - 600_000);
+}
+
+#[test]
+fn liquidation_below_maintenance() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let (liq, liq_ta) = e.user(0);
+    e.open(&u, uta, 0, 2_000 * USD, 100 * USD).unwrap();
+    let after_open = e.bal(&uta);
+    e.warp(5);
+    e.price(490 * USD, 0);
+    err_code(&e.liquidate(&liq, liq_ta, &u.pubkey(), uta, 0), 104);
+    e.warp(5);
+    e.price(486_250_000, 0);
+    e.liquidate(&liq, liq_ta, &u.pubkey(), uta, 0).unwrap();
+    assert_eq!(e.bal(&liq_ta), 10 * USD);
+    assert_eq!(e.bal(&uta) - after_open, 35 * USD);
+    assert_eq!(e.pos(&u.pubkey(), 0).0, 0);
+    assert_eq!(e.totals(), (0, 0));
+}
+
+#[test]
+fn underwater_position_pays_nothing_and_pool_absorbs() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let (liq, liq_ta) = e.user(0);
+    e.open(&u, uta, 0, 2_000 * USD, 100 * USD).unwrap();
+    let after = e.bal(&uta);
+    e.warp(5);
+    e.price(470 * USD, 0);
+    e.liquidate(&liq, liq_ta, &u.pubkey(), uta, 0).unwrap();
+    assert_eq!(e.bal(&liq_ta), 0);
+    assert_eq!(e.bal(&uta), after);
+    assert_eq!(e.vault(), 100_000 * USD + 100 * USD + 1_200_000);
+}
+
+#[test]
+fn limit_open_escrows_and_fills_only_when_triggered() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.place(&u, uta, 1, 0, 0, 480 * USD, 1_000 * USD, 100 * USD).unwrap();
+    assert_eq!(e.bal(&uta), 1_000 * USD - 100 * USD - 600_000);
+    assert_eq!(e.totals(), (0, 100 * USD + 600_000));
+    err_code(&e.place(&u, uta, 2, 0, 0, 480 * USD, 2_200 * USD, 100 * USD), 102);
+    err_code(&e.execute(&u.pubkey(), uta, 1, 0), 105);
+    e.warp(5);
+    e.price(479 * USD, 0);
+    e.execute(&u.pubkey(), uta, 1, 0).unwrap();
+    let (size, units, coll) = e.pos(&u.pubkey(), 0);
+    assert_eq!((size, coll), (1_000 * USD, 100 * USD));
+    assert_eq!(units, (1_000u128 * USD as u128 * USD as u128 / (479 * USD) as u128) as u64);
+    assert_eq!(e.totals(), (100 * USD, 0));
+    assert!(e.svm.get_account(&e.order_key(&u.pubkey(), 1)).map(|a| a.lamports == 0).unwrap_or(true));
+}
+
+#[test]
+fn cancel_limit_refunds_escrow() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(10_000);
+    let (u, uta) = e.user(1_000);
+    e.place(&u, uta, 7, 0, 1, 520 * USD, 500 * USD, 50 * USD).unwrap();
+    e.cancel(&u, uta, 7).unwrap();
+    assert_eq!(e.bal(&uta), 1_000 * USD);
+    assert_eq!(e.totals(), (0, 0));
+}
+
+#[test]
+fn take_profit_and_stop_loss() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    err_code(&e.place(&u, uta, 1, 1, 1, 450 * USD, 0, 0), 109);
+    e.place(&u, uta, 1, 1, 0, 550 * USD, 0, 0).unwrap();
+    e.place(&u, uta, 2, 2, 0, 450 * USD, 0, 0).unwrap();
+    err_code(&e.execute(&u.pubkey(), uta, 1, 0), 105);
+    err_code(&e.execute(&u.pubkey(), uta, 2, 0), 105);
+    e.warp(5);
+    e.price(551 * USD, 0);
+    let b = e.bal(&uta);
+    e.execute(&u.pubkey(), uta, 1, 0).unwrap();
+    assert_eq!(e.bal(&uta) - b, 100 * USD + 102 * USD - 600_000);
+    e.warp(5);
+    e.price(440 * USD, 0);
+    e.execute(&u.pubkey(), uta, 2, 0).unwrap();
+    assert_eq!(e.bal(&uta) - b, 100 * USD + 102 * USD - 600_000);
+}
+
+#[test]
+fn partial_close_keeps_proportional_margin() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.warp(5);
+    e.price(520 * USD, 0);
+    let b = e.bal(&uta);
+    e.close(&u, uta, 0, 400 * USD).unwrap();
+    assert_eq!(e.bal(&uta) - b, 40 * USD + 16 * USD - 240_000);
+    assert_eq!(e.pos(&u.pubkey(), 0), (600 * USD, 1_200_000, 60 * USD));
+}
+
+#[test]
+fn lp_shares_track_nav_and_withdrawals_keep_reserves() {
+    let mut e = Env::new();
+    e.init(0);
+    let (lp, lta, llp) = e.seed_pool(10_000);
+    assert_eq!(e.bal(&llp), 10_000 * USD);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.warp(5);
+    e.price(475 * USD, 0);
+    // the only LP cannot pull out the margin and the open interest buffer under an open position
+    let ix = e.lp_ix(4, &lp, lta, llp, 10_000 * USD, 0);
+    err_code(&e.send(ix, &[&lp]), 107);
+    let (lp2, l2ta) = e.user(1_000);
+    let l2lp = e.lp_account(&lp2);
+    let ix = e.lp_ix(3, &lp2, l2ta, l2lp, 1_000 * USD, 0);
+    e.send(ix, &[&lp2]).unwrap();
+    let nav = 10_000 * USD as u128 + 50 * USD as u128 + 600_000;
+    let expect = (1_000 * USD as u128 * 10_000 * USD as u128 / nav) as u64;
+    assert_eq!(e.bal(&l2lp), expect);
+    e.close(&u, uta, 0, 0).unwrap();
+    let ix = e.lp_ix(4, &lp, lta, llp, 10_000 * USD, 0);
+    e.send(ix, &[&lp]).unwrap();
+    let total = 11_000 * USD as u128 + 50 * USD as u128 + 1_200_000;
+    let supply = 10_000 * USD as u128 + expect as u128;
+    assert_eq!(e.bal(&lta) as u128, 10_000 * USD as u128 * total / supply);
+    assert!(e.bal(&lta) > 10_000 * USD);
+}
+
+#[test]
+fn open_interest_cap() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(100_000);
+    err_code(&e.open(&u, uta, 0, 1_000_001 * USD, 60_000 * USD), 103);
+}

@@ -1,0 +1,1317 @@
+//! coupon_perps: perpetual futures on xStocks, priced by Pyth, with dividend aware funding.
+//!
+//! One USDC vault (Coupon test USDC, Token-2022) holds LP capital, trader margin and order escrow.
+//! The LP pool is the counterparty to every position (oracle priced, no order book).
+//!
+//! Accounts (PDAs of this program):
+//!   config   ["config"]                        admin, keeper, USDC mint, risk params, market list, totals
+//!   auth     ["auth"]                          signer of the vault and the LP mint (no data)
+//!   vault    ["vault"]                         Token-2022 USDC account owned by auth
+//!   lp       ["lp"]                            Token-2022 LP mint (6 dp), authority auth
+//!   market   ["market", symbol(8)]             Pyth feed, open interest, funding indexes, dividend state
+//!   position ["pos", market, owner, side]      isolated margin position, one per owner, market and side
+//!   order    ["order", owner, nonce u64 le]    limit open, take profit or stop loss, filled by anyone when it triggers
+//!
+//! Pricing: Pyth PriceUpdateV2 accounts (Pyth Solana receiver), fully verified, fresh within
+//! `max_age`, confidence within `max_conf_bps`. Trades fill at mid +- confidence (longs buy at the ask).
+//! Liquidations and the LP valuation use mid.
+//!
+//! Funding (per second, per USD of notional, 1e12 fixed point) has two parts:
+//!   skew:     the crowded side pays `fund_bps_hour * skew` per hour, skew = (L - S) / (L + S)
+//!   dividend: when an xStock pays a dividend Backed raises its Token-2022 multiplier. The keeper books
+//!             the new multiplier; longs receive and shorts pay (m_new / m_old - 1) of their notional,
+//!             so a long perp tracks the total return of holding the xStock.
+
+use coupon_common::*;
+use solana_program::{
+    account_info::AccountInfo,
+    clock::Clock,
+    entrypoint::ProgramResult,
+    instruction::{AccountMeta, Instruction},
+    msg,
+    program::{invoke, invoke_signed},
+    program_error::ProgramError,
+    pubkey,
+    pubkey::Pubkey,
+    rent::Rent,
+    system_instruction, system_program,
+    sysvar::Sysvar,
+};
+
+#[cfg(not(feature = "no-entrypoint"))]
+solana_program::entrypoint!(process);
+
+pub const PYTH_RECEIVER: Pubkey = pubkey!("rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ");
+pub const PRICE_UPDATE_V2_DISC: [u8; 8] = [34, 241, 35, 99, 157, 126, 244, 205];
+pub const PRICE_SCALE: u128 = 1_000_000; // prices as 1e6 USD
+pub const FUND_SCALE: i128 = 1_000_000_000_000; // funding index per USD of notional
+pub const MAX_MARKETS: usize = 16;
+
+pub mod ix {
+    pub const INIT_CONFIG: u8 = 0;
+    pub const ADD_MARKET: u8 = 1;
+    pub const SET_PARAMS: u8 = 2;
+    pub const DEPOSIT_LP: u8 = 3;
+    pub const WITHDRAW_LP: u8 = 4;
+    pub const OPEN: u8 = 5;
+    pub const CLOSE: u8 = 6;
+    pub const ADD_COLLATERAL: u8 = 7;
+    pub const REMOVE_COLLATERAL: u8 = 8;
+    pub const LIQUIDATE: u8 = 9;
+    pub const PLACE_ORDER: u8 = 10;
+    pub const CANCEL_ORDER: u8 = 11;
+    pub const EXECUTE_ORDER: u8 = 12;
+    pub const UPDATE_FUNDING: u8 = 13;
+    pub const BOOK_DIVIDEND: u8 = 14;
+}
+
+pub mod order_kind {
+    pub const LIMIT_OPEN: u8 = 0;
+    pub const TAKE_PROFIT: u8 = 1;
+    pub const STOP_LOSS: u8 = 2;
+}
+
+/// perps specific errors start at 100 (shared ones are 1..14)
+#[derive(Debug, Clone, Copy)]
+#[repr(u32)]
+pub enum PerpError {
+    StalePrice = 100,
+    WideConfidence = 101,
+    Leverage = 102,
+    OpenInterest = 103,
+    NotLiquidatable = 104,
+    NotTriggered = 105,
+    Liquidatable = 106,
+    PoolLiquidity = 107,
+    Paused = 108,
+    BadOrder = 109,
+    UnverifiedPrice = 110,
+}
+impl From<PerpError> for ProgramError {
+    fn from(e: PerpError) -> Self {
+        msg!("error: {:?}", e);
+        ProgramError::Custom(e as u32)
+    }
+}
+type PE = PerpError;
+
+// ---------- byte cursor ----------
+struct W<'a> {
+    d: &'a mut [u8],
+    o: usize,
+}
+impl<'a> W<'a> {
+    fn new(d: &'a mut [u8]) -> Self {
+        Self { d, o: 0 }
+    }
+    fn put(&mut self, b: &[u8]) {
+        self.d[self.o..self.o + b.len()].copy_from_slice(b);
+        self.o += b.len();
+    }
+    fn pk(&mut self, k: &Pubkey) {
+        self.put(k.as_ref())
+    }
+    fn u8(&mut self, v: u8) {
+        self.put(&[v])
+    }
+    fn u16(&mut self, v: u16) {
+        self.put(&v.to_le_bytes())
+    }
+    fn u32(&mut self, v: u32) {
+        self.put(&v.to_le_bytes())
+    }
+    fn u64(&mut self, v: u64) {
+        self.put(&v.to_le_bytes())
+    }
+    fn i64(&mut self, v: i64) {
+        self.put(&v.to_le_bytes())
+    }
+    fn i128(&mut self, v: i128) {
+        self.put(&v.to_le_bytes())
+    }
+}
+struct R<'a> {
+    d: &'a [u8],
+    o: usize,
+}
+impl<'a> R<'a> {
+    fn new(d: &'a [u8]) -> Self {
+        Self { d, o: 0 }
+    }
+    fn take(&mut self, n: usize) -> &'a [u8] {
+        let s = &self.d[self.o..self.o + n];
+        self.o += n;
+        s
+    }
+    fn pk(&mut self) -> Pubkey {
+        Pubkey::new_from_array(self.take(32).try_into().unwrap())
+    }
+    fn u8(&mut self) -> u8 {
+        self.take(1)[0]
+    }
+    fn u16(&mut self) -> u16 {
+        u16::from_le_bytes(self.take(2).try_into().unwrap())
+    }
+    fn u32(&mut self) -> u32 {
+        u32::from_le_bytes(self.take(4).try_into().unwrap())
+    }
+    fn u64(&mut self) -> u64 {
+        u64::from_le_bytes(self.take(8).try_into().unwrap())
+    }
+    fn i64(&mut self) -> i64 {
+        i64::from_le_bytes(self.take(8).try_into().unwrap())
+    }
+    fn i128(&mut self) -> i128 {
+        i128::from_le_bytes(self.take(16).try_into().unwrap())
+    }
+}
+fn args(data: &[u8], n: usize) -> Result<R<'_>, ProgramError> {
+    if data.len() < 1 + n {
+        return Err(E::BadData.into());
+    }
+    Ok(R::new(&data[1..]))
+}
+
+// ---------- state ----------
+const TAG_CONFIG: &[u8; 8] = b"CPPCFG01";
+const TAG_MARKET: &[u8; 8] = b"CPPMKT01";
+const TAG_POS: &[u8; 8] = b"CPPPOS01";
+const TAG_ORDER: &[u8; 8] = b"CPPORD01";
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Params {
+    pub open_fee_bps: u16,
+    pub liq_fee_bps: u16,
+    pub maint_bps: u16,
+    pub max_conf_bps: u16,
+    pub max_age: u32,
+    pub fund_bps_hour: u32,
+    pub paused: u8,
+}
+pub const PARAMS_LEN: usize = 2 * 4 + 4 * 2 + 1;
+
+pub struct Config {
+    pub admin: Pubkey,
+    pub keeper: Pubkey,
+    pub usdc: Pubkey,
+    pub params: Params,
+    pub total_collateral: u64,
+    pub total_escrow: u64,
+    pub markets: Vec<Pubkey>,
+}
+pub const CONFIG_LEN: usize = 8 + 32 * 3 + PARAMS_LEN + 8 + 8 + 1 + 32 * MAX_MARKETS;
+
+impl Config {
+    fn read(d: &[u8]) -> Result<Self, ProgramError> {
+        if d.len() < CONFIG_LEN || &d[..8] != TAG_CONFIG {
+            return Err(E::BadAccount.into());
+        }
+        let mut r = R::new(&d[8..]);
+        let admin = r.pk();
+        let keeper = r.pk();
+        let usdc = r.pk();
+        let params = read_params(&mut r);
+        let total_collateral = r.u64();
+        let total_escrow = r.u64();
+        let n = r.u8() as usize;
+        let markets = (0..n.min(MAX_MARKETS)).map(|_| r.pk()).collect();
+        Ok(Self { admin, keeper, usdc, params, total_collateral, total_escrow, markets })
+    }
+    fn write(&self, d: &mut [u8]) {
+        let mut w = W::new(d);
+        w.put(TAG_CONFIG);
+        w.pk(&self.admin);
+        w.pk(&self.keeper);
+        w.pk(&self.usdc);
+        write_params(&mut w, &self.params);
+        w.u64(self.total_collateral);
+        w.u64(self.total_escrow);
+        w.u8(self.markets.len() as u8);
+        for m in &self.markets {
+            w.pk(m);
+        }
+    }
+}
+fn read_params(r: &mut R) -> Params {
+    Params { open_fee_bps: r.u16(), liq_fee_bps: r.u16(), maint_bps: r.u16(), max_conf_bps: r.u16(), max_age: r.u32(), fund_bps_hour: r.u32(), paused: r.u8() }
+}
+fn write_params(w: &mut W, p: &Params) {
+    w.u16(p.open_fee_bps);
+    w.u16(p.liq_fee_bps);
+    w.u16(p.maint_bps);
+    w.u16(p.max_conf_bps);
+    w.u32(p.max_age);
+    w.u32(p.fund_bps_hour);
+    w.u8(p.paused);
+}
+
+#[derive(Clone, Debug)]
+pub struct Market {
+    pub symbol: [u8; 8],
+    pub feed: [u8; 32],
+    pub max_leverage: u8,
+    pub max_oi: u64,
+    pub long_size: u64,
+    pub long_units: u64,
+    pub short_size: u64,
+    pub short_units: u64,
+    pub idx_long: i128,
+    pub idx_short: i128,
+    pub last_funding_ts: i64,
+    pub multiplier: u64,
+    pub dividends: u32,
+    pub last_price: u64,
+    pub last_price_ts: i64,
+    pub bump: u8,
+}
+pub const MARKET_LEN: usize = 8 + 8 + 32 + 1 + 8 * 5 + 16 * 2 + 8 + 8 + 4 + 8 + 8 + 1;
+impl Market {
+    fn read(d: &[u8]) -> Result<Self, ProgramError> {
+        if d.len() < MARKET_LEN || &d[..8] != TAG_MARKET {
+            return Err(E::BadAccount.into());
+        }
+        let mut r = R::new(&d[8..]);
+        Ok(Self {
+            symbol: r.take(8).try_into().unwrap(),
+            feed: r.take(32).try_into().unwrap(),
+            max_leverage: r.u8(),
+            max_oi: r.u64(),
+            long_size: r.u64(),
+            long_units: r.u64(),
+            short_size: r.u64(),
+            short_units: r.u64(),
+            idx_long: r.i128(),
+            idx_short: r.i128(),
+            last_funding_ts: r.i64(),
+            multiplier: r.u64(),
+            dividends: r.u32(),
+            last_price: r.u64(),
+            last_price_ts: r.i64(),
+            bump: r.u8(),
+        })
+    }
+    fn write(&self, d: &mut [u8]) {
+        let mut w = W::new(d);
+        w.put(TAG_MARKET);
+        w.put(&self.symbol);
+        w.put(&self.feed);
+        w.u8(self.max_leverage);
+        w.u64(self.max_oi);
+        w.u64(self.long_size);
+        w.u64(self.long_units);
+        w.u64(self.short_size);
+        w.u64(self.short_units);
+        w.i128(self.idx_long);
+        w.i128(self.idx_short);
+        w.i64(self.last_funding_ts);
+        w.u64(self.multiplier);
+        w.u32(self.dividends);
+        w.u64(self.last_price);
+        w.i64(self.last_price_ts);
+        w.u8(self.bump);
+    }
+    fn idx(&self, side: u8) -> i128 {
+        if side == 0 {
+            self.idx_long
+        } else {
+            self.idx_short
+        }
+    }
+    /// accrue skew funding up to `now`
+    fn accrue(&mut self, now: i64, fund_bps_hour: u32) {
+        let dt = now.saturating_sub(self.last_funding_ts);
+        if dt <= 0 {
+            return;
+        }
+        let l = self.long_size as i128;
+        let s = self.short_size as i128;
+        if l + s > 0 && fund_bps_hour > 0 {
+            // per second per USD notional, 1e12: bps/hour * skew
+            let paid = (fund_bps_hour as i128) * FUND_SCALE / 10_000 * (l - s) * dt as i128 / ((l + s) * 3600);
+            self.idx_long -= paid;
+            self.idx_short += paid;
+        }
+        self.last_funding_ts = now;
+    }
+    /// traders' aggregate unrealized PnL at `price` (positive = traders win, pool loses)
+    fn trader_pnl(&self, price: u64) -> i128 {
+        let p = price as i128;
+        let long = (self.long_units as i128) * p / PRICE_SCALE as i128 - self.long_size as i128;
+        let short = self.short_size as i128 - (self.short_units as i128) * p / PRICE_SCALE as i128;
+        long + short
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Position {
+    pub owner: Pubkey,
+    pub market: Pubkey,
+    pub side: u8,
+    pub size: u64,
+    pub units: u64,
+    pub collateral: u64,
+    pub entry_idx: i128,
+    pub opened_ts: i64,
+    pub bump: u8,
+}
+pub const POSITION_LEN: usize = 8 + 32 + 32 + 1 + 8 * 3 + 16 + 8 + 1;
+impl Position {
+    fn read(d: &[u8]) -> Result<Self, ProgramError> {
+        if d.len() < POSITION_LEN || &d[..8] != TAG_POS {
+            return Err(E::BadAccount.into());
+        }
+        let mut r = R::new(&d[8..]);
+        Ok(Self { owner: r.pk(), market: r.pk(), side: r.u8(), size: r.u64(), units: r.u64(), collateral: r.u64(), entry_idx: r.i128(), opened_ts: r.i64(), bump: r.u8() })
+    }
+    fn write(&self, d: &mut [u8]) {
+        let mut w = W::new(d);
+        w.put(TAG_POS);
+        w.pk(&self.owner);
+        w.pk(&self.market);
+        w.u8(self.side);
+        w.u64(self.size);
+        w.u64(self.units);
+        w.u64(self.collateral);
+        w.i128(self.entry_idx);
+        w.i64(self.opened_ts);
+        w.u8(self.bump);
+    }
+    fn pnl(&self, price: u64) -> i128 {
+        let value = (self.units as i128) * (price as i128) / PRICE_SCALE as i128;
+        if self.side == 0 {
+            value - self.size as i128
+        } else {
+            self.size as i128 - value
+        }
+    }
+    fn funding(&self, m: &Market) -> i128 {
+        (self.size as i128) * (m.idx(self.side) - self.entry_idx) / FUND_SCALE
+    }
+    fn equity(&self, m: &Market, price: u64) -> i128 {
+        self.collateral as i128 + self.pnl(price) + self.funding(m)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Order {
+    pub owner: Pubkey,
+    pub market: Pubkey,
+    pub side: u8,
+    pub kind: u8,
+    pub trigger: u64,
+    pub size: u64,
+    pub collateral: u64,
+    pub fee: u64,
+    pub nonce: u64,
+    pub created: i64,
+}
+pub const ORDER_LEN: usize = 8 + 32 + 32 + 1 + 1 + 8 * 5 + 8;
+impl Order {
+    fn read(d: &[u8]) -> Result<Self, ProgramError> {
+        if d.len() < ORDER_LEN || &d[..8] != TAG_ORDER {
+            return Err(E::BadAccount.into());
+        }
+        let mut r = R::new(&d[8..]);
+        Ok(Self { owner: r.pk(), market: r.pk(), side: r.u8(), kind: r.u8(), trigger: r.u64(), size: r.u64(), collateral: r.u64(), fee: r.u64(), nonce: r.u64(), created: r.i64() })
+    }
+    fn write(&self, d: &mut [u8]) {
+        let mut w = W::new(d);
+        w.put(TAG_ORDER);
+        w.pk(&self.owner);
+        w.pk(&self.market);
+        w.u8(self.side);
+        w.u8(self.kind);
+        w.u64(self.trigger);
+        w.u64(self.size);
+        w.u64(self.collateral);
+        w.u64(self.fee);
+        w.u64(self.nonce);
+        w.i64(self.created);
+    }
+}
+
+// ---------- pyth ----------
+pub struct Price {
+    pub price: u64,
+    pub conf: u64,
+    pub publish_time: i64,
+}
+/// Read a fully verified PriceUpdateV2 for `feed`, as 1e6 USD.
+pub fn read_pyth(a: &AccountInfo, feed: &[u8; 32], now: i64, max_age: u32, max_conf_bps: u16) -> Result<Price, ProgramError> {
+    if a.owner != &PYTH_RECEIVER {
+        return Err(E::BadAccount.into());
+    }
+    let d = a.try_borrow_data()?;
+    if d.len() < 8 + 32 + 2 + 32 + 8 + 8 + 4 + 8 || d[..8] != PRICE_UPDATE_V2_DISC {
+        return Err(E::BadAccount.into());
+    }
+    // verification_level: 0 = Partial { num_signatures: u8 }, 1 = Full
+    let mut o = 40;
+    if d[o] != 1 {
+        return Err(PE::UnverifiedPrice.into());
+    }
+    o += 1;
+    if &d[o..o + 32] != feed {
+        return Err(E::BadAccount.into());
+    }
+    o += 32;
+    let price = i64::from_le_bytes(d[o..o + 8].try_into().unwrap());
+    let conf = u64::from_le_bytes(d[o + 8..o + 16].try_into().unwrap());
+    let expo = i32::from_le_bytes(d[o + 16..o + 20].try_into().unwrap());
+    let publish_time = i64::from_le_bytes(d[o + 20..o + 28].try_into().unwrap());
+    if price <= 0 {
+        return Err(E::BadData.into());
+    }
+    if publish_time + (max_age as i64) < now {
+        return Err(PE::StalePrice.into());
+    }
+    let scale = |v: u128| -> Result<u64, ProgramError> {
+        let e = expo + 6;
+        let r = if e >= 0 { v.checked_mul(10u128.pow(e as u32)).ok_or(E::Math)? } else { v / 10u128.pow((-e) as u32) };
+        to64(r)
+    };
+    let p = scale(price as u128)?;
+    let c = scale(conf as u128)?;
+    if p == 0 {
+        return Err(E::BadData.into());
+    }
+    if (c as u128) * 10_000 > (p as u128) * (max_conf_bps as u128) {
+        return Err(PE::WideConfidence.into());
+    }
+    Ok(Price { price: p, conf: c, publish_time })
+}
+
+// ---------- helpers ----------
+fn now() -> Result<i64, ProgramError> {
+    Ok(Clock::get()?.unix_timestamp)
+}
+fn pda(seeds: &[&[u8]], pid: &Pubkey) -> (Pubkey, u8) {
+    Pubkey::find_program_address(seeds, pid)
+}
+fn owned(a: &AccountInfo, pid: &Pubkey) -> ProgramResult {
+    if a.owner != pid {
+        return Err(E::BadAccount.into());
+    }
+    Ok(())
+}
+fn load_config(a: &AccountInfo, pid: &Pubkey) -> Result<Config, ProgramError> {
+    expect_key(a, &pda(&[b"config"], pid).0)?;
+    owned(a, pid)?;
+    Config::read(&a.try_borrow_data()?)
+}
+fn save_config(a: &AccountInfo, c: &Config) -> ProgramResult {
+    c.write(&mut a.try_borrow_mut_data()?);
+    Ok(())
+}
+fn load_market(a: &AccountInfo, pid: &Pubkey) -> Result<Market, ProgramError> {
+    owned(a, pid)?;
+    let m = Market::read(&a.try_borrow_data()?)?;
+    expect_key(a, &pda(&[b"market", &m.symbol], pid).0)?;
+    Ok(m)
+}
+fn save_market(a: &AccountInfo, m: &Market) -> ProgramResult {
+    m.write(&mut a.try_borrow_mut_data()?);
+    Ok(())
+}
+fn pos_key(market: &Pubkey, owner: &Pubkey, side: u8, pid: &Pubkey) -> (Pubkey, u8) {
+    pda(&[b"pos", market.as_ref(), owner.as_ref(), &[side]], pid)
+}
+fn load_position(a: &AccountInfo, pid: &Pubkey) -> Result<Position, ProgramError> {
+    owned(a, pid)?;
+    let p = Position::read(&a.try_borrow_data()?)?;
+    expect_key(a, &pos_key(&p.market, &p.owner, p.side, pid).0)?;
+    Ok(p)
+}
+fn save_position(a: &AccountInfo, p: &Position) -> ProgramResult {
+    p.write(&mut a.try_borrow_mut_data()?);
+    Ok(())
+}
+fn vault_balance(vault: &AccountInfo, usdc: &Pubkey, auth: &Pubkey) -> Result<u64, ProgramError> {
+    check_ta(vault, usdc, auth)
+}
+fn pay_in<'a>(user_ta: &AccountInfo<'a>, mint: &AccountInfo<'a>, vault: &AccountInfo<'a>, user: &AccountInfo<'a>, token: &AccountInfo<'a>, amount: u64) -> ProgramResult {
+    if amount == 0 {
+        return Ok(());
+    }
+    invoke(&ix_transfer(user_ta.key, mint.key, vault.key, user.key, amount, USDC_DECIMALS), &[user_ta.clone(), mint.clone(), vault.clone(), user.clone(), token.clone()])
+}
+fn pay_out<'a>(vault: &AccountInfo<'a>, mint: &AccountInfo<'a>, dst: &AccountInfo<'a>, auth: &AccountInfo<'a>, token: &AccountInfo<'a>, amount: u64, pid: &Pubkey) -> ProgramResult {
+    if amount == 0 {
+        return Ok(());
+    }
+    let (_, b) = pda(&[b"auth"], pid);
+    invoke_signed(&ix_transfer(vault.key, mint.key, dst.key, auth.key, amount, USDC_DECIMALS), &[vault.clone(), mint.clone(), dst.clone(), auth.clone(), token.clone()], &[&[b"auth", &[b]]])
+}
+fn i2u(v: i128) -> u64 {
+    if v <= 0 {
+        0
+    } else if v > u64::MAX as i128 {
+        u64::MAX
+    } else {
+        v as u64
+    }
+}
+fn bps(v: u64, b: u16) -> u64 {
+    ((v as u128) * (b as u128) / 10_000) as u64
+}
+/// fill price: traders cross the confidence band (opening long or closing short buys at the ask)
+fn fill(p: &Price, buy: bool) -> u64 {
+    if buy {
+        p.price + p.conf
+    } else {
+        p.price.saturating_sub(p.conf).max(1)
+    }
+}
+
+/// Pool value: vault USDC minus trader margin, order escrow and traders' unrealized PnL (at mid).
+/// `rest` holds (market, pyth) pairs for every listed market, in config order.
+fn pool_value(cfg: &Config, vault_bal: u64, rest: &[AccountInfo], pid: &Pubkey, now: i64) -> Result<i128, ProgramError> {
+    if rest.len() < cfg.markets.len() * 2 {
+        return Err(E::BadAccount.into());
+    }
+    let mut pnl: i128 = 0;
+    for (i, key) in cfg.markets.iter().enumerate() {
+        let ma = &rest[i * 2];
+        expect_key(ma, key)?;
+        let m = load_market(ma, pid)?;
+        if m.long_size == 0 && m.short_size == 0 {
+            continue;
+        }
+        let p = read_pyth(&rest[i * 2 + 1], &m.feed, now, cfg.params.max_age, u16::MAX)?;
+        pnl += m.trader_pnl(p.price);
+    }
+    Ok(vault_bal as i128 - cfg.total_collateral as i128 - cfg.total_escrow as i128 - pnl)
+}
+
+// ---------- core position math (shared by direct trades and orders) ----------
+struct Fill {
+    payout: u64,
+    fee: u64,
+}
+
+/// Increase (or open) `pos` by `size` USD at `price` with `collateral` more margin. Fee is paid on top by the caller.
+fn increase(pos: &mut Position, m: &mut Market, cfg: &mut Config, size: u64, collateral: u64, price: u64, mid: u64, now: i64) -> ProgramResult {
+    if size == 0 && collateral == 0 {
+        return Err(E::ZeroAmount.into());
+    }
+    // settle funding into margin first
+    let f = pos.funding(m);
+    let c = pos.collateral as i128 + f;
+    if c < 0 {
+        return Err(PE::Liquidatable.into());
+    }
+    cfg.total_collateral = cfg.total_collateral - pos.collateral + c as u64;
+    pos.collateral = c as u64;
+    pos.entry_idx = m.idx(pos.side);
+    let units = to64((size as u128) * PRICE_SCALE / (price as u128))?;
+    pos.size = pos.size.checked_add(size).ok_or(E::Math)?;
+    pos.units = pos.units.checked_add(units).ok_or(E::Math)?;
+    pos.collateral = pos.collateral.checked_add(collateral).ok_or(E::Math)?;
+    cfg.total_collateral = cfg.total_collateral.checked_add(collateral).ok_or(E::Math)?;
+    if pos.opened_ts == 0 {
+        pos.opened_ts = now;
+    }
+    if pos.side == 0 {
+        m.long_size += size;
+        m.long_units += units;
+        if m.long_size > m.max_oi {
+            return Err(PE::OpenInterest.into());
+        }
+    } else {
+        m.short_size += size;
+        m.short_units += units;
+        if m.short_size > m.max_oi {
+            return Err(PE::OpenInterest.into());
+        }
+    }
+    check_leverage(pos, m, mid)
+}
+
+fn check_leverage(pos: &Position, m: &Market, mid: u64) -> ProgramResult {
+    if pos.size == 0 {
+        return Ok(());
+    }
+    let eq = pos.equity(m, mid);
+    if eq <= 0 || (pos.size as i128) > eq * m.max_leverage as i128 {
+        return Err(PE::Leverage.into());
+    }
+    Ok(())
+}
+
+/// Decrease `pos` by `size` (all if size >= pos.size) at `price`. Returns what the trader receives.
+fn decrease(pos: &mut Position, m: &mut Market, cfg: &mut Config, size: u64, price: u64, fee_bps: u16) -> Result<Fill, ProgramError> {
+    if pos.size == 0 {
+        return Err(E::ZeroAmount.into());
+    }
+    let size = size.min(pos.size);
+    let full = size == pos.size;
+    let units = if full { pos.units } else { to64((pos.units as u128) * (size as u128) / (pos.size as u128))? };
+    let coll = if full { pos.collateral } else { to64((pos.collateral as u128) * (size as u128) / (pos.size as u128))? };
+    let value = (units as i128) * (price as i128) / PRICE_SCALE as i128;
+    let pnl = if pos.side == 0 { value - size as i128 } else { size as i128 - value };
+    let funding = (size as i128) * (m.idx(pos.side) - pos.entry_idx) / FUND_SCALE;
+    let fee = bps(size, fee_bps);
+    let payout = i2u(coll as i128 + pnl + funding - fee as i128);
+    if pos.side == 0 {
+        m.long_size -= size;
+        m.long_units = m.long_units.saturating_sub(units);
+    } else {
+        m.short_size -= size;
+        m.short_units = m.short_units.saturating_sub(units);
+    }
+    pos.size -= size;
+    pos.units -= units;
+    pos.collateral -= coll;
+    cfg.total_collateral -= coll;
+    if pos.size == 0 {
+        // dust margin left after rounding goes back with the payout
+        let rest = pos.collateral;
+        cfg.total_collateral -= rest;
+        pos.collateral = 0;
+        pos.opened_ts = 0;
+        return Ok(Fill { payout: payout + rest, fee });
+    }
+    Ok(Fill { payout, fee })
+}
+
+fn trigger_ok(o: &Order, p: &Price) -> bool {
+    let long = o.side == 0;
+    match o.kind {
+        // limit open: long fills at or below the trigger, short at or above
+        order_kind::LIMIT_OPEN => {
+            let px = fill(p, long);
+            if long {
+                px <= o.trigger
+            } else {
+                px >= o.trigger
+            }
+        }
+        order_kind::TAKE_PROFIT => {
+            if long {
+                p.price >= o.trigger
+            } else {
+                p.price <= o.trigger
+            }
+        }
+        order_kind::STOP_LOSS => {
+            if long {
+                p.price <= o.trigger
+            } else {
+                p.price >= o.trigger
+            }
+        }
+        _ => false,
+    }
+}
+
+// ---------- entry ----------
+pub fn process<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let tag = *data.first().ok_or(E::BadData)?;
+    match tag {
+        ix::INIT_CONFIG => init_config(pid, a, data),
+        ix::ADD_MARKET => add_market(pid, a, data),
+        ix::SET_PARAMS => set_params(pid, a, data),
+        ix::DEPOSIT_LP => deposit_lp(pid, a, data),
+        ix::WITHDRAW_LP => withdraw_lp(pid, a, data),
+        ix::OPEN => open(pid, a, data),
+        ix::CLOSE => close(pid, a, data),
+        ix::ADD_COLLATERAL => add_collateral(pid, a, data),
+        ix::REMOVE_COLLATERAL => remove_collateral(pid, a, data),
+        ix::LIQUIDATE => liquidate(pid, a),
+        ix::PLACE_ORDER => place_order(pid, a, data),
+        ix::CANCEL_ORDER => cancel_order(pid, a),
+        ix::EXECUTE_ORDER => execute_order(pid, a),
+        ix::UPDATE_FUNDING => update_funding(pid, a),
+        ix::BOOK_DIVIDEND => book_dividend(pid, a, data),
+        _ => Err(E::BadData.into()),
+    }
+}
+
+/// 0 init_config: [admin s w, config w, auth, vault w, lp_mint w, usdc_mint, token_2022, system]
+///   data: keeper(32) params
+fn init_config<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [admin, config, auth, vault, lp, usdc, token, sys, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(admin)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(sys, &system_program::ID)?;
+    let (ck, cb) = pda(&[b"config"], pid);
+    let (ak, _) = pda(&[b"auth"], pid);
+    let (vk, vb) = pda(&[b"vault"], pid);
+    let (lk, lb) = pda(&[b"lp"], pid);
+    expect_key(config, &ck)?;
+    expect_key(auth, &ak)?;
+    expect_key(vault, &vk)?;
+    expect_key(lp, &lk)?;
+    let mi = read_mint(usdc)?;
+    if mi.decimals != USDC_DECIMALS {
+        return Err(E::BadAccount.into());
+    }
+    let mut r = args(data, 32 + PARAMS_LEN)?;
+    let keeper = r.pk();
+    let params = read_params(&mut r);
+    create_pda(admin, config, sys, pid, &[b"config", &[cb]], CONFIG_LEN)?;
+    // vault: Token-2022 account for USDC owned by auth
+    let rent = Rent::get()?;
+    invoke_signed(&system_instruction::create_account(admin.key, vault.key, rent.minimum_balance(165), 165, &TOKEN_2022), &[admin.clone(), vault.clone(), sys.clone()], &[&[b"vault", &[vb]]])?;
+    let mut d = vec![18u8]; // InitializeAccount3
+    d.extend_from_slice(ak.as_ref());
+    invoke(&Instruction { program_id: TOKEN_2022, accounts: vec![AccountMeta::new(vk, false), AccountMeta::new_readonly(*usdc.key, false)], data: d }, &[vault.clone(), usdc.clone(), token.clone()])?;
+    // LP mint, 6 dp, authority auth
+    invoke_signed(&system_instruction::create_account(admin.key, lp.key, rent.minimum_balance(82), 82, &TOKEN_2022), &[admin.clone(), lp.clone(), sys.clone()], &[&[b"lp", &[lb]]])?;
+    let mut d = vec![20u8, USDC_DECIMALS]; // InitializeMint2
+    d.extend_from_slice(ak.as_ref());
+    d.push(0); // no freeze authority
+    invoke(&Instruction { program_id: TOKEN_2022, accounts: vec![AccountMeta::new(lk, false)], data: d }, &[lp.clone(), token.clone()])?;
+    let cfg = Config { admin: *admin.key, keeper, usdc: *usdc.key, params, total_collateral: 0, total_escrow: 0, markets: vec![] };
+    save_config(config, &cfg)
+}
+
+/// 1 add_market: [admin s w, config w, market w, system]  data: symbol(8) feed(32) max_lev u8 max_oi u64 multiplier u64
+fn add_market<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [admin, config, market, sys, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(admin)?;
+    let mut cfg = load_config(config, pid)?;
+    expect_key(admin, &cfg.admin)?;
+    if cfg.markets.len() >= MAX_MARKETS {
+        return Err(E::BadData.into());
+    }
+    let mut r = args(data, 8 + 32 + 1 + 8 + 8)?;
+    let symbol: [u8; 8] = r.take(8).try_into().unwrap();
+    let feed: [u8; 32] = r.take(32).try_into().unwrap();
+    let max_leverage = r.u8();
+    let max_oi = r.u64();
+    let multiplier = r.u64();
+    if max_leverage == 0 || max_leverage > 50 {
+        return Err(E::BadData.into());
+    }
+    let (mk, mb) = pda(&[b"market", &symbol], pid);
+    expect_key(market, &mk)?;
+    create_pda(admin, market, sys, pid, &[b"market", &symbol, &[mb]], MARKET_LEN)?;
+    let m = Market { symbol, feed, max_leverage, max_oi, long_size: 0, long_units: 0, short_size: 0, short_units: 0, idx_long: 0, idx_short: 0, last_funding_ts: now()?, multiplier, dividends: 0, last_price: 0, last_price_ts: 0, bump: mb };
+    save_market(market, &m)?;
+    cfg.markets.push(mk);
+    save_config(config, &cfg)
+}
+
+/// 2 set_params: [admin s, config w, (market w)]  data: keeper(32) params [max_lev u8 max_oi u64 when a market is passed]
+fn set_params<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [admin, config, rest @ ..] = a else { return Err(E::BadAccount.into()) };
+    signer(admin)?;
+    let mut cfg = load_config(config, pid)?;
+    expect_key(admin, &cfg.admin)?;
+    let mut r = args(data, 32 + PARAMS_LEN)?;
+    cfg.keeper = r.pk();
+    cfg.params = read_params(&mut r);
+    if let Some(ma) = rest.first() {
+        let mut m = load_market(ma, pid)?;
+        if data.len() >= 1 + 32 + PARAMS_LEN + 9 {
+            m.max_leverage = r.u8();
+            m.max_oi = r.u64();
+        }
+        save_market(ma, &m)?;
+    }
+    save_config(config, &cfg)
+}
+
+/// 3 deposit_lp: [user s, config, auth, vault w, lp_mint w, usdc_mint, user_usdc w, user_lp w, token, (market, pyth)*]  data: amount u64 min_shares u64
+fn deposit_lp<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [user, config, auth, vault, lp, usdc, user_usdc, user_lp, token, rest @ ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    let cfg = load_config(config, pid)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(auth, &pda(&[b"auth"], pid).0)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    expect_key(lp, &pda(&[b"lp"], pid).0)?;
+    let mut r = args(data, 16)?;
+    let amount = r.u64();
+    let min_shares = r.u64();
+    if amount == 0 {
+        return Err(E::ZeroAmount.into());
+    }
+    check_ta(user_usdc, usdc.key, user.key)?;
+    check_ta(user_lp, lp.key, user.key)?;
+    let t = now()?;
+    let nav = pool_value(&cfg, vault_balance(vault, usdc.key, auth.key)?, rest, pid, t)?;
+    let supply = read_mint(lp)?.supply;
+    let shares = if supply == 0 {
+        amount
+    } else {
+        if nav <= 0 {
+            return Err(PE::PoolLiquidity.into());
+        }
+        to64((amount as u128) * (supply as u128) / (nav as u128))?
+    };
+    if shares < min_shares || shares == 0 {
+        return Err(E::Slippage.into());
+    }
+    pay_in(user_usdc, usdc, vault, user, token, amount)?;
+    let (_, b) = pda(&[b"auth"], pid);
+    invoke_signed(&ix_mint_to(lp.key, user_lp.key, auth.key, shares), &[lp.clone(), user_lp.clone(), auth.clone(), token.clone()], &[&[b"auth", &[b]]])
+}
+
+/// 4 withdraw_lp: same accounts as deposit  data: shares u64 min_out u64
+fn withdraw_lp<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [user, config, auth, vault, lp, usdc, user_usdc, user_lp, token, rest @ ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    let cfg = load_config(config, pid)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(auth, &pda(&[b"auth"], pid).0)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    expect_key(lp, &pda(&[b"lp"], pid).0)?;
+    let mut r = args(data, 16)?;
+    let shares = r.u64();
+    let min_out = r.u64();
+    if shares == 0 {
+        return Err(E::ZeroAmount.into());
+    }
+    check_ta(user_usdc, usdc.key, user.key)?;
+    check_ta(user_lp, lp.key, user.key)?;
+    let t = now()?;
+    let bal = vault_balance(vault, usdc.key, auth.key)?;
+    let nav = pool_value(&cfg, bal, rest, pid, t)?;
+    let supply = read_mint(lp)?.supply;
+    if nav <= 0 || supply == 0 {
+        return Err(PE::PoolLiquidity.into());
+    }
+    let out = to64((shares as u128) * (nav as u128) / (supply as u128))?;
+    if out < min_out {
+        return Err(E::Slippage.into());
+    }
+    // margin, escrow and every winning trader stay covered after the withdrawal
+    let mut owed_pnl: i128 = 0;
+    for (i, _) in cfg.markets.iter().enumerate() {
+        let m = load_market(&rest[i * 2], pid)?;
+        if m.long_size == 0 && m.short_size == 0 {
+            continue;
+        }
+        let p = read_pyth(&rest[i * 2 + 1], &m.feed, t, cfg.params.max_age, u16::MAX)?;
+        owed_pnl += m.trader_pnl(p.price).max(0);
+        // and the pool keeps 10% of open interest as a buffer
+        owed_pnl += ((m.long_size + m.short_size) / 10) as i128;
+    }
+    let reserved = cfg.total_collateral as i128 + cfg.total_escrow as i128 + owed_pnl;
+    if (bal as i128) - (out as i128) < reserved {
+        return Err(PE::PoolLiquidity.into());
+    }
+    invoke(&ix_burn(user_lp.key, lp.key, user.key, shares), &[user_lp.clone(), lp.clone(), user.clone(), token.clone()])?;
+    pay_out(vault, usdc, user_usdc, auth, token, out, pid)
+}
+
+/// 5 open: [user s w, config w, market w, pyth, position w, auth, vault w, usdc_mint, user_usdc w, token, system]
+///   data: side u8, size u64, collateral u64, acceptable_price u64
+fn open<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [user, config, market, pyth, position, auth, vault, usdc, user_usdc, token, sys, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    let mut cfg = load_config(config, pid)?;
+    if cfg.params.paused != 0 {
+        return Err(PE::Paused.into());
+    }
+    let mut m = load_market(market, pid)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(auth, &pda(&[b"auth"], pid).0)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    check_ta(user_usdc, usdc.key, user.key)?;
+    let mut r = args(data, 1 + 24)?;
+    let side = r.u8();
+    let size = r.u64();
+    let collateral = r.u64();
+    let acceptable = r.u64();
+    if side > 1 || size == 0 {
+        return Err(E::BadData.into());
+    }
+    let t = now()?;
+    let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, cfg.params.max_conf_bps)?;
+    let px = fill(&p, side == 0);
+    if (side == 0 && px > acceptable) || (side == 1 && px < acceptable) {
+        return Err(E::Slippage.into());
+    }
+    m.accrue(t, cfg.params.fund_bps_hour);
+    let mut pos = get_or_create_position(pid, user, position, market.key, side, sys)?;
+    let fee = bps(size, cfg.params.open_fee_bps);
+    increase(&mut pos, &mut m, &mut cfg, size, collateral, px, p.price, t)?;
+    pay_in(user_usdc, usdc, vault, user, token, collateral + fee)?;
+    m.last_price = p.price;
+    m.last_price_ts = p.publish_time;
+    msg!("open side={} size={} collateral={} price={} fee={}", side, size, collateral, px, fee);
+    save_position(position, &pos)?;
+    save_market(market, &m)?;
+    save_config(config, &cfg)
+}
+
+fn get_or_create_position<'a>(pid: &Pubkey, payer: &AccountInfo<'a>, position: &AccountInfo<'a>, market: &Pubkey, side: u8, sys: &AccountInfo<'a>) -> Result<Position, ProgramError> {
+    let (pk, pb) = pos_key(market, payer.key, side, pid);
+    expect_key(position, &pk)?;
+    if position.lamports() == 0 {
+        expect_key(sys, &system_program::ID)?;
+        create_pda(payer, position, sys, pid, &[b"pos", market.as_ref(), payer.key.as_ref(), &[side], &[pb]], POSITION_LEN)?;
+        return Ok(Position { owner: *payer.key, market: *market, side, bump: pb, ..Default::default() });
+    }
+    let p = load_position(position, pid)?;
+    if &p.owner != payer.key || &p.market != market || p.side != side {
+        return Err(E::BadAccount.into());
+    }
+    Ok(p)
+}
+
+/// 6 close: [user s, config w, market w, pyth, position w, auth, vault w, usdc_mint, user_usdc w, token]  data: size u64 (0 = all), acceptable u64
+fn close<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [user, config, market, pyth, position, auth, vault, usdc, user_usdc, token, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    let mut cfg = load_config(config, pid)?;
+    let mut m = load_market(market, pid)?;
+    let mut pos = load_position(position, pid)?;
+    expect_key(user, &pos.owner)?;
+    expect_key(market, &pos.market)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(auth, &pda(&[b"auth"], pid).0)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    check_ta(user_usdc, usdc.key, user.key)?;
+    let mut r = args(data, 16)?;
+    let mut size = r.u64();
+    let acceptable = r.u64();
+    if size == 0 {
+        size = pos.size;
+    }
+    let t = now()?;
+    // closing never fails on wide confidence: traders can always exit
+    let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, u16::MAX)?;
+    let px = fill(&p, pos.side == 1);
+    if (pos.side == 0 && px < acceptable) || (pos.side == 1 && px > acceptable) {
+        return Err(E::Slippage.into());
+    }
+    m.accrue(t, cfg.params.fund_bps_hour);
+    let fee_bps = cfg.params.open_fee_bps;
+        let f = decrease(&mut pos, &mut m, &mut cfg, size, px, fee_bps)?;
+    if pos.size > 0 {
+        check_leverage(&pos, &m, p.price)?;
+    }
+    pay_out(vault, usdc, user_usdc, auth, token, f.payout, pid)?;
+    msg!("close size={} price={} payout={} fee={}", size, px, f.payout, f.fee);
+    m.last_price = p.price;
+    m.last_price_ts = p.publish_time;
+    save_position(position, &pos)?;
+    save_market(market, &m)?;
+    save_config(config, &cfg)
+}
+
+/// 7 add_collateral: [user s, config w, market w, position w, vault w, usdc_mint, user_usdc w, token]  data: amount u64
+fn add_collateral<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [user, config, market, position, vault, usdc, user_usdc, token, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    let mut cfg = load_config(config, pid)?;
+    let m = load_market(market, pid)?;
+    let mut pos = load_position(position, pid)?;
+    expect_key(user, &pos.owner)?;
+    expect_key(market, &pos.market)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    check_ta(user_usdc, usdc.key, user.key)?;
+    let amount = args(data, 8)?.u64();
+    if amount == 0 || pos.size == 0 {
+        return Err(E::ZeroAmount.into());
+    }
+    pay_in(user_usdc, usdc, vault, user, token, amount)?;
+    pos.collateral += amount;
+    cfg.total_collateral += amount;
+    let _ = m;
+    save_position(position, &pos)?;
+    save_config(config, &cfg)
+}
+
+/// 8 remove_collateral: [user s, config w, market w, pyth, position w, auth, vault w, usdc_mint, user_usdc w, token]  data: amount u64
+fn remove_collateral<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [user, config, market, pyth, position, auth, vault, usdc, user_usdc, token, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    let mut cfg = load_config(config, pid)?;
+    let mut m = load_market(market, pid)?;
+    let mut pos = load_position(position, pid)?;
+    expect_key(user, &pos.owner)?;
+    expect_key(market, &pos.market)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(auth, &pda(&[b"auth"], pid).0)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    check_ta(user_usdc, usdc.key, user.key)?;
+    let amount = args(data, 8)?.u64();
+    if amount == 0 || amount > pos.collateral {
+        return Err(E::Insufficient.into());
+    }
+    let t = now()?;
+    let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, cfg.params.max_conf_bps)?;
+    m.accrue(t, cfg.params.fund_bps_hour);
+    pos.collateral -= amount;
+    cfg.total_collateral -= amount;
+    check_leverage(&pos, &m, p.price)?;
+    pay_out(vault, usdc, user_usdc, auth, token, amount, pid)?;
+    save_position(position, &pos)?;
+    save_market(market, &m)?;
+    save_config(config, &cfg)
+}
+
+/// 9 liquidate: [liquidator s, config w, market w, pyth, position w, auth, vault w, usdc_mint, liquidator_usdc w, owner_usdc w, token]
+fn liquidate<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
+    let [liq, config, market, pyth, position, auth, vault, usdc, liq_usdc, owner_usdc, token, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(liq)?;
+    let mut cfg = load_config(config, pid)?;
+    let mut m = load_market(market, pid)?;
+    let mut pos = load_position(position, pid)?;
+    expect_key(market, &pos.market)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(auth, &pda(&[b"auth"], pid).0)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    check_ta(liq_usdc, usdc.key, liq.key)?;
+    check_ta(owner_usdc, usdc.key, &pos.owner)?;
+    if pos.size == 0 {
+        return Err(E::ZeroAmount.into());
+    }
+    let t = now()?;
+    let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, u16::MAX)?;
+    m.accrue(t, cfg.params.fund_bps_hour);
+    let eq = pos.equity(&m, p.price);
+    let maint = (pos.size as i128) * cfg.params.maint_bps as i128 / 10_000;
+    if eq >= maint {
+        return Err(PE::NotLiquidatable.into());
+    }
+    let size = pos.size;
+    // close at mid with no trading fee; the liquidator gets its fee out of what is left, the owner the rest
+    let f = decrease(&mut pos, &mut m, &mut cfg, size, p.price, 0)?;
+    let liq_fee = bps(size, cfg.params.liq_fee_bps).min(f.payout);
+    let to_owner = f.payout - liq_fee;
+    pay_out(vault, usdc, liq_usdc, auth, token, liq_fee, pid)?;
+    pay_out(vault, usdc, owner_usdc, auth, token, to_owner, pid)?;
+    msg!("liquidated size={} price={} equity={} liq_fee={} owner={}", size, p.price, eq, liq_fee, to_owner);
+    save_position(position, &pos)?;
+    save_market(market, &m)?;
+    save_config(config, &cfg)
+}
+
+/// 10 place_order: [user s w, config w, market, order w, position w, vault w, usdc_mint, user_usdc w, token, system]
+///   data: nonce u64, kind u8, side u8, trigger u64, size u64, collateral u64
+/// Limit opens escrow collateral plus the opening fee. TP and SL need an open position.
+fn place_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [user, config, market, order, position, vault, usdc, user_usdc, token, sys, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    let mut cfg = load_config(config, pid)?;
+    let m = load_market(market, pid)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    expect_key(sys, &system_program::ID)?;
+    check_ta(user_usdc, usdc.key, user.key)?;
+    let mut r = args(data, 8 + 2 + 24)?;
+    let nonce = r.u64();
+    let kind = r.u8();
+    let side = r.u8();
+    let trigger = r.u64();
+    let size = r.u64();
+    let collateral = r.u64();
+    if side > 1 || kind > 2 || trigger == 0 {
+        return Err(PE::BadOrder.into());
+    }
+    let (ok, ob) = pda(&[b"order", user.key.as_ref(), &nonce.to_le_bytes()], pid);
+    expect_key(order, &ok)?;
+    let pos = get_or_create_position(pid, user, position, market.key, side, sys)?;
+    save_position(position, &pos)?;
+    let mut fee = 0;
+    if kind == order_kind::LIMIT_OPEN {
+        if size == 0 || collateral == 0 || (size as u128) > (collateral as u128) * (m.max_leverage as u128) {
+            return Err(PE::Leverage.into());
+        }
+        fee = bps(size, cfg.params.open_fee_bps);
+        pay_in(user_usdc, usdc, vault, user, token, collateral + fee)?;
+        cfg.total_escrow += collateral + fee;
+    } else if pos.size == 0 {
+        return Err(PE::BadOrder.into());
+    }
+    create_pda(user, order, sys, pid, &[b"order", user.key.as_ref(), &nonce.to_le_bytes(), &[ob]], ORDER_LEN)?;
+    let o = Order { owner: *user.key, market: *market.key, side, kind, trigger, size, collateral, fee, nonce, created: now()? };
+    o.write(&mut order.try_borrow_mut_data()?);
+    save_config(config, &cfg)
+}
+
+fn close_account(acc: &AccountInfo, dst: &AccountInfo) -> ProgramResult {
+    let l = acc.lamports();
+    **dst.try_borrow_mut_lamports()? += l;
+    **acc.try_borrow_mut_lamports()? = 0;
+    acc.try_borrow_mut_data()?.fill(0);
+    Ok(())
+}
+
+/// 11 cancel_order: [user s w, config w, order w, auth, vault w, usdc_mint, user_usdc w, token]
+fn cancel_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
+    let [user, config, order, auth, vault, usdc, user_usdc, token, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    let mut cfg = load_config(config, pid)?;
+    owned(order, pid)?;
+    let o = Order::read(&order.try_borrow_data()?)?;
+    expect_key(user, &o.owner)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(auth, &pda(&[b"auth"], pid).0)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    check_ta(user_usdc, usdc.key, user.key)?;
+    if o.kind == order_kind::LIMIT_OPEN {
+        let back = o.collateral + o.fee;
+        cfg.total_escrow -= back;
+        pay_out(vault, usdc, user_usdc, auth, token, back, pid)?;
+    }
+    close_account(order, user)?;
+    save_config(config, &cfg)
+}
+
+/// 12 execute_order (anyone, normally the keeper): [executor s w, config w, market w, pyth, order w, position w, auth, vault w, usdc_mint, owner_usdc w, owner w, token]
+/// The order account's rent goes back to its owner.
+fn execute_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
+    let [exec, config, market, pyth, order, position, auth, vault, usdc, owner_usdc, owner, token, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(exec)?;
+    let mut cfg = load_config(config, pid)?;
+    let mut m = load_market(market, pid)?;
+    owned(order, pid)?;
+    let o = Order::read(&order.try_borrow_data()?)?;
+    expect_key(market, &o.market)?;
+    expect_key(owner, &o.owner)?;
+    expect_key(token, &TOKEN_2022)?;
+    expect_key(usdc, &cfg.usdc)?;
+    expect_key(auth, &pda(&[b"auth"], pid).0)?;
+    expect_key(vault, &pda(&[b"vault"], pid).0)?;
+    check_ta(owner_usdc, usdc.key, &o.owner)?;
+    let mut pos = load_position(position, pid)?;
+    if pos.owner != o.owner || pos.market != o.market || pos.side != o.side {
+        return Err(E::BadAccount.into());
+    }
+    let t = now()?;
+    let max_conf = if o.kind == order_kind::LIMIT_OPEN { cfg.params.max_conf_bps } else { u16::MAX };
+    let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, max_conf)?;
+    if !trigger_ok(&o, &p) {
+        return Err(PE::NotTriggered.into());
+    }
+    if cfg.params.paused != 0 && o.kind == order_kind::LIMIT_OPEN {
+        return Err(PE::Paused.into());
+    }
+    m.accrue(t, cfg.params.fund_bps_hour);
+    if o.kind == order_kind::LIMIT_OPEN {
+        cfg.total_escrow -= o.collateral + o.fee;
+        let px = fill(&p, o.side == 0);
+        increase(&mut pos, &mut m, &mut cfg, o.size, o.collateral, px, p.price, t)?;
+        msg!("limit filled side={} size={} price={}", o.side, o.size, px);
+    } else {
+        if pos.size == 0 {
+            // position already gone: drop the order
+            close_account(order, owner)?;
+            return save_config(config, &cfg);
+        }
+        let size = if o.size == 0 { pos.size } else { o.size.min(pos.size) };
+        let px = fill(&p, o.side == 1);
+        let fee_bps = cfg.params.open_fee_bps;
+        let f = decrease(&mut pos, &mut m, &mut cfg, size, px, fee_bps)?;
+        pay_out(vault, usdc, owner_usdc, auth, token, f.payout, pid)?;
+        msg!("{} filled size={} price={} payout={}", if o.kind == order_kind::TAKE_PROFIT { "take profit" } else { "stop loss" }, size, px, f.payout);
+    }
+    m.last_price = p.price;
+    m.last_price_ts = p.publish_time;
+    close_account(order, owner)?;
+    save_position(position, &pos)?;
+    save_market(market, &m)?;
+    save_config(config, &cfg)
+}
+
+/// 13 update_funding (anyone): [config, market w]
+fn update_funding<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
+    let [config, market, ..] = a else { return Err(E::BadAccount.into()) };
+    let cfg = load_config(config, pid)?;
+    let mut m = load_market(market, pid)?;
+    m.accrue(now()?, cfg.params.fund_bps_hour);
+    save_market(market, &m)
+}
+
+/// 14 book_dividend (keeper): [keeper s, config, market w]  data: new_multiplier u64 (1e12)
+/// Longs receive and shorts pay (new / old - 1) of their notional: the dividend Backed paid into the xStock.
+fn book_dividend<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [keeper, config, market, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(keeper)?;
+    let cfg = load_config(config, pid)?;
+    if keeper.key != &cfg.keeper && keeper.key != &cfg.admin {
+        return Err(E::Unauthorized.into());
+    }
+    let mut m = load_market(market, pid)?;
+    let new_m = args(data, 8)?.u64();
+    if new_m <= m.multiplier || m.multiplier == 0 {
+        return Err(E::BadData.into());
+    }
+    // a single dividend is a small step; refuse anything above 10% as a bad read
+    if (new_m as u128) * 10 > (m.multiplier as u128) * 11 {
+        return Err(E::BadData.into());
+    }
+    m.accrue(now()?, cfg.params.fund_bps_hour);
+    let delta = ((new_m as u128 - m.multiplier as u128) * FUND_SCALE as u128 / m.multiplier as u128) as i128;
+    m.idx_long += delta;
+    m.idx_short -= delta;
+    m.multiplier = new_m;
+    m.dividends += 1;
+    msg!("dividend booked multiplier={} per_notional_1e12={}", new_m, delta);
+    save_market(market, &m)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    fn mk() -> Market {
+        Market { symbol: *b"SPYx\0\0\0\0", feed: [0; 32], max_leverage: 20, max_oi: u64::MAX, long_size: 0, long_units: 0, short_size: 0, short_units: 0, idx_long: 0, idx_short: 0, last_funding_ts: 0, multiplier: 1_000_000_000_000, dividends: 0, last_price: 0, last_price_ts: 0, bump: 0 }
+    }
+    fn cfg() -> Config {
+        Config { admin: Pubkey::default(), keeper: Pubkey::default(), usdc: Pubkey::default(), params: Params { open_fee_bps: 6, liq_fee_bps: 50, maint_bps: 250, max_conf_bps: 100, max_age: 60, fund_bps_hour: 10, paused: 0 }, total_collateral: 0, total_escrow: 0, markets: vec![] }
+    }
+    #[test]
+    fn long_pnl_and_leverage() {
+        let (mut m, mut c) = (mk(), cfg());
+        let mut p = Position { side: 0, ..Default::default() };
+        // 1,000 USD at 10x on a $500 asset
+        increase(&mut p, &mut m, &mut c, 1_000_000_000, 100_000_000, 500_000_000, 500_000_000, 1).unwrap();
+        assert_eq!(p.units, 2_000_000); // 2 units
+        assert_eq!(p.pnl(550_000_000), 100_000_000); // +10% price = +100 USD
+        assert_eq!(p.pnl(450_000_000), -100_000_000);
+        // 21x fails
+        let mut q = Position { side: 0, ..Default::default() };
+        assert!(increase(&mut q, &mut m, &mut c, 2_100_000_000, 100_000_000, 500_000_000, 500_000_000, 1).is_err());
+    }
+    #[test]
+    fn short_close_pays_profit() {
+        let (mut m, mut c) = (mk(), cfg());
+        let mut p = Position { side: 1, ..Default::default() };
+        increase(&mut p, &mut m, &mut c, 1_000_000_000, 100_000_000, 500_000_000, 500_000_000, 1).unwrap();
+        let f = decrease(&mut p, &mut m, &mut c, 1_000_000_000, 450_000_000, 6).unwrap();
+        // margin 100 + 100 profit - 0.6 fee
+        assert_eq!(f.payout, 199_400_000);
+        assert_eq!(c.total_collateral, 0);
+        assert_eq!(m.short_size, 0);
+    }
+    #[test]
+    fn dividend_moves_value_from_shorts_to_longs() {
+        let (mut m, mut c) = (mk(), cfg());
+        let mut l = Position { side: 0, ..Default::default() };
+        let mut s = Position { side: 1, ..Default::default() };
+        increase(&mut l, &mut m, &mut c, 1_000_000_000, 100_000_000, 500_000_000, 500_000_000, 1).unwrap();
+        increase(&mut s, &mut m, &mut c, 1_000_000_000, 100_000_000, 500_000_000, 500_000_000, 1).unwrap();
+        // +0.3% multiplier step
+        let delta = (3_000_000_000u128 * FUND_SCALE as u128 / 1_000_000_000_000) as i128;
+        m.idx_long += delta;
+        m.idx_short -= delta;
+        assert_eq!(l.funding(&m), 3_000_000);
+        assert_eq!(s.funding(&m), -3_000_000);
+    }
+    #[test]
+    fn skew_funding_charges_crowded_side() {
+        let (mut m, mut c) = (mk(), cfg());
+        let mut l = Position { side: 0, ..Default::default() };
+        increase(&mut l, &mut m, &mut c, 1_000_000_000, 100_000_000, 500_000_000, 500_000_000, 0).unwrap();
+        m.last_funding_ts = 0;
+        m.accrue(3600, 10); // fully long skewed, 10 bps an hour
+        assert_eq!(l.funding(&m), -1_000_000); // 0.1% of 1,000 USD
+    }
+}

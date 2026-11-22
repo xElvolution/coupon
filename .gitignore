@@ -9,3 +9,4 @@ program/target/
 AGENTS.md
 .next-*/
 .deploy/devnet-*
+program/tests-perps/target/

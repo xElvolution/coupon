@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/common", "programs/coupon_vault", "programs/coupon_market", "programs/coupon_faucet"]
+members = ["crates/common", "programs/coupon_vault", "programs/coupon_market", "programs/coupon_faucet", "programs/coupon_perps"]
 
 [workspace.dependencies]
 solana-program = "2.2"
