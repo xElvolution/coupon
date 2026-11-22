@@ -1,0 +1,75 @@
+{
+  "cluster": "local",
+  "rpc": "http://127.0.0.1:8899",
+  "programId": "FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg",
+  "usdcMint": "hNUy1pL4Fjpz6Fsayo1BBqkvtCVYNkCJaDfu3JYPruu",
+  "faucet": "local",
+  "keeper": "7WFRcBsFwAxDKKV9FU5SHUZR5afB3m5ygjTNqbmQ5mwG",
+  "deployedAt": 1795328801,
+  "initSig": "4FCvVXbTdSNS4JFGfKu7ry4bL54ko4Tyz94sCfKcLLS1KGYRAnChwghwc41U5vMjrxJdv1FuAVziekdhYeGRv2Nx",
+  "markets": [
+    {
+      "symbol": "NVDAx",
+      "market": "CPC8nwQn4K4u9ofnJXuqSHBNM2WZj9NWbFsFdvfhdUQT",
+      "priceAccount": "7Rkk517GAfkA4owMigT5ZDe7aVDv6yqFrrAwfras1F1Y",
+      "feedId": "4244d07890e4610f46bbde67de8f43a4bf8b569eebe904f136b469f148503b7f",
+      "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh"
+    },
+    {
+      "symbol": "SPYx",
+      "market": "AbT2YucHNFVVDCwS2ExMHd6AEnfDJp3oP7woVrSiV5j8",
+      "priceAccount": "Fu1mL4tPVCj2uYSfowCzVidqbK8FZu8zxyvVPQQ8E8YZ",
+      "feedId": "2817b78438c769357182c04346fddaad1178c82f4048828fe0997c3c64624e14",
+      "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W"
+    },
+    {
+      "symbol": "TSLAx",
+      "market": "4bef21czQ47Vh4oV7ZBbKz2WrWxMqqqft9QQ7r5oAZdP",
+      "priceAccount": "5XySRgagBgCQYEqNwYyQPdrNW8JxU6ZhmuVKxSiKVAca",
+      "feedId": "47a156470288850a440df3a6ce85a55917b813a19bb5b31128a33a986566a362",
+      "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB"
+    },
+    {
+      "symbol": "AAPLx",
+      "market": "5bSgpcYiVXM3pt94M7x4uQzxwpqaZdWQ8zMh5BedmmUr",
+      "priceAccount": "BY72makR4KEMJk7a1DCC48Dr7nBuKkfGjsHptxSvL6JV",
+      "feedId": "978e6cc68a119ce066aa830017318563a9ed04ec3a0a6439010fc11296a58675",
+      "mint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp"
+    },
+    {
+      "symbol": "QQQx",
+      "market": "587aGigy2SqrziQiN9ksxs8mUfWBZ4r6Bviht3PRP9Ky",
+      "priceAccount": "5yfW9LxzJ2LvPh9ZCzqqiWQDn5hoYGRkERxPWNqi1pMK",
+      "feedId": "178a6f73a5aede9d0d682e86b0047c9f333ed0efe5c6537ca937565219c4054d",
+      "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ"
+    },
+    {
+      "symbol": "MSFTx",
+      "market": "FA5NJ7Ar4sET4RRPH9RVKesQGfq34LvNhh1QbS2KrsJm",
+      "priceAccount": "JDCzjv5WmxT8kG7DMm16b1pN9ZqPbEU3NjF9ZDBq17iA",
+      "feedId": "bb723a70af731ab56b9a650eb7e8ac22b7bc07ea77f8670bd1fa9a37bf6df3f5",
+      "mint": "XspzcW1PRtgf6Wj92HCiZdjzKCyFekVD8P5Ueh3dRMX"
+    },
+    {
+      "symbol": "GOOGLx",
+      "market": "Adg5UVMZRdq21MGaysPLp8LBibxbfNWZMwUCDeVfeBAm",
+      "priceAccount": "4FD1LCjKbGTUaPe1KVoYeEVock8QiVGpzMEsn8SN2UV1",
+      "feedId": "b911b0329028cd0283e4259c33809d62942bd2716a58084e5f31d64c00b5424e",
+      "mint": "XsCPL9dNWBMvFtTmwcCA5v3xWPSMEBCszbQdiLLq6aN"
+    },
+    {
+      "symbol": "METAx",
+      "market": "EovBnmdwnBovfday73n9n5rsnxUrzecHppKjWKu1gmzY",
+      "priceAccount": "D4tppxk4insUakzZrQv8xngAyX9FstD2E17qmyz44ZM8",
+      "feedId": "bf3e5871be3f80ab7a4d1f1fd039145179fb58569e159aee1ccd472868ea5900",
+      "mint": "Xsa62P5mvPszXL1krVUnU5ar38bBSVcWAB6fmPCo5Zu"
+    },
+    {
+      "symbol": "AMZNx",
+      "market": "CjuHSUu31qQ6zWtQF2QbPgRKt5WujcQZ6gUQoDXE12Jm",
+      "priceAccount": "21wT4Y8VPKm83Dn4UyrpYzMznm8Fvb6ViJ7dYgA8bbHJ",
+      "feedId": "7148fbe6e493ff2580305c92a8d7f8628c9943b11b9b253aebc24863fec290e8",
+      "mint": "Xs3eBt7uRfJX8QUs4suhyU8p2M6DoUDrJyWBa8LLZsg"
+    }
+  ]
+}

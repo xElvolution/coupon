@@ -1,0 +1,9 @@
+{
+  "cluster": "devnet",
+  "rpc": "https://api.devnet.solana.com",
+  "programId": "FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg",
+  "usdcMint": "AsGSH7q37BC9Zd8P7iUxtka64dv9LimCJVysSeTZE7av",
+  "faucet": "coupon",
+  "keeper": "",
+  "markets": []
+}
