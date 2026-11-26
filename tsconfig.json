@@ -36,10 +36,14 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     ".next-local/types/**/*.ts",
-    ".next-local/dev/types/**/*.ts"
+    ".next-local/dev/types/**/*.ts",
+    ".next-dev/types/**/*.ts",
+    ".next-dev/dev/types/**/*.ts"
   ],
-  "exclude": ["test", 
+  "exclude": [
+    "test",
     "node_modules",
-    "tests"
+    "tests",
+    "scripts"
   ]
 }

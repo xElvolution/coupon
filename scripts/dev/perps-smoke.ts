@@ -1,12 +1,12 @@
 import fs from "fs";
 import { Connection, Keypair, PublicKey, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { getAssociatedTokenAddressSync, createAssociatedTokenAccountIdempotentInstruction, createMintToInstruction } from "@solana/spl-token";
-import { PerpsClient, TOKEN_2022, decodePrice, ORDER_KIND } from "/workspace/coupon/src/lib/perps/sdk";
-import { keypairSigner, sendPolling } from "/workspace/coupon/src/lib/predict/send";
-const reg = JSON.parse(fs.readFileSync("/workspace/coupon/src/lib/perps/registry.local.json","utf8"));
+import { PerpsClient, TOKEN_2022, decodePrice, ORDER_KIND } from "../../src/lib/perps/sdk";
+import { keypairSigner, sendPolling } from "../../src/lib/predict/send";
+const reg = JSON.parse(fs.readFileSync("src/lib/perps/registry.local.json","utf8"));
 const conn = new Connection("http://127.0.0.1:8899","confirmed");
 const c = new PerpsClient(new PublicKey(reg.programId));
-const admin = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync("/workspace/coupon/.keys/perps-admin.json","utf8"))));
+const admin = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(".keys/perps-admin.json","utf8"))));
 const u = Keypair.generate();
 const usdc = new PublicKey(reg.usdcMint);
 const sig = await conn.requestAirdrop(u.publicKey, 2*LAMPORTS_PER_SOL); await new Promise(r=>setTimeout(r,1500));
