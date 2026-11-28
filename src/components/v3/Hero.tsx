@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { animate } from "framer-motion";
+import { animate, motion, useMotionValue, useTransform } from "framer-motion";
 import { useWallet } from "@/lib/wallet";
 import { useWalletModal } from "@/lib/wallet";
 import { Logo } from "@/components/perps/parts";
@@ -9,9 +9,8 @@ import { useNow } from "@/components/ui/kit";
 import type { Asset } from "@/components/ui/useUniverse";
 import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
-import { openDeposit } from "@/components/app/DepositSheet";
 import FlatIcon from "./FlatIcon";
-import { Eye, money, useHidden } from "./ui";
+import { Eye, Info, money, useHidden } from "./ui";
 
 /** counts up to a value the first time it shows */
 export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: boolean; d?: number; className?: string }) {
@@ -25,46 +24,92 @@ export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: b
   return <span className={className}>{money(n, hide, d)}</span>;
 }
 
-/** compact balance block: label and eye, balance, P&L; the one primary action sits on the right */
-export function BalanceBlock({ total, openPnl }: { total: number; openPnl: number }) {
+/** The home focal piece, compact: a glass coupon. Main half holds your money, the stub holds your next dividend. */
+export function HeroTicket({ total, openPnl, projected, claimable, assets }: { total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
   const { hide, toggle } = useHidden();
   const w = useWallet();
   const { setVisible } = useWalletModal();
-  return (
-    <div className="flex items-end justify-between gap-4">
-      <div className="min-w-0">
-        <div className="flex items-center gap-1 text-[12.5px] font-medium text-dim">Total assets{w.connected && <Eye hide={hide} onClick={toggle} />}</div>
-        {w.connected ? (
-          <>
-            <div className="fig mt-1 text-[30px] font-semibold leading-none text-ink"><CountUp v={total} hide={hide} /></div>
-            <div className="mt-1.5 flex items-center gap-1.5 text-[12px]"><span className="text-faint">Open P&amp;L</span><span className={`fig font-semibold ${openPnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${openPnl >= 0 ? "+" : "-"}$${Math.abs(openPnl).toFixed(2)}`}</span></div>
-          </>
-        ) : <div className="mt-1 text-[15px] font-semibold text-ink">Connect to see your balance</div>}
-      </div>
-      {w.connected
-        ? <button onClick={openDeposit} className="btn btn-lime h-10 shrink-0 px-5 text-[14px]">Deposit</button>
-        : <button onClick={() => setVisible(true)} className="btn btn-lime h-10 shrink-0 px-5 text-[14px]">Connect wallet</button>}
-    </div>
-  );
-}
-
-/** next dividend as one compact row */
-export function NextDividendRow({ assets, claimable, projected }: { assets: Asset[]; claimable: number; projected: number }) {
   const now = useNow(30_000);
   const next = upcoming(assets)[0];
-  const w = useWallet();
+  const mx = useMotionValue(0);
+  const gx = useTransform(mx, [-0.5, 0.5], ["0%", "100%"]);
+  const glare = useTransform(gx, (g) => `radial-gradient(600px circle at ${g} 0%, rgba(255,255,255,0.10), transparent 45%)`);
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    mx.set((e.clientX - r.left) / r.width - 0.5);
+  };
+  const tk = useRef<HTMLDivElement>(null), perf = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const t = tk.current, p = perf.current;
+    if (!t || !p) return;
+    const fit = () => { t.style.setProperty("--cy", `${p.offsetTop + p.offsetHeight / 2}px`); t.style.setProperty("--cx", `${p.offsetLeft + p.offsetWidth / 2}px`); };
+    fit();
+    const ro = new ResizeObserver(fit); ro.observe(t);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <Link href="/app/dividends" className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3 hover:border-lime/30">
-      <span className="grid h-9 w-9 place-items-center rounded-full bg-lime/10 text-lime"><FlatIcon name="calendar" size={18} /></span>
-      <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2 text-[13.5px] font-semibold text-ink">
-          Next dividend
-          {next && <><Logo symbol={next.a.symbol} size={18} /><span>{next.a.ticker}</span>{next.next.kind === "estimated" && <span className="rounded-full bg-white/[0.07] px-1.5 text-[9px] font-bold text-dim">EST.</span>}</>}
-        </span>
-        {w.connected && <span className="fig block text-[11.5px] text-faint">Ready {money(claimable)} · 12 mo. Est. {money(projected)}</span>}
-      </span>
-      {next ? <span className="fig shrink-0 text-[17px] font-semibold text-lime">{untilText(next.next.at, now)}</span> : <span className="h-5 w-14 animate-pulse rounded bg-white/[0.05]" />}
-      <span className="text-faint"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg></span>
-    </Link>
+    <div className="relative mx-auto w-full max-w-[760px]">
+      <motion.div onPointerMove={onMove} onPointerLeave={() => mx.set(0)} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="relative">
+        <div ref={tk} className="hero-ticket relative overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(150deg,rgba(28,36,26,0.92),rgba(12,16,20,0.94)_45%,rgba(10,13,17,0.96))] shadow-[0_30px_80px_-40px_rgba(200,245,96,0.3)]">
+          <div className="holo absolute inset-0 opacity-40 mix-blend-screen" />
+          <motion.div className="absolute inset-0" style={{ background: glare }} />
+          <div className="sweep absolute inset-0" />
+          <div className="relative flex flex-col md:flex-row">
+            {/* main */}
+            <div className="flex flex-1 flex-col items-center px-5 pb-3 pt-4 text-center md:py-8">
+              <div className="flex items-center gap-1 text-[12px] font-medium text-dim">
+                Total assets
+                {w.connected && <Eye hide={hide} onClick={toggle} />}
+              </div>
+              {w.connected ? (
+                <>
+                  <div className="fig mt-0.5 text-[30px] font-semibold leading-none text-ink sm:text-[40px]"><CountUp v={total} hide={hide} /></div>
+                  <div className="mt-1.5 flex items-center gap-2 text-[12px]">
+                    <span className="text-faint">Open P&amp;L</span>
+                    <span className={`fig font-semibold ${openPnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${openPnl >= 0 ? "+" : "-"}$${Math.abs(openPnl).toFixed(2)}`}</span>
+                  </div>
+                </>
+              ) : (
+                <button onClick={() => setVisible(true)} className="btn btn-lime mt-2 h-10 px-6 text-[14px]">Connect wallet</button>
+              )}
+            </div>
+            {/* perforation */}
+            <div ref={perf} className="relative mx-5 md:mx-0 md:my-6">
+              <div className="perf-line md:hidden" />
+              <div className="dash-v hidden h-full md:block" />
+            </div>
+            {/* stub: the dividend */}
+            <div className="flex flex-col items-center px-5 pb-3.5 pt-3 text-center md:w-[300px] md:py-8">
+              <div className="flex items-center gap-1 text-[12px] font-semibold text-lime">
+                <FlatIcon name="calendar" size={15} />
+                Next dividend
+                <Info title="Dividends" size={14}>
+                  <p>Hold a stock or its dividend coupon and the payout lands in your vault.</p>
+                  <p>Dates come from each stock&apos;s on chain history. Marked Est. when projected from its usual rhythm.</p>
+                </Info>
+              </div>
+              {next ? (
+                <Link href="/app/dividends" className="mt-2 flex w-full items-center justify-between md:mt-3 md:w-auto md:flex-col md:gap-2">
+                  <div className="flex items-center gap-2">
+                    <Logo symbol={next.a.symbol} size={22} />
+                    <span className="text-[14px] font-semibold text-ink">{next.a.ticker}</span>
+                    {next.next.kind === "estimated" && <span className="rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9px] font-bold text-dim">EST.</span>}
+                  </div>
+                  <div className="fig text-[22px] font-semibold leading-none text-lime md:text-[28px]">{untilText(next.next.at, now)}</div>
+                </Link>
+              ) : <div className="mt-2 h-8 w-32 animate-pulse rounded-xl bg-white/[0.04]" />}
+              {w.connected && (
+                <div className="mt-2 flex w-full justify-between text-[11px] md:mt-4 md:w-auto md:gap-5">
+                  <div className="flex gap-1.5 md:block"><span className="text-faint">Ready</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(claimable, hide)}</span></div>
+                  <div className="flex gap-1.5 md:block"><span className="text-faint">12 mo. Est.</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(projected, hide)}</span></div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </motion.div>
+    </div>
   );
 }

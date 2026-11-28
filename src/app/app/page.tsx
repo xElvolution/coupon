@@ -8,7 +8,7 @@ import { useNow, useWatchlist } from "@/components/ui/kit";
 import { upcoming } from "@/components/dividends/parts";
 import { Logo } from "@/components/perps/parts";
 import { untilText } from "@/lib/dividends";
-import { BalanceBlock, NextDividendRow } from "@/components/v3/Hero";
+import { HeroTicket } from "@/components/v3/Hero";
 import { AssetList } from "@/components/v3/List";
 import { Info, Segment } from "@/components/v3/ui";
 
@@ -59,8 +59,7 @@ export default function Home() {
   return (
     <div className="space-y-8 md:space-y-12">
       <section className="mx-auto max-w-[760px] space-y-5">
-        <BalanceBlock total={t.total} openPnl={t.openPnl} />
-        <NextDividendRow assets={assets} claimable={t.claimable} projected={t.projected} />
+        <HeroTicket total={t.total} openPnl={t.openPnl} projected={t.projected} claimable={t.claimable} assets={assets} />
       </section>
 
       <Payouts />

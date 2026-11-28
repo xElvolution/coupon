@@ -11,3 +11,6 @@ AGENTS.md
 .deploy/devnet-*
 program/tests-perps/target/
 program/local-price-feed/target/
+
+.env
+.env.local
