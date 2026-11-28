@@ -24,7 +24,7 @@ export default function SharePage() {
         { name: "Yield curve view", state: "next" },
         { name: "Shares as margin", state: "next" },
       ]}
-      live={{ title: "Trade principal shares", body: "Share pools are live on devnet from the Trade page.", href: "/app/trade", cta: "Trade shares" }}
+      live={{ title: "Trade principal shares", body: "Share pools are live on the Trade page.", href: "/app/trade", cta: "Trade shares" }}
     />
   );
 }

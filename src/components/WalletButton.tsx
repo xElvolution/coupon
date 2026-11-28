@@ -1,4 +1,5 @@
 "use client";
+import { explorerAddrUrl } from "@/lib/network";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { AnimatePresence, motion } from "framer-motion";
@@ -36,11 +37,11 @@ export default function WalletButton({ compact = false }: { compact?: boolean })
         {open && (
           <motion.div initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.18 }} className="card absolute right-0 z-50 mt-2 w-64 p-2 text-sm">
             <div className="px-3 py-2">
-              <div className="text-[11px] uppercase tracking-[0.14em] text-dim">Connected · Devnet</div>
+              <div className="text-[11px] uppercase tracking-[0.14em] text-dim">Connected</div>
               <div className="num mt-1 break-all text-xs text-dim">{addr}</div>
             </div>
             <button onClick={() => { navigator.clipboard?.writeText(addr); setOpen(false); }} className="w-full rounded-xl px-3 py-2 text-left hover:bg-surface-2">Copy address</button>
-            <a href={`https://explorer.solana.com/address/${addr}?cluster=devnet`} target="_blank" rel="noreferrer" className="block rounded-xl px-3 py-2 hover:bg-surface-2">View on explorer</a>
+            <a href={explorerAddrUrl(addr)} target="_blank" rel="noreferrer" className="block rounded-xl px-3 py-2 hover:bg-surface-2">View on explorer</a>
             <button onClick={() => { disconnect(); setOpen(false); }} className="w-full rounded-xl px-3 py-2 text-left text-ink hover:bg-surface-2">Disconnect</button>
           </motion.div>
         )}

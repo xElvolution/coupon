@@ -115,7 +115,7 @@ export default function PredictionsPage() {
         </div>
       </div>
 
-      {error && !markets && <div className="card p-5 text-sm text-rose-300">Could not read the markets from Solana devnet: {error}. Retrying.</div>}
+      {error && !markets && <div className="card p-5 text-sm text-rose-300">Could not load markets. Retrying.</div>}
       {!markets && !error && (
         <div className="grid grid-cols-1 gap-3.5 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
           {[0, 1, 2].map((i) => <div key={i} className="card h-[380px] animate-pulse bg-surface-2/40" />)}
@@ -140,14 +140,14 @@ function WalletStrip() {
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-dim">
         <span className="rounded-full border border-lime/40 bg-lime/10 px-2 py-0.5 font-semibold text-lime">{t.mode === "wallet" ? "Wallet" : "One tap wallet"}</span>
         <span className="num">{t.owner ? `${t.owner.toBase58().slice(0, 4)}…${t.owner.toBase58().slice(-4)}` : "creating…"}</span>
-        <span className="num text-ink">{t.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} mUSDC</span>
+        <span className="num text-ink">{t.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC</span>
         <span className="num">{t.sol.toFixed(3)} SOL</span>
-        {t.mode === "burner" && <span className="text-faint">Devnet test wallet in this browser, funded by the pm-AMM faucet. Connect Phantom on devnet to trade from your own wallet.</span>}
+        
       </div>
       <div className="flex items-center gap-2">
         {msg && <span className="text-faint">{msg}</span>}
         <button type="button" disabled={t.status === "funding"} onClick={async () => setMsg((await t.fund()).msg)} className="rounded-full border border-line-2 px-3 py-1 font-semibold text-ink hover:border-lime/60 hover:text-lime disabled:opacity-50">
-          {t.status === "funding" ? "Funding…" : "Get 1,000 test mUSDC"}
+          {t.status === "funding" ? "Funding…" : "Get assets"}
         </button>
       </div>
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { openDeposit } from "@/components/app/DepositSheet";
 import Sk from "@/components/Sk";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -61,21 +62,21 @@ function SplitInner() {
     }));
   };
 
-  const cta = n <= 0 ? "Enter an amount" : v.owner && n > max + 1e-9 ? (mode === "split" && xBal === 0 ? `Get test ${x} from the faucet` : "Not enough balance") : mode === "split" ? `Split ${units(n, 2)} ${x}` : `Recombine into ${x}`;
-  const btn = (cls = "") => <ActionButton className={cls} label={cta} connectLabel="Connect a devnet wallet to split" disabled={bad} onClick={go} />;
+  const cta = n <= 0 ? "Enter an amount" : v.owner && n > max + 1e-9 ? (mode === "split" && xBal === 0 ? `Get ${x} first` : "Not enough balance") : mode === "split" ? `Split ${units(n, 2)} ${x}` : `Recombine into ${x}`;
+  const btn = (cls = "") => <ActionButton className={cls} label={cta} connectLabel="Connect wallet" disabled={bad} onClick={go} />;
   return (
     <div className="pb-10 md:pb-0">
-      <TradeTabs right={<span className="num text-[11px] text-faint">Devnet</span>} />
+      <TradeTabs />
       <p className="-mt-1 mb-4 max-w-2xl text-[13px] text-dim">Split one stock into two parts: a <span className="text-ink">price share</span> that follows the stock, and a <span className="text-lime">dividend coupon</span> that collects its dividends for 12 months. Keep one, sell the other, or put them back together any time.</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
         <div className="card min-w-0 p-4 sm:p-7">
           <div className="flex items-center justify-between gap-2">
             <Seg options={[["split", "Split"], ["redeem", "Recombine"]]} value={mode} onChange={setMode} />
-            <span className="micro hidden !text-[9px] text-share sm:inline">Devnet · onchain</span>
+            
           </div>
           <div className="mt-3.5 sm:mt-5"><TickerChips markets={listed} value={x} onChange={setX} /></div>
           <div className="mt-3.5 sm:mt-5">
-            <AmountField label={mode === "split" ? `Deposit test ${x}` : `Return p${x} + d${x}`} value={amt} onChange={setAmt} max={max} suffix={mode === "split" ? x : `p+d`} />
+            <AmountField label={mode === "split" ? `Deposit ${x}` : `Return p${x} + d${x}`} value={amt} onChange={setAmt} max={max} suffix={mode === "split" ? x : `p+d`} />
           </div>
           <div className="my-2.5 flex justify-center sm:my-4">
             <motion.div animate={{ rotate: mode === "split" ? 0 : 180 }} className="flex h-8 w-8 items-center justify-center rounded-full border border-line-2 bg-surface-2 text-xs text-lime sm:h-10 sm:w-10 sm:text-base">↓</motion.div>
@@ -93,7 +94,7 @@ function SplitInner() {
           <div className="mt-3.5 divide-y divide-line border-t border-line sm:mt-5">
             <Row k="Dividends you'd collect in 12 months (projection)" v={m ? `≈ ${units(n * m.trailingYield, 6)} ${x}` : <Sk />} accent />
             <details className="group py-2 text-xs"><summary className="cursor-pointer list-none text-dim">Technical details <span className="float-right transition-transform group-open:rotate-180">⌄</span></summary>
-              <div className="num mt-2 space-y-1 text-faint"><div>Test mint multiplier (mirrors mainnet): {mult?.toFixed(9) ?? "·"}</div><div>Vault base multiplier: {mBase?.toFixed(9) ?? "·"}</div></div>
+              <div className="num mt-2 space-y-1 text-faint"><div>Token multiplier: {mult?.toFixed(9) ?? "·"}</div><div>Vault base multiplier: {mBase?.toFixed(9) ?? "·"}</div></div>
             </details>
           </div>
           <div className="mt-4 sm:mt-6">{btn()}</div>
@@ -104,8 +105,8 @@ function SplitInner() {
           <div className="card relative min-w-0 overflow-hidden p-4 sm:p-7">
             <Rosette size={420} spin className="pointer-events-none absolute -right-28 -top-28 text-lime" opacity={0.07} />
             <div className="flex items-center justify-between gap-3">
-              <div className="micro !text-[9px] text-dim">Your {x} on devnet</div>
-              <Link href="/app/faucet" className="-my-2 inline-flex h-9 items-center text-xs text-lime hover:underline">Faucet →</Link>
+              <div className="micro !text-[9px] text-dim">Your {x}</div>
+              <button onClick={openDeposit} className="-my-2 inline-flex h-9 items-center text-xs text-lime hover:underline">Deposit →</button>
             </div>
             <div className="mt-3.5 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-3">
               {[[x, pos.x, "text-ink"], [`p${x}`, pos.p, "text-share"], [`d${x}`, pos.d, "text-lime"]].map(([k, val, c]) => (

@@ -6,7 +6,7 @@ import Reveal from "./Reveal";
 const QA = [
   ["Where does the dividend actually come from?", "Backed reinvests each SPY dividend into SPYx by raising the Token-2022 multiplier on the mint. The increase between the old and new multiplier is the dividend. dSPYx is entitled to exactly that increase on the deposited base units for 12 months."],
   ["Why is the yield lower than SPY's headline yield?", "Because we only use what the chain shows. SPYx dividends are reinvested net of withholding tax, so the realized onchain yield is lower. We price coupons from the real bumps, never from a marketing number."],
-  ["What runs on Solana today?", "The SPYx price is the live Solana market price, cross checked against the Pyth SPYx feed (Hermes streams it when an API key is configured, otherwise we read the Pyth price account on Solana and show when it last updated). Multipliers are read from the SPYx mint on Solana mainnet. The vault is a real Solana program on devnet: split, recombine, claim, redeem, a faucet, and a constant product pool per coupon. It runs on devnet test tokens whose Token-2022 multipliers mirror the mainnet values, so nothing trades on mainnet."],
+  ["What runs on Solana today?", "Prices are live Solana market prices, cross checked against Pyth. Dividends come straight from each xStock's onchain multiplier. Splitting, recombining, claiming and trading all run as Solana programs."],
 ];
 
 function Item({ q, a }: { q: string; a: string }) {

@@ -15,7 +15,7 @@ export default function BorrowPage() {
       ]}
       steps={[
         "Deposit xStocks or principal shares as collateral.",
-        "Borrow test USDC up to a loan to value set per stock. Interest accrues per second.",
+        "Borrow USDC up to a loan to value set per stock. Interest accrues per second.",
         "Each dividend booked on mainnet pays down interest. Repay any time to unlock your shares.",
       ]}
       rails={[

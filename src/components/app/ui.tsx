@@ -58,7 +58,7 @@ export function TokenDot({ m, size = 36, badge }: { m: Pick<MarketSnapshot, "x" 
 
 export function TickerChips({ markets, value, onChange, page = false }: { markets: MarketSnapshot[]; value: string; onChange: (x: string) => void; page?: boolean }) {
   return (
-    <div className={`no-scrollbar flex snap-x gap-1.5 overflow-x-auto pb-1 ${page ? "-mx-4 scroll-px-4 px-4" : "-mx-5 scroll-px-5 px-5"} [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-28px),transparent)] sm:mx-0 sm:px-0 sm:[mask-image:none]`}>
+    <div className={`no-scrollbar flex snap-x gap-1.5 overflow-x-auto pb-1 ${page ? "-mx-4 scroll-px-4 px-4" : "-mx-5 scroll-px-5 px-5"} [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-28px),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]`}>
       {markets.map((m) => (
         <button key={m.x} onClick={() => onChange(m.x)} aria-pressed={value === m.x} className={`relative flex h-11 shrink-0 snap-start items-center rounded-full border px-4 text-sm transition-colors sm:h-9 sm:px-3.5 ${value === m.x ? "border-lime text-bg" : "border-line-2 text-dim hover:border-line-2 hover:text-ink"}`}>
           {value === m.x && <motion.span layoutId="chip" className="absolute inset-0 rounded-full bg-lime" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
@@ -117,7 +117,7 @@ export function TestNote({ children }: { children?: React.ReactNode }) {
   return (
     <div className="flex gap-3 rounded-xl border border-share/25 bg-share/[0.06] px-4 py-3 text-[13px] leading-relaxed text-share">
       <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-share" />
-      <span>{children ?? "Runs on Solana devnet with test tokens. Each test xStock is a Token-2022 mint whose ScaledUiAmount multiplier mirrors the real mainnet value. Nothing here trades on mainnet."}</span>
+      <span>{children ?? "Settles on Solana. Dividends follow each xStock's onchain multiplier."}</span>
     </div>
   );
 }
@@ -127,8 +127,8 @@ export function GasNote({ sol }: { sol: number | null }) {
   if (sol == null || sol >= 0.002) return null;
   return (
     <div className="flex flex-col gap-2 rounded-xl border border-lime/30 bg-lime/[0.06] px-4 py-3 text-[13px] text-ink sm:flex-row sm:items-center sm:justify-between">
-      <span>This wallet has {sol === 0 ? "no" : "almost no"} devnet SOL for network fees.</span>
-      <a href="https://faucet.solana.com" target="_blank" rel="noreferrer" className="inline-flex h-11 shrink-0 items-center font-semibold text-lime hover:underline sm:h-auto">Get devnet SOL at faucet.solana.com ↗</a>
+      <span>This wallet has {sol === 0 ? "no" : "almost no"} SOL for network fees.</span>
+      <a href="https://faucet.solana.com" target="_blank" rel="noreferrer" className="inline-flex h-11 shrink-0 items-center font-semibold text-lime hover:underline sm:h-auto">Get SOL ↗</a>
     </div>
   );
 }
@@ -143,7 +143,7 @@ export function TxModal({ tx, onClose }: { tx: TxState; onClose: () => void }) {
           <motion.div initial={{ y: 24, scale: 0.97, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} onClick={(e) => e.stopPropagation()} className="no-scrollbar relative max-h-[calc(100svh-32px)] w-full max-w-md overflow-y-auto">
             {(tx.state === "signing" || tx.state === "confirming") && (
               <div className="rounded-[20px] border border-line-2 bg-surface p-7">
-                <span className="micro text-lime">{tx.state === "signing" ? "Approve in your wallet" : "Confirming on devnet"}</span>
+                <span className="micro text-lime">{tx.state === "signing" ? "Approve in your wallet" : "Confirming"}</span>
                 <div className="display mt-4 text-3xl">{tx.label}</div>
                 <div className="mt-6 flex items-center gap-3 text-sm text-dim"><span className="live-dot h-2 w-2 rounded-full bg-lime" />{tx.state === "signing" ? "Waiting for your signature…" : "Transaction sent. Waiting for confirmation…"}</div>
               </div>
@@ -160,7 +160,7 @@ export function TxModal({ tx, onClose }: { tx: TxState; onClose: () => void }) {
               <>
                 <div className="overflow-hidden rounded-t-[20px] border border-line-2 bg-surface p-7">
                   <div className="flex items-center justify-between">
-                    <span className="micro text-lime">Confirmed on devnet</span>
+                    <span className="micro text-lime">Confirmed</span>
                     <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ delay: 0.15, type: "spring", stiffness: 400, damping: 14 }} className="flex h-9 w-9 items-center justify-center rounded-full bg-lime text-bg">✓</motion.span>
                   </div>
                   <div className="display mt-4 flex items-center gap-3 text-4xl">{LOGOS.has(r.symbol) && <TokenDot m={{ x: r.symbol, under: r.symbol, hue: "#333" }} size={36} badge={r.badge} />}{r.title}</div>

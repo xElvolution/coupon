@@ -1,4 +1,5 @@
 "use client";
+import { openDeposit } from "@/components/app/DepositSheet";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -45,7 +46,7 @@ function TotalCard() {
           <motion.div key={hide ? "h" : "s"} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="num mt-1 text-[30px] font-semibold leading-none tracking-tight text-ink sm:text-[34px]"><Money v={t.total} hide={hide} /></motion.div>
           <div className="num mt-2 text-[12px] text-dim">Open P&amp;L <span className={t.openPnl >= 0 ? "text-up" : "text-down"}>{hide ? "••••" : `${t.openPnl >= 0 ? "+" : "-"}$${Math.abs(t.openPnl).toFixed(2)}`}</span></div>
         </div>
-        <Link href="/app/faucet" className="btn btn-lime h-9 shrink-0 px-4 text-[13px]">Deposit</Link>
+        <button onClick={openDeposit} className="btn btn-lime h-10 shrink-0 px-5 text-[13px]">Deposit</button>
       </div>
       <div className="mt-4 space-y-2">
         {t.accounts.map((a) => (

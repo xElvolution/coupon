@@ -7,14 +7,15 @@ import { PERP_SPECS } from "./markets";
 import type { PerpsRegistry } from "./config";
 import localReg from "./registry.local.json";
 import devnetReg from "./registry.devnet.json";
+import mainnetReg from "./registry.mainnet-beta.json";
+import { PERPS_CLUSTER as CLUSTER } from "./config";
 
-const CLUSTER = (process.env.NEXT_PUBLIC_PERPS_CLUSTER || "devnet") as "local" | "devnet";
 /** read fresh: the setup script rewrites the registry while the server runs */
 export function registry(): PerpsRegistry {
   try {
     return JSON.parse(fs.readFileSync(path.join(process.cwd(), `src/lib/perps/registry.${CLUSTER}.json`), "utf8"));
   } catch {
-    return (CLUSTER === "devnet" ? devnetReg : localReg) as PerpsRegistry;
+    return (CLUSTER === "mainnet-beta" ? mainnetReg : CLUSTER === "devnet" ? devnetReg : localReg) as PerpsRegistry;
   }
 }
 export const serverRpc = () => process.env.PERPS_RPC || registry().rpc;

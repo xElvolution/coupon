@@ -1,0 +1,9 @@
+{
+  "cluster": "mainnet-beta",
+  "rpc": "https://api.mainnet-beta.solana.com",
+  "programId": "11111111111111111111111111111111",
+  "usdcMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+  "faucet": "coupon",
+  "keeper": "11111111111111111111111111111111",
+  "markets": []
+}

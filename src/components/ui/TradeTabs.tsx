@@ -13,8 +13,8 @@ const TABS = [
 export default function TradeTabs({ right }: { right?: React.ReactNode }) {
   const path = usePathname();
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
-      <div className="flex gap-5">
+    <div className="mb-4 flex flex-col items-center gap-1.5">
+      <div className="flex justify-center gap-6">
         {TABS.map(([h, l]) => {
           const on = path === h || path.startsWith(`${h}/`);
           return (
@@ -25,7 +25,7 @@ export default function TradeTabs({ right }: { right?: React.ReactNode }) {
           );
         })}
       </div>
-      {right}
+      {right && <div className="flex justify-center">{right}</div>}
     </div>
   );
 }

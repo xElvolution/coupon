@@ -42,7 +42,6 @@ export type TxView = { state: "idle" } | { state: "pending"; label: string } | {
 
 export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
   const open = tx.state !== "idle";
-  const where = PERPS.cluster === "devnet" ? "devnet" : "the local validator";
   return (
     <Portal>
       <AnimatePresence>
@@ -53,7 +52,7 @@ export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
                 <div className="p-6">
                   <div className="micro text-lime">Signing and confirming</div>
                   <div className="mt-3 text-xl font-semibold text-ink">{tx.label}</div>
-                  <div className="mt-5 flex items-center gap-2 text-sm text-dim"><span className="live-dot h-2 w-2 rounded-full bg-lime" /> Waiting for {where}…</div>
+                  <div className="mt-5 flex items-center gap-2 text-sm text-dim"><span className="live-dot h-2 w-2 rounded-full bg-lime" /> Confirming…</div>
                 </div>
               )}
               {tx.state === "err" && (
@@ -69,7 +68,7 @@ export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
                   <div className={`h-1 w-full ${tx.receipt.tone === "long" ? "bg-up" : tx.receipt.tone === "short" ? "bg-down" : "bg-lime"}`} />
                   <div className="p-6">
                     <div className="flex items-center justify-between">
-                      <span className="micro text-lime">Confirmed on {where}</span>
+                      <span className="micro text-lime">Confirmed</span>
                       <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 420, damping: 14 }} className="flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg">✓</motion.span>
                     </div>
                     <div className="mt-3 flex items-center gap-2.5 text-xl font-semibold text-ink"><Logo symbol={tx.receipt.symbol} size={26} />{tx.receipt.title}</div>

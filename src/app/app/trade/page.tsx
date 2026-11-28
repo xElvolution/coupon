@@ -48,7 +48,7 @@ function TradeInner() {
   const max = balIn;
   const hasPool = kind === "d" ? !!cm?.hasPool : !!cm?.hasPPool;
   const bad = !hasPool || n <= 0 || rawOut === 0n || (!!v.owner && n > max + 1e-9);
-  const cta = !hasPool ? (v.loaded ? `No pool for ${tk}` : "Loading pool") : n <= 0 ? "Enter an amount" : v.owner && n > max + 1e-9 ? (side === "sell" ? `Not enough ${tk}` : "Not enough test USDC") : side === "sell" ? `Sell ${units(n, 2)} ${tk}` : `Buy ${tk} for ${usd(n)}`;
+  const cta = !hasPool ? (v.loaded ? `No pool for ${tk}` : "Loading pool") : n <= 0 ? "Enter an amount" : v.owner && n > max + 1e-9 ? (side === "sell" ? `Not enough ${tk}` : "Not enough USDC") : side === "sell" ? `Sell ${units(n, 2)} ${tk}` : `Buy ${tk} for ${usd(n)}`;
 
   const go = async () => {
     if (!v.vault || !v.owner || bad || !cm) return;
@@ -57,15 +57,15 @@ function TradeInner() {
     const ok = await v.run(side === "sell" ? `Sell ${units(n, 2)} ${tk}` : `Buy ${tk} with ${usd(n)}`, ixs, (sig) => ({
       action: side, symbol: x, badge: kind, sig, at: Date.now(), title: side === "sell" ? `${noun} sold` : `${noun} bought`,
       lines: side === "sell"
-        ? [["Sold", `${units(n, 4)} ${tk}`], ["Average price", usd(exec, 4)], ["Minimum accepted", usd(fromRaw(minRaw, USDC_DECIMALS))], ["Received", `${units(out, 2)} test USDC`]]
-        : [["Paid", `${units(n, 2)} test USDC`], ["Average price", usd(exec, 4)], ["Minimum accepted", `${units(fromRaw(minRaw, X_DECIMALS), 4)} ${tk}`], ["Received", `${units(out, 4)} ${tk}`]],
+        ? [["Sold", `${units(n, 4)} ${tk}`], ["Average price", usd(exec, 4)], ["Minimum accepted", usd(fromRaw(minRaw, USDC_DECIMALS))], ["Received", `${units(out, 2)} USDC`]]
+        : [["Paid", `${units(n, 2)} USDC`], ["Average price", usd(exec, 4)], ["Minimum accepted", `${units(fromRaw(minRaw, X_DECIMALS), 4)} ${tk}`], ["Received", `${units(out, 4)} ${tk}`]],
     }));
     if (ok) setAmt("");
   };
 
   const recent = (m?.bumps ?? []).filter((b) => Date.now() - new Date(b.at).getTime() < 365 * 864e5);
   const depthUsd = cm ? fromRaw(rUsd, USDC_DECIMALS) * 2 : null;
-  const btn = <ActionButton label={cta} connectLabel="Connect a devnet wallet to trade" disabled={bad} onClick={go} />;
+  const btn = <ActionButton label={cta} connectLabel="Connect wallet" disabled={bad} onClick={go} />;
 
   const tokName = (k: Side) => (k === "d" ? "Dividend coupon" : "Price share");
   const perYear = m?.xPrice && m.trailingYield ? m.xPrice * m.trailingYield : null;
@@ -79,7 +79,7 @@ function TradeInner() {
 
   return (
     <div className="pb-10 md:pb-0">
-      <TradeTabs right={<span className="num text-[11px] text-faint">Devnet · test USDC</span>} />
+      <TradeTabs />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:items-start">
         <div className="panel p-3 sm:p-4">
           <div className="flex items-center justify-between gap-2">
@@ -164,7 +164,7 @@ function TradeInner() {
               <div className="num space-y-1 text-[11.5px]">
                 {recent.slice().reverse().map((b) => <div key={b.at} className="flex justify-between"><span>{dateUTC(b.at)}</span><span className="text-lime">+{pct(b.next / b.prev - 1, 3)}</span></div>)}
               </div>
-              <TestNote>Trades settle in the coupon_market pool on Solana devnet, paid in test USDC.</TestNote>
+              <TestNote>Trades settle onchain in USDC.</TestNote>
               <Link href={`/app/replay?x=${x}`} className="inline-block text-lime">Check it on chain ›</Link>
             </div>
           </details>

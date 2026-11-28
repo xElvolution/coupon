@@ -54,7 +54,7 @@ function PerpRows({ assets, sub, perps }: { assets: Asset[]; sub: Sub; perps: Re
           </motion.div>
         );
       })}
-      <div className="px-3 py-2.5"><Src>Stock perps open on devnet as soon as each stock’s price feed is updated there. Until then you can read their dividends and charts.</Src></div>
+      <div className="px-3 py-2.5"><Src>Stock perps open once their live price feed is ready. Dividends and charts are here now.</Src></div>
     </div>
   );
 }

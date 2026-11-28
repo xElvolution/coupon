@@ -1,4 +1,5 @@
 "use client";
+import { openDeposit } from "@/components/app/DepositSheet";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -132,7 +133,7 @@ export default function Portfolio() {
         rows={[
           ["Trading (perps)", perpValue, `${perpRows.length} position${perpRows.length === 1 ? "" : "s"}`],
           ["Predict", predValue + trader.usdc, `${predPositions.length} ticket${predPositions.length === 1 ? "" : "s"}`],
-          ["Vault (splits and coupons)", v.owner ? total : 0, v.owner ? "Devnet vault" : "Connect a wallet"],
+          ["Vault (splits and coupons)", v.owner ? total : 0, v.owner ? "Splits and coupons" : "Connect a wallet"],
         ]}
         address={trader.owner?.toBase58() ?? null}
         mode={trader.mode}
@@ -159,9 +160,9 @@ export default function Portfolio() {
               No split xStock or dividend coupon positions yet.
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <Link href="/app/faucet" className="btn btn-line h-8 px-3 text-xs sm:h-9 sm:px-3.5">
-                Get USDC / xStocks
-              </Link>
+              <button onClick={openDeposit} className="btn btn-line h-10 px-4 text-xs sm:h-9 sm:px-3.5">
+                Deposit
+              </button>
               <Link href="/app/split" className="btn btn-lime h-8 px-3 text-xs sm:h-9 sm:px-3.5">
                 Split xStock →
               </Link>
@@ -223,7 +224,7 @@ export default function Portfolio() {
           <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
             <div>
               <div className="display text-2xl">Outcome Tickets</div>
-              <div className="text-[11px] text-dim">pm-AMM shares on devnet · winners redeem 1:1 for mUSDC</div>
+              <div className="text-[11px] text-dim">Winning shares redeem 1:1 for USDC</div>
             </div>
             <Link href="/app/predictions" className="text-xs font-medium text-lime hover:underline">
               Predictions →
@@ -323,7 +324,7 @@ export default function Portfolio() {
             <div>
               <div className="display text-2xl">Perpetual Positions</div>
               <div className="text-[11px] text-dim">
-                coupon_perps · {perps?.cluster === "devnet" ? "devnet" : "local validator"} · {usd(pacct.balance ?? 0)} margin USDC
+                {usd(pacct.balance ?? 0)} margin USDC
                 {pacct.lp > 0 && ` · LP ${usd(pacct.lp * (perps?.pool?.sharePrice ?? 1))}`}
               </div>
             </div>

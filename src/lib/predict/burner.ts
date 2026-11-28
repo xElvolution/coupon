@@ -25,12 +25,9 @@ import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { PmAmmClient } from "@pm-amm/sdk";
 import bs58 from "bs58";
 
-export const DEVNET = {
-  rpc: "https://api.devnet.solana.com",
-  programId: new PublicKey("GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y"),
-  usdcMint: new PublicKey("3WQ8hCqTNwjrh8WzE2XyoZoUrd1miPcwWfMkmFPUMEWZ"), // mUSDC, 6 dp
-  faucetUrl: "https://pm-amm-devnet.vercel.app/api/faucet",
-};
+import { PM_AMM } from "./config";
+/** network values come from the central config (lib/network.ts) */
+export const DEVNET = { rpc: PM_AMM.rpc, programId: PM_AMM.programId, usdcMint: PM_AMM.usdcMint, faucetUrl: PM_AMM.faucetUrl };
 
 /** Change it per app so two apps on the same domain don't share a wallet. */
 const DEFAULT_KEY = "pm-amm-burner";

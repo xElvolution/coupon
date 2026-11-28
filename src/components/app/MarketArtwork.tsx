@@ -84,7 +84,7 @@ export function MarketArtwork({
   points = [48, 52, 50, 56, 61, 59, 64, 68],
   height = "h-36",
   compact = false,
-  badge = "pm-AMM · devnet",
+  badge = "Prediction",
 }: {
   symbol: string;
   category?: string;

@@ -1,10 +1,12 @@
 import { PublicKey } from "@solana/web3.js";
 import local from "./registry.local.json";
 import devnet from "./registry.devnet.json";
+import mainnet from "./registry.mainnet-beta.json";
+import { NETWORK } from "../network";
 import { PerpsClient } from "./sdk";
 
 export interface PerpsRegistry {
-  cluster: "local" | "devnet";
+  cluster: "local" | "devnet" | "mainnet-beta";
   rpc: string;
   programId: string;
   usdcMint: string;
@@ -16,8 +18,8 @@ export interface PerpsRegistry {
   markets: { symbol: string; market: string; priceAccount: string; feedId: string; mint: string }[];
 }
 
-const CLUSTER = (process.env.NEXT_PUBLIC_PERPS_CLUSTER || "devnet") as "local" | "devnet";
-export const PERPS_REG: PerpsRegistry = (CLUSTER === "devnet" ? devnet : local) as PerpsRegistry;
+export const PERPS_CLUSTER = (process.env.NEXT_PUBLIC_PERPS_CLUSTER || (NETWORK === "localnet" ? "local" : NETWORK)) as PerpsRegistry["cluster"];
+export const PERPS_REG: PerpsRegistry = (PERPS_CLUSTER === "mainnet-beta" ? mainnet : PERPS_CLUSTER === "devnet" ? devnet : local) as PerpsRegistry;
 export const PERPS = {
   cluster: PERPS_REG.cluster,
   rpc: process.env.NEXT_PUBLIC_PERPS_RPC || PERPS_REG.rpc,
@@ -26,7 +28,7 @@ export const PERPS = {
   live: PERPS_REG.markets.length > 0,
 };
 export const perpsClient = new PerpsClient(PERPS.programId);
-export const perpsTx = (sig: string) =>
-  PERPS.cluster === "devnet" ? `https://solscan.io/tx/${sig}?cluster=devnet` : `https://explorer.solana.com/tx/${sig}?cluster=custom&customUrl=${encodeURIComponent("http://127.0.0.1:8899")}`;
-export const perpsAddr = (a: string) =>
-  PERPS.cluster === "devnet" ? `https://solscan.io/account/${a}?cluster=devnet` : `https://explorer.solana.com/address/${a}?cluster=custom&customUrl=${encodeURIComponent("http://127.0.0.1:8899")}`;
+const sol = (kind: "tx" | "account", v: string) =>
+  PERPS.cluster === "local" ? `https://explorer.solana.com/${kind === "tx" ? "tx" : "address"}/${v}?cluster=custom&customUrl=${encodeURIComponent("http://127.0.0.1:8899")}` : `https://solscan.io/${kind}/${v}${PERPS.cluster === "devnet" ? "?cluster=devnet" : ""}`;
+export const perpsTx = (sig: string) => sol("tx", sig);
+export const perpsAddr = (a: string) => sol("account", a);

@@ -29,7 +29,7 @@ export default function EarnPage() {
       ]}
       live={{
         title: "Perps liquidity pool",
-        body: "Deposit test USDC into the coupon_perps pool from the Liquidity pool tab on the perps page.",
+        body: "Deposit USDC into the coupon_perps pool from the Liquidity pool tab on the perps page.",
         href: "/app/perps",
         cta: "Open the pool",
         stats: pool ? [["Pool value", `$${Math.round(pool.nav).toLocaleString()}`], ["LP share price", pool.sharePrice.toFixed(4)]] : undefined,

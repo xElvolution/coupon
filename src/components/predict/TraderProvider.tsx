@@ -121,7 +121,7 @@ export function TraderProvider({ children }: { children: React.ReactNode }) {
       await gas();
       await refresh();
       setStatus("ready");
-      return { ok: true, msg: `+${body.amount} mUSDC`, sig: body.signature as string };
+      return { ok: true, msg: `+${body.amount} USDC`, sig: body.signature as string };
     } catch (e) {
       setStatus("ready");
       return { ok: false, msg: e instanceof Error ? e.message : String(e) };

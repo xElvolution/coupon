@@ -3,10 +3,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { openAccount } from "@/components/app/AppShell";
+import { openDeposit } from "@/components/app/DepositSheet";
 import { short } from "@/lib/format";
 
 const ACTIONS: { label: string; href: string | null; d: string; note?: string }[] = [
-  { label: "Deposit", href: "/app/faucet", d: "M12 4v12M6 10l6 6 6-6M5 20h14" },
+  { label: "Deposit", href: "#deposit", d: "M12 4v12M6 10l6 6 6-6M5 20h14" },
   { label: "Withdraw", href: null, d: "M12 20V8M6 14l6-6 6 6M5 4h14", note: "Withdrawals open with the COUPON wallet" },
   { label: "Transfer", href: null, d: "M7 7h13l-3-3M17 17H4l3 3", note: "Coming soon" },
   { label: "Convert", href: "/app/trade", d: "M4 9h12l-3-3M20 15H8l3 3" },
@@ -37,7 +38,9 @@ export function WalletHeader({ total, cash, rows, address, mode }: { total: numb
         <div className="relative mt-5 flex justify-between">
           {ACTIONS.map((a) => {
             const icon = <span className="grid h-11 w-11 place-items-center rounded-full bg-ink/95 text-bg"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={a.d} /></svg></span>;
-            return a.href ? (
+            return a.href === "#deposit" ? (
+              <button key={a.label} onClick={openDeposit} className="flex flex-col items-center gap-1.5 text-[11px] text-ink active:scale-95">{icon}{a.label}</button>
+            ) : a.href ? (
               <Link key={a.label} href={a.href} className="flex flex-col items-center gap-1.5 text-[11px] text-ink active:scale-95">{icon}{a.label}</Link>
             ) : (
               <button key={a.label} onClick={() => { setNote(a.note ?? null); setTimeout(() => setNote(null), 2200); }} className="flex flex-col items-center gap-1.5 text-[11px] text-dim">{icon}{a.label}</button>
@@ -53,7 +56,7 @@ export function WalletHeader({ total, cash, rows, address, mode }: { total: numb
             <div className="num text-[15px] text-ink">{money(v)}</div>
           </div>
         ))}
-        <Link href="/app/faucet" className="flex items-center justify-between px-4 py-3.5 text-[13px] text-lime hover:bg-surface-2/60">Get test funds<span>›</span></Link>
+        <button onClick={openDeposit} className="flex w-full items-center justify-between px-4 py-3.5 text-[13px] text-lime hover:bg-surface-2/60">Deposit<span>›</span></button>
       </div>
     </div>
   );

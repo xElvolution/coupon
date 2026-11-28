@@ -139,7 +139,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
             <div className="mt-2">{rows && rows.length > 1 ? <CandleChart candles={rows} symbol={a.symbol} source={source} /> : <div className="flex h-[300px] items-center justify-center text-xs text-dim">{rows ? "No chart data right now" : "Loading chart…"}</div>}</div>
             <div className="px-4 pb-3"><Src>Price: {a.priceSource}. {stock ? "The stock market has hours; the token trades on chain around the clock." : "Crypto trades 24/7."}</Src></div>
           </div>
-          {!stock && !a.perpLive && <div className="panel p-4 text-[13px] text-dim">{a.ticker} is on your watchlist board. Its perp opens once a fresh price feed is live on devnet.</div>}
+          {!stock && !a.perpLive && <div className="panel p-4 text-[13px] text-dim">{a.ticker} is on your watchlist board. Its perp opens once its live price feed is ready.</div>}
         </div>
         <div className="space-y-3">
           {a.div && <DividendHero d={a.div} ticker={a.ticker} />}
@@ -178,7 +178,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
               <span><span className="block text-[14px] font-semibold text-ink">{t}</span><span className="block text-[12px] text-dim">{d}</span></span><span className="text-lime">›</span>
             </Link>
           ))}
-          <p className="pt-1 text-[11px] text-faint">Trades settle on Solana devnet with test USDC.</p>
+          <p className="pt-1 text-[11px] text-faint">Trades settle onchain in USDC.</p>
         </div>
       </BottomSheet>
     </div>

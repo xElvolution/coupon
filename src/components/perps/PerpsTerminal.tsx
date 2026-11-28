@@ -17,6 +17,7 @@ import { PERP_SPECS } from "@/lib/perps/markets";
 import { useUniverse, type Asset } from "@/components/ui/useUniverse";
 import { AssetChip, CouponGlyph, HoursChip, Seg, Src, Tabs, useNow } from "@/components/ui/kit";
 import TradeTabs from "@/components/ui/TradeTabs";
+import { FAUCET_ENABLED } from "@/lib/network";
 import { untilText } from "@/lib/dividends";
 
 const LEV_MARKS = [1, 2, 5, 10, 15, 20];
@@ -96,7 +97,7 @@ export default function PerpsTerminal() {
         <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 p-2.5">
           {pairButton}
           <div><div className="num text-[22px] font-semibold leading-none text-ink">{fmtPx(asset?.price ?? null)}</div><div className="mt-1 text-[11px] text-dim">Spot price · <HoursChip kind="stock" compact /></div></div>
-          <span className="rounded-full border border-warn/30 bg-warn/10 px-2.5 py-1 text-[11px] text-warn">Opening soon on devnet</span>
+          <span className="rounded-full border border-warn/30 bg-warn/10 px-2.5 py-1 text-[11px] text-warn">Opening soon</span>
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
           {chart}
@@ -104,7 +105,7 @@ export default function PerpsTerminal() {
             <DividendFunding m={null} asset={asset} now={now} />
             <div className="panel p-4 text-[12.5px] leading-relaxed text-dim">
               <div className="text-[13px] font-semibold text-ink">Why it is not open yet</div>
-              The perps program, keeper and dividend booking are live on devnet. Each stock perp opens the moment its Pyth price is kept fresh on devnet, so you never trade on a stale price. SOL is live now.
+              Each stock perp opens once its live price feed is ready. SOL trades now.
               <div className="mt-3 flex gap-2"><button onClick={() => setSymbol("SOL")} className="btn btn-lime h-9 px-4 text-xs">Trade SOL-PERP</button><Link href={`/app/trade?x=${spec.symbol}&side=buy&kind=d`} className="btn btn-line h-9 px-4 text-xs">Buy its dividend coupon</Link></div>
             </div>
           </div>
@@ -137,7 +138,7 @@ export default function PerpsTerminal() {
 
   return (
     <div className="space-y-2.5 pb-28 lg:pb-0">
-      <TradeTabs right={<span className="hidden items-center gap-3 sm:flex"><HoursChip kind={stock ? "stock" : "crypto"} /><span className="text-[10.5px] text-faint">{PERPS.cluster === "devnet" ? "Solana devnet" : "Local validator"}</span></span>} />
+      <TradeTabs />
       {/* ticker bar */}
       <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 px-2 py-2">
         {pairButton}
@@ -386,7 +387,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
         <span className="text-dim">Available</span>
         <span className="flex items-center gap-1.5">
           <span className="num font-semibold text-ink">{acct.owner ? `${fmtUsd(bal).replace("$", "")} USDC` : "·"}</span>
-          <FaucetButton acct={acct} />
+          {FAUCET_ENABLED && <FaucetButton acct={acct} />}
         </span>
       </div>
       {kind === "limit" && (
@@ -451,7 +452,7 @@ function FaucetButton({ acct }: { acct: Account }) {
       onClick={async () => { setState("busy"); const r = await acct.faucet(); setState(r.msg); setTimeout(() => setState("idle"), 3000); }}
       className="rounded-full border border-lime/30 bg-lime/10 px-2 py-0.5 text-[10px] font-semibold text-lime hover:bg-lime/20"
     >
-      {state === "idle" ? "Get test USDC" : state === "busy" ? "Minting…" : state}
+      {state === "idle" ? "Get assets" : state === "busy" ? "Minting…" : state}
     </button>
   );
 }
@@ -603,7 +604,7 @@ function Fills({ trades, owner }: { trades: PerpTrade[]; owner?: string }) {
   return (
     <div>
       <div className="mb-2 flex items-center justify-between px-1 text-[11px]">
-        <span className="text-dim">Every fill below is a transaction on {PERPS.cluster === "devnet" ? "devnet" : "the local validator"}.</span>
+        <span className="text-dim">Recent fills</span>
         <label className="flex items-center gap-1.5 text-dim"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="accent-[#C8F560]" /> Mine</label>
       </div>
       {!list.length ? <Empty text="No fills yet." /> : (

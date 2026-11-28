@@ -12,6 +12,7 @@ import { useUniverse, type Asset } from "../ui/useUniverse";
 import { AssetChip, DivChip, Spark, useWatchlist } from "../ui/kit";
 import { assetHref } from "../ui/links";
 import { Logo as TokenLogo } from "../perps/parts";
+import DepositSheet from "./DepositSheet";
 
 type NavItem = { href: string; label: string; icon: string; match: string[] };
 
@@ -21,7 +22,7 @@ const NAV: NavItem[] = [
   { href: "/app/markets", label: "Markets", icon: "M4 19V9M10 19V5M16 19v-7M22 19H2", match: ["/app/markets", "/app/asset", "/app/dividends"] },
   { href: "/app/trade", label: "Trade", icon: "M7 7h13l-3-3M17 17H4l3 3", match: ["/app/trade", "/app/split", "/app/perps"] },
   { href: "/app/predictions", label: "Predict", icon: "M12 3a9 9 0 1 0 9 9M12 7v5l3 3M19 3v4M17 5h4", match: ["/app/predictions"] },
-  { href: "/app/portfolio", label: "Assets", icon: "M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14.5h.01", match: ["/app/portfolio", "/app/faucet", "/app/earn", "/app/share", "/app/borrow", "/app/referrals", "/app/replay"] },
+  { href: "/app/portfolio", label: "Assets", icon: "M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14.5h.01", match: ["/app/portfolio", "/app/earn", "/app/share", "/app/borrow", "/app/referrals", "/app/replay"] },
 ];
 
 function Icon({ d, size = 20 }: { d: string; size?: number }) {
@@ -118,7 +119,6 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
   const t = useTrader();
   const items: [string, string, string][] = [
     ["/app/portfolio", "Assets and balances", "M3 7h18v12H3zM16 13h.01"],
-    ["/app/faucet", "Get test funds", "M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z"],
     ["/app/dividends", "Dividend calendar", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"],
     ["/app/referrals", "Invite friends", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],
     ["/app/replay", "Dividend replay", "M3 12a9 9 0 1 0 3-6.7M3 4v5h5"],
@@ -136,12 +136,10 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
               </div>
             </div>
             <div className="mt-4 rounded-xl border border-line-2 bg-bg/50 p-3 text-[12px] text-dim">
-              <div className="flex items-center justify-between"><span>Network</span><span className="text-ink">Solana devnet</span></div>
-              <div className="mt-1.5 flex items-center justify-between"><span>Prices and dividends</span><span className="text-ink">Mainnet feeds</span></div>
-              <div className="mt-1.5 flex items-center justify-between"><span>Perps</span><span className="text-ink">{PERPS.cluster === "devnet" ? "Devnet" : "Local"}</span></div>
+              <div className="flex items-center justify-between"><span>Network</span><span className="text-ink">Solana</span></div>
             </div>
             <div className="mt-3"><WalletButton /></div>
-            <p className="mt-2 text-[11px] leading-relaxed text-faint">The COUPON wallet launches later. Until then trades sign with a one tap test wallet, or with your own Solana wallet once connected.</p>
+            <p className="mt-2 text-[11px] leading-relaxed text-faint">Connect your Solana wallet to trade.</p>
             <nav className="mt-4 space-y-0.5">
               {items.map(([href, label, d]) => (
                 <Link key={href} href={href} onClick={onClose} className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] text-ink hover:bg-surface-2">
@@ -160,9 +158,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [search, setSearch] = useState(false);
   const [account, setAccount] = useState(false);
+  const [deposit, setDeposit] = useState(false);
+  useEffect(() => {
+    const d = () => setDeposit(true);
+    window.addEventListener("coupon:deposit", d);
+    if (new URLSearchParams(window.location.search).get("deposit") === "1") setDeposit(true);
+    return () => window.removeEventListener("coupon:deposit", d);
+  }, []);
   useEffect(() => {
     const s = () => setSearch(true), a = () => setAccount(true);
-    const k = (e: KeyboardEvent) => { if (e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); setSearch(true); } if (e.key === "Escape") { setSearch(false); setAccount(false); } };
+    const k = (e: KeyboardEvent) => { if (e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); setSearch(true); } if (e.key === "Escape") { setSearch(false); setAccount(false); setDeposit(false); } };
     window.addEventListener("coupon:search", s); window.addEventListener("coupon:account", a); window.addEventListener("keydown", k);
     return () => { window.removeEventListener("coupon:search", s); window.removeEventListener("coupon:account", a); window.removeEventListener("keydown", k); };
   }, []);
@@ -192,7 +197,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] px-3 pb-28 pt-4 sm:px-5 sm:pt-5 md:pb-14">{children}</main>
+      <main className="mx-auto max-w-[1440px] px-3 pb-28 pt-6 sm:px-5 sm:pt-8 md:pb-14">{children}</main>
 
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
         <div className="flex h-[60px] items-stretch">
@@ -208,6 +213,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <SearchSheet open={search} onClose={() => setSearch(false)} />
       <AccountSheet open={account} onClose={() => setAccount(false)} />
+      <DepositSheet open={deposit} onClose={() => setDeposit(false)} />
     </div>
   );
 }
