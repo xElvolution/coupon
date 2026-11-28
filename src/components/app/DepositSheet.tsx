@@ -74,7 +74,7 @@ export default function DepositSheet({ open, onClose }: { open: boolean; onClose
                     <button onClick={() => { if (!addr) { onClose(); setVisible(true); return; } setAssets(true); }} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-lime/30 bg-lime/[0.06] p-4 text-left hover:border-lime/60">
                       <div>
                         <div className="text-[14px] font-semibold text-ink">Get assets</div>
-                        <div className="mt-1 text-[12px] text-dim">Free USDC and xStocks on devnet</div>
+                        <div className="mt-1 text-[12px] text-dim">Free USDC and xStocks to start trading</div>
                       </div>
                       <span className="text-lime">›</span>
                     </button>
