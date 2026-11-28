@@ -16,13 +16,21 @@ export function Portal({ children }: { children: React.ReactNode }) {
   return el ? createPortal(children, el) : null;
 }
 
+function Monogram({ symbol, size }: { symbol: string; size: number }) {
+  const letter = (symbol.replace(/x$/, "")[0] || "?").toUpperCase();
+  return (
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-full border border-lime/25 bg-lime/15 font-bold text-lime" style={{ width: size, height: size, fontSize: Math.max(10, size * 0.42) }}>{letter}</span>
+  );
+}
+
 export function Logo({ symbol, size = 28 }: { symbol: string; size?: number }) {
   const src = TOKEN_LOGOS[symbol] ?? CRYPTO_LOGO(symbol);
-  return src ? (
+  const [ok, setOk] = useState(!!src);
+  useEffect(() => { setOk(!!src); }, [src, symbol]);
+  if (!src || !ok) return <Monogram symbol={symbol} size={size} />;
+  return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={symbol} width={size} height={size} loading="lazy" decoding="async" className="shrink-0 rounded-full border border-line-2" style={{ width: size, height: size }} />
-  ) : (
-    <span className="flex shrink-0 items-center justify-center rounded-full border border-line-2 bg-surface-2 text-[10px] font-bold text-ink" style={{ width: size, height: size }}>{symbol.slice(0, 2)}</span>
+    <img src={src} alt="" width={size} height={size} loading="eager" decoding="async" onError={() => setOk(false)} className="shrink-0 rounded-full border border-line-2 object-cover bg-surface-2" style={{ width: size, height: size }} />
   );
 }
 

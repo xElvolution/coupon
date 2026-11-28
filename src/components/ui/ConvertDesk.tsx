@@ -176,8 +176,9 @@ export default function ConvertDesk() {
 
   const vaultRoute = (vaultable(pay) && rec.kind === "usdc") || (vaultable(rec) && pay.kind === "usdc");
   const jupRoute = jupable(pay) && jupable(rec) && pay.mint !== rec.mint;
-  const couponLimit = mode === "limit" && (pay.kind === "coupon" || rec.kind === "coupon");
-  const couponLimitBlocked = couponLimit; // no program support, mint not on Jupiter
+  const usesVaultTok = vaultable(pay) || vaultable(rec);
+  const showLimit = !usesVaultTok;
+  useEffect(() => { if (usesVaultTok && mode === "limit") setMode("market"); }, [usesVaultTok, mode]);
 
   // market quote for vault
   const sideSell = vaultable(pay);
@@ -263,7 +264,6 @@ export default function ConvertDesk() {
     if (!addr || n <= 0) return;
     const px = Number(limit);
     if (!(px > 0)) { flash("Enter a limit price"); return; }
-    if (couponLimitBlocked) return;
     const making = raw(n, pay.decimals);
     // taking amount from the user's price: sell token for USDC at $px, or buy token with USDC at $px
     let taking: string;
@@ -311,16 +311,15 @@ export default function ConvertDesk() {
   const badAmt = n <= 0 || (connected && n > max + 1e-9);
   const cta = (() => {
     if (!connected) return "Connect wallet";
-    if (couponLimitBlocked) return "Listings not available";
     if (n <= 0) return "Enter an amount";
     if (connected && n > max + 1e-9) return `Not enough ${pay.symbol}`;
-    if (mode === "limit") return pay.kind === "coupon" ? "Sell at my price" : "Place limit order";
+    if (mode === "limit") return "Place limit order";
     if (vaultRoute && !hasPool && v.loaded) return `No pool for ${rec.kind === "usdc" ? pay.symbol : rec.symbol}`;
     if (jupRoute && qErr) return "No route right now";
     if (jupRoute && n > 0 && !quote) return "Finding a price…";
     return "Convert";
   })();
-  const canGo = connected && !badAmt && !busy && !couponLimitBlocked && ((mode === "market" && (vaultRoute ? hasPool && vaultOut > 0 : !!quote)) || (mode === "limit" && Number(limit) > 0 && jupRoute));
+  const canGo = connected && !badAmt && !busy && ((mode === "market" && (vaultRoute ? hasPool && vaultOut > 0 : !!quote)) || (mode === "limit" && showLimit && Number(limit) > 0 && jupRoute));
 
   const openPick = (side: "pay" | "get") => { setPick(side); setQ(""); };
   const choose = (t: Tok) => {
@@ -371,14 +370,16 @@ export default function ConvertDesk() {
     <div className="pb-8">
       <TradeTabs />
       <div className="mx-auto max-w-[480px]">
-        <div className="flex justify-center gap-6">
-          {([["market", "Market"], ["limit", "Limit"]] as const).map(([k, l]) => (
-            <button key={k} onClick={() => setMode(k)} className={`relative pb-1.5 text-[15px] font-semibold ${mode === k ? "text-ink" : "text-faint"}`}>
-              {l}
-              {mode === k && <motion.span layoutId="cv-mode" className="absolute inset-x-0 -bottom-0 h-[2.5px] rounded-full bg-lime" />}
-            </button>
-          ))}
-        </div>
+        {showLimit ? (
+          <div className="flex justify-center gap-6">
+            {([["market", "Market"], ["limit", "Limit"]] as const).map(([k, l]) => (
+              <button key={k} onClick={() => setMode(k)} className={`relative pb-1.5 text-[15px] font-semibold ${mode === k ? "text-ink" : "text-faint"}`}>
+                {l}
+                {mode === k && <motion.span layoutId="cv-mode" className="absolute inset-x-0 -bottom-0 h-[2.5px] rounded-full bg-lime" />}
+              </button>
+            ))}
+          </div>
+        ) : null}
         <div className="mt-3 flex justify-center">
           <div className="flex gap-1 rounded-full border border-white/[0.08] p-0.5">
             {([["d", "Dividend coupon"], ["p", "Price share"]] as const).map(([k, l]) => (
@@ -404,10 +405,6 @@ export default function ConvertDesk() {
             <input inputMode="decimal" placeholder="0.00" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))} className="fig mt-1 w-full bg-transparent text-[28px] font-semibold text-ink outline-none placeholder:text-faint" />
             <div className="mt-1 text-[12.5px] text-faint">Order waits on chain until this price is reached.</div>
           </div>
-        )}
-
-        {couponLimitBlocked && (
-          <p className="mt-3 text-[12.5px] leading-5 text-dim">Sell at my price is not live for coupons yet. The vault has no limit-order instruction, and these coupon tokens are not tradable on Jupiter.</p>
         )}
 
         <div className="mt-3 space-y-1 px-1 text-[12.5px]">
