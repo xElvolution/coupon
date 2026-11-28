@@ -16,10 +16,11 @@ export default function SiteNav() {
       <div className="mx-auto flex h-[68px] max-w-7xl items-center justify-between px-5 sm:px-8">
         <Logo />
         <nav className="hidden items-center gap-8 text-sm text-dim md:flex">
-          <a href="#trade" className="transition-colors hover:text-ink">How it works</a>
-          <a href="#price" className="transition-colors hover:text-ink">Calculator</a>
-          <a href="#proof" className="transition-colors hover:text-ink">Chain proof</a>
-          <Link href="/app/markets" className="transition-colors hover:text-ink">Markets</Link>
+          <a href="#features" className="transition-colors hover:text-ink">Features</a>
+          <a href="#markets" className="transition-colors hover:text-ink">Markets</a>
+          <a href="#how" className="transition-colors hover:text-ink">How it works</a>
+          <a href="#security" className="transition-colors hover:text-ink">Security</a>
+          <a href="#faq" className="transition-colors hover:text-ink">FAQ</a>
         </nav>
         <Link href="/app" className="btn btn-lime h-11 px-5 text-sm md:h-10">Open app <span className="arr">→</span></Link>
       </div>

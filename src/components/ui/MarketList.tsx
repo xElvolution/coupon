@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Logo } from "@/components/perps/parts";
 import { AssetChip, DivChip, Spark, Star, useWatchlist } from "./kit";
 import { assetHref } from "./links";
+import { EmptyArt } from "./EmptyArt";
 import type { Asset } from "./useUniverse";
 import { untilText } from "@/lib/dividends";
 
@@ -60,7 +61,7 @@ export function AssetTable({ rows, empty = "Nothing here yet.", showDiv = true }
         <span>Name</span><span className="text-right">7d</span><span className="text-right">Price</span><span>Dividends</span><span className="text-right">24h</span><span />
       </div>
       <AnimatePresence initial={false}>
-        {rows.length ? rows.map((a, i) => <AssetRow key={a.symbol} a={a} i={i} showDiv={showDiv} />) : <div className="py-10 text-center text-sm text-dim">{empty}</div>}
+        {rows.length ? rows.map((a, i) => <AssetRow key={a.symbol} a={a} i={i} showDiv={showDiv} />) : <EmptyArt title={empty.replace(/\.$/, "")} line="Try another filter to see more markets." />}
       </AnimatePresence>
     </div>
   );

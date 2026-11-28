@@ -12,6 +12,7 @@ import Calculator from "@/components/landing/Calculator";
 import ChainProof from "@/components/landing/ChainProof";
 import WhoBuys from "@/components/landing/WhoBuys";
 import Faq from "@/components/landing/Faq";
+import { CookieBanner, FeatureGrid, HowItWorks, LiveMarkets, Security, SiteFooterLinks } from "@/components/landing/Features";
 import Reveal from "@/components/landing/Reveal";
 import MagneticLink from "@/components/landing/MagneticLink";
 import { Rosette } from "@/components/Guilloche";
@@ -78,10 +79,14 @@ export default function Home() {
       </section>
 
       <ProofStrip />
+      <FeatureGrid />
+      <LiveMarkets />
       <div id="trade"><HoldSplitSell /></div>
       <div id="price"><Calculator /></div>
       <ChainProof />
       <WhoBuys />
+      <HowItWorks />
+      <Security />
 
       {/* trust row */}
       <section className="border-y border-line">
@@ -110,7 +115,7 @@ export default function Home() {
             <Rosette size={760} spin className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-lime" opacity={0.07} rings={6} />
             <div className="relative">
               <h2 className="display mx-auto max-w-4xl text-[clamp(2.6rem,6.5vw,5.6rem)] leading-[0.95]">Your next four dividends, <em className="text-lime">in hand today.</em></h2>
-              <p className="mx-auto mt-6 max-w-lg text-dim">Connect Phantom, split SPYx and price the coupon against live prices and real chain data.</p>
+              <p className="mx-auto mt-6 max-w-lg text-dim">Sign in with Google, email, X or Phantom. Trade stocks and crypto, split SPYx and price the coupon against live prices.</p>
               <div className="mx-auto mt-10 flex max-w-[24rem] flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
                 <MagneticLink href="/app/split" className="btn btn-lime h-[52px] px-7 text-[15px]">Split my SPYx <span className="arr">→</span></MagneticLink>
                 <Link href="/app/markets" className="btn btn-line h-[52px] px-6 text-[15px]">Browse markets</Link>
@@ -144,9 +149,11 @@ export default function Home() {
             </div>
           </div>
         </div>
-        <div className="micro mx-auto mt-14 max-w-6xl px-6 !text-[10px] text-faint">Built for Stocklana · Prices live on Solana, Pyth reference · Multipliers Solana mainnet</div>
+        <SiteFooterLinks />
+        <div className="micro mx-auto mt-8 max-w-6xl px-6 !text-[10px] text-faint">Prices live on Solana, Pyth reference · Multipliers on Solana mainnet</div>
         <div aria-hidden className="display pointer-events-none mt-6 select-none text-center text-[clamp(6rem,24vw,22rem)] leading-[0.8]" style={{ marginBottom: "-0.14em", background: "linear-gradient(180deg, rgba(200, 245, 96,.16), transparent 85%)", WebkitBackgroundClip: "text", color: "transparent" }}>COUPON</div>
       </footer>
+      <CookieBanner />
     </main>
   );
 }

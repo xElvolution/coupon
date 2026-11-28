@@ -10,6 +10,7 @@ import { Logo, fmtCompact } from "@/components/perps/parts";
 import { PERP_SPECS } from "@/lib/perps/markets";
 import { untilText } from "@/lib/dividends";
 import { Info } from "@/components/v3/ui";
+import { EmptyArt } from "@/components/ui/EmptyArt";
 
 type Tier = "spot" | "perps" | "stocks";
 type Chip = "all" | "stocks" | "crypto" | "dividends" | "gainers" | "losers";
@@ -25,9 +26,9 @@ function applyChip(xs: Asset[], c: Chip) {
   return xs.filter((a) => (a.change24h ?? 0) < 0).sort((a, b) => a.change24h! - b.change24h!);
 }
 
-function PerpRows({ assets, chip, perps }: { assets: Asset[]; chip: Chip; perps: ReturnType<typeof useUniverse>["perps"] }) {
-  // only markets the program has listed onchain, never a placeholder row
-  const listed = PERP_SPECS.filter((s) => perps?.markets.some((m) => m.symbol === s.symbol));
+function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chip; perps: ReturnType<typeof useUniverse>["perps"]; onReset: () => void }) {
+  // every supported perp market, crypto and stock; the ones already trading onchain carry funding and open interest
+  const listed = PERP_SPECS;
   const keep = new Set(applyChip(assets.filter((a) => listed.some((s) => s.symbol === a.symbol)), chip).map((a) => a.symbol));
   const specs = listed.filter((s) => keep.has(s.symbol) || (chip === "all" && !assets.some((a) => a.symbol === s.symbol)));
   return (
@@ -50,7 +51,7 @@ function PerpRows({ assets, chip, perps }: { assets: Asset[]; chip: Chip; perps:
                   <span className="block truncate text-[12px] leading-4 text-faint">{s.name}</span>
                 </span>
               </span>
-              <span className="fig whitespace-nowrap text-right md:hidden"><span className="block text-[14px] font-medium leading-5 text-ink">{fmtPrice(price)}</span><span className="text-[12px] leading-4">{live ? <span className="text-up">Live</span> : <span className="text-faint">Opening soon</span>}</span></span>
+              <span className="fig whitespace-nowrap text-right md:hidden"><span className="block text-[14px] font-medium leading-5 text-ink">{fmtPrice(price)}</span><span className="flex items-center justify-end gap-1.5 text-[11.5px] leading-4"><span className={ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}>{ch == null ? "" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</span><span className="text-faint">{live ? `${(live.fundingLongHour * 100).toFixed(3)}% · OI ${fmtCompact(live.longOi + live.shortOi)}` : "Opening soon"}</span></span></span>
               <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(price)}</span>
               <span className="hidden justify-self-end md:block"><PctPill v={ch} /></span>
               <span className="hidden text-[11.5px] md:block">{a?.div?.payer ? <span className="flex items-center gap-2"><DivChip yieldPct={a.div.yield} /><span className="text-dim">longs collect</span></span> : <span className="text-faint">{s.kind === "crypto" ? "None (crypto)" : "No dividend"}</span>}</span>
@@ -60,7 +61,7 @@ function PerpRows({ assets, chip, perps }: { assets: Asset[]; chip: Chip; perps:
           </motion.div>
         );
       })}
-      {perps && specs.length === 0 && <div className="py-10 text-center text-[13px] text-faint">No listed perps match this filter.</div>}
+      {specs.length === 0 && <EmptyArt title="No perps match" line="Try another filter to see every market." cta="Show all" onCta={onReset} />}
     </div>
   );
 }
@@ -118,7 +119,7 @@ function MarketsInner() {
           ))}
         </div>
         {tier === "spot" && <AssetTable rows={rows.filter((a) => a.price != null)} empty="Nothing matches this filter right now." />}
-        {tier === "perps" && <div className="pt-2"><PerpRows assets={assets} chip={chip} perps={perps} /></div>}
+        {tier === "perps" && <div className="pt-2"><PerpRows assets={assets} chip={chip} perps={perps} onReset={() => setChip("all")} /></div>}
         {tier === "stocks" && <StockDividendRows rows={stockRows} />}
         <div className="flex items-center justify-end border-t border-line px-3 py-2">
           <Info title="About this data" size={15}>

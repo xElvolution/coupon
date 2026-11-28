@@ -14,7 +14,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Connection, PublicKey, Transaction, VersionedTransaction, type SendOptions } from "@solana/web3.js";
 import { PrivyProvider, useLoginWithOAuth, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
-import { toSolanaWalletConnectors, useCreateWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
+import { toSolanaWalletConnectors, useCreateWallet, useExportWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { NETWORK, RPC_URL } from "@/lib/network";
 import { Sheet } from "@/components/v3/ui";
@@ -25,7 +25,19 @@ export const PRIVY_ENABLED = PRIVY_APP_ID.length > 0;
 type AnyTx = Transaction | VersionedTransaction;
 type SignFn = <T extends AnyTx>(tx: T) => Promise<T>;
 
+/** the signed in person: how they log in and which of those methods can be linked or removed (Privy) */
+export interface AccountInfo {
+  id: string | null;
+  google: string | null; twitter: string | null; email: string | null;
+  wallets: { address: string; name: string }[];
+  embedded: string | null;
+  link: (m: "google" | "twitter" | "email" | "wallet") => void;
+  unlink: (m: "google" | "twitter" | "email" | "wallet") => Promise<void>;
+  exportKey: () => Promise<void>;
+}
+
 export interface WalletState {
+  account: AccountInfo | null;
   /** a wallet is available to sign: logged in and the wallet exists */
   connected: boolean;
   /** logged in, wallet still being created */
@@ -57,6 +69,7 @@ export function useLoginHint(): LoginHint | null {
 }
 
 const OFF: WalletState = {
+  account: null,
   connected: false, connecting: false, publicKey: null, wallet: null,
   sendTransaction: async () => { throw new Error("Connect a wallet first"); },
   disconnect: async () => {},
@@ -104,11 +117,12 @@ const CONFIG: PrivyClientConfig = {
 };
 
 function PrivyBridge({ children }: { children: React.ReactNode }) {
-  const { ready, authenticated, login, logout, user } = usePrivy();
+  const { ready, authenticated, login, logout, user, linkGoogle, linkTwitter, linkEmail, linkWallet, unlinkGoogle, unlinkTwitter, unlinkEmail, unlinkWallet } = usePrivy();
   const { wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
   const { createWallet } = useCreateWallet();
   const { initOAuth } = useLoginWithOAuth();
+  const { exportWallet } = useExportWallet();
   const w = authenticated ? wallets[0] ?? null : null;
   const address = w?.address ?? null;
 
@@ -156,7 +170,27 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
   }, [authenticated, user, address]);
   const disconnect = useCallback(async () => { await logout(); }, [logout]);
 
+
+  const account = useMemo<AccountInfo | null>(() => {
+    if (!authenticated || !user) return null;
+    const ext = user.linkedAccounts.filter((a) => a.type === "wallet" && a.chainType === "solana") as { address: string; walletClientType?: string }[];
+    const embedded = ext.find((a) => a.walletClientType === "privy")?.address ?? null;
+    return {
+      id: user.id, google: user.google?.email ?? null, twitter: user.twitter?.username ?? null, email: user.email?.address ?? null,
+      wallets: ext.filter((a) => a.walletClientType !== "privy").map((a) => ({ address: a.address, name: a.walletClientType ?? "Wallet" })), embedded,
+      link: (m) => { if (m === "google") linkGoogle(); else if (m === "twitter") linkTwitter(); else if (m === "email") linkEmail(); else linkWallet(); },
+      unlink: async (m) => {
+        if (m === "google" && user.google) await unlinkGoogle(user.google.subject);
+        else if (m === "twitter" && user.twitter) await unlinkTwitter(user.twitter.subject);
+        else if (m === "email" && user.email) await unlinkEmail(user.email.address);
+        else if (m === "wallet") for (const a of ext.filter((x) => x.walletClientType !== "privy")) await unlinkWallet(a.address);
+      },
+      exportKey: async () => { if (embedded) await exportWallet({ address: embedded }); },
+    };
+  }, [authenticated, user, linkGoogle, linkTwitter, linkEmail, linkWallet, unlinkGoogle, unlinkTwitter, unlinkEmail, unlinkWallet, exportWallet]);
+
   const value = useMemo<WalletState>(() => ({
+    account,
     connected: !!address,
     connecting: authenticated && !address,
     publicKey: address ? new PublicKey(address) : null,
@@ -167,7 +201,7 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
     disconnect,
     openConnect,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [address, authenticated, sign, signAll, send, disconnect, openConnect]);
+  }), [account, address, authenticated, sign, signAll, send, disconnect, openConnect]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

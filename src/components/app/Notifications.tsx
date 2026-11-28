@@ -1,4 +1,5 @@
 "use client";
+import { EmptyArt } from "@/components/ui/EmptyArt";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useWallet } from "@/lib/wallet";
@@ -14,6 +15,11 @@ import FlatIcon, { type FlatName } from "../v3/FlatIcon";
 export type Note = { id: string; ico: FlatName; title: string; sub: string; href: string; tone?: "warn" | "good" };
 export const openNotes = () => window.dispatchEvent(new Event("coupon:notes"));
 const SEEN = "coupon.notes.seen";
+/** which kinds of notification the person wants, saved in Settings > Preference */
+export const NOTE_KINDS: [string, string, string][] = [["dividends", "Dividend payouts", "Upcoming and ready to collect"], ["perps", "Perps activity", "Fills and liquidation risk"], ["predict", "Predict markets", "When a market you hold settles"]];
+export function notePrefs(): Record<string, boolean> {
+  try { const v = JSON.parse(localStorage.getItem("coupon.notes.prefs") || "{}"); return { dividends: v.dividends !== false, perps: v.perps !== false, predict: v.predict !== false }; } catch { return { dividends: true, perps: true, predict: true }; }
+}
 
 /** notifications derived only from the connected wallet's real state: no samples */
 export function useNotes(): Note[] {
@@ -55,7 +61,7 @@ export function useNotes(): Note[] {
       const won = (m.winner === "yes" && yes > 0) || (m.winner === "no" && no > 0);
       out.push({ id: `settled:${m.spec.market}`, ico: "predict", title: "Market settled", sub: `${m.spec.question} ${won ? "You won." : "Settled against you."}`, href: `/app/predictions/${m.spec.market}`, tone: won ? "good" : undefined });
     }
-    return out;
+    return out.filter((x) => notePrefs()[x.id.startsWith("claim") || x.id.startsWith("pay") ? "dividends" : x.id.startsWith("liq") || x.id.startsWith("fill") ? "perps" : "predict"]);
   }, [owner, t.vault, t.perps, t.pacct.positions, t.trader.tokens, assets, pred]);
 }
 
@@ -88,7 +94,7 @@ export function NotesSheet({ open, onClose, notes }: { open: boolean; onClose: (
             </Link>
           ))}
         </div>
-      ) : <div className="py-12 text-center text-[13px] text-faint">No notifications yet</div>}
+      ) : <EmptyArt title="No notifications yet" line="Dividend payouts, filled orders and settled markets will show up here." />}
     </Sheet>
   );
 }

@@ -13,6 +13,7 @@ import { Logo as TokenLogo } from "../perps/parts";
 import { Brand } from "../v3/Brand";
 import { BellButton, NotesSheet, useNotes, useUnread } from "./Notifications";
 import { Sheet, pctS, money } from "../v3/ui";
+import { EmptyArt } from "../ui/EmptyArt";
 import DepositSheet, { openDeposit } from "./DepositSheet";
 import { useWallet } from "@/lib/wallet";
 import { useWalletModal } from "@/lib/wallet";
@@ -73,7 +74,7 @@ function SearchSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
               </div>
       <div className="mt-4 min-h-[300px]">
         {q ? (
-          hits.length ? hits.map((a) => <Row key={a.symbol} a={a} onGo={onClose} />) : <div className="py-12 text-center text-[13px] text-faint">No match</div>
+          hits.length ? hits.map((a) => <Row key={a.symbol} a={a} onGo={onClose} />) : <EmptyArt title="No match" line="Check the spelling or try a ticker." />
         ) : (
           <>
             <div className="flex flex-wrap justify-center gap-2 pb-4">
@@ -96,6 +97,7 @@ const MENU: [string, string, string][] = [
   ["/app/dividends", "Dividend calendar", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"],
   ["/app/referrals", "Invite friends", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"],
   ["/app/replay", "Dividend replay", "M3 12a9 9 0 1 0 3-6.7M3 4v5h5"],
+  ["/app/settings", "Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.1a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.1a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.1a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"],
 ];
 
 /** wallet style account sheet: identity, balance, one primary action, then menu rows */
