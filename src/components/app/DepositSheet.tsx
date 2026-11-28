@@ -15,7 +15,7 @@ export const openDeposit = () => window.dispatchEvent(new Event("coupon:deposit"
 const left = (last: number | null | undefined, now: number) => (last ? Math.max(0, last + FAUCET_COOLDOWN - now) : 0);
 const mmss = (s: number) => `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s`;
 
-/** Deposit: your address to receive funds, and (off mainnet) one tap asset claims */
+/** Deposit: your address to receive funds, and (off mainnet) asset claims */
 export default function DepositSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const v = useVault();
   const path = usePathname();

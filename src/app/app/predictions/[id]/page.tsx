@@ -1,4 +1,5 @@
 "use client";
+import { Info } from "@/components/v3/ui";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -277,7 +278,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
               {tab === "depth" && <Depth acct={acct} live={st === "live"} />}
               {tab === "liquidity" && (
                 <div className="space-y-3 text-xs">
-                  <p className="text-dim">Liquidity providers fund both sides of the pm-AMM. Liquidity decays as √(time left), so the pool pays LPs a steady stream of YES and NO shares as the market runs, while half of the 2% swap fee goes to the market creator and half to the PREDICT DAO.</p>
+                  <div className="flex items-center gap-1 text-dim">Fund both sides, earn fees<Info title="Liquidity" size={14}><p>Liquidity providers fund both sides of the pool. Liquidity decays as √(time left), so the pool pays LPs a steady stream of YES and NO shares as the market runs, while half of the 2% swap fee goes to the market creator and half to the PREDICT DAO.</p></Info></div>
                   <div className="grid grid-cols-3 gap-2">
                     <Stat k="Pool value" v={usd(m.poolValue, 2)} />
                     <Stat k="Your LP shares" v={lp ? lp.shares.toFixed(4) : "0"} />
@@ -305,7 +306,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
                   {yesBal > 0.01 && noBal > 0.01 && st === "live" && (
                     <button type="button" disabled={!!busy} onClick={() => { const n = Math.floor(Math.min(yesBal, noBal) * 1e6); run("Redeem pair", () => t.client!.send.redeemPair(pda, n), (sig) => ({ title: "Pairs redeemed", lines: [["Redeemed", `${(n / 1e6).toFixed(2)} YES + NO`], ["Received", `${(n / 1e6).toFixed(2)} USDC`]], sig })); }} className="h-9 rounded-lg border border-line-2 px-3 font-semibold text-ink">Redeem {Math.min(yesBal, noBal).toFixed(2)} YES+NO for USDC</button>
                   )}
-                  <div className="text-faint">Wallet {t.owner ? <a className="underline" target="_blank" rel="noreferrer" href={solscanAddr(t.owner.toBase58())}>{short(t.owner.toBase58())}</a> : "…"} · {t.mode === "wallet" ? "connected wallet" : "one tap wallet"}</div>
+                  <div className="text-faint">Wallet {t.owner ? <a className="underline" target="_blank" rel="noreferrer" href={solscanAddr(t.owner.toBase58())}>{short(t.owner.toBase58())}</a> : "…"}</div>
                 </div>
               )}
             </div>
@@ -449,7 +450,7 @@ function Depth({ acct, live }: { acct: Parameters<typeof quoteSwap>[0] | null; l
   };
   return (
     <div className="space-y-2 text-[11px] sm:text-xs">
-      <p className="text-dim">The pm-AMM has no order book: this is the exact fill you get from the pool for each order size, fee included, computed from the live reserves.</p>
+      <div className="flex items-center gap-1 text-dim">Exact fills by size<Info title="Quotes" size={14}><p>There is no order book: this is the exact fill you get from the pool for each order size, fee included, computed from the live reserves.</p></Info></div>
       <table className="w-full">
         <thead className="text-left text-dim"><tr><th className="py-1.5 font-medium">Size</th><th className="font-medium text-up">Buy YES avg</th><th className="font-medium text-up">Impact</th><th className="font-medium text-down">Buy NO avg</th><th className="font-medium text-down">Impact</th></tr></thead>
         <tbody>
@@ -483,7 +484,7 @@ function Rules({ m }: { m: MarketLive }) {
         <QRow k="Ends" v={endLabel(m.endTs)} />
         {m.spec.resolution && <QRow k="Settled" v={`${m.spec.resolution.side.toUpperCase()} from ${m.spec.resolution.source}`} />}
       </div>
-      <p className="text-faint">Settlement runs through the Coupon Resolver, the authority of every Coupon market. It publishes the oracle value, its timestamp and the settle transaction with each result.</p>
+      <div className="flex justify-end"><Info title="Settlement" size={14}><p>Settlement runs through the Coupon Resolver, the authority of every Coupon market. It publishes the oracle value, its timestamp and the settle transaction with each result.</p></Info></div>
     </div>
   );
 }

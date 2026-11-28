@@ -29,6 +29,22 @@ async function one(mint: string) {
   return { closes, change7d: n > 1 ? closes[n - 1] / closes[0] - 1 : null, last: n ? closes[n - 1] : null, change24h: n > 6 ? closes[n - 1] / closes[n - 7] - 1 : null };
 }
 
+/** one call for every token's spot price and 24h change, so rows show prices before the sparklines finish */
+async function quick() {
+  const all = [...PERP_SPECS, ...WATCH_ONLY];
+  const r = await fetch(`https://api.geckoterminal.com/api/v2/simple/networks/solana/token_price/${all.map((s) => s.mint).join(",")}?include_24hr_price_change=true`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(4000) });
+  const j = (await r.json()) as { data?: { attributes?: { token_prices?: Record<string, string>; h24_price_change_percentage?: Record<string, string> } } };
+  const px = j.data?.attributes?.token_prices ?? {}, ch = j.data?.attributes?.h24_price_change_percentage ?? {};
+  cache ??= { at: 0, v: {} };
+  for (const s of all) {
+    const last = px[s.mint] != null ? Number(px[s.mint]) : null;
+    if (last == null || !isFinite(last)) continue;
+    const prev = cache.v[s.symbol];
+    const c = ch[s.mint] != null ? Number(ch[s.mint]) / 100 : null;
+    cache.v[s.symbol] = { closes: prev?.closes ?? [], change7d: prev?.change7d ?? null, last, change24h: prev?.change24h ?? (c != null && isFinite(c) ? c : null) };
+  }
+}
+
 async function refresh() {
   cache ??= { at: 0, v: {} };
   for (const s of [...PERP_SPECS, ...WATCH_ONLY]) {
@@ -41,6 +57,7 @@ async function refresh() {
 }
 
 export async function GET() {
+  if (!cache || !Object.keys(cache.v).length) await quick().catch(() => {});
   if (!cache || Date.now() - cache.at > 600_000) inflight ??= refresh().finally(() => { inflight = null; });
   return NextResponse.json({ at: cache?.at ?? 0, source: "GeckoTerminal (Solana spot pools)", sparks: cache?.v ?? {} });
 }

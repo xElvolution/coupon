@@ -9,21 +9,27 @@ import { AI_NAMES, AssetTable, PctPill, fmtPrice } from "@/components/ui/MarketL
 import { Logo, fmtCompact } from "@/components/perps/parts";
 import { PERP_SPECS } from "@/lib/perps/markets";
 import { untilText } from "@/lib/dividends";
+import { Info } from "@/components/v3/ui";
 
 type Tier = "spot" | "perps" | "stocks";
-type Sub = "crypto" | "stocks";
-type Chip = "hot" | "dividends" | "ai" | "gainers" | "losers";
+type Chip = "all" | "stocks" | "crypto" | "dividends" | "gainers" | "losers";
+const PILLS: [Chip, string][] = [["all", "All"], ["stocks", "Stocks"], ["crypto", "Crypto"], ["dividends", "Dividends"], ["gainers", "Gainers"], ["losers", "Losers"]];
 
 function applyChip(xs: Asset[], c: Chip) {
-  if (c === "hot") return [...xs].sort((a, b) => Math.abs(b.change24h ?? 0) - Math.abs(a.change24h ?? 0));
+  const hot = (ys: Asset[]) => [...ys].sort((a, b) => Math.abs(b.change24h ?? 0) - Math.abs(a.change24h ?? 0));
+  if (c === "all") return hot(xs);
+  if (c === "stocks") return hot(xs.filter((a) => a.kind === "stock"));
+  if (c === "crypto") return hot(xs.filter((a) => a.kind === "crypto"));
   if (c === "dividends") return xs.filter((a) => a.div?.payer).sort((a, b) => b.div!.yield - a.div!.yield);
-  if (c === "ai") return xs.filter((a) => AI_NAMES.includes(a.symbol));
   if (c === "gainers") return xs.filter((a) => (a.change24h ?? 0) > 0).sort((a, b) => b.change24h! - a.change24h!);
   return xs.filter((a) => (a.change24h ?? 0) < 0).sort((a, b) => a.change24h! - b.change24h!);
 }
 
-function PerpRows({ assets, sub, perps }: { assets: Asset[]; sub: Sub; perps: ReturnType<typeof useUniverse>["perps"] }) {
-  const specs = PERP_SPECS.filter((s) => (sub === "crypto" ? s.kind === "crypto" : s.kind === "xstock"));
+function PerpRows({ assets, chip, perps }: { assets: Asset[]; chip: Chip; perps: ReturnType<typeof useUniverse>["perps"] }) {
+  // only markets the program has listed onchain, never a placeholder row
+  const listed = PERP_SPECS.filter((s) => perps?.markets.some((m) => m.symbol === s.symbol));
+  const keep = new Set(applyChip(assets.filter((a) => listed.some((s) => s.symbol === a.symbol)), chip).map((a) => a.symbol));
+  const specs = listed.filter((s) => keep.has(s.symbol) || (chip === "all" && !assets.some((a) => a.symbol === s.symbol)));
   return (
     <div>
       <div className="hidden grid-cols-[minmax(0,1.5fr)_110px_100px_minmax(0,1fr)_110px_110px] gap-3 border-b border-line px-3 py-2 text-[11px] font-medium text-faint md:grid">
@@ -54,7 +60,7 @@ function PerpRows({ assets, sub, perps }: { assets: Asset[]; sub: Sub; perps: Re
           </motion.div>
         );
       })}
-      <div className="px-3 py-2.5"><Src>Stock perps open once their live price feed is ready. Dividends and charts are here now.</Src></div>
+      {perps && specs.length === 0 && <div className="py-10 text-center text-[13px] text-faint">No listed perps match this filter.</div>}
     </div>
   );
 }
@@ -89,10 +95,9 @@ function MarketsInner() {
   const sp = useSearchParams();
   const { assets, perps } = useUniverse();
   const [tier, setTier] = useState<Tier>((sp.get("tab") as Tier) || "spot");
-  const [sub, setSub] = useState<Sub>(tier === "stocks" ? "stocks" : "stocks");
-  const [chip, setChip] = useState<Chip>((sp.get("chip") as Chip) || "hot");
-  useEffect(() => { if (tier === "stocks") setSub("stocks"); }, [tier]);
-  const rows = useMemo(() => applyChip(assets.filter((a) => (sub === "crypto" ? a.kind === "crypto" : a.kind === "stock")), chip), [assets, sub, chip]);
+  const [chip, setChip] = useState<Chip>((sp.get("chip") as Chip) || "all");
+  const rows = useMemo(() => applyChip(assets, chip), [assets, chip]);
+  const stockRows = useMemo(() => applyChip(assets.filter((a) => a.kind === "stock"), chip === "crypto" || chip === "stocks" ? "all" : chip), [assets, chip]);
   const payers = assets.filter((a) => a.div?.payer);
   const avgYield = payers.length ? payers.reduce((s, a) => s + a.div!.yield, 0) / payers.length : 0;
 
@@ -108,42 +113,22 @@ function MarketsInner() {
 
       <div className="panel overflow-hidden">
         <Tabs id="mk-tier" value={tier} onChange={setTier} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"]] as const} />
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-3">
-          {tier !== "stocks" && (
-            <div className="flex gap-5 text-[14px]">
-              {([["stocks", "Tokenized stocks"], ["crypto", "Crypto"]] as const).map(([k, l]) => (
-                <button key={k} onClick={() => setSub(k)} className={`font-semibold ${sub === k ? "text-ink" : "text-faint hover:text-dim"}`}>{l}{sub === k && <motion.span layoutId="mk-sub" className="mt-0.5 block h-[2px] rounded bg-ink" />}</button>
-              ))}
-            </div>
-          )}
+        <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 py-3">
+          {PILLS.filter(([k]) => tier !== "stocks" || (k !== "stocks" && k !== "crypto")).map(([k, l]) => (
+            <button key={k} onClick={() => setChip(k)} className={`h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${chip === k ? "bg-ink text-bg" : "bg-white/[0.06] text-dim hover:text-ink"}`}>{l}</button>
+          ))}
         </div>
-        {tier !== "perps" && (
-          <div className="px-3 py-2.5">
-            <Seg id="mk-chip" size="sm" value={chip} onChange={setChip} items={(sub === "crypto" && tier === "spot" ? [["hot", "Hot"], ["gainers", "Gainers"], ["losers", "Losers"]] : [["hot", "Hot"], ["dividends", "Dividends"], ["ai", "AI"], ["gainers", "Gainers"], ["losers", "Losers"]]) as unknown as readonly (readonly [Chip, string])[]} />
-          </div>
-        )}
-        {tier === "spot" && <AssetTable rows={rows} empty="Nothing matches this filter right now." />}
-        {tier === "perps" && <div className="pt-2"><PerpRows assets={assets} sub={sub} perps={perps} /></div>}
-        {tier === "stocks" && <StockDividendRows rows={rows} />}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2.5">
-          <Src>Stock prices: Pyth and Jupiter, Solana mainnet. Charts: GeckoTerminal. Dividends: each stock’s on chain history.</Src>
-          <Link href="/app/replay?x=SPYx" className="text-[11px] text-dim hover:text-lime">How we verify dividends ›</Link>
+        {tier === "spot" && <AssetTable rows={rows.filter((a) => a.price != null)} empty="Nothing matches this filter right now." />}
+        {tier === "perps" && <div className="pt-2"><PerpRows assets={assets} chip={chip} perps={perps} /></div>}
+        {tier === "stocks" && <StockDividendRows rows={stockRows} />}
+        <div className="flex items-center justify-end border-t border-line px-3 py-2">
+          <Info title="About this data" size={15}>
+            <p>Stock prices come from Pyth and Jupiter. Charts come from GeckoTerminal. Dividends come from each stock’s onchain history.</p>
+            <p><Link href="/app/replay?x=SPYx" className="font-semibold text-lime">How we verify dividends ›</Link></p>
+          </Info>
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
-        {[
-          ["Own the dividend, not the stock", "A dividend coupon pays you everything a stock pays out for 12 months. Cheaper than the stock.", "/app/trade", "Buy a coupon"],
-          ["Split a stock in two", "Turn one stock into its price part and its dividend part. Keep one, sell the other.", "/app/split", "Try split"],
-          ["Bet on the next payout", "Markets on whether a stock pays a dividend by a date. Settled by the stock itself.", "/app/predictions", "See markets"],
-        ].map(([t, d, h, c]) => (
-          <Link key={h} href={h} className="panel group p-4 hover:border-lime/30">
-            <div className="text-[14px] font-semibold text-ink">{t}</div>
-            <p className="mt-1 text-[12.5px] leading-relaxed text-dim">{d}</p>
-            <span className="mt-3 inline-block text-[12px] font-semibold text-lime">{c} <span className="inline-block transition-transform group-hover:translate-x-1">→</span></span>
-          </Link>
-        ))}
-      </div>
     </div>
   );
 }

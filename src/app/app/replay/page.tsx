@@ -1,4 +1,5 @@
 "use client";
+import { Info } from "@/components/v3/ui";
 import Sk from "@/components/Sk";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -168,7 +169,7 @@ function ReplayInner() {
           </div>
         )}
         {!c && <div className="h-40 animate-pulse bg-surface" />}
-        <div className="border-t border-line px-6 py-3 text-xs text-faint">History from api.xstocks.fi public multiplier history. The most recent entry is cross checked against the mint account fields above.</div>
+        <div className="flex justify-end border-t border-line px-6 py-2"><Info title="Source" size={15}><p>History from the public xStocks multiplier history. The most recent entry is cross checked against the token fields above.</p></Info></div>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { Info } from "@/components/v3/ui";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -226,7 +227,7 @@ function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
               <span className="num relative text-up">{fmtPx(bid)}</span><span className="num relative text-right text-ink">{fmtCompact(capS * f)}</span>
             </div>
           ))}
-          <div className="px-3 py-2"><Src>No hidden book: COUPON perps fill at the Pyth price plus or minus its confidence band. Bars show how much open interest is left on each side.</Src></div>
+          <div className="flex justify-end px-3 py-2"><Info title="How fills work" size={15}><p>COUPON perps fill at the Pyth price plus or minus its confidence band. Bars show how much open interest is left on each side.</p></Info></div>
         </div>
       ) : (
         <div className="px-3 py-2">
@@ -272,11 +273,11 @@ function DividendFunding({ m, asset, now }: { m: PerpMarketLive | null; asset: A
           <span className="text-[10.5px] text-dim">{d.next.kind === "scheduled" ? "scheduled on chain" : "estimate"}</span>
         </div>
       )}
-      <div className="border-t border-line px-3 py-2.5 text-[11px] leading-relaxed text-dim">
+      <div className="flex justify-end border-t border-line px-3 py-2"><Info title={stock ? "Dividends on perps" : "Funding"} size={15}><p>
         {stock
           ? <>When {asset?.ticker} pays, the keeper books it on chain: every long is credited its share and every short pays it.{m ? ` Booked on this market so far: ${m.dividends}.` : ""} Funding is the live rate {m ? "from the program" : "once the market opens"}; dividends use the last 12 months.</>
           : <>Crypto pays no dividend. Funding moves with the long and short imbalance and settles every 10 minutes.</>}
-      </div>
+      </p></Info></div>
     </div>
   );
 }
@@ -376,7 +377,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
         </div>
         <button onClick={() => setLevOpen(true)} className="num flex items-center justify-center gap-1 rounded-lg border border-line-2 text-[12px] font-bold text-lime hover:border-lime/50">{lev}x <span className="text-[10px] text-dim">▾</span></button>
       </div>
-      {cross && <div className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[10.5px] text-warn">Cross margin is not in the program yet. Every position is isolated, so one bad trade can never touch your other margin.</div>}
+      {cross && <div className="flex items-center justify-center gap-1 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[11px] text-warn">Cross margin: Soon<Info title="Cross margin" size={14}><p>Cross margin is not in the program yet. Every position is isolated, so one bad trade can never touch your other margin.</p></Info></div>}
       <div className="flex justify-center gap-4 border-b border-line text-[12px] font-semibold">
         {([["market", "Market"], ["limit", "Limit"], ["tpsl", "TP / SL"]] as const).map(([k, l]) => {
           const on = k === "tpsl" ? kind === "market" && tpsl : kind === k && !(k === "market" && tpsl);
@@ -678,8 +679,7 @@ function Pool({ s, acct, run }: { s: PerpsState; acct: Account; run: Run }) {
         <Box k="Vault USDC" v={fmtUsd(pool.vault, 0)} />
       </div>
       <div className="space-y-2 rounded-xl border border-line bg-bg/40 p-3">
-        <div className="text-xs font-semibold text-ink">Be the house</div>
-        <p className="text-[11px] leading-relaxed text-dim">The pool takes the other side of every trade and earns all trading and liquidation fees. Its value moves against traders&apos; PnL. Withdrawals keep margin, winners and a 10% open interest buffer covered.</p>
+        <div className="flex items-center gap-1 text-xs font-semibold text-ink">Be the house<Info title="Liquidity pool" size={14}><p>The pool takes the other side of every trade and earns all trading and liquidation fees. Its value moves against traders&apos; PnL. Withdrawals keep margin, winners and a 10% open interest buffer covered.</p></Info></div>
         <Field label="Amount (USD)" value={amt} onChange={setAmt} />
         <div className="grid grid-cols-2 gap-2">
           <button disabled={!acct.owner || !(Number(amt) > 0)} onClick={() => go("deposit")} className="h-10 rounded-lg bg-lime text-xs font-bold text-bg disabled:bg-surface-2 disabled:text-faint">Deposit</button>

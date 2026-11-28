@@ -1,4 +1,5 @@
 "use client";
+import { Info } from "@/components/v3/ui";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -53,17 +54,7 @@ export default function PredictionsPage() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-ink">Predict</h1>
-          <p className="mt-0.5 text-[12.5px] text-dim">Buy Yes or No on stock outcomes. Winners get $1 a share, settled by the price feed or the stock’s own dividend on chain.</p>
-        </div>
-        <div className="num flex gap-4 text-[11.5px] text-dim">
-          <span>Volume <span className="text-lime">{markets ? usd(totals.volume, 0) : "…"}</span></span>
-          <span>Traders <span className="text-ink">{markets ? totals.traders : "…"}</span></span>
-          <span>Trades <span className="text-ink">{markets ? totals.trades : "…"}</span></span>
-        </div>
-      </div>
+      <h1 className="text-center text-[24px] font-semibold tracking-tight text-ink">Predict</h1>
 
       {(() => {
         const dm = (markets ?? []).filter((m) => m.spec.kind === "dividend" && !m.resolved).sort((x, y) => x.endTs - y.endTs);
@@ -88,7 +79,6 @@ export default function PredictionsPage() {
         );
       })()}
 
-      <WalletStrip />
 
       <div className="flex flex-col gap-2.5 rounded-2xl border border-line-2 bg-surface p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
         <div className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5 sm:gap-1.5 sm:pb-0">
@@ -132,27 +122,6 @@ export default function PredictionsPage() {
   );
 }
 
-function WalletStrip() {
-  const t = useTrader();
-  const [msg, setMsg] = useState<string | null>(null);
-  return (
-    <div className="flex flex-col gap-2 rounded-2xl border border-line bg-surface-2/30 px-3.5 py-2.5 text-[11px] sm:flex-row sm:items-center sm:justify-between sm:text-xs">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-dim">
-        <span className="rounded-full border border-lime/40 bg-lime/10 px-2 py-0.5 font-semibold text-lime">{t.mode === "wallet" ? "Wallet" : "One tap wallet"}</span>
-        <span className="num">{t.owner ? `${t.owner.toBase58().slice(0, 4)}…${t.owner.toBase58().slice(-4)}` : "creating…"}</span>
-        <span className="num text-ink">{t.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 })} USDC</span>
-        <span className="num">{t.sol.toFixed(3)} SOL</span>
-        
-      </div>
-      <div className="flex items-center gap-2">
-        {msg && <span className="text-faint">{msg}</span>}
-        <button type="button" disabled={t.status === "funding"} onClick={async () => setMsg((await t.fund()).msg)} className="rounded-full border border-line-2 px-3 py-1 font-semibold text-ink hover:border-lime/60 hover:text-lime disabled:opacity-50">
-          {t.status === "funding" ? "Funding…" : "Get assets"}
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function Card({ m, idx, onOpen, live, holding }: { m: MarketLive; idx: number; onOpen: (side?: "YES" | "NO") => void; live?: { xPrice: number | null; priceSource: "pyth" | "jupiter" | "pyth-onchain" | "none"; multiplier: number | null }; holding: number }) {
   const st = statusOf(m);

@@ -10,8 +10,8 @@ import { useUniverse, type Asset } from "../ui/useUniverse";
 import { useWatchlist } from "../ui/kit";
 import { assetHref } from "../ui/links";
 import { Logo as TokenLogo } from "../perps/parts";
-import { Brand, Mark } from "../v3/Brand";
-import Icon3D, { type Icon3DName } from "../v3/Icon3D";
+import { Brand } from "../v3/Brand";
+import { BellButton, NotesSheet, useNotes, useUnread } from "./Notifications";
 import { Sheet, pctS, money } from "../v3/ui";
 import DepositSheet, { openDeposit } from "./DepositSheet";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -184,6 +184,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => { setSearch(false); setAccount(false); }, [path]);
 
+  const notes = useNotes();
+  const { unread, markAll } = useUnread(notes);
+  const [notesOpen, setNotesOpen] = useState(false);
+  const openN = () => { setNotesOpen(true); markAll(); };
+  useEffect(() => { const h = () => openN(); window.addEventListener("coupon:notes", h); return () => window.removeEventListener("coupon:notes", h); });
+
   const active = (n: NavItem) => (n.href === "/app" ? path === "/app" : n.match.some((m) => path === m || path.startsWith(`${m}/`)));
 
   return (
@@ -191,25 +197,32 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="aurora" />
       <div className="grid-fade" />
 
-      <header className={`pt-safe sticky top-0 z-50 transition-[background,backdrop-filter] duration-300 ${scrolled ? "bg-bg/70 backdrop-blur-xl" : ""}`}>
-        <div className="relative mx-auto flex h-16 max-w-[1440px] items-center justify-between px-3 sm:px-5">
-          <button onClick={() => setAccount(true)} aria-label="Account" className="glass grid h-11 w-11 place-items-center rounded-full text-dim transition-colors hover:text-ink md:hidden">
+      <header className={`pt-safe sticky top-0 z-50 transition-[background,backdrop-filter] duration-300 ${scrolled ? "bg-bg/80 backdrop-blur-xl" : ""}`}>
+        {/* phones: avatar, search pill, bell */}
+        <div className="flex h-16 items-center gap-2.5 px-3 md:hidden">
+          <button onClick={() => setAccount(true)} aria-label="Account" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-dim hover:text-ink">
             <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />
           </button>
-          <div className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"><Brand /></div>
-
-          <nav className="glass absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full p-1.5 md:flex">
+          <button onClick={() => setSearch(true)} aria-label="Search" className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-white/[0.06] px-4 text-left text-[14px] text-faint">
+            <Glyph d={SEARCH} size={16} /><span className="truncate">Search stocks, coupons</span>
+          </button>
+          <BellButton unread={unread} onClick={openN} className="border border-white/[0.08] bg-white/[0.04]" />
+        </div>
+        {/* desktop: brand, nav capsule, actions */}
+        <div className="relative mx-auto hidden h-16 max-w-[1440px] items-center justify-between px-5 md:flex">
+          <Brand />
+          <nav className="glass absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-bg" : "text-dim hover:text-ink"}`}>
-                {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(200,245,96,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+                {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(169,150,255,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
                 <span className="relative">{n.label}</span>
               </Link>
             ))}
           </nav>
-
           <div className="flex items-center gap-2">
-            <button onClick={() => setSearch(true)} aria-label="Search" className="glass grid h-11 w-11 place-items-center rounded-full text-dim transition-colors hover:text-ink"><Glyph d={SEARCH} size={18} /></button>
-            <button onClick={() => setAccount(true)} aria-label="Account" className="glass hidden h-11 w-11 place-items-center rounded-full text-dim transition-colors hover:text-ink md:grid">
+            <button onClick={() => setSearch(true)} aria-label="Search" className="glass grid h-10 w-10 place-items-center rounded-full text-dim transition-colors hover:text-ink"><Glyph d={SEARCH} size={18} /></button>
+            <BellButton unread={unread} onClick={openN} className="glass" />
+            <button onClick={() => setAccount(true)} aria-label="Account" className="glass grid h-10 w-10 place-items-center rounded-full text-dim transition-colors hover:text-ink">
               <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />
             </button>
             <div className="hidden xl:block"><WalletButton compact /></div>
@@ -217,7 +230,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[1440px] px-3 pb-dock pt-6 sm:px-5 md:pt-8">{children}</main>
+      <main className="relative z-10 mx-auto max-w-[1440px] px-3 pb-dock pt-4 sm:px-5 md:pt-8">{children}</main>
 
       <nav className="dock-bottom fixed inset-x-4 z-50 mx-auto max-w-[440px] md:hidden" aria-label="Main">
         <div className="glass-strong flex h-[66px] items-center justify-around rounded-[26px] px-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
@@ -246,6 +259,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <SearchSheet open={search} onClose={() => setSearch(false)} />
       <AccountSheet open={account} onClose={() => setAccount(false)} />
       <DepositSheet open={deposit} onClose={() => setDeposit(false)} />
+      <NotesSheet open={notesOpen} onClose={() => setNotesOpen(false)} notes={notes} />
     </div>
   );
 }

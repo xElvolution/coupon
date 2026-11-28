@@ -1,4 +1,5 @@
 "use client";
+import { Info } from "@/components/v3/ui";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -49,7 +50,7 @@ export default function DividendsPage() {
       <div className="stub div-glow overflow-hidden rounded-2xl border border-lime/25 p-5">
         <div className="flex items-center gap-1.5 text-[12px] font-semibold text-lime"><CouponGlyph size={13} /> DIVIDENDS</div>
         <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[34px]">{up[0] ? <>Next payout in <span className="text-lime">{untilText(up[0].next.at, now)}</span> from {up[0].a.ticker}</> : "Get paid when your stocks pay"}</h1>
-        <p className="mt-1.5 max-w-2xl text-[13px] text-dim">Every stock on COUPON that pays a dividend, when it paid, and when it is likely to pay next. Collect them by holding a dividend coupon, splitting a stock, or going long a stock perp.</p>
+        <div className="mt-1.5 flex items-center gap-1 text-[13px] text-dim">Every dividend, past and next<Info title="Dividends" size={15}><p>Every stock on COUPON that pays a dividend, when it paid, and when it is likely to pay next.</p><p>Collect them by holding a dividend coupon, splitting a stock, or going long a stock perp.</p></Info></div>
         <div className="mt-4 grid max-w-xl grid-cols-3 gap-3 border-t border-dashed border-line-2 pt-3">
           <div><div className="lbl">Stocks paying</div><div className="num mt-1 text-[20px] font-semibold text-ink">{payers.length}</div></div>
           <div><div className="lbl">Average yield</div><div className="num mt-1 text-[20px] font-semibold text-lime">{(avg * 100).toFixed(2)}%</div></div>
@@ -129,7 +130,7 @@ export default function DividendsPage() {
             <span className="num w-[110px] text-right text-[12.5px] text-lime">{e.usd ? `≈ $${e.usd.toFixed(2)}/share` : "·"}</span>
           </Link>
         ))}
-        <div className="px-3 py-2"><Src>Amounts per share use today’s price. xStocks pay dividends as extra stock on the ex-date, so there is no separate pay date.</Src></div>
+        <div className="flex justify-end px-3 py-2"><Info title="About amounts" size={15}><p>Amounts per share use today’s price. xStocks pay dividends as extra stock on the ex-date, so there is no separate pay date.</p></Info></div>
       </div>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client";
+import { Info } from "@/components/v3/ui";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -92,7 +93,7 @@ export function NextPayouts({ assets, limit = 6, title = "Upcoming dividends" }:
           </span>
         </Link>
       ))}
-      <div className="px-3 py-2"><Src>Past payouts are the stock’s on chain dividend history (mainnet). Dates marked estimate follow its usual rhythm.</Src></div>
+      <div className="flex justify-end px-3 py-2"><Info title="About dates" size={15}><p>Past payouts are the stock’s onchain dividend history. Dates marked estimate follow its usual rhythm.</p></Info></div>
     </div>
   );
 }

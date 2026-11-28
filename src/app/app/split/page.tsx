@@ -1,4 +1,5 @@
 "use client";
+import { Info } from "@/components/v3/ui";
 import { openDeposit } from "@/components/app/DepositSheet";
 import Sk from "@/components/Sk";
 import { Suspense, useState } from "react";
@@ -67,7 +68,7 @@ function SplitInner() {
   return (
     <div className="pb-10 md:pb-0">
       <TradeTabs />
-      <p className="-mt-1 mb-4 max-w-2xl text-[13px] text-dim">Split one stock into two parts: a <span className="text-ink">price share</span> that follows the stock, and a <span className="text-lime">dividend coupon</span> that collects its dividends for 12 months. Keep one, sell the other, or put them back together any time.</p>
+      <div className="-mt-1 mb-4 flex items-center justify-center gap-1 text-[13px] text-dim">One stock, two parts<Info title="How split works" size={15}><p>Split one stock into a price share that follows the stock and a dividend coupon that collects its dividends for 12 months.</p><p>Keep one, sell the other, or put them back together any time.</p></Info></div>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
         <div className="card min-w-0 p-4 sm:p-7">
           <div className="flex items-center justify-center gap-2">
@@ -127,8 +128,7 @@ function SplitInner() {
           </div>
           <div className="card min-w-0 p-4 sm:p-7">
             <div className="micro !text-[9px] text-dim">How d{x} gets paid</div>
-            <div className="mt-2 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays a dividend, coupon holders get it.</div>
-            <p className="mt-2 text-xs leading-relaxed text-dim sm:mt-3 sm:text-sm">The stock pays its dividend as a little more stock per token. COUPON sees that on chain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p>
+            <div className="mt-2 flex items-center gap-1 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays, coupon holders get it.<Info title="How payouts work" size={15}><p>The stock pays its dividend as a little more stock per token. COUPON sees that onchain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p></Info></div>
             <div className="mt-3.5 flex items-center justify-between rounded-xl border border-line bg-bg/60 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
           </div>
         </div>

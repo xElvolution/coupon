@@ -1,4 +1,5 @@
 "use client";
+import { Info } from "@/components/v3/ui";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -145,12 +146,12 @@ function TradeInner() {
 
         <div className="space-y-3">
           <div className="stub div-glow rounded-2xl border border-lime/20 p-4">
-            <div className="text-[12px] font-semibold text-lime">{kind === "d" ? "What a dividend coupon is" : "What a price share is"}</div>
-            <p className="mt-1.5 text-[14px] leading-relaxed text-ink">
-              {kind === "d"
-                ? `It pays you every ${m?.under ?? x} dividend for the next 12 months. You don't need to own the stock, and it costs a fraction of it.`
-                : `It follows ${m?.under ?? x}'s price but skips its dividends for 12 months, so it trades below the stock.`}
-            </p>
+            <div className="flex items-center gap-1 text-[13px] font-semibold text-lime">
+              {kind === "d" ? `Earns every ${m?.under ?? x} dividend for 12 months` : `Follows ${m?.under ?? x}, minus 12 months of dividends`}
+              <Info title={kind === "d" ? "Dividend coupon" : "Price share"} size={15}>
+                <p>{kind === "d" ? `It pays you every ${m?.under ?? x} dividend for the next 12 months. You don't need to own the stock, and it costs a fraction of it.` : `It follows ${m?.under ?? x}'s price but skips its dividends for 12 months, so it trades below the stock.`}</p>
+              </Info>
+            </div>
             <div className="mt-3 grid grid-cols-3 gap-3 border-t border-dashed border-line-2 pt-3">
               <div><div className="lbl">Stock price</div><div className="num mt-1 text-[15px] text-ink">{usd(m?.xPrice)}</div></div>
               <div><div className="lbl">Yearly dividend</div><div className="num mt-1 text-[15px] text-lime">{pct(m?.trailingYield, 2)}</div></div>
