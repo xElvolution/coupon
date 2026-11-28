@@ -1,5 +1,4 @@
 "use client";
-import Sk from "@/components/Sk";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -7,8 +6,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault, posOf } from "@/components/useVault";
 import { ActionButton } from "@/components/app/ActionButton";
-import { AmountField, GasNote, PageHead, Row, Seg, TestNote, TickerChips, TokenDot, TxModal } from "@/components/app/ui";
-import { units, usd, pct, dateUTC, srcLabel } from "@/lib/format";
+import { GasNote, TestNote, TickerChips, TokenDot, TxModal } from "@/components/app/ui";
+import TradeTabs from "@/components/ui/TradeTabs";
+import { units, usd, pct, dateUTC } from "@/lib/format";
 import { FEE_BPS, USDC_DECIMALS, X_DECIMALS, fromRaw, swapOut, toRaw, type Side } from "@/lib/vault/sdk";
 
 const SLIPS = [0.005, 0.01, 0.02];
@@ -67,141 +67,107 @@ function TradeInner() {
   const depthUsd = cm ? fromRaw(rUsd, USDC_DECIMALS) * 2 : null;
   const btn = <ActionButton label={cta} connectLabel="Connect a devnet wallet to trade" disabled={bad} onClick={go} />;
 
+  const tokName = (k: Side) => (k === "d" ? "Dividend coupon" : "Price share");
+  const perYear = m?.xPrice && m.trailingYield ? m.xPrice * m.trailingYield : null;
+  const flip = () => { setSide(side === "sell" ? "buy" : "sell"); setAmt(""); };
+  const TokenTag = ({ usdcTok }: { usdcTok: boolean }) => (
+    <span className="flex shrink-0 items-center gap-2 rounded-full border border-line-2 bg-surface-2 py-1 pl-1 pr-3">
+      {usdcTok ? <span className="grid h-6 w-6 place-items-center rounded-full bg-[#2775CA] text-[10px] font-bold text-white">$</span> : m ? <TokenDot m={m} size={24} badge={kind} /> : null}
+      <span className="text-[13px] font-semibold text-ink">{usdcTok ? "USDC" : `${m?.under ?? x} ${kind === "d" ? "coupon" : "share"}`}</span>
+    </span>
+  );
+
   return (
     <div className="pb-10 md:pb-0">
-      <PageHead kicker="Trade" title="Cash now," accent="or income later." sub="Sell a dividend coupon into its onchain pool for instant USDC, or trade the principal share token below spot." />
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-[1fr_1.05fr] lg:gap-5">
-        {/* ticket */}
-        <div className="card min-w-0 p-4 sm:p-7">
-          <div className="mb-3.5 flex items-center justify-between gap-3 border-b border-line pb-3.5 lg:hidden">
-            <div className="flex min-w-0 items-center gap-2.5">
-              {m && <TokenDot m={m} size={34} badge={kind} />}
-              <div className="min-w-0">
-                <div className="display text-xl leading-none">{tk}</div>
-                <div className="mt-0.5 truncate text-[11px] text-dim">{m?.name ?? <Sk />} · devnet pool</div>
+      <TradeTabs right={<span className="num text-[11px] text-faint">Devnet · test USDC</span>} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:items-start">
+        <div className="panel p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex gap-1 rounded-full border border-line-2 p-0.5">
+              {(["d", "p"] as const).map((k) => (
+                <button key={k} onClick={() => { setKind(k); setAmt(""); }} className={`relative h-8 rounded-full px-3 text-[12px] font-semibold ${kind === k ? "text-bg" : "text-dim"}`}>
+                  {kind === k && <motion.span layoutId="cv-kind" className="absolute inset-0 rounded-full bg-lime" />}
+                  <span className="relative">{tokName(k)}</span>
+                </button>
+              ))}
+            </div>
+            <span className="num text-[11px] text-dim">{v.owner ? `Balance ${units(balIn, 2)} ${side === "sell" ? "" : "USDC"}` : ""}</span>
+          </div>
+          <div className="mt-3"><TickerChips markets={tradable} value={x} onChange={(k) => { setX(k); setAmt(""); }} /></div>
+
+          <div className="relative mt-3 space-y-1.5">
+            <div className="rounded-2xl border border-line-2 bg-bg/60 p-3.5 focus-within:border-lime/50">
+              <div className="flex items-center justify-between text-[11.5px] text-dim"><span>You pay</span>{v.owner && <button onClick={() => setAmt(String(Math.floor(max * 100) / 100))} className="font-semibold text-lime">Max</button>}</div>
+              <div className="mt-1.5 flex items-center gap-3">
+                <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="num min-w-0 flex-1 bg-transparent text-[28px] font-semibold text-ink outline-none placeholder:text-faint" />
+                <TokenTag usdcTok={side === "buy"} />
               </div>
             </div>
-            <div className="grid shrink-0 grid-cols-2 gap-x-3.5 text-right">
-              <span className="micro !text-[8px] text-faint">Pool</span>
-              <span className="micro !text-[8px] text-lime">Fair</span>
-              <span className="num whitespace-nowrap text-xs sm:text-sm">{usd(mid, 3)}</span>
-              <span className="num whitespace-nowrap text-xs text-lime sm:text-sm">{usd(fair, kind === "d" ? 3 : 2)}</span>
+            <motion.button whileTap={{ rotate: 180, scale: 0.9 }} onClick={flip} aria-label="Switch direction" className="absolute left-1/2 top-1/2 z-10 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-4 border-surface bg-surface-3 text-ink hover:text-lime">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" /></svg>
+            </motion.button>
+            <div className="rounded-2xl border border-line bg-bg/40 p-3.5">
+              <div className="text-[11.5px] text-dim">You get</div>
+              <div className="mt-1.5 flex items-center gap-3">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.div key={out.toFixed(4)} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -6, opacity: 0 }} className={`num min-w-0 flex-1 truncate text-[28px] font-semibold ${out > 0 ? "text-ink" : "text-faint"}`}>{out > 0 ? units(out, side === "sell" ? 2 : 4) : "0"}</motion.div>
+                </AnimatePresence>
+                <TokenTag usdcTok={side === "sell"} />
+              </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="grid min-w-0 grid-cols-2 gap-1.5 sm:flex sm:flex-row sm:gap-2">
-              <Seg options={[["d", "Coupon"], ["p", "Share"]]} value={kind} onChange={(k) => { setKind(k); setAmt(""); }} />
-              <Seg options={[["sell", "Sell"], ["buy", "Buy"]]} value={side} onChange={(s) => { setSide(s); setAmt(""); }} />
-            </div>
-            <span className="num hidden text-xs text-dim xl:inline">{v.owner ? `USDC ${units(fromRaw(v.usdc, USDC_DECIMALS), 2)}` : "Devnet"}</span>
+          <div className="mt-3 space-y-1.5 px-1 text-[12px]">
+            <div className="flex justify-between"><span className="text-dim">Rate</span><span className="num text-ink">1 {kind === "d" ? "coupon" : "share"} = {usd(exec ?? mid, kind === "d" ? 3 : 2)}</span></div>
+            {kind === "d" && perYear != null && <div className="flex justify-between"><span className="text-dim">Pays you about</span><span className="num text-lime">{usd(perYear, 2)} per coupon a year</span></div>}
+            <div className="flex justify-between"><span className="text-dim">You get at least</span><span className="num text-ink">{n > 0 ? (side === "sell" ? usd(fromRaw(minRaw, USDC_DECIMALS)) : units(fromRaw(minRaw, X_DECIMALS), 4)) : "·"}</span></div>
+            {impact != null && impact > 0.01 && <div className="flex justify-between"><span className="text-warn">Large order, price moves</span><span className="num text-warn">{pct(impact, 2)}</span></div>}
           </div>
-          <div className="mt-3 sm:mt-5"><TickerChips markets={tradable} value={x} onChange={setX} /></div>
-          <div className="mt-3 sm:mt-5">
-            <AmountField label={side === "sell" ? `Sell ${tk}` : "Pay test USDC"} value={amt} onChange={setAmt} max={max} suffix={side === "sell" ? tk : "USDC"} />
-          </div>
-          <div className="mt-3 rounded-2xl border border-line bg-bg/60 p-3.5 sm:mt-5 sm:p-5">
-            <div className="flex items-baseline justify-between gap-2">
-              <div className="micro !text-[9px] text-dim">{side === "sell" ? "You receive today" : "You receive"}</div>
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div key={`${side}${out.toFixed(4)}`} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -6, opacity: 0 }} transition={{ duration: 0.2 }} className="num whitespace-nowrap text-2xl font-semibold leading-none text-lime sm:text-3xl">
-                  {side === "sell" ? usd(out) : `${units(out, 4)}`}<span className="ml-1.5 text-xs font-normal text-dim sm:text-sm">{side === "sell" ? "USDC" : tk}</span>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-            <div className="mt-3 divide-y divide-line border-t border-line">
-              <Row k="Average price" v={exec ? usd(exec, 4) : usd(mid, 4)} />
-              <Row k="Price impact" v={impact != null ? pct(impact, 2) : "—"} />
-              <Row k={`Minimum received · ${pct(slip, 1)}`} v={n > 0 ? (side === "sell" ? usd(fromRaw(minRaw, USDC_DECIMALS)) : `${units(fromRaw(minRaw, X_DECIMALS), 4)} ${tk}`) : "—"} />
-              <Row k="Pool fee" v={pct(FEE_BPS / 10_000, 2)} />
-              {side === "buy" && kind === "d" && <Row k="Projected units, 12m" v={m ? `${units(out * m.trailingYield, 6)} ${x}` : <Sk />} accent />}
-            </div>
-            <div className="mt-2.5 flex items-center justify-between gap-3 pt-1">
-              <span className="text-xs text-dim">Slippage tolerance</span>
-              <div className="flex gap-1">
-                {SLIPS.map((s) => (
-                  <button key={s} onClick={() => setSlip(s)} aria-pressed={slip === s} className={`num h-8 rounded-full border px-2.5 text-xs ${slip === s ? "border-lime text-lime" : "border-line-2 text-dim hover:text-ink"}`}>{pct(s, 1)}</button>
-                ))}
-              </div>
-            </div>
-          </div>
+
           {(kind === "d" ? pos.d : pos.p) === 0n && side === "sell" && (
-            <Link href={`/app/split?x=${x}`} className="mt-3 flex min-h-10 items-center justify-between gap-3 rounded-xl border border-dashed border-line-2 px-3.5 text-xs text-dim transition-colors hover:border-lime/50 sm:text-sm">
-              <span>No {tk} yet</span>
-              <span className="whitespace-nowrap text-lime">Split {x} first →</span>
+            <Link href={`/app/split?x=${x}`} className="mt-3 flex min-h-10 items-center justify-between gap-3 rounded-xl border border-dashed border-line-2 px-3.5 text-xs text-dim hover:border-lime/50">
+              <span>You have no {tokName(kind).toLowerCase()} for {m?.under ?? x} yet</span><span className="text-lime">Split first →</span>
             </Link>
           )}
-          <div className="mt-4 sm:mt-5">{btn}</div>
-          <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3"><GasNote sol={v.sol} /><TestNote>Trades settle in the {tk}/USDC constant product pool of the coupon_market program on devnet, paid in test USDC. The fair value on the right uses live mainnet data and set the pool&apos;s opening price.</TestNote></div>
+          <div className="mt-3">{btn}</div>
+
+          <details className="group mt-3 rounded-xl border border-line px-3 py-2 text-[12px]">
+            <summary className="cursor-pointer list-none text-dim marker:hidden">Settings and details <span className="float-right transition-transform group-open:rotate-180">⌄</span></summary>
+            <div className="mt-2 space-y-1.5">
+              <div className="flex items-center justify-between gap-3"><span className="text-dim">Slippage tolerance</span><span className="flex gap-1">{SLIPS.map((s) => <button key={s} onClick={() => setSlip(s)} className={`num h-7 rounded-full border px-2.5 text-[11px] ${slip === s ? "border-lime text-lime" : "border-line-2 text-dim"}`}>{pct(s, 1)}</button>)}</span></div>
+              <div className="flex justify-between"><span className="text-dim">Trading fee</span><span className="num">{pct(FEE_BPS / 10_000, 2)}</span></div>
+              <div className="flex justify-between"><span className="text-dim">Pool depth</span><span className="num">{usd(depthUsd, 0)}</span></div>
+              <div className="flex justify-between"><span className="text-dim">Fair value (mainnet data)</span><span className="num">{usd(fair, 4)}</span></div>
+              <GasNote sol={v.sol} />
+            </div>
+          </details>
         </div>
 
-        {/* market info */}
-        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
-          <div className="card min-w-0 p-4 sm:p-7">
-            <div className="hidden items-center gap-3 lg:flex">
-              {m && <TokenDot m={m} size={44} badge={kind} />}
-              <div>
-                <div className="display text-3xl">{tk}</div>
-                <div className="text-sm text-dim">{kind === "d" ? "12 month dividend coupon" : "Share: base units, no dividends for 12 months"} on {m?.name ?? <Sk />}</div>
+        <div className="space-y-3">
+          <div className="stub div-glow rounded-2xl border border-lime/20 p-4">
+            <div className="text-[12px] font-semibold text-lime">{kind === "d" ? "What a dividend coupon is" : "What a price share is"}</div>
+            <p className="mt-1.5 text-[14px] leading-relaxed text-ink">
+              {kind === "d"
+                ? `It pays you every ${m?.under ?? x} dividend for the next 12 months. You don't need to own the stock, and it costs a fraction of it.`
+                : `It follows ${m?.under ?? x}'s price but skips its dividends for 12 months, so it trades below the stock.`}
+            </p>
+            <div className="mt-3 grid grid-cols-3 gap-3 border-t border-dashed border-line-2 pt-3">
+              <div><div className="lbl">Stock price</div><div className="num mt-1 text-[15px] text-ink">{usd(m?.xPrice)}</div></div>
+              <div><div className="lbl">Yearly dividend</div><div className="num mt-1 text-[15px] text-lime">{pct(m?.trailingYield, 2)}</div></div>
+              <div><div className="lbl">Payouts last year</div><div className="num mt-1 text-[15px] text-ink">{recent.length}</div></div>
+            </div>
+          </div>
+          <details className="panel group p-4 text-[12.5px]">
+            <summary className="cursor-pointer list-none font-semibold text-ink marker:hidden">How the price is set <span className="float-right text-dim transition-transform group-open:rotate-180">⌄</span></summary>
+            <div className="mt-3 space-y-2 text-dim">
+              <p>{kind === "d" ? "Fair value is the stock price times the dividends it paid over the last 12 months, read from mainnet." : "Fair value is the stock value minus the 12 month dividend coupon."} The on chain pool opened near fair value; since then only trades move it.</p>
+              <div className="num space-y-1 text-[11.5px]">
+                {recent.slice().reverse().map((b) => <div key={b.at} className="flex justify-between"><span>{dateUTC(b.at)}</span><span className="text-lime">+{pct(b.next / b.prev - 1, 3)}</span></div>)}
               </div>
+              <TestNote>Trades settle in the coupon_market pool on Solana devnet, paid in test USDC.</TestNote>
+              <Link href={`/app/replay?x=${x}`} className="inline-block text-lime">Check it on chain ›</Link>
             </div>
-            <div className="micro !text-[9px] text-dim lg:mt-7">Pool depth · devnet</div>
-            <div className="mt-2.5 grid grid-cols-3 gap-2 sm:mt-3">
-              {[
-                [`${tk} reserve`, cm ? units(fromRaw(rTok, X_DECIMALS), 2) : <Sk />],
-                ["USDC reserve", cm ? units(fromRaw(rUsd, USDC_DECIMALS), 2) : <Sk />],
-                ["Depth", usd(depthUsd, 0)],
-              ].map(([a, b]) => (
-                <div key={String(a)} className="min-w-0 rounded-xl border border-line bg-bg/50 px-3 py-2.5 sm:px-4 sm:py-3">
-                  <div className="truncate text-[11px] text-dim sm:text-xs">{a}</div>
-                  <div className="num mt-1 truncate text-sm sm:text-lg">{b}</div>
-                </div>
-              ))}
-            </div>
-            <div className="micro mt-4 !text-[9px] text-dim sm:mt-6">Fair value from mainnet data</div>
-            <div className="mt-2.5 space-y-2 sm:mt-3">
-              {(kind === "d"
-                ? [
-                    [`${x} price`, usd(m?.xPrice), m ? srcLabel(m.priceSource) : ""],
-                    ["× Trailing 12m growth", pct(m?.trailingYield, 4), `${recent.length} real bumps`],
-                    ["= Fair value", usd(fair, 4), "per coupon"],
-                    ["Pool price", usd(mid, 4), mid && fair ? `${pct(mid / fair - 1, 1)} vs fair` : "onchain"],
-                  ]
-                : [
-                    [`${x} price × base units`, usd(baseValue), m && baseUnits != null ? `${srcLabel(m.priceSource)} · ${baseUnits.toFixed(6)} units` : ""],
-                    ["− Coupon fair value", usd(m?.fair, 4), "12m dividends stay with d"],
-                    ["= Fair value", usd(fair, 2), "per share"],
-                    ["Pool price", usd(mid, 2), mid && fair ? `${pct(mid / fair - 1, 1)} vs fair` : "onchain"],
-                  ]
-              ).map(([a, b, c], i) => (
-                <motion.div key={a} initial={{ x: -8 }} animate={{ x: 0 }} transition={{ delay: i * 0.05 }} className={`flex min-h-[46px] items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-xs sm:min-h-[52px] sm:px-4 sm:py-2.5 sm:text-sm ${i === 2 ? "border-lime/35 bg-lime/[0.06]" : "border-line bg-bg/50"}`}>
-                  <span className="min-w-0">
-                    <span className="block text-dim">{a}</span>
-                    {c && <span className="num block text-[10px] text-faint">{c}</span>}
-                  </span>
-                  <span className={`num shrink-0 whitespace-nowrap ${i === 2 ? "text-lime" : "text-ink"}`}>{b}</span>
-                </motion.div>
-              ))}
-            </div>
-            <p className="mt-4 text-xs leading-relaxed text-dim sm:mt-5 sm:text-sm">{kind === "d" ? "The pool opened at the midpoint of an 8% seller discount and a 5% buyer discount to fair value." : "The share pool opened at fair value. A share redeems for its base units at maturity."} After that, only trades move the price.</p>
-          </div>
-
-          <div className="card min-w-0 p-4 sm:p-7">
-            <div className="flex items-center justify-between gap-3">
-              <div className="micro !text-[9px] text-dim">Last 12 months of {x} bumps · mainnet</div>
-              <span className="num text-[10px] text-faint">{recent.length} total</span>
-            </div>
-            <div className="mt-3 divide-y divide-line sm:mt-4">
-              {recent.slice().reverse().map((b) => (
-                <div key={b.at} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 py-2.5 text-xs sm:grid-cols-[auto_1fr_auto] sm:py-3 sm:text-sm">
-                  <span className="num whitespace-nowrap text-dim">{dateUTC(b.at)}</span>
-                  <span className="num col-start-1 row-start-2 whitespace-nowrap text-[11px] text-faint sm:col-start-2 sm:row-start-1 sm:text-center sm:text-sm sm:text-ink">{b.prev.toFixed(6)} → {b.next.toFixed(6)}</span>
-                  <span className="num row-span-2 whitespace-nowrap text-right text-lime sm:row-span-1">+{pct(b.next / b.prev - 1, 3)}</span>
-                </div>
-              ))}
-            </div>
-            <Link href={`/app/replay?x=${x}`} className="btn btn-line mt-4 h-10 w-full text-xs sm:mt-5 sm:h-11 sm:w-auto sm:px-5 sm:text-sm">Replay on chain →</Link>
-          </div>
+          </details>
         </div>
       </div>
 

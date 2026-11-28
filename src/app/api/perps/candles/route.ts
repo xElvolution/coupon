@@ -7,13 +7,18 @@ export const dynamic = "force-dynamic";
 const TF: Record<string, { unit: "minute" | "hour" | "day"; agg: number }> = {
   "15m": { unit: "minute", agg: 15 }, "1h": { unit: "hour", agg: 1 }, "4h": { unit: "hour", agg: 4 }, "1D": { unit: "day", agg: 1 },
 };
+/** crypto shown before a perp lists it: wrapped on Solana */
+const WATCH: Record<string, { symbol: string; mint: string }> = {
+  BTC: { symbol: "BTC", mint: "cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij" },
+  ETH: { symbol: "ETH", mint: "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs" },
+};
 const pools = new Map<string, string>();
 const cache = new Map<string, { at: number; v: unknown }>();
 
 export async function GET(req: NextRequest) {
   const sym = req.nextUrl.searchParams.get("symbol") ?? "";
   const tf = req.nextUrl.searchParams.get("tf") ?? "1h";
-  const spec = specBySymbol(sym);
+  const spec = specBySymbol(sym) ?? WATCH[sym];
   const t = TF[tf];
   if (!spec || !t) return NextResponse.json({ error: "bad params" }, { status: 400 });
   const ck = `${spec.symbol}:${tf}`;

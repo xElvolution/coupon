@@ -1,274 +1,213 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Logo from "../Logo";
 import WalletButton from "../WalletButton";
-import { useMarkets } from "../useMarkets";
+import { useTrader } from "../predict/TraderProvider";
 import { PERPS } from "@/lib/perps/config";
+import { short } from "@/lib/format";
+import { useUniverse, type Asset } from "../ui/useUniverse";
+import { AssetChip, DivChip, Spark, useWatchlist } from "../ui/kit";
+import { assetHref } from "../ui/links";
+import { Logo as TokenLogo } from "../perps/parts";
 
-type NavItem = {
-  href: string;
-  label: string;
-  icon: string;
-  badge?: string;
-};
+type NavItem = { href: string; label: string; icon: string; match: string[] };
 
-const PRIMARY_NAV: NavItem[] = [
-  { href: "/app/markets", label: "Markets", icon: "M3 17l5-5 4 4 8-8M14 8h6v6" },
-  { href: "/app/trade", label: "Trade", icon: "M7 7h13l-3-3M17 17H4l3 3" },
-  { href: "/app/perps", label: "Perps", icon: "M4 18l5-6 4 3 7-9M15 6h5v5", badge: "20x" },
-  { href: "/app/predictions", label: "Predict", icon: "M12 3a9 9 0 1 0 9 9M12 7v5l3 3M19 3v4M17 5h4" },
-  { href: "/app/split", label: "Split", icon: "M12 3v6M12 9l-6 6M12 9l6 6M4 19h4M16 19h4" },
-  { href: "/app/portfolio", label: "Portfolio", icon: "M4 7h16v12H4zM8 7V5h8v2" },
+/** exactly five destinations, on every screen size */
+const NAV: NavItem[] = [
+  { href: "/app", label: "Home", icon: "M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", match: ["/app"] },
+  { href: "/app/markets", label: "Markets", icon: "M4 19V9M10 19V5M16 19v-7M22 19H2", match: ["/app/markets", "/app/asset", "/app/dividends"] },
+  { href: "/app/trade", label: "Trade", icon: "M7 7h13l-3-3M17 17H4l3 3", match: ["/app/trade", "/app/split", "/app/perps"] },
+  { href: "/app/predictions", label: "Predict", icon: "M12 3a9 9 0 1 0 9 9M12 7v5l3 3M19 3v4M17 5h4", match: ["/app/predictions"] },
+  { href: "/app/portfolio", label: "Assets", icon: "M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14.5h.01", match: ["/app/portfolio", "/app/faucet", "/app/earn", "/app/share", "/app/borrow", "/app/referrals", "/app/replay"] },
 ];
 
-const MORE_NAV: NavItem[] = [
-  { href: "/app/earn", label: "Earn", icon: "M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11", badge: "Next" },
-  { href: "/app/share", label: "Shares", icon: "M4 7h16v12H4zM8 7V5h8v2", badge: "Next" },
-  { href: "/app/borrow", label: "Borrow", icon: "M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z", badge: "Next" },
-  { href: "/app/referrals", label: "Referrals", icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" },
-  { href: "/app/faucet", label: "Faucet", icon: "M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z" },
-];
-
-/** mobile dock: five slots plus More */
-const MOBILE_PRIMARY = ["/app/markets", "/app/trade", "/app/perps", "/app/predictions", "/app/portfolio"];
-const MOBILE_MORE_EXTRA = ["/app/split"];
-
-const MORE_PATHS = MORE_NAV.map((n) => n.href);
-
-function Icon({ d }: { d: string }) {
+function Icon({ d, size = 20 }: { d: string; size?: number }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-      <path d={d} />
-    </svg>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
   );
 }
 
-function MoreIcon({ open }: { open: boolean }) {
+export const openSearch = () => window.dispatchEvent(new Event("coupon:search"));
+export const openAccount = () => window.dispatchEvent(new Event("coupon:account"));
+
+export function SearchBar({ className = "" }: { className?: string }) {
   return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-      {open ? (
-        <path d="M18 6L6 18M6 6l12 12" />
-      ) : (
-        <>
-          <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
-          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
-          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
-          <path d="M16.75 13.5v6.5M13.5 16.75h6.5" />
-        </>
-      )}
-    </svg>
+    <button onClick={openSearch} className={`flex h-9 min-w-0 items-center gap-2 rounded-full border border-line-2 bg-surface px-3 text-left text-[12.5px] text-faint transition-colors hover:border-lime/40 ${className}`}>
+      <Icon d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" size={15} />
+      <span className="min-w-0 flex-1 truncate">Search stocks, crypto, dividends</span>
+      <span className="hidden rounded-md border border-line-2 px-1.5 text-[10px] text-dim sm:inline">/</span>
+    </button>
   );
 }
 
-function Status() {
-  const { data, error } = useMarkets();
-  const spy = data?.markets.find((m) => m.x === "SPYx");
-  const ok = !!spy?.xPrice && !!spy?.multiplier;
+function Row({ a, onGo }: { a: Asset; onGo: () => void }) {
+  const ch = a.change24h;
   return (
-    <div className="hidden items-center gap-2 text-[11px] xl:flex">
-      <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${ok ? "border-lime/25 bg-lime/10 text-lime" : "border-line-2 bg-surface text-dim"}`}>
-        <span className={`live-dot h-1.5 w-1.5 rounded-full ${ok ? "bg-lime" : "bg-dim"}`} />
-        {spy ? (spy.priceSource === "pyth" ? "Pyth live" : spy.priceSource === "jupiter" ? "Prices live" : "Pyth last update") : error ? "Prices offline" : "Prices …"}
+    <Link href={assetHref(a)} onClick={onGo} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-surface-2">
+      <TokenLogo symbol={a.symbol} size={30} />
+      <span className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5"><span className="text-[13px] font-semibold text-ink">{a.ticker}</span><AssetChip kind={a.kind} />{a.div?.payer && <DivChip yieldPct={a.div.yield} />}</span>
+        <span className="block truncate text-[11px] text-dim">{a.name}</span>
       </span>
-      <span className="hidden items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim 2xl:inline-flex">Multipliers · Mainnet</span>
-      <span className="hidden items-center gap-1.5 rounded-full border border-share/30 bg-share/10 px-2.5 py-1 text-share 2xl:inline-flex">Vault · Devnet</span>
-      <span className="hidden items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim 2xl:inline-flex">Perps · {PERPS.cluster === "devnet" ? "Devnet" : "Local"}</span>
-    </div>
+      <Spark data={a.spark} w={56} h={22} />
+      <span className="num w-[86px] text-right text-[12.5px]">
+        <span className="block text-ink">{a.price ? `$${a.price.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}` : "·"}</span>
+        <span className={`text-[11px] ${ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}`}>{ch == null ? "·" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</span>
+      </span>
+    </Link>
+  );
+}
+
+function SearchSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { assets } = useUniverse();
+  const watch = useWatchlist();
+  const [q, setQ] = useState("");
+  useEffect(() => { if (!open) setQ(""); }, [open]);
+  const hits = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    if (!s) return [];
+    return assets.filter((a) => [a.symbol, a.ticker, a.name, a.kind, a.div?.payer ? "dividend" : ""].some((v) => v.toLowerCase().includes(s)));
+  }, [q, assets]);
+  const trending = [...assets].filter((a) => a.change24h != null).sort((a, b) => Math.abs(b.change24h!) - Math.abs(a.change24h!)).slice(0, 6);
+  const top = [...assets].sort((a, b) => Number(watch.has(b.symbol)) - Number(watch.has(a.symbol)) || (b.div?.yield ?? 0) - (a.div?.yield ?? 0)).slice(0, 8);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] bg-bg/80 backdrop-blur-md" onClick={onClose}>
+          <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -16, opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 36 }} onClick={(e) => e.stopPropagation()} className="mx-auto flex h-full max-w-xl flex-col bg-bg sm:mt-16 sm:h-auto sm:max-h-[78vh] sm:rounded-2xl sm:border sm:border-line-2 sm:bg-surface">
+            <div className="flex items-center gap-2 border-b border-line p-3">
+              <div className="flex h-10 flex-1 items-center gap-2 rounded-full border border-lime/40 bg-surface-2 px-3">
+                <Icon d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" size={16} />
+                <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search stocks, crypto, dividends" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-faint" />
+              </div>
+              <button onClick={onClose} className="px-2 text-sm font-semibold text-dim hover:text-ink">Cancel</button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-3">
+              {q ? (
+                hits.length ? hits.map((a) => <Row key={a.symbol} a={a} onGo={onClose} />) : <div className="py-10 text-center text-sm text-dim">Nothing matches “{q}”.</div>
+              ) : (
+                <>
+                  <div className="mb-3 flex items-center gap-2 rounded-xl border border-dashed border-line-2 px-3 py-2.5 text-[12px] text-dim">
+                    <span className="rounded-md bg-lime/12 px-1.5 py-0.5 text-[10px] font-bold text-lime">AI</span>
+                    Ask COUPON in plain words, like “stocks paying dividends this month”. Coming soon.
+                  </div>
+                  <div className="px-2 pb-1 pt-2 text-[11px] font-semibold text-dim">Trending today</div>
+                  <div className="flex flex-wrap gap-1.5 px-2 pb-3">
+                    {trending.map((a) => (
+                      <Link key={a.symbol} href={assetHref(a)} onClick={onClose} className="num inline-flex items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-1 text-[11.5px] text-ink hover:border-lime/40">
+                        {a.ticker}<span className={a.change24h! >= 0 ? "text-up" : "text-down"}>{a.change24h! >= 0 ? "+" : ""}{(a.change24h! * 100).toFixed(1)}%</span>
+                      </Link>
+                    ))}
+                  </div>
+                  <div className="px-2 pb-1 text-[11px] font-semibold text-dim">Top searched</div>
+                  {top.map((a) => <Row key={a.symbol} a={a} onGo={onClose} />)}
+                </>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const t = useTrader();
+  const items: [string, string, string][] = [
+    ["/app/portfolio", "Assets and balances", "M3 7h18v12H3zM16 13h.01"],
+    ["/app/faucet", "Get test funds", "M12 3c3 4 6 7.2 6 10.5A6 6 0 0 1 6 13.5C6 10.2 9 7 12 3z"],
+    ["/app/dividends", "Dividend calendar", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"],
+    ["/app/referrals", "Invite friends", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],
+    ["/app/replay", "Dividend replay", "M3 12a9 9 0 1 0 3-6.7M3 4v5h5"],
+  ];
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm" onClick={onClose}>
+          <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", stiffness: 380, damping: 38 }} onClick={(e) => e.stopPropagation()} className="flex h-full w-[86%] max-w-[360px] flex-col border-r border-line-2 bg-surface p-4">
+            <div className="flex items-center gap-3">
+              <div className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-lime to-[#5c7a22] text-lg font-black text-bg">{t.owner ? t.owner.toBase58().slice(0, 1) : "C"}</div>
+              <div className="min-w-0">
+                <div className="text-[15px] font-semibold text-ink">My COUPON</div>
+                <div className="num truncate text-[11px] text-dim">{t.owner ? short(t.owner.toBase58()) : "No wallet yet"} · {t.mode === "burner" ? "one tap wallet" : "your wallet"}</div>
+              </div>
+            </div>
+            <div className="mt-4 rounded-xl border border-line-2 bg-bg/50 p-3 text-[12px] text-dim">
+              <div className="flex items-center justify-between"><span>Network</span><span className="text-ink">Solana devnet</span></div>
+              <div className="mt-1.5 flex items-center justify-between"><span>Prices and dividends</span><span className="text-ink">Mainnet feeds</span></div>
+              <div className="mt-1.5 flex items-center justify-between"><span>Perps</span><span className="text-ink">{PERPS.cluster === "devnet" ? "Devnet" : "Local"}</span></div>
+            </div>
+            <div className="mt-3"><WalletButton /></div>
+            <p className="mt-2 text-[11px] leading-relaxed text-faint">The COUPON wallet launches later. Until then trades sign with a one tap test wallet, or with your own Solana wallet once connected.</p>
+            <nav className="mt-4 space-y-0.5">
+              {items.map(([href, label, d]) => (
+                <Link key={href} href={href} onClick={onClose} className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] text-ink hover:bg-surface-2">
+                  <span className="text-dim"><Icon d={d} size={18} /></span>{label}<span className="ml-auto text-faint">›</span>
+                </Link>
+              ))}
+            </nav>
+          </motion.aside>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  const isMoreRoute = MORE_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
-  const [menuMode, setMenuMode] = useState<"primary" | "more">(isMoreRoute ? "more" : "primary");
-
+  const [search, setSearch] = useState(false);
+  const [account, setAccount] = useState(false);
   useEffect(() => {
-    if (MORE_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) {
-      setMenuMode("more");
-    } else if (PRIMARY_NAV.some((p) => path === p.href || path.startsWith(`${p.href}/`) || path === "/app")) {
-      setMenuMode("primary");
-    }
-  }, [path]);
+    const s = () => setSearch(true), a = () => setAccount(true);
+    const k = (e: KeyboardEvent) => { if (e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); setSearch(true); } if (e.key === "Escape") { setSearch(false); setAccount(false); } };
+    window.addEventListener("coupon:search", s); window.addEventListener("coupon:account", a); window.addEventListener("keydown", k);
+    return () => { window.removeEventListener("coupon:search", s); window.removeEventListener("coupon:account", a); window.removeEventListener("keydown", k); };
+  }, []);
+  useEffect(() => { setSearch(false); setAccount(false); }, [path]);
 
-  const active = (h: string) =>
-    path === h ||
-    path.startsWith(`${h}/`) ||
-    (h === "/app/markets" && path === "/app");
-
-  const items = menuMode === "primary" ? PRIMARY_NAV : MORE_NAV;
-  const mobileItems = menuMode === "primary"
-    ? PRIMARY_NAV.filter((n) => MOBILE_PRIMARY.includes(n.href))
-    : [...PRIMARY_NAV.filter((n) => MOBILE_MORE_EXTRA.includes(n.href)), ...MORE_NAV.filter((n) => n.href !== "/app/referrals")];
+  const active = (n: NavItem) => n.href === "/app" ? path === "/app" : n.match.some((m) => path === m || path.startsWith(`${m}/`));
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b border-line bg-[#0A0B0D]/[0.97] backdrop-blur-[14px]">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-6 lg:gap-8">
-            <Logo href="/" />
-            {/* Desktop Animated Pill Switcher */}
-            <div className="hidden items-center md:flex">
-              <motion.nav
-                layout
-                transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                className={`relative flex items-center gap-1 overflow-hidden rounded-full border p-1 transition-colors duration-300 ${
-                  menuMode === "more"
-                    ? "border-lime/35 bg-surface-2/95 shadow-[0_0_30px_-10px_rgba(200,245,96,0.28)]"
-                    : "border-line-2 bg-surface/75"
-                }`}
-              >
-                <AnimatePresence mode="popLayout" initial={false}>
-                  <motion.div
-                    key={menuMode}
-                    initial={{ opacity: 0, x: menuMode === "more" ? 28 : -28, filter: "blur(4px)" }}
-                    animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
-                    exit={{ opacity: 0, x: menuMode === "more" ? -28 : 28, filter: "blur(4px)" }}
-                    transition={{ type: "spring", stiffness: 440, damping: 32 }}
-                    className="flex items-center gap-1"
-                  >
-                    {items.map((n, idx) => (
-                      <motion.div
-                        key={n.href}
-                        initial={{ opacity: 0, y: 6, scale: 0.94 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        transition={{ delay: idx * 0.03, type: "spring", stiffness: 460, damping: 30 }}
-                      >
-                        <Link
-                          href={n.href}
-                          className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                            active(n.href) ? "text-bg" : "text-dim hover:text-ink"
-                          }`}
-                        >
-                          {active(n.href) && (
-                            <motion.span
-                              layoutId="nav-pill"
-                              className="absolute inset-0 rounded-full bg-lime"
-                              transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                            />
-                          )}
-                          <span className="relative">{n.label}</span>
-                          {n.badge && (
-                            <span
-                              className={`num relative rounded-full px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${
-                                active(n.href)
-                                  ? "bg-bg/20 text-bg"
-                                  : "border border-lime/30 bg-lime/10 text-lime"
-                              }`}
-                            >
-                              {n.badge}
-                            </span>
-                          )}
-                        </Link>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </AnimatePresence>
-
-                <div className="mx-0.5 h-4 w-px bg-line-2" />
-
-                <motion.button
-                  layout
-                  type="button"
-                  onClick={() => setMenuMode((m) => (m === "primary" ? "more" : "primary"))}
-                  aria-expanded={menuMode === "more"}
-                  className={`group relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-all ${
-                    menuMode === "more"
-                      ? "bg-ink text-bg hover:bg-lime"
-                      : isMoreRoute
-                      ? "border border-lime/40 bg-lime/15 text-lime hover:bg-lime/25"
-                      : "text-dim hover:bg-surface-2 hover:text-ink"
-                  }`}
-                >
-                  <motion.span
-                    animate={{ rotate: menuMode === "more" ? 90 : 0 }}
-                    transition={{ type: "spring", stiffness: 360, damping: 24 }}
-                    className="inline-flex"
-                  >
-                    <MoreIcon open={menuMode === "more"} />
-                  </motion.span>
-                  <span>{menuMode === "more" ? "Close" : "More"}</span>
-                  {menuMode === "primary" && (
-                    <span className="live-dot h-1.5 w-1.5 rounded-full bg-lime" />
-                  )}
-                </motion.button>
-              </motion.nav>
-            </div>
-          </div>
-          <div className="flex items-center gap-3">
-            <Status />
-            <WalletButton compact />
-          </div>
+      <header className="sticky top-0 z-50 border-b border-line bg-bg/[0.94] backdrop-blur-[14px]">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-3 sm:px-5">
+          <button onClick={() => setAccount(true)} aria-label="Account" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line-2 bg-surface text-dim hover:border-lime/40 hover:text-ink">
+            <Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" size={17} />
+          </button>
+          <div className="hidden md:block"><Logo href="/app" /></div>
+          <nav className="ml-2 hidden items-center gap-0.5 md:flex">
+            {NAV.map((n) => (
+              <Link key={n.href} href={n.href} className={`relative rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${active(n) ? "text-ink" : "text-dim hover:text-ink"}`}>
+                {active(n) && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-surface-3" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+                <span className="relative">{n.label}</span>
+                {active(n) && <motion.span layoutId="nav-dot" className="absolute -bottom-[9px] left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-full bg-lime" />}
+              </Link>
+            ))}
+          </nav>
+          <SearchBar className="flex-1 md:ml-auto md:max-w-[340px]" />
+          <div className="hidden md:block"><WalletButton compact /></div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8 md:pb-16">{children}</main>
+      <main className="mx-auto max-w-[1440px] px-3 pb-28 pt-4 sm:px-5 sm:pt-5 md:pb-14">{children}</main>
 
-      {/* Mobile animated 5-slot dock */}
-      <motion.nav
-        layout
-        className={`fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex items-center justify-around overflow-hidden rounded-2xl border p-1.5 shadow-[0_10px_30px_-10px_rgba(0,0,0,.55)] backdrop-blur-md transition-colors duration-300 md:hidden ${
-          menuMode === "more"
-            ? "border-lime/40 bg-surface-2/95"
-            : "border-line-2 bg-surface/90"
-        }`}
-      >
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={menuMode}
-            initial={{ opacity: 0, x: menuMode === "more" ? 36 : -36 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: menuMode === "more" ? -36 : 36 }}
-            transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="flex flex-1 items-center justify-around"
-          >
-            {mobileItems.map((n) => (
-              <Link
-                key={n.href}
-                href={n.href}
-                className={`relative flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[10px] font-medium ${
-                  active(n.href) ? "text-bg" : "text-dim"
-                }`}
-              >
-                {active(n.href) && (
-                  <motion.span
-                    layoutId="tab-pill"
-                    className="absolute inset-0 rounded-xl bg-lime"
-                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
-                  />
-                )}
-                <span className="relative">
-                  <Icon d={n.icon} />
-                </span>
-                <span className="relative truncate px-1">{n.label}</span>
-              </Link>
-            ))}
-          </motion.div>
-        </AnimatePresence>
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+        <div className="flex h-[60px] items-stretch">
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className={`relative flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium ${active(n) ? "text-ink" : "text-faint"}`}>
+              {active(n) && <motion.span layoutId="dock-bar" className="absolute top-0 h-[2px] w-8 rounded-full bg-lime" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+              <motion.span animate={{ scale: active(n) ? 1.08 : 1 }} className={active(n) ? "text-lime" : ""}><Icon d={n.icon} size={21} /></motion.span>
+              {n.label}
+            </Link>
+          ))}
+        </div>
+      </nav>
 
-        <button
-          type="button"
-          onClick={() => setMenuMode((m) => (m === "primary" ? "more" : "primary"))}
-          aria-expanded={menuMode === "more"}
-          className={`relative ml-1 flex min-h-12 min-w-[60px] flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-semibold transition-colors ${
-            menuMode === "more"
-              ? "bg-ink text-bg"
-              : isMoreRoute
-              ? "border border-lime/40 bg-lime/15 text-lime"
-              : "text-dim hover:text-ink"
-          }`}
-        >
-          <motion.span
-            animate={{ rotate: menuMode === "more" ? 90 : 0 }}
-            transition={{ type: "spring", stiffness: 360, damping: 24 }}
-          >
-            <MoreIcon open={menuMode === "more"} />
-          </motion.span>
-          <span>{menuMode === "more" ? "Close" : "More"}</span>
-        </button>
-      </motion.nav>
+      <SearchSheet open={search} onClose={() => setSearch(false)} />
+      <AccountSheet open={account} onClose={() => setAccount(false)} />
     </div>
   );
 }

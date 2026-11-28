@@ -6,8 +6,8 @@ import { TOKEN_LOGOS } from "@/lib/token-logos";
 import { short } from "@/lib/format";
 import { perpsTx, PERPS } from "@/lib/perps/config";
 
-export const GREEN = "#16C784";
-export const RED = "#EA3943";
+export const GREEN = "#2BD9A0";
+export const RED = "#FF5A6E";
 
 export function Portal({ children }: { children: React.ReactNode }) {
   const [el, setEl] = useState<HTMLElement | null>(null);
@@ -58,7 +58,7 @@ export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
               )}
               {tx.state === "err" && (
                 <div className="p-6">
-                  <div className="micro text-[#EA3943]">Not executed</div>
+                  <div className="micro text-down">Not executed</div>
                   <div className="mt-3 text-xl font-semibold text-ink">{tx.label}</div>
                   <p className="mt-3 text-sm leading-relaxed text-dim">{tx.error}</p>
                   <button onClick={onClose} className="btn btn-line mt-5 h-11 w-full">Close</button>
@@ -66,7 +66,7 @@ export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
               )}
               {tx.state === "ok" && (
                 <div>
-                  <div className={`h-1 w-full ${tx.receipt.tone === "long" ? "bg-[#16C784]" : tx.receipt.tone === "short" ? "bg-[#EA3943]" : "bg-lime"}`} />
+                  <div className={`h-1 w-full ${tx.receipt.tone === "long" ? "bg-up" : tx.receipt.tone === "short" ? "bg-down" : "bg-lime"}`} />
                   <div className="p-6">
                     <div className="flex items-center justify-between">
                       <span className="micro text-lime">Confirmed on {where}</span>
@@ -93,17 +93,17 @@ export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
   );
 }
 
-export function BottomSheet({ open, onClose, children, title }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string }) {
+export function BottomSheet({ open, onClose, children, title, always = false }: { open: boolean; onClose: () => void; children: React.ReactNode; title?: string; always?: boolean }) {
   return (
     <Portal>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[70] bg-bg/60 backdrop-blur-[6px] lg:hidden" onClick={onClose}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={`fixed inset-0 z-[90] bg-bg/60 backdrop-blur-[6px] ${always ? "" : "lg:hidden"}`} onClick={onClose}>
             <motion.div
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
               drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.4 }} onDragEnd={(_, i) => i.offset.y > 120 && onClose()}
               onClick={(e) => e.stopPropagation()}
-              className="no-scrollbar absolute inset-x-0 bottom-0 max-h-[88svh] overflow-y-auto rounded-t-3xl border-t border-line-2 bg-[#0F1116] px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2"
+              className="no-scrollbar absolute inset-x-0 bottom-0 mx-auto max-h-[88svh] max-w-[520px] overflow-y-auto rounded-t-3xl border-t border-line-2 bg-surface px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2"
             >
               <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-2" />
               {title && <div className="mb-3 text-sm font-semibold text-ink">{title}</div>}

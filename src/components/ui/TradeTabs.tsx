@@ -1,0 +1,31 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { motion } from "framer-motion";
+
+const TABS = [
+  ["/app/trade", "Convert"],
+  ["/app/split", "Split"],
+  ["/app/perps", "Perps"],
+] as const;
+
+/** the Trade tab's own switcher: simple convert, split, then pro perps */
+export default function TradeTabs({ right }: { right?: React.ReactNode }) {
+  const path = usePathname();
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="flex gap-5">
+        {TABS.map(([h, l]) => {
+          const on = path === h || path.startsWith(`${h}/`);
+          return (
+            <Link key={h} href={h} className={`relative pb-1.5 text-[17px] font-semibold tracking-tight ${on ? "text-ink" : "text-faint hover:text-dim"}`}>
+              {l}
+              {on && <motion.span layoutId="trade-tab" className="absolute inset-x-0 -bottom-0 h-[2.5px] rounded-full bg-lime" />}
+            </Link>
+          );
+        })}
+      </div>
+      {right}
+    </div>
+  );
+}

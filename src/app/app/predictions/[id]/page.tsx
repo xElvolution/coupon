@@ -169,7 +169,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
               const p = s === "YES" ? price : 1 - price;
               const on = side === s;
               return (
-                <button key={s} type="button" onClick={() => setSide(s)} className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-all ${on ? (s === "YES" ? "border-[#16C784] bg-[#16C784] text-[#0A0B0D]" : "border-[#EA3943] bg-[#EA3943] text-white") : "border-line-2 bg-bg text-ink"}`}>
+                <button key={s} type="button" onClick={() => setSide(s)} className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-all ${on ? (s === "YES" ? "border-up bg-up text-[#0A0B0D]" : "border-down bg-down text-white") : "border-line-2 bg-bg text-ink"}`}>
                   <span><span className="block text-xs font-bold">{action} {s}</span><span className={`text-[10px] ${on ? "opacity-80" : "text-dim"}`}>{(s === "YES" ? yesBal : noBal) > 0 ? `${(s === "YES" ? yesBal : noBal).toFixed(2)} held` : "Pays 1 mUSDC"}</span></span>
                   <span className="num text-base font-extrabold">{cents(p)}</span>
                 </button>
@@ -209,7 +209,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
           {t.usdc < 1 && action === "Buy" ? (
             <button type="button" disabled={t.status === "funding"} onClick={async () => { const r = await t.fund(); if (!r.ok) setErr(r.msg); }} className="h-12 w-full rounded-xl bg-lime text-sm font-bold text-bg disabled:opacity-60">{t.status === "funding" ? "Funding your wallet…" : "Get 1,000 test mUSDC"}</button>
           ) : (
-            <button type="button" disabled={!quote || insufficient || !!busy || !t.client || amt <= 0} onClick={submitTrade} className={`h-12 w-full rounded-xl text-sm font-bold transition-all disabled:opacity-50 ${side === "YES" ? "bg-[#16C784] text-[#0A0B0D]" : "bg-[#EA3943] text-white"}`}>
+            <button type="button" disabled={!quote || insufficient || !!busy || !t.client || amt <= 0} onClick={submitTrade} className={`h-12 w-full rounded-xl text-sm font-bold transition-all disabled:opacity-50 ${side === "YES" ? "bg-up text-[#0A0B0D]" : "bg-down text-white"}`}>
               {busy ? `Signing ${busy}…` : insufficient ? "Not enough balance" : `${action} ${side} · ${amt.toFixed(2)} ${action === "Buy" ? "mUSDC" : side}`}
             </button>
           )}
@@ -237,8 +237,8 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
             <div className="truncate text-[11px] text-dim">{st === "live" ? `Ends ${endLabel(m.endTs)} · ${endsIn(m.endTs)} left` : st === "awaiting" ? `Ended ${endLabel(m.endTs)} · settling` : `Settled ${m.winner?.toUpperCase()}`}</div>
           </div>
         </div>
-        <a href={solscanAddr(m.spec.market)} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#16C784]/30 bg-[#16C784]/10 px-2.5 py-1 text-[11px] font-semibold text-[#16C784]">
-          <span className="live-dot h-1.5 w-1.5 rounded-full bg-[#16C784]" /> pm-AMM pool ↗
+        <a href={solscanAddr(m.spec.market)} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-up/30 bg-up/10 px-2.5 py-1 text-[11px] font-semibold text-up">
+          <span className="live-dot h-1.5 w-1.5 rounded-full bg-up" /> pm-AMM pool ↗
         </a>
       </div>
 
@@ -249,12 +249,12 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
             <h1 className="display text-xl leading-[1.15] text-ink sm:text-3xl">{m.spec.question}</h1>
             <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-y border-line/80 py-2.5">
               <div className="flex items-baseline gap-2">
-                <span className="num text-2xl font-extrabold text-[#16C784] sm:text-3xl">{pctStr(price)} chance</span>
-                <span className="num rounded-md bg-[#16C784]/15 px-1.5 py-0.5 text-xs font-semibold text-[#16C784]">{m.trades.filter((x) => x.price != null).length} fills</span>
+                <span className="num text-2xl font-extrabold text-up sm:text-3xl">{pctStr(price)} chance</span>
+                <span className="num rounded-md bg-up/15 px-1.5 py-0.5 text-xs font-semibold text-up">{m.trades.filter((x) => x.price != null).length} fills</span>
               </div>
               <div className="flex items-center gap-3 text-xs">
-                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#16C784]" /><span className="num font-semibold text-ink">Yes {cents(price)}</span></span>
-                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-[#EA3943]" /><span className="num font-semibold text-ink">No {cents(1 - price)}</span></span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-up" /><span className="num font-semibold text-ink">Yes {cents(price)}</span></span>
+                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-down" /><span className="num font-semibold text-ink">No {cents(1 - price)}</span></span>
               </div>
             </div>
             <div className="mt-3"><ProbChart pts={path} /></div>
@@ -321,10 +321,10 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
         <Portal>
           <div className="fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+64px)] z-30 px-3 lg:hidden">
             <div className="flex items-center gap-2 rounded-2xl border border-line-2 bg-[#11131A]/95 p-2 shadow-[0_-12px_36px_rgba(0,0,0,0.85)] backdrop-blur-md">
-              <button type="button" onClick={() => { setSide("YES"); setAction("Buy"); setSheet(true); }} className="flex h-11 flex-1 items-center justify-between rounded-xl bg-[#16C784] px-3.5 font-bold text-[#0A0B0D]">
+              <button type="button" onClick={() => { setSide("YES"); setAction("Buy"); setSheet(true); }} className="flex h-11 flex-1 items-center justify-between rounded-xl bg-up px-3.5 font-bold text-[#0A0B0D]">
                 <span className="text-xs uppercase tracking-wide">Buy YES</span><span className="num text-sm font-extrabold">{cents(price)}</span>
               </button>
-              <button type="button" onClick={() => { setSide("NO"); setAction("Buy"); setSheet(true); }} className="flex h-11 flex-1 items-center justify-between rounded-xl bg-[#EA3943] px-3.5 font-bold text-white">
+              <button type="button" onClick={() => { setSide("NO"); setAction("Buy"); setSheet(true); }} className="flex h-11 flex-1 items-center justify-between rounded-xl bg-down px-3.5 font-bold text-white">
                 <span className="text-xs uppercase tracking-wide">Buy NO</span><span className="num text-sm font-extrabold">{cents(1 - price)}</span>
               </button>
             </div>
@@ -421,7 +421,7 @@ function Trades({ m, me }: { m: MarketLive; me?: string }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.sig} className="border-t border-line/60">
-              <td className={`py-1.5 font-semibold ${r.side === "YES" ? "text-[#16C784]" : r.side === "NO" ? "text-[#EA3943]" : "text-ink"}`}>{r.kind === "buy" || r.kind === "sell" ? `${r.kind === "buy" ? "Buy" : "Sell"} ${r.side}` : r.kind[0].toUpperCase() + r.kind.slice(1)}</td>
+              <td className={`py-1.5 font-semibold ${r.side === "YES" ? "text-up" : r.side === "NO" ? "text-down" : "text-ink"}`}>{r.kind === "buy" || r.kind === "sell" ? `${r.kind === "buy" ? "Buy" : "Sell"} ${r.side}` : r.kind[0].toUpperCase() + r.kind.slice(1)}</td>
               <td className="num">{r.shares ? r.shares.toFixed(2) : "·"}</td>
               <td className="num">{r.usdc ? r.usdc.toFixed(2) : "·"}</td>
               <td className="num">{r.price != null ? cents(r.price) : "·"}</td>
@@ -451,7 +451,7 @@ function Depth({ acct, live }: { acct: Parameters<typeof quoteSwap>[0] | null; l
     <div className="space-y-2 text-[11px] sm:text-xs">
       <p className="text-dim">The pm-AMM has no order book: this is the exact fill you get from the pool for each order size, fee included, computed from the live reserves.</p>
       <table className="w-full">
-        <thead className="text-left text-dim"><tr><th className="py-1.5 font-medium">Size</th><th className="font-medium text-[#16C784]">Buy YES avg</th><th className="font-medium text-[#16C784]">Impact</th><th className="font-medium text-[#EA3943]">Buy NO avg</th><th className="font-medium text-[#EA3943]">Impact</th></tr></thead>
+        <thead className="text-left text-dim"><tr><th className="py-1.5 font-medium">Size</th><th className="font-medium text-up">Buy YES avg</th><th className="font-medium text-up">Impact</th><th className="font-medium text-down">Buy NO avg</th><th className="font-medium text-down">Impact</th></tr></thead>
         <tbody>
           {sizes.map((s) => {
             const y = row("usdcToYes", s), n = row("usdcToNo", s);
@@ -505,7 +505,7 @@ function ProbChart({ pts }: { pts: { t: number; p: number }[] }) {
     <div className="relative">
       <div className="mb-1 flex items-center justify-between text-[11px] text-dim">
         <span className="num">{h ? new Date(h.t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : ""}</span>
-        <span className="num text-[#16C784]">YES {h ? cents(h.p) : ""}</span>
+        <span className="num text-up">YES {h ? cents(h.p) : ""}</span>
       </div>
       <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-[180px] w-full sm:h-[220px]" preserveAspectRatio="none"
         onMouseLeave={() => setHover(null)}
@@ -518,12 +518,12 @@ function ProbChart({ pts }: { pts: { t: number; p: number }[] }) {
           setHover(idx);
         }}>
         <defs>
-          <linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#16C784" stopOpacity="0.35" /><stop offset="100%" stopColor="#16C784" stopOpacity="0" /></linearGradient>
+          <linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#2BD9A0" stopOpacity="0.35" /><stop offset="100%" stopColor="#2BD9A0" stopOpacity="0" /></linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={P} x2={W - P} y1={Y(g)} y2={Y(g)} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />)}
         <path d={area} fill="url(#pg)" />
-        <path d={d} fill="none" stroke="#16C784" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
-        {h && <circle cx={X(h.t)} cy={Y(h.p)} r="4" fill="#16C784" />}
+        <path d={d} fill="none" stroke="#2BD9A0" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
+        {h && <circle cx={X(h.t)} cy={Y(h.p)} r="4" fill="#2BD9A0" />}
       </svg>
       <div className="mt-1 flex justify-between text-[10px] text-faint"><span>Seed</span><span>Each step is a real fill on devnet</span><span>Now</span></div>
     </div>

@@ -1,0 +1,154 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { usSession } from "@/lib/hours";
+import { untilText } from "@/lib/dividends";
+
+export type AssetKind = "stock" | "crypto";
+
+export function useNow(ms = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), ms);
+    return () => clearInterval(id);
+  }, [ms]);
+  return now;
+}
+
+export function AssetChip({ kind, className = "" }: { kind: AssetKind; className?: string }) {
+  return (
+    <span className={`inline-flex h-[17px] items-center rounded-[5px] px-1.5 text-[9.5px] font-semibold tracking-wide ${kind === "stock" ? "bg-stock/12 text-stock" : "bg-crypto/12 text-crypto"} ${className}`}>
+      {kind === "stock" ? "STOCK" : "CRYPTO"}
+    </span>
+  );
+}
+
+export function DivChip({ yieldPct, className = "" }: { yieldPct: number; className?: string }) {
+  return (
+    <span className={`num inline-flex h-[17px] items-center gap-1 rounded-[5px] bg-lime/12 px-1.5 text-[9.5px] font-semibold text-lime ${className}`}>
+      <CouponGlyph size={9} /> {(yieldPct * 100).toFixed(2)}%
+    </span>
+  );
+}
+
+/** COUPON's mark for dividend income: a ticket stub */
+export function CouponGlyph({ size = 12, className = "" }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden>
+      <path d="M2 3.5h12v3a1.5 1.5 0 0 0 0 3v3H2v-3a1.5 1.5 0 0 0 0-3z" opacity=".9" />
+      <path d="M9.5 4.5v1M9.5 7.5v1M9.5 10.5v1" stroke="#07090c" strokeWidth="1.1" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function HoursChip({ kind, compact = false }: { kind: AssetKind; compact?: boolean }) {
+  const now = useNow(30_000);
+  if (kind === "crypto")
+    return <span className="inline-flex items-center gap-1 text-[10px] text-crypto"><span className="h-1.5 w-1.5 rounded-full bg-crypto live-dot" />{compact ? "24/7" : "Crypto 24/7"}</span>;
+  const s = usSession(new Date(now));
+  const tone = s.session === "open" ? "text-up" : s.session === "closed" ? "text-faint" : "text-warn";
+  const dot = s.session === "open" ? "bg-up live-dot" : s.session === "closed" ? "bg-faint" : "bg-warn";
+  return (
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-[10px] ${tone}`} title="NYSE / Nasdaq regular session 9:30 to 16:00 New York. xStocks keep trading on chain 24/7.">
+      <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+      {compact ? (s.session === "open" ? "Open" : s.session === "closed" ? "Closed" : s.session === "pre" ? "Pre" : "After") : s.label}
+      {!compact && s.nextChange && <span className="text-faint">· {s.session === "open" ? "closes" : "opens"} in {untilText(s.nextChange, now)}</span>}
+    </span>
+  );
+}
+
+export function Spark({ data, w = 84, h = 28, up, fill = true }: { data: number[] | undefined; w?: number; h?: number; up?: boolean; fill?: boolean }) {
+  if (!data || data.length < 2) return <div style={{ width: w, height: h }} className="rounded bg-surface-2/40" />;
+  const min = Math.min(...data), max = Math.max(...data);
+  const rng = max - min || 1;
+  const pts = data.map((v, i) => [(i / (data.length - 1)) * w, h - 2 - ((v - min) / rng) * (h - 4)]);
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const isUp = up ?? data[data.length - 1] >= data[0];
+  const c = isUp ? "var(--color-up)" : "var(--color-down)";
+  const id = `sg${Math.round(data[0] * 1000)}${data.length}${isUp ? 1 : 0}`;
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} className="shrink-0 overflow-visible">
+      {fill && (
+        <>
+          <defs><linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={c} stopOpacity=".28" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
+          <path d={`${d} L${w} ${h} L0 ${h} Z`} fill={`url(#${id})`} />
+        </>
+      )}
+      <path d={d} fill="none" stroke={c} strokeWidth="1.4" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+const WKEY = "coupon.watchlist.v1";
+const DEFAULT_WATCH = ["SPYx", "NVDAx", "SOL", "MSFTx"];
+export function useWatchlist() {
+  const [list, setList] = useState<string[]>(DEFAULT_WATCH);
+  useEffect(() => {
+    try { const v = localStorage.getItem(WKEY); if (v) setList(JSON.parse(v)); } catch { /* default */ }
+    const on = (e: StorageEvent) => { if (e.key === WKEY && e.newValue) setList(JSON.parse(e.newValue)); };
+    window.addEventListener("storage", on);
+    return () => window.removeEventListener("storage", on);
+  }, []);
+  const toggle = useCallback((s: string) => {
+    setList((cur) => {
+      const n = cur.includes(s) ? cur.filter((x) => x !== s) : [...cur, s];
+      try { localStorage.setItem(WKEY, JSON.stringify(n)); } catch { /* ignore */ }
+      return n;
+    });
+  }, []);
+  return { list, has: (s: string) => list.includes(s), toggle };
+}
+
+export function Star({ on, onClick, size = 16 }: { on: boolean; onClick: () => void; size?: number }) {
+  return (
+    <motion.button whileTap={{ scale: 0.8 }} onClick={(e) => { e.stopPropagation(); e.preventDefault(); onClick(); }} aria-label={on ? "Remove from watchlist" : "Add to watchlist"} className={`grid place-items-center rounded-md p-1 ${on ? "text-lime" : "text-faint hover:text-dim"}`}>
+      <svg width={size} height={size} viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z" /></svg>
+    </motion.button>
+  );
+}
+
+export function Seg<T extends string>({ value, onChange, items, id, size = "md" }: { value: T; onChange: (v: T) => void; items: readonly (readonly [T, React.ReactNode])[]; id: string; size?: "sm" | "md" }) {
+  return (
+    <div className="no-scrollbar flex gap-1 overflow-x-auto">
+      {items.map(([k, l]) => (
+        <button key={k} onClick={() => onChange(k)} className={`relative whitespace-nowrap rounded-full px-3 ${size === "sm" ? "h-7 text-[11px]" : "h-8 text-xs"} font-semibold transition-colors ${value === k ? "text-bg" : "text-dim hover:text-ink border border-line-2"}`}>
+          {value === k && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
+          <span className="relative">{l}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Tabs<T extends string>({ value, onChange, items, id }: { value: T; onChange: (v: T) => void; items: readonly (readonly [T, React.ReactNode])[]; id: string }) {
+  return (
+    <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line px-1">
+      {items.map(([k, l]) => (
+        <button key={k} onClick={() => onChange(k)} className={`relative whitespace-nowrap px-3 pb-2.5 pt-2 text-[12px] font-semibold ${value === k ? "text-ink" : "text-dim hover:text-ink"}`}>
+          {l}
+          {value === k && <motion.span layoutId={`tab-${id}`} className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-lime" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** a label that says plainly where a number came from */
+export function Src({ children, tone = "faint" }: { children: React.ReactNode; tone?: "faint" | "warn" | "lime" }) {
+  return <span className={`text-[9.5px] ${tone === "warn" ? "text-warn" : tone === "lime" ? "text-lime/80" : "text-faint"}`}>{children}</span>;
+}
+
+export function useSparks() {
+  const [d, setD] = useState<Record<string, { closes: number[]; change7d: number | null; last: number | null; change24h: number | null }>>({});
+  useEffect(() => {
+    let dead = false;
+    const load = () => fetch("/api/sparks").then((r) => r.json()).then((j) => { if (!dead) setD(j.sparks ?? {}); }).catch(() => {});
+    load();
+    // poll quickly while the server is still filling sparklines, then every 5 minutes
+    let n = 0;
+    const fast = setInterval(() => { if (++n > 8) clearInterval(fast); load(); }, 15_000);
+    const id = setInterval(load, 300_000);
+    return () => { dead = true; clearInterval(id); clearInterval(fast); };
+  }, []);
+  return d;
+}

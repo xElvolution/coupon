@@ -94,10 +94,10 @@ export function CandleChart({
               O <strong className="text-ink">{active.open.toFixed(2)}</strong>
             </span>
             <span className="text-dim">
-              H <strong className="text-[#16C784]">{active.high.toFixed(2)}</strong>
+              H <strong className="text-up">{active.high.toFixed(2)}</strong>
             </span>
             <span className="text-dim">
-              L <strong className="text-[#EA3943]">{active.low.toFixed(2)}</strong>
+              L <strong className="text-down">{active.low.toFixed(2)}</strong>
             </span>
             <span className="text-dim">
               C <strong className="text-ink">{active.close.toFixed(2)}</strong>
@@ -140,7 +140,7 @@ export function CandleChart({
             </div>
             <div className="mt-0.5 flex justify-between text-dim">
               <span>Change</span>
-              <span className={changeUsd >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>
+              <span className={changeUsd >= 0 ? "text-up" : "text-down"}>
                 {changeUsd >= 0 ? "+" : ""}
                 {changeUsd.toFixed(2)} ({changePct >= 0 ? "+" : ""}
                 {changePct.toFixed(2)}%)
@@ -205,7 +205,7 @@ export function CandleChart({
           {candles.map((c, i) => {
             const cx = padL + i * xStep + xStep / 2;
             const up = c.close >= c.open;
-            const color = up ? "#16C784" : "#EA3943";
+            const color = up ? "#2BD9A0" : "#FF5A6E";
             const topY = yOf(Math.max(c.open, c.close));
             const botY = yOf(Math.min(c.open, c.close));
             const bodyH = Math.max(2, botY - topY);

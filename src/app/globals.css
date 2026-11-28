@@ -1,15 +1,21 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0a0b0d;
-  --color-bg-2: #0e1013;
-  --color-surface: #111317;
-  --color-surface-2: #171a1f;
-  --color-line: rgba(236, 232, 220, 0.08);
-  --color-line-2: rgba(236, 232, 220, 0.14);
-  --color-ink: #ece8dc;
-  --color-dim: #8a8f98;
-  --color-faint: #5b606a;
+  --color-bg: #07090c;
+  --color-bg-2: #0a0d11;
+  --color-surface: #0e1217;
+  --color-surface-2: #141920;
+  --color-surface-3: #1a2029;
+  --color-line: rgba(214, 228, 220, 0.075);
+  --color-line-2: rgba(214, 228, 220, 0.13);
+  --color-ink: #e8ece4;
+  --color-dim: #8b95a1;
+  --color-faint: #58616d;
+  --color-up: #2bd9a0;
+  --color-down: #ff5a6e;
+  --color-warn: #f5b544;
+  --color-stock: #7ab8ff;
+  --color-crypto: #b79cff;
   --color-lime: #c8f560;
   --color-lime-2: #dcff8a;
   --color-share: #9aa4b2;
@@ -155,3 +161,21 @@ input[type="number"] { -moz-appearance: textfield; }
   .mb-5 { margin-bottom: 0.75rem; }
   .rounded-2xl { border-radius: 14px; }
 }
+
+/* COUPON terminal kit */
+.panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 14px; }
+.panel-h { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--color-line); }
+.lbl { font-size: 10px; color: var(--color-faint); letter-spacing: 0.02em; }
+.tnum { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.stub { position: relative; overflow: hidden; }
+.stub::before, .stub::after { content: ""; position: absolute; top: 50%; width: 16px; height: 16px; margin-top: -8px; border-radius: 999px; background: var(--color-bg); border: 1px solid var(--color-line); }
+.stub::before { left: -9px; } .stub::after { right: -9px; }
+.div-glow { background: radial-gradient(120% 140% at 0% 0%, rgba(200, 245, 96, 0.13), transparent 55%), linear-gradient(170deg, #10161a, #0b0f12); }
+@keyframes flash-up { from { background: rgba(43, 217, 160, 0.22); } to { background: transparent; } }
+@keyframes flash-down { from { background: rgba(255, 90, 110, 0.22); } to { background: transparent; } }
+.flash-up { animation: flash-up 0.9s ease-out; }
+.flash-down { animation: flash-down 0.9s ease-out; }
+@keyframes sheen { from { transform: translateX(-120%); } to { transform: translateX(220%); } }
+.sheen::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(100deg, transparent, rgba(200, 245, 96, 0.08), transparent); animation: sheen 3.6s ease-in-out infinite; pointer-events: none; }

@@ -5,7 +5,9 @@ import { motion } from "framer-motion";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
-import { GasNote, PageHead, TokenDot, TxModal } from "@/components/app/ui";
+import { GasNote, TokenDot, TxModal } from "@/components/app/ui";
+import { WalletHeader } from "@/components/ui/WalletHeader";
+import { IncomeCard } from "@/components/dividends/parts";
 import { Rosette } from "@/components/Guilloche";
 import { STOCK_THEMES } from "@/components/app/MarketArtwork";
 import { units, usd, short } from "@/lib/format";
@@ -123,67 +125,20 @@ export default function Portfolio() {
   };
 
   return (
-    <div className="space-y-6">
-      <PageHead
-        kicker="Portfolio"
-        title="Everything you hold,"
-        accent="split two ways."
-        sub="Your split shares, dividend coupons, outcome tickets, and perpetual positions in one ledger."
-        right={
-          v.owner ? (
-            <a
-              href={explorerAddr(v.owner.toBase58())}
-              target="_blank"
-              rel="noreferrer"
-              className="btn btn-line h-11 px-4 text-xs md:h-9"
-            >
-              Wallet on Explorer ↗
-            </a>
-          ) : undefined
-        }
+    <div className="space-y-3">
+      <WalletHeader
+        total={combinedTotal}
+        cash={(v.owner ? cash : 0) + tradingCash}
+        rows={[
+          ["Trading (perps)", perpValue, `${perpRows.length} position${perpRows.length === 1 ? "" : "s"}`],
+          ["Predict", predValue + trader.usdc, `${predPositions.length} ticket${predPositions.length === 1 ? "" : "s"}`],
+          ["Vault (splits and coupons)", v.owner ? total : 0, v.owner ? "Devnet vault" : "Connect a wallet"],
+        ]}
+        address={trader.owner?.toBase58() ?? null}
+        mode={trader.mode}
       />
-
+      <IncomeCard claimable={claim} projected={combinedProjected} total={combinedTotal} connected={!!v.owner} />
       {v.owner && <GasNote sol={v.sol} />}
-
-      <div className="flex flex-wrap items-center gap-2 text-[11px]">
-        <span className="text-faint">Accounts</span>
-        <span className="num inline-flex items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim">
-          <span className="h-1.5 w-1.5 rounded-full bg-lime" />
-          Trading {trader.mode === "burner" ? "(one tap wallet)" : "(your wallet)"} · {trader.owner ? short(trader.owner.toBase58()) : "·"}
-        </span>
-        <span className="num inline-flex items-center gap-1.5 rounded-full border border-line-2 bg-surface px-2.5 py-1 text-dim">
-          <span className={`h-1.5 w-1.5 rounded-full ${v.owner ? "bg-share" : "bg-faint"}`} />
-          Vault · {v.owner ? short(v.owner.toBase58()) : "connect a wallet"}
-        </span>
-      </div>
-
-      {/* 4-Cell Institutional Metric Strip */}
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-4">
-        {[
-          ["Portfolio value", usd(combinedTotal), "Vault, perps, predictions and cash"],
-          ["Cash", usd((v.owner ? cash : 0) + tradingCash), `${usd(pacct.balance ?? 0)} perps · ${usd(trader.usdc)} mUSDC${v.owner ? ` · ${usd(cash)} vault` : ""}`],
-          ["Perps and predictions", usd(perpEquity + predValue), `${perpRows.length} perp${perpRows.length === 1 ? "" : "s"} · ${predPositions.length} outcome ticket${predPositions.length === 1 ? "" : "s"}`],
-          ["Coupon income", usd(v.owner ? combinedProjected : 0), claim > 0 ? `${usd(claim)} claimable now` : "Annualized from your coupons"],
-        ].map(([label, value, sub], i) => (
-          <motion.div
-            key={String(label)}
-            initial={{ y: 12, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={{ delay: i * 0.04 }}
-            className="min-w-0 bg-surface p-4 sm:p-5"
-          >
-            <div className="micro !text-[9px] text-dim">{label}</div>
-            <div
-              className={`num mt-2.5 truncate text-2xl sm:text-3xl ${
-                i === 3 ? "text-lime" : "text-ink"
-              }`}
-            >
-              {value}
-            </div>
-            <div className="mt-0.5 truncate text-[11px] text-faint sm:text-xs">{sub}</div>
-          </motion.div>
-        ))}
-      </div>
 
       {/* Vault Split Positions (xStock / p / d) */}
       <div className="card overflow-hidden">
@@ -305,8 +260,8 @@ export default function Portfolio() {
                           <span
                             className={`num rounded px-1.5 py-0.5 text-[10px] font-bold ${
                               pos.side === "YES"
-                                ? "bg-[#16C784]/15 text-[#16C784]"
-                                : "bg-[#EA3943]/15 text-[#EA3943]"
+                                ? "bg-up/15 text-up"
+                                : "bg-down/15 text-down"
                             }`}
                           >
                             {pos.side} · {markCents}¢
@@ -347,7 +302,7 @@ export default function Portfolio() {
                         <div className="micro !text-[8px] text-faint">PnL</div>
                         <div
                           className={`num mt-0.5 text-xs font-semibold ${
-                            pnl >= 0 ? "text-[#16C784]" : "text-[#EA3943]"
+                            pnl >= 0 ? "text-up" : "text-down"
                           }`}
                         >
                           {pnl >= 0 ? "+" : ""}
@@ -397,14 +352,14 @@ export default function Portfolio() {
                       <div className="flex items-center gap-2">
                         <TokenDot m={{ x: m.symbol, under: m.symbol, hue: theme.primary }} size={24} />
                         <Link href="/app/perps" className="num text-xs font-bold text-ink hover:text-lime sm:text-sm">{m.symbol}-PERP</Link>
-                        <span className={`num rounded px-1.5 py-0.5 text-[10px] font-bold ${long ? "bg-[#16C784]/15 text-[#16C784]" : "bg-[#EA3943]/15 text-[#EA3943]"}`}>
+                        <span className={`num rounded px-1.5 py-0.5 text-[10px] font-bold ${long ? "bg-up/15 text-up" : "bg-down/15 text-down"}`}>
                           {long ? "Long" : "Short"} {view.lev.toFixed(1)}x
                         </span>
                         <span className="rounded border border-line-2 bg-bg px-1.5 py-0.5 text-[9px] text-dim">Isolated</span>
                       </div>
                       <div className="text-right">
                         <div className="micro !text-[8px] text-faint">PnL incl. funding (ROE)</div>
-                        <div className={`num text-xs font-bold sm:text-sm ${net >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}`}>
+                        <div className={`num text-xs font-bold sm:text-sm ${net >= 0 ? "text-up" : "text-down"}`}>
                           {net >= 0 ? "+" : ""}{usd(net)} ({view.roe >= 0 ? "+" : ""}{(view.roe * 100).toFixed(2)}%)
                         </div>
                       </div>
@@ -426,7 +381,7 @@ export default function Portfolio() {
                         type="button"
                         disabled={closing === p.address.toBase58()}
                         onClick={() => closePerp(r)}
-                        className="h-7 rounded-lg border border-line-2 bg-surface-2 px-3 text-[11px] font-semibold text-ink transition-colors hover:border-[#EA3943]/50 hover:text-[#EA3943] disabled:opacity-60"
+                        className="h-7 rounded-lg border border-line-2 bg-surface-2 px-3 text-[11px] font-semibold text-ink transition-colors hover:border-down/50 hover:text-down disabled:opacity-60"
                       >
                         {closing === p.address.toBase58() ? "Closing…" : "Close position"}
                       </button>

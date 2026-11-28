@@ -7,7 +7,8 @@ import { motion } from "framer-motion";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault, posOf } from "@/components/useVault";
 import { ActionButton } from "@/components/app/ActionButton";
-import { AmountField, GasNote, PageHead, Row, Seg, TestNote, TickerChips, TxModal } from "@/components/app/ui";
+import TradeTabs from "@/components/ui/TradeTabs";
+import { AmountField, GasNote, Row, Seg, TestNote, TickerChips, TxModal } from "@/components/app/ui";
 import { Rosette } from "@/components/Guilloche";
 import { units, pct } from "@/lib/format";
 import { X_DECIMALS, fromRaw, shareValue, toRaw } from "@/lib/vault/sdk";
@@ -64,7 +65,8 @@ function SplitInner() {
   const btn = (cls = "") => <ActionButton className={cls} label={cta} connectLabel="Connect a devnet wallet to split" disabled={bad} onClick={go} />;
   return (
     <div className="pb-10 md:pb-0">
-      <PageHead kicker="Split" title="Tear off" accent="the coupon." sub="Deposit an xStock into the vault to mint principal share (p) and 12-month dividend coupon (d) tokens." />
+      <TradeTabs right={<span className="num text-[11px] text-faint">Devnet</span>} />
+      <p className="-mt-1 mb-4 max-w-2xl text-[13px] text-dim">Split one stock into two parts: a <span className="text-ink">price share</span> that follows the stock, and a <span className="text-lime">dividend coupon</span> that collects its dividends for 12 months. Keep one, sell the other, or put them back together any time.</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
         <div className="card min-w-0 p-4 sm:p-7">
           <div className="flex items-center justify-between gap-2">
@@ -89,9 +91,10 @@ function SplitInner() {
             )}
           </div>
           <div className="mt-3.5 divide-y divide-line border-t border-line sm:mt-5">
-            <Row k="Test mint multiplier (mirrors mainnet)" v={mult?.toFixed(9) ?? <Sk />} />
-            <Row k="Vault base multiplier" v={mBase?.toFixed(9) ?? <Sk />} />
-            <Row k="Projected 12m dividend units" v={m ? `${units(n * m.trailingYield, 6)} ${x}` : <Sk />} accent />
+            <Row k="Dividends you'd collect in 12 months (projection)" v={m ? `≈ ${units(n * m.trailingYield, 6)} ${x}` : <Sk />} accent />
+            <details className="group py-2 text-xs"><summary className="cursor-pointer list-none text-dim">Technical details <span className="float-right transition-transform group-open:rotate-180">⌄</span></summary>
+              <div className="num mt-2 space-y-1 text-faint"><div>Test mint multiplier (mirrors mainnet): {mult?.toFixed(9) ?? "·"}</div><div>Vault base multiplier: {mBase?.toFixed(9) ?? "·"}</div></div>
+            </details>
           </div>
           <div className="mt-4 sm:mt-6">{btn()}</div>
           <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3"><GasNote sol={v.sol} /><TestNote /></div>
@@ -114,18 +117,18 @@ function SplitInner() {
             </div>
             <div className="mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-lime/25 bg-lime/[0.05] p-3.5 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
               <div className="min-w-0">
-                <div className="micro !text-[9px] text-lime">Claimable coupon income</div>
+                <div className="micro !text-[9px] text-lime">Dividends ready to collect</div>
                 <div className="num mt-1 text-lg text-ink sm:text-xl">{v.owner ? `${units(claimable, 8)} ${x}` : `0.0000 ${x}`}</div>
-                <div className="mt-0.5 text-xs text-dim">{pos.snap ? `Since multiplier ${pos.snap.toFixed(9)}` : "Snapshot starts at your first split"}</div>
+                <div className="mt-0.5 text-xs text-dim">{pos.snap ? "Since your last claim" : "Starts counting at your first split"}</div>
               </div>
               <button onClick={claim} disabled={!v.owner || pos.claimable === 0n || v.tx.state === "signing" || v.tx.state === "confirming"} className="btn btn-line h-10 shrink-0 px-5 text-xs sm:h-11 sm:text-sm">Claim</button>
             </div>
           </div>
           <div className="card min-w-0 p-4 sm:p-7">
             <div className="micro !text-[9px] text-dim">How d{x} gets paid</div>
-            <div className="display mt-2 text-lg sm:mt-3 sm:text-2xl">Extra units = base units × (new − old multiplier)</div>
-            <p className="mt-2 text-xs leading-relaxed text-dim sm:mt-3 sm:text-sm">When Backed applies a dividend on mainnet, the {x} multiplier steps up. The vault program reads the test mint&apos;s multiplier onchain and releases the added units to d{x} holders. {m && m.bumps.length > 0 && <>The last real {x} bump took the multiplier from <span className="num text-ink">{m.bumps[m.bumps.length - 1].prev.toFixed(6)}</span> to <span className="num text-ink">{m.bumps[m.bumps.length - 1].next.toFixed(6)}</span>.</>}</p>
-            <div className="mt-3.5 flex items-center justify-between rounded-xl border border-line bg-bg/60 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Trailing 12m, mainnet</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
+            <div className="mt-2 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays a dividend, coupon holders get it.</div>
+            <p className="mt-2 text-xs leading-relaxed text-dim sm:mt-3 sm:text-sm">The stock pays its dividend as a little more stock per token. COUPON sees that on chain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p>
+            <div className="mt-3.5 flex items-center justify-between rounded-xl border border-line bg-bg/60 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
           </div>
         </div>
       </div>

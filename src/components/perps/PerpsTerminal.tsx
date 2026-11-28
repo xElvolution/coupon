@@ -9,44 +9,27 @@ import { ORDER_KIND, TOKEN_2022, errorText, type OrderState, type PositionState,
 import type { PerpMarketLive, PerpsState, PerpTrade } from "@/lib/perps/server";
 import { usePerpsAccount, usePerpsState } from "./usePerps";
 import { positionView } from "./view";
-import { CandleChart, withMas, type PerpCandle } from "./CandleChart";
+import { CandleChart } from "./CandleChart";
+import { TFS, useCandles, type Tf } from "./useCandles";
 import { BottomSheet, GREEN, Logo, RED, TxSheet, fmtCompact, fmtPx, fmtUsd, signed, timeAgo, type TxView } from "./parts";
 import { short } from "@/lib/format";
+import { PERP_SPECS } from "@/lib/perps/markets";
+import { useUniverse, type Asset } from "@/components/ui/useUniverse";
+import { AssetChip, CouponGlyph, HoursChip, Seg, Src, Tabs, useNow } from "@/components/ui/kit";
+import TradeTabs from "@/components/ui/TradeTabs";
+import { untilText } from "@/lib/dividends";
 
-const TFS = ["15m", "1h", "4h", "1D"] as const;
-type Tf = (typeof TFS)[number];
 const LEV_MARKS = [1, 2, 5, 10, 15, 20];
 const SLIPPAGE = 0.005;
 
 type Account = ReturnType<typeof usePerpsAccount>;
 
-function useCandles(symbol: string, tf: Tf) {
-  const [rows, setRows] = useState<PerpCandle[] | null>(null);
-  const [source, setSource] = useState("");
-  useEffect(() => {
-    let dead = false;
-    setRows(null);
-    const load = () =>
-      fetch(`/api/perps/candles?symbol=${symbol}&tf=${tf}`).then((r) => r.json()).then((j) => {
-        if (dead || !j.candles) return;
-        const label = (ts: number) => {
-          const d = new Date(ts * 1000);
-          return tf === "1D" ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
-        };
-        setRows(withMas(j.candles, label));
-        setSource(`${symbol.endsWith("x") ? "xStock" : symbol} spot · ${j.source}`);
-      }).catch(() => {});
-    load();
-    const id = setInterval(load, 60_000);
-    return () => { dead = true; clearInterval(id); };
-  }, [symbol, tf]);
-  return { rows, source };
-}
-
 export default function PerpsTerminal() {
   const { data: s, error } = usePerpsState(2500);
   const acct = usePerpsAccount(s?.usdcMint);
-  const [symbol, setSymbol] = useState("NVDAx");
+  const { assets } = useUniverse();
+  const now = useNow(1000);
+  const [symbol, setSymbol] = useState("SOL");
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("m");
     if (q) setSymbol(q);
@@ -54,10 +37,16 @@ export default function PerpsTerminal() {
   const [tf, setTf] = useState<Tf>("1h");
   const [picker, setPicker] = useState(false);
   const [sheet, setSheet] = useState<null | Side>(null);
-  const [tab, setTab] = useState<"positions" | "orders" | "fills" | "pool" | "info">("positions");
+  const [tab, setTab] = useState<"positions" | "orders" | "history" | "fills" | "assets" | "info">("positions");
+  const [mview, setMview] = useState<"chart" | "quotes" | "dividends" | "info">("chart");
   const [tx, setTx] = useState<TxView>({ state: "idle" });
-  const m = s?.markets.find((x) => x.symbol === symbol) ?? s?.markets[0];
-  const { rows, source } = useCandles(m?.symbol ?? symbol, tf);
+  const liveM = s?.markets.find((x) => x.symbol === symbol);
+  const spec = PERP_SPECS.find((x) => x.symbol === symbol);
+  const pending = !!s && !liveM && !!spec;
+  const m = liveM ?? (pending ? undefined : s?.markets[0]);
+  const chartSym = m?.symbol ?? symbol;
+  const { rows, source } = useCandles(chartSym, tf);
+  const asset = assets.find((a) => a.symbol === (m?.symbol ?? symbol));
 
   const run = async (label: string, fn: () => Promise<{ sig: string; receipt: Omit<import("./parts").Receipt, "sig"> }>) => {
     setTx({ state: "pending", label });
@@ -70,99 +59,238 @@ export default function PerpsTerminal() {
   };
 
   if (!s) return <Skeleton />;
-  if (!s.live || !m) return <NotLive s={s} error={error} />;
+  if (!s.live || (!m && !pending)) return <NotLive s={s} error={error} />;
 
   const mine = acct.positions;
   const myOrders = acct.orders;
+  const chart = (
+    <div className="panel overflow-hidden">
+      <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
+        <div className="flex gap-0.5">
+          {TFS.map((t) => <button key={t} onClick={() => setTf(t)} className={`num h-7 rounded-md px-2.5 text-[11px] font-semibold ${tf === t ? "bg-surface-3 text-ink" : "text-dim hover:text-ink"}`}>{t}</button>)}
+        </div>
+        <span className="hidden text-[10px] text-faint sm:inline">Spot candles · MA 7 / 14 / 28 · marks use Pyth</span>
+      </div>
+      {rows && rows.length > 1 ? <CandleChart candles={rows} symbol={chartSym} source={source} /> : <div className="flex h-[300px] items-center justify-center text-xs text-dim">{rows ? "No candles for this window" : "Loading candles…"}</div>}
+    </div>
+  );
+
+  const pairButton = (
+    <button onClick={() => setPicker(true)} className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1 hover:bg-surface-2">
+      <Logo symbol={symbol} size={32} />
+      <div className="text-left">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[16px] font-bold tracking-tight text-ink">{(spec?.underlying ?? m?.underlying ?? symbol)}-PERP</span>
+          <AssetChip kind={(spec?.kind ?? m?.kind) === "xstock" ? "stock" : "crypto"} />
+          <span className="text-[11px] text-dim group-hover:text-lime">▾</span>
+        </div>
+        <div className="text-[10.5px] text-dim">{spec?.name ?? m?.name} · up to {spec?.maxLeverage ?? m?.maxLeverage}x</div>
+      </div>
+    </button>
+  );
+
+  if (pending && spec) {
+    return (
+      <div className="space-y-3 pb-24 lg:pb-0">
+        <TradeTabs />
+        <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 p-2.5">
+          {pairButton}
+          <div><div className="num text-[22px] font-semibold leading-none text-ink">{fmtPx(asset?.price ?? null)}</div><div className="mt-1 text-[11px] text-dim">Spot price · <HoursChip kind="stock" compact /></div></div>
+          <span className="rounded-full border border-warn/30 bg-warn/10 px-2.5 py-1 text-[11px] text-warn">Opening soon on devnet</span>
+        </div>
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
+          {chart}
+          <div className="space-y-3">
+            <DividendFunding m={null} asset={asset} now={now} />
+            <div className="panel p-4 text-[12.5px] leading-relaxed text-dim">
+              <div className="text-[13px] font-semibold text-ink">Why it is not open yet</div>
+              The perps program, keeper and dividend booking are live on devnet. Each stock perp opens the moment its Pyth price is kept fresh on devnet, so you never trade on a stale price. SOL is live now.
+              <div className="mt-3 flex gap-2"><button onClick={() => setSymbol("SOL")} className="btn btn-lime h-9 px-4 text-xs">Trade SOL-PERP</button><Link href={`/app/trade?x=${spec.symbol}&side=buy&kind=d`} className="btn btn-line h-9 px-4 text-xs">Buy its dividend coupon</Link></div>
+            </div>
+          </div>
+        </div>
+        <MarketPicker open={picker} onClose={() => setPicker(false)} markets={s.markets} assets={assets} onPick={(x) => { setSymbol(x); setPicker(false); }} active={symbol} />
+      </div>
+    );
+  }
+  if (!m) return null;
+
   const ageS = Math.max(0, Math.floor(Date.now() / 1000 - m.publishTime));
+  const nextFund = (m.lastFundingTs + 600) * 1000;
+  const fundIn = Math.max(0, nextFund - now);
+  const up = (m.change24h ?? 0) >= 0;
+  const stock = m.kind === "xstock";
+
+  const tabsEl = (
+    <div className="panel">
+      <Tabs id="perp-acct" value={tab} onChange={setTab} items={[["positions", `Positions${mine.length ? ` (${mine.length})` : ""}`], ["orders", `Open orders${myOrders.length ? ` (${myOrders.length})` : ""}`], ["history", "Order history"], ["fills", "Trade history"], ["assets", "Assets"], ["info", "Contract"]] as const} />
+      <div className="p-2 sm:p-3">
+        {tab === "positions" && <Positions s={s} acct={acct} run={run} />}
+        {tab === "orders" && <Orders s={s} acct={acct} run={run} />}
+        {tab === "history" && <History trades={s.trades} owner={acct.owner?.toBase58()} />}
+        {tab === "fills" && <Fills trades={s.trades} owner={acct.owner?.toBase58()} />}
+        {tab === "assets" && <Pool s={s} acct={acct} run={run} />}
+        {tab === "info" && <Contract s={s} m={m} />}
+      </div>
+    </div>
+  );
 
   return (
-    <div className="space-y-3 pb-24 lg:pb-0">
-      {/* market header */}
-      <div className="rounded-2xl border border-line bg-surface/60 p-2.5 sm:p-3">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
-          <button onClick={() => setPicker(true)} className="group flex items-center gap-2.5 rounded-xl border border-line-2 bg-bg/60 px-2.5 py-1.5 hover:border-lime/40">
-            <Logo symbol={m.symbol} size={30} />
-            <div className="text-left">
-              <div className="flex items-center gap-1.5">
-                <span className="num text-[15px] font-extrabold tracking-tight text-ink">{m.symbol}-PERP</span>
-                <span className="rounded bg-lime/15 px-1.5 py-0.5 text-[10px] font-bold text-lime">{m.maxLeverage}x</span>
-                <span className="text-[11px] text-dim group-hover:text-lime">▾</span>
-              </div>
-              <div className="text-[10px] text-dim">{m.name} · USDC margined</div>
-            </div>
-          </button>
-          <div className="min-w-[120px]">
-            <motion.div key={m.price.toFixed(2)} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} className={`num text-2xl font-bold leading-none ${(m.change24h ?? 0) >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}`}>{fmtPx(m.price)}</motion.div>
-            <div className="num mt-1 text-[11px] text-dim">{m.change24h == null ? "24h ·" : `${signed(m.change24h)}% 24h`}</div>
-          </div>
-          <div className="no-scrollbar flex flex-1 gap-5 overflow-x-auto text-[11px]">
-            <Stat k="Oracle" v={<span className="inline-flex items-center gap-1"><span className={`h-1.5 w-1.5 rounded-full ${ageS <= (s.params?.maxAge ?? 60) ? "bg-[#16C784] live-dot" : "bg-[#EA3943]"}`} />{ageS}s · ±{fmtPx(m.conf)}</span>} />
-            <Stat k="Open interest" v={<><span className="text-[#16C784]">{fmtCompact(m.longOi)}</span><span className="text-faint"> / </span><span className="text-[#EA3943]">{fmtCompact(m.shortOi)}</span></>} />
-            <Stat k="Funding 1h · long" v={<span className={m.fundingLongHour >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{signed(m.fundingLongHour * 100, 4)}%</span>} />
-            {m.kind === "xstock" && <Stat k="Dividends" v={<span className="text-lime">×{m.multiplier.toFixed(6)} · {m.dividends} booked</span>} />}
-            <Stat k="24h volume" v={fmtCompact(m.volume24h)} />
-            <Stat k="Network" v={<span className="text-share">{PERPS.cluster === "devnet" ? "Solana devnet" : "Local validator"}</span>} />
-          </div>
+    <div className="space-y-2.5 pb-28 lg:pb-0">
+      <TradeTabs right={<span className="hidden items-center gap-3 sm:flex"><HoursChip kind={stock ? "stock" : "crypto"} /><span className="text-[10.5px] text-faint">{PERPS.cluster === "devnet" ? "Solana devnet" : "Local validator"}</span></span>} />
+      {/* ticker bar */}
+      <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 px-2 py-2">
+        {pairButton}
+        <div className="min-w-[110px]">
+          <motion.div key={m.price.toFixed(3)} initial={{ opacity: 0.5, y: up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} className={`num text-[22px] font-semibold leading-none ${up ? "text-up" : "text-down"}`}>{fmtPx(m.price)}</motion.div>
+          <div className={`num mt-1 text-[11px] ${up ? "text-up" : "text-down"}`}>{m.change24h == null ? "·" : `${signed(m.change24h)}%`} <span className="text-faint">24h</span></div>
+        </div>
+        <div className="no-scrollbar flex min-w-0 flex-1 gap-6 overflow-x-auto text-[11px]">
+          <Stat k="Mark · Pyth" v={<span className="inline-flex items-center gap-1"><span className={`h-1.5 w-1.5 rounded-full ${ageS <= (s.params?.maxAge ?? 60) ? "bg-up live-dot" : "bg-down"}`} />{fmtPx(m.price)} <span className="text-faint">±{fmtPx(m.conf)}</span></span>} />
+          <Stat k="Funding / countdown" v={<><span className={m.fundingLongHour >= 0 ? "text-up" : "text-down"}>{signed(m.fundingLongHour * 100, 4)}%</span><span className="text-faint"> · </span><span className="text-ink">{String(Math.floor(fundIn / 60000)).padStart(2, "0")}:{String(Math.floor((fundIn % 60000) / 1000)).padStart(2, "0")}</span></>} />
+          <Stat k="Next dividend" v={stock && asset?.div?.next ? <span className="text-lime">{untilText(asset.div.next.at, now)}{asset.div.next.kind === "estimated" ? " est." : ""}</span> : <span className="text-faint">{stock ? "·" : "None, crypto"}</span>} />
+          <Stat k="Open interest" v={<><span className="text-up">{fmtCompact(m.longOi)}</span><span className="text-faint"> / </span><span className="text-down">{fmtCompact(m.shortOi)}</span></>} />
+          <Stat k="24h volume" v={fmtCompact(m.volume24h)} />
+          <Stat k="24h trades" v={String(m.trades24h)} />
         </div>
       </div>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-3">
-          {/* chart */}
-          <div className="overflow-hidden rounded-2xl border border-line bg-surface/60">
-            <div className="flex items-center justify-between border-b border-line px-3 py-2">
-              <div className="flex gap-1">
-                {TFS.map((t) => (
-                  <button key={t} onClick={() => setTf(t)} className={`num h-7 rounded-md px-2.5 text-[11px] font-semibold ${tf === t ? "bg-surface-2 text-ink" : "text-dim hover:text-ink"}`}>{t}</button>
-                ))}
-              </div>
-              <span className="text-[10px] text-faint">Mark = Pyth {m.symbol.toUpperCase()}/USD</span>
-            </div>
-            {rows && rows.length > 1 ? <CandleChart candles={rows} symbol={m.symbol} source={source} /> : <div className="flex h-[300px] items-center justify-center text-xs text-dim">{rows ? "No candles for this window" : "Loading candles…"}</div>}
-          </div>
+      {/* mobile view switch */}
+      <div className="lg:hidden"><Seg id="perp-mview" size="sm" value={mview} onChange={setMview} items={[["chart", "Chart"], ["quotes", "Quotes"], ["dividends", stock ? "Dividends" : "Funding"], ["info", "Info"]] as const} /></div>
 
-          {/* account tabs */}
-          <div className="rounded-2xl border border-line bg-surface/60">
-            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-line px-2 pt-2">
-              {([["positions", `Positions${mine.length ? ` (${mine.length})` : ""}`], ["orders", `Orders${myOrders.length ? ` (${myOrders.length})` : ""}`], ["fills", "Fills"], ["pool", "Liquidity pool"], ["info", "Contract"]] as const).map(([k, l]) => (
-                <button key={k} onClick={() => setTab(k)} className={`relative whitespace-nowrap px-3 pb-2 pt-1 text-xs font-semibold ${tab === k ? "text-ink" : "text-dim hover:text-ink"}`}>
-                  {l}
-                  {tab === k && <motion.span layoutId="perp-tab" className="absolute inset-x-2 -bottom-px h-0.5 rounded bg-lime" />}
-                </button>
-              ))}
-            </div>
-            <div className="p-2 sm:p-3">
-              {tab === "positions" && <Positions s={s} acct={acct} run={run} />}
-              {tab === "orders" && <Orders s={s} acct={acct} run={run} />}
-              {tab === "fills" && <Fills trades={s.trades} owner={acct.owner?.toBase58()} />}
-              {tab === "pool" && <Pool s={s} acct={acct} run={run} />}
-              {tab === "info" && <Contract s={s} m={m} />}
-            </div>
-          </div>
+      <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_280px_340px]">
+        <div className="min-w-0 space-y-2.5">
+          <div className={mview === "chart" ? "" : "hidden lg:block"}>{chart}</div>
+          <div className={`lg:hidden ${mview === "quotes" ? "" : "hidden"}`}><Quotes s={s} m={m} /></div>
+          <div className={`lg:hidden ${mview === "dividends" ? "" : "hidden"}`}><DividendFunding m={m} asset={asset} now={now} /></div>
+          <div className={`lg:hidden ${mview === "info" ? "" : "hidden"}`}><div className="panel p-3"><Contract s={s} m={m} /></div></div>
+          {tabsEl}
         </div>
-
-        {/* desktop ticket + tape */}
-        <div className="hidden space-y-3 lg:block">
-          <div className="rounded-2xl border border-line bg-surface/60 p-3">
-            <Ticket s={s} m={m} acct={acct} run={run} />
-          </div>
-          <Tape trades={s.trades.filter((t) => t.symbol === m.symbol)} />
+        <div className="hidden min-w-0 space-y-2.5 lg:block">
+          <Quotes s={s} m={m} />
+        </div>
+        <div className="hidden space-y-2.5 lg:block">
+          <div className="panel p-3"><Ticket s={s} m={m} acct={acct} run={run} asset={asset} /></div>
+          <DividendFunding m={m} asset={asset} now={now} />
         </div>
       </div>
 
-      {/* mobile: dock + bottom sheet ticket */}
-      <div className="fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+70px)] z-30 grid grid-cols-2 gap-2 rounded-2xl border border-line-2 bg-surface/95 p-2 shadow-[0_-12px_40px_-12px_rgba(0,0,0,.8)] backdrop-blur-md lg:hidden">
-        <button onClick={() => setSheet(0)} className="h-11 rounded-xl bg-[#16C784] text-sm font-bold text-[#0A0B0D]">Long</button>
-        <button onClick={() => setSheet(1)} className="h-11 rounded-xl bg-[#EA3943] text-sm font-bold text-white">Short</button>
+      {/* mobile: sticky Long / Short above the nav, ticket in a bottom sheet */}
+      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 grid grid-cols-2 gap-2 border-t border-line bg-bg/95 p-2.5 backdrop-blur-md lg:hidden">
+        <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(0)} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg">Long</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(1)} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white">Short</motion.button>
       </div>
       <BottomSheet open={sheet !== null} onClose={() => setSheet(null)}>
-        <div className="mb-3 flex items-center gap-2"><Logo symbol={m.symbol} size={22} /><span className="num text-sm font-bold text-ink">{m.symbol}-PERP</span><span className="num ml-auto text-sm text-ink">{fmtPx(m.price)}</span></div>
-        <Ticket s={s} m={m} acct={acct} run={async (l, f) => { await run(l, f); setSheet(null); }} initialSide={sheet ?? 0} />
+        <div className="mb-3 flex items-center gap-2"><Logo symbol={m.symbol} size={22} /><span className="num text-sm font-bold text-ink">{m.underlying}-PERP</span><span className="num ml-auto text-sm text-ink">{fmtPx(m.price)}</span></div>
+        <Ticket s={s} m={m} acct={acct} asset={asset} run={async (l, f) => { await run(l, f); setSheet(null); }} initialSide={sheet ?? 0} />
       </BottomSheet>
 
-      <MarketPicker open={picker} onClose={() => setPicker(false)} markets={s.markets} onPick={(x) => { setSymbol(x); setPicker(false); }} active={m.symbol} />
+      <MarketPicker open={picker} onClose={() => setPicker(false)} markets={s.markets} assets={assets} onPick={(x) => { setSymbol(x); setPicker(false); }} active={m.symbol} />
       <TxSheet tx={tx} onClose={() => setTx({ state: "idle" })} />
+    </div>
+  );
+}
+
+/** honest quote panel: the program fills every size at Pyth ± confidence, capped by open interest and pool liquidity */
+function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
+  const [view, setView] = useState<"book" | "trades">("book");
+  const ask = m.price + m.conf, bid = Math.max(0, m.price - m.conf);
+  const capL = Math.max(0, m.maxOi - m.longOi), capS = Math.max(0, m.maxOi - m.shortOi);
+  const steps = [1, 0.5, 0.25, 0.1, 0.05];
+  const trades = s.trades.filter((t) => t.symbol === m.symbol);
+  const maxT = Math.max(1, ...trades.slice(0, 18).map((t) => t.size));
+  return (
+    <div className="panel overflow-hidden">
+      <div className="flex items-center gap-3 border-b border-line px-3 pt-2 text-[12px] font-semibold">
+        {(["book", "trades"] as const).map((k) => (
+          <button key={k} onClick={() => setView(k)} className={`relative pb-2 ${view === k ? "text-ink" : "text-dim hover:text-ink"}`}>{k === "book" ? "Quotes" : "Trades"}{view === k && <motion.span layoutId="q-tab" className="absolute inset-x-0 -bottom-px h-[2px] rounded bg-lime" />}</button>
+        ))}
+      </div>
+      {view === "book" ? (
+        <div className="text-[11px]">
+          <div className="grid grid-cols-[1fr_1fr] px-3 py-1.5 text-[10px] text-faint"><span>Price (USD)</span><span className="text-right">Fills up to</span></div>
+          {steps.map((f, i) => (
+            <div key={`a${i}`} className="relative grid grid-cols-[1fr_1fr] px-3 py-[3px]">
+              <motion.span initial={{ width: 0 }} animate={{ width: `${f * 100}%` }} className="absolute inset-y-0 right-0 bg-down/10" />
+              <span className="num relative text-down">{fmtPx(ask)}</span><span className="num relative text-right text-ink">{fmtCompact(capL * f)}</span>
+            </div>
+          ))}
+          <div className="flex items-center justify-between border-y border-line bg-surface-2/50 px-3 py-2">
+            <span className={`num text-[15px] font-semibold ${(m.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>{fmtPx(m.price)}</span>
+            <span className="num text-[10px] text-faint">spread {fmtPx(ask - bid)}</span>
+          </div>
+          {steps.slice().reverse().map((f, i) => (
+            <div key={`b${i}`} className="relative grid grid-cols-[1fr_1fr] px-3 py-[3px]">
+              <motion.span initial={{ width: 0 }} animate={{ width: `${f * 100}%` }} className="absolute inset-y-0 right-0 bg-up/10" />
+              <span className="num relative text-up">{fmtPx(bid)}</span><span className="num relative text-right text-ink">{fmtCompact(capS * f)}</span>
+            </div>
+          ))}
+          <div className="px-3 py-2"><Src>No hidden book: COUPON perps fill at the Pyth price plus or minus its confidence band. Bars show how much open interest is left on each side.</Src></div>
+        </div>
+      ) : (
+        <div className="px-3 py-2">
+          <div className="grid grid-cols-[1fr_1fr_auto] pb-1 text-[10px] text-faint"><span>Price</span><span className="text-right">Size</span><span className="w-10 text-right">Time</span></div>
+          {!trades.length && <div className="py-6 text-center text-[11px] text-dim">No fills on this market yet</div>}
+          <AnimatePresence initial={false}>
+            {trades.slice(0, 18).map((t) => (
+              <motion.div key={t.sig + t.kind} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="num relative grid grid-cols-[1fr_1fr_auto] py-[3px] text-[11px]">
+                <span className="absolute inset-y-0 right-0" style={{ width: `${(t.size / maxT) * 100}%`, background: t.side === "long" ? "rgba(43,217,160,.08)" : "rgba(255,90,110,.08)" }} />
+                <a href={perpsTx(t.sig)} target="_blank" rel="noreferrer" className="relative" style={{ color: t.side === "long" ? GREEN : RED }}>{fmtPx(t.price)}</a>
+                <span className="relative text-right text-ink">{fmtUsd(t.size, 0)}</span>
+                <span className="relative w-10 text-right text-faint">{timeAgo(t.ts)}</span>
+              </motion.div>
+            ))}
+          </AnimatePresence>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** COUPON's signature panel: funding and dividends as one number for longs */
+function DividendFunding({ m, asset, now }: { m: PerpMarketLive | null; asset: Asset | undefined; now: number }) {
+  const d = asset?.div;
+  const stock = asset?.kind === "stock";
+  const fundL = m ? m.fundingLongHour * 24 * 365 : null; // what longs receive per year at the current skew (negative = longs pay)
+  const carry = stock && d?.payer ? d.yield : 0;
+  const net = fundL != null ? carry + fundL : null;
+  return (
+    <div className={`overflow-hidden rounded-[14px] border ${stock ? "stub div-glow border-lime/25" : "border-line bg-surface"}`}>
+      <div className="flex items-center justify-between px-3 pt-3">
+        <span className={`flex items-center gap-1.5 text-[12.5px] font-semibold ${stock ? "text-lime" : "text-ink"}`}>{stock && <CouponGlyph size={13} />}{stock ? "Dividends + funding" : "Funding"}</span>
+        <span className="text-[10.5px] text-faint">per year, long side</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2 px-3 py-3">
+        <div><div className="lbl">Dividends</div><div className="num mt-1 text-[15px] font-semibold text-lime">{stock ? `+${(carry * 100).toFixed(2)}%` : "0%"}</div></div>
+        <div><div className="lbl">Funding</div><div className={`num mt-1 text-[15px] font-semibold ${fundL == null ? "text-faint" : fundL < 0 ? "text-down" : "text-up"}`}>{fundL == null ? "·" : `${fundL >= 0 ? "+" : "-"}${Math.abs(fundL * 100).toFixed(2)}%`}</div></div>
+        <div><div className="lbl">Net for longs</div><div className={`num mt-1 text-[15px] font-semibold ${net == null ? "text-faint" : net >= 0 ? "text-up" : "text-down"}`}>{net == null ? "·" : `${net >= 0 ? "+" : ""}${(net * 100).toFixed(2)}%`}</div></div>
+      </div>
+      {stock && d?.next && (
+        <div className="mx-3 mb-3 flex items-center justify-between rounded-lg border border-dashed border-lime/30 px-3 py-2">
+          <span className="text-[12px] text-ink">Next dividend in <span className="num font-semibold text-lime">{untilText(d.next.at, now)}</span></span>
+          <span className="text-[10.5px] text-dim">{d.next.kind === "scheduled" ? "scheduled on chain" : "estimate"}</span>
+        </div>
+      )}
+      <div className="border-t border-line px-3 py-2.5 text-[11px] leading-relaxed text-dim">
+        {stock
+          ? <>When {asset?.ticker} pays, the keeper books it on chain: every long is credited its share and every short pays it.{m ? ` Booked on this market so far: ${m.dividends}.` : ""} Funding is the live rate {m ? "from the program" : "once the market opens"}; dividends use the last 12 months.</>
+          : <>Crypto pays no dividend. Funding moves with the long and short imbalance and settles every 10 minutes.</>}
+      </div>
+    </div>
+  );
+}
+
+function History({ trades, owner }: { trades: PerpTrade[]; owner?: string }) {
+  const mine = owner ? trades.filter((t) => t.wallet === owner && t.kind !== "open" && t.kind !== "close") : [];
+  if (!owner) return <Empty text="Your trading wallet is loading." />;
+  if (!mine.length) return <Empty text="No filled limit, take profit, stop loss or liquidation orders yet." />;
+  return (
+    <div className="space-y-1">
+      {mine.map((t) => (
+        <a key={t.sig + t.kind} href={perpsTx(t.sig)} target="_blank" rel="noreferrer" className="num grid grid-cols-[1fr_1fr_1fr_auto] gap-2 rounded-lg px-2 py-1.5 text-[11px] hover:bg-surface-2">
+          <span className="text-ink">{t.symbol} · {t.kind}</span><span style={{ color: t.side === "long" ? GREEN : RED }}>{t.side}</span><span className="text-right text-ink">{fmtUsd(t.size)} @ {fmtPx(t.price)}</span><span className="w-10 text-right text-faint">{timeAgo(t.ts)}</span>
+        </a>
+      ))}
     </div>
   );
 }
@@ -178,9 +306,11 @@ function Stat({ k, v }: { k: string; v: React.ReactNode }) {
 
 type Run = (label: string, fn: () => Promise<{ sig: string; receipt: Omit<import("./parts").Receipt, "sig"> }>) => Promise<void>;
 
-function Ticket({ s, m, acct, run, initialSide = 0 }: { s: PerpsState; m: PerpMarketLive; acct: Account; run: Run; initialSide?: Side }) {
+function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m: PerpMarketLive; acct: Account; run: Run; initialSide?: Side; asset?: Asset }) {
   const [side, setSide] = useState<Side>(initialSide);
   const [kind, setKind] = useState<"market" | "limit">("market");
+  const [levOpen, setLevOpen] = useState(false);
+  const [cross, setCross] = useState(false);
   const [margin, setMargin] = useState("100");
   const [lev, setLev] = useState(10);
   const [limit, setLimit] = useState("");
@@ -235,14 +365,22 @@ function Ticket({ s, m, acct, run, initialSide = 0 }: { s: PerpsState; m: PerpMa
   return (
     <div className="space-y-2.5">
       <div className="grid grid-cols-2 rounded-full border border-line-2 bg-bg p-0.5">
-        <button onClick={() => setSide(0)} className={`h-8 rounded-full text-xs font-bold transition-all ${long ? "bg-[#16C784] text-[#0A0B0D]" : "text-dim hover:text-ink"}`}>Long</button>
-        <button onClick={() => setSide(1)} className={`h-8 rounded-full text-xs font-bold transition-all ${!long ? "bg-[#EA3943] text-white" : "text-dim hover:text-ink"}`}>Short</button>
+        <button onClick={() => setSide(0)} className={`h-8 rounded-full text-xs font-bold transition-all ${long ? "bg-up text-[#0A0B0D]" : "text-dim hover:text-ink"}`}>Long</button>
+        <button onClick={() => setSide(1)} className={`h-8 rounded-full text-xs font-bold transition-all ${!long ? "bg-down text-white" : "text-dim hover:text-ink"}`}>Short</button>
       </div>
-      <div className="flex items-center justify-between">
-        <div className="flex gap-3 text-xs font-semibold">
-          {(["market", "limit"] as const).map((k) => <button key={k} onClick={() => setKind(k)} className={kind === k ? "text-ink" : "text-dim hover:text-ink"}>{k === "market" ? "Market" : "Limit"}</button>)}
+      <div className="grid grid-cols-2 gap-1.5">
+        <div className="flex rounded-lg border border-line-2 p-0.5 text-[11px] font-semibold">
+          <button onClick={() => setCross(true)} className={`flex-1 rounded-md py-1 ${cross ? "bg-surface-3 text-ink" : "text-dim"}`}>Cross</button>
+          <button onClick={() => setCross(false)} className={`flex-1 rounded-md py-1 ${!cross ? "bg-surface-3 text-ink" : "text-dim"}`}>Isolated</button>
         </div>
-        <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-dim">Isolated</span>
+        <button onClick={() => setLevOpen(true)} className="num flex items-center justify-center gap-1 rounded-lg border border-line-2 text-[12px] font-bold text-lime hover:border-lime/50">{lev}x <span className="text-[10px] text-dim">▾</span></button>
+      </div>
+      {cross && <div className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[10.5px] text-warn">Cross margin is not in the program yet. Every position is isolated, so one bad trade can never touch your other margin.</div>}
+      <div className="flex gap-4 border-b border-line text-[12px] font-semibold">
+        {([["market", "Market"], ["limit", "Limit"], ["tpsl", "TP / SL"]] as const).map(([k, l]) => {
+          const on = k === "tpsl" ? kind === "market" && tpsl : kind === k && !(k === "market" && tpsl);
+          return <button key={k} onClick={() => { if (k === "tpsl") { setKind("market"); setTpsl(true); } else { setKind(k); setTpsl(false); } }} className={`relative pb-1.5 ${on ? "text-ink" : "text-dim hover:text-ink"}`}>{l}{on && <motion.span layoutId={`tk-${m.symbol}`} className="absolute inset-x-0 -bottom-px h-[2px] rounded bg-lime" />}</button>;
+        })}
       </div>
       <div className="flex items-center justify-between text-[11px]">
         <span className="text-dim">Available</span>
@@ -255,18 +393,9 @@ function Ticket({ s, m, acct, run, initialSide = 0 }: { s: PerpsState; m: PerpMa
         <Field label="Limit price (USD)" value={limit} onChange={setLimit} hint={long ? "fills at or below" : "fills at or above"} />
       )}
       <Field label="Margin (USDC)" value={margin} onChange={setMargin} right={<button onClick={() => setMargin(String(Math.max(0, Math.floor((bal / (1 + (lev * p.openFeeBps) / 10_000)) * 100) / 100)))} className="text-[10px] font-bold text-lime">MAX</button>} />
-      <div className="pt-1">
-        <div className="mb-1.5 flex items-center justify-between text-[11px]"><span className="text-dim">Leverage</span><span className="num font-bold text-lime">{lev}x</span></div>
-        <input type="range" min={1} max={m.maxLeverage} value={lev} onChange={(e) => setLev(Number(e.target.value))} style={{ ["--fill" as string]: `${((lev - 1) / (m.maxLeverage - 1)) * 100}%` }} className="w-full" aria-label="Leverage" />
-        <div className="mt-1 flex justify-between">
-          {LEV_MARKS.filter((x) => x <= m.maxLeverage).map((x) => <button key={x} onClick={() => setLev(x)} className={`num text-[10px] ${lev === x ? "text-lime" : "text-faint hover:text-ink"}`}>{x}x</button>)}
-        </div>
+      <div className="grid grid-cols-4 gap-1">
+        {[0.25, 0.5, 0.75, 1].map((f) => <button key={f} onClick={() => setMargin(String(Math.max(0, Math.floor(((bal * f) / (1 + (lev * p.openFeeBps) / 10_000)) * 100) / 100)))} className="num h-7 rounded-md border border-line-2 text-[10.5px] text-dim hover:border-lime/40 hover:text-ink">{f * 100}%</button>)}
       </div>
-      {kind === "market" && (
-        <label className="flex cursor-pointer items-center gap-2 text-[11px] text-dim">
-          <input type="checkbox" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} className="accent-[#C8F560]" /> Take profit / Stop loss
-        </label>
-      )}
       <AnimatePresence initial={false}>
         {tpsl && kind === "market" && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="grid grid-cols-2 gap-2 overflow-hidden">
@@ -276,20 +405,39 @@ function Ticket({ s, m, acct, run, initialSide = 0 }: { s: PerpsState; m: PerpMa
         )}
       </AnimatePresence>
       <div className="space-y-1.5 rounded-xl border border-line bg-bg/50 p-2.5 text-[11px]">
-        <KV k="Position size" v={`${fmtUsd(size)} · ${unitsN.toFixed(4)} ${m.symbol}`} />
+        <KV k="Cost" v={`${fmtUsd(M + fee)}`} />
+        <KV k="Max at this leverage" v={fmtUsd(Math.min(oiLeft, (bal / (1 + (lev * p.openFeeBps) / 10_000)) * lev), 0)} />
+        <KV k="Position size" v={`${fmtUsd(size)} · ${unitsN.toFixed(4)} ${m.underlying}`} />
         <KV k={kind === "market" ? `Est. entry (${long ? "ask" : "bid"})` : "Entry"} v={fmtPx(fill)} />
-        <KV k="Liquidation price" v={<span className="text-[#F5A524]">{fmtPx(liq)}</span>} />
+        <KV k="Liquidation price" v={<span className="text-warn">{fmtPx(liq)}</span>} />
         <KV k={`Fee ${(p.openFeeBps / 100).toFixed(2)}%`} v={fmtUsd(fee)} />
-        <KV k="Funding now" v={<span className={fundH >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{signed(fundH * 100, 4)}%/h</span>} />
-        {m.kind === "xstock" && <KV k="Dividends" v={<span className="text-lime">{long ? "Longs" : "Shorts"} {divCarry} each payout</span>} />}
+        <KV k="Funding now" v={<span className={fundH >= 0 ? "text-up" : "text-down"}>{signed(fundH * 100, 4)}%/h</span>} />
+        {m.kind === "xstock" && <KV k="Dividends" v={<span className="text-lime">You {divCarry} each payout{asset?.div?.next ? `, next in ${untilText(asset.div.next.at)}` : ""}</span>} />}
       </div>
       {!acct.owner ? (
         <div className="h-11 rounded-xl bg-surface-2 text-center text-xs leading-[44px] text-dim">Preparing your trading wallet…</div>
       ) : (
-        <button disabled={!!problem} onClick={submit} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-[#16C784] text-[#0A0B0D] hover:brightness-110" : "bg-[#EA3943] text-white hover:brightness-110"}`}>
+        <button disabled={!!problem} onClick={submit} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-up text-[#0A0B0D] hover:brightness-110" : "bg-down text-white hover:brightness-110"}`}>
           {problem ?? (kind === "market" ? `${long ? "Long" : "Short"} ${m.symbol} ${lev}x` : `Place limit ${long ? "buy" : "sell"}`)}
         </button>
       )}
+      <BottomSheet always open={levOpen} onClose={() => setLevOpen(false)} title="Adjust leverage">
+        <div className="pb-2">
+          <div className="flex items-center justify-between rounded-xl border border-line-2 px-3 py-2">
+            <button onClick={() => setLev(Math.max(1, lev - 1))} className="h-8 w-8 rounded-lg bg-surface-3 text-ink">−</button>
+            <motion.span key={lev} initial={{ scale: 0.85 }} animate={{ scale: 1 }} className="num text-[26px] font-bold text-ink">{lev}x</motion.span>
+            <button onClick={() => setLev(Math.min(m.maxLeverage, lev + 1))} className="h-8 w-8 rounded-lg bg-surface-3 text-ink">+</button>
+          </div>
+          <input type="range" min={1} max={m.maxLeverage} value={lev} onChange={(e) => setLev(Number(e.target.value))} style={{ ["--fill" as string]: `${((lev - 1) / (m.maxLeverage - 1)) * 100}%` }} className="mt-4 w-full" aria-label="Leverage" />
+          <div className="mt-1.5 flex justify-between">{LEV_MARKS.filter((x) => x <= m.maxLeverage).map((x) => <button key={x} onClick={() => setLev(x)} className={`num text-[11px] ${lev === x ? "text-lime" : "text-faint hover:text-ink"}`}>{x}x</button>)}</div>
+          <div className="mt-3 space-y-1 text-[11.5px]">
+            <KV k="Max position" v={fmtUsd(Math.min(oiLeft, (bal / (1 + (lev * p.openFeeBps) / 10_000)) * lev), 0)} />
+            <KV k="Liquidation moves" v={`${(100 / lev - p.maintBps / 100).toFixed(1)}% against you`} />
+          </div>
+          {lev >= 10 && <div className="mt-3 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[11px] text-warn">High leverage: a small move can liquidate the position.</div>}
+          <button onClick={() => setLevOpen(false)} className="mt-4 h-11 w-full rounded-xl bg-lime text-sm font-bold text-bg">Confirm {lev}x</button>
+        </div>
+      </BottomSheet>
       <p className="text-[10px] leading-relaxed text-faint">Filled at the Pyth price {long ? "plus" : "minus"} its confidence band. Keeper bots liquidate below {(p.maintBps / 100).toFixed(1)}% maintenance and fill limit, take profit and stop loss orders.</p>
     </div>
   );
@@ -352,14 +500,14 @@ function Positions({ s, acct, run }: { s: PerpsState; acct: Account; run: Run })
               <div className="col-span-2 flex items-center gap-2 md:col-span-1">
                 <Logo symbol={m.symbol} size={22} />
                 <span className="num font-bold text-ink">{m.symbol}</span>
-                <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${long ? "bg-[#16C784]/15 text-[#16C784]" : "bg-[#EA3943]/15 text-[#EA3943]"}`}>{long ? "Long" : "Short"} {v.lev.toFixed(1)}x</span>
+                <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${long ? "bg-up/15 text-up" : "bg-down/15 text-down"}`}>{long ? "Long" : "Short"} {v.lev.toFixed(1)}x</span>
               </div>
               <Cell k="Size" v={fmtUsd(v.size)} />
               <Cell k="Entry" v={fmtPx(v.entry)} />
               <Cell k="Mark" v={fmtPx(v.mark)} />
-              <Cell k="Liq." v={<span className="text-[#F5A524]">{fmtPx(v.liq)}</span>} />
+              <Cell k="Liq." v={<span className="text-warn">{fmtPx(v.liq)}</span>} />
               <Cell k="Margin" v={fmtUsd(v.coll)} />
-              <Cell k="PnL (ROE)" v={<span className={net >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{fmtUsd(net)} <span className="text-[10px]">({signed(v.roe * 100, 1)}%)</span></span>} />
+              <Cell k="PnL (ROE)" v={<span className={net >= 0 ? "text-up" : "text-down"}>{fmtUsd(net)} <span className="text-[10px]">({signed(v.roe * 100, 1)}%)</span></span>} />
               <div className="col-span-2 flex gap-1.5 md:col-span-1 md:w-[150px] md:justify-end">
                 <button onClick={() => setManage(manage === key ? null : key)} className="h-8 flex-1 rounded-lg border border-line-2 px-2 text-[11px] font-semibold text-ink hover:border-lime/50 md:flex-none">TP/SL</button>
                 <button onClick={() => close(0.5)} className="h-8 flex-1 rounded-lg border border-line-2 px-2 text-[11px] font-semibold text-ink hover:border-lime/50 md:flex-none">50%</button>
@@ -431,7 +579,7 @@ function Orders({ s, acct, run }: { s: PerpsState; acct: Account; run: Run }) {
         return (
           <div key={o.address.toBase58()} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-line bg-bg/40 p-2.5 text-xs">
             <span className="flex items-center gap-2"><Logo symbol={m.symbol} size={20} /><span className="num font-bold text-ink">{m.symbol}</span></span>
-            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${long ? "bg-[#16C784]/15 text-[#16C784]" : "bg-[#EA3943]/15 text-[#EA3943]"}`}>{name(o)} · {long ? "long" : "short"}</span>
+            <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${long ? "bg-up/15 text-up" : "bg-down/15 text-down"}`}>{name(o)} · {long ? "long" : "short"}</span>
             <span className="num text-dim">Trigger <span className="text-ink">{fmtPx(Number(o.trigger) / 1e6)}</span> <span className="text-faint">({signed(dist, 2)}%)</span></span>
             <span className="num text-dim">Size <span className="text-ink">{o.size === 0n ? "Entire position" : fmtUsd(Number(o.size) / 1e6)}</span></span>
             {o.kind === 0 && <span className="num text-dim">Escrow <span className="text-ink">{fmtUsd(Number(o.collateral + o.fee) / 1e6)}</span></span>}
@@ -440,7 +588,7 @@ function Orders({ s, acct, run }: { s: PerpsState; acct: Account; run: Run }) {
                 const sig = await acct.send([perpsClient.cancelOrder(acct.owner!, o.address, new PublicKey(s.usdcMint), acct.ata!)]);
                 return { sig, receipt: { title: "Order cancelled", symbol: m.symbol, tone: "neutral" as const, lines: [["Refunded", o.kind === 0 ? fmtUsd(Number(o.collateral + o.fee) / 1e6) : "·"]] as [string, string][] } };
               })}
-              className="ml-auto h-8 rounded-lg border border-line-2 px-3 text-[11px] font-semibold text-ink hover:border-[#EA3943]/60 hover:text-[#EA3943]"
+              className="ml-auto h-8 rounded-lg border border-line-2 px-3 text-[11px] font-semibold text-ink hover:border-down/60 hover:text-down"
             >Cancel</button>
           </div>
         );
@@ -467,7 +615,7 @@ function Fills({ trades, owner }: { trades: PerpTrade[]; owner?: string }) {
                 <tr key={t.sig + i} className="border-t border-line/60">
                   <td className="py-1.5 pl-1 text-dim">{timeAgo(t.ts)}</td>
                   <td className="text-ink">{t.symbol}</td>
-                  <td className={t.side === "long" ? "text-[#16C784]" : "text-[#EA3943]"}>{t.kind} {t.side}</td>
+                  <td className={t.side === "long" ? "text-up" : "text-down"}>{t.kind} {t.side}</td>
                   <td className="text-right text-ink">{fmtPx(t.price)}</td>
                   <td className="text-right text-ink">{fmtUsd(t.size, 0)}</td>
                   <td className="pr-1 text-right"><a href={perpsTx(t.sig)} target="_blank" rel="noreferrer" className="text-lime hover:underline">{short(t.sig, 4, 4)}</a></td>
@@ -524,7 +672,7 @@ function Pool({ s, acct, run }: { s: PerpsState; acct: Account; run: Run }) {
         <Box k="Pool value (NAV)" v={fmtUsd(pool.nav, 0)} />
         <Box k="LP share price" v={pool.sharePrice.toFixed(6)} />
         <Box k="Trader margin held" v={fmtUsd(pool.collateral, 0)} />
-        <Box k="Traders' open PnL" v={<span className={pool.traderPnl <= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{fmtUsd(pool.traderPnl)}</span>} />
+        <Box k="Traders' open PnL" v={<span className={pool.traderPnl <= 0 ? "text-up" : "text-down"}>{fmtUsd(pool.traderPnl)}</span>} />
         <Box k="Your LP" v={`${acct.lp.toFixed(2)} · ${fmtUsd(mineUsd)}`} />
         <Box k="Vault USDC" v={fmtUsd(pool.vault, 0)} />
       </div>
@@ -563,24 +711,30 @@ function Contract({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
   );
 }
 
-function MarketPicker({ open, onClose, markets, onPick, active }: { open: boolean; onClose: () => void; markets: PerpMarketLive[]; onPick: (s: string) => void; active: string }) {
+function MarketPicker({ open, onClose, markets, assets, onPick, active }: { open: boolean; onClose: () => void; markets: PerpMarketLive[]; assets: Asset[]; onPick: (s: string) => void; active: string }) {
   const [q, setQ] = useState("");
-  const list = useMemo(() => markets.filter((m) => (m.symbol + m.name).toLowerCase().includes(q.toLowerCase())), [markets, q]);
+  const [f, setF] = useState<"all" | "crypto" | "stock">("all");
+  const list = useMemo(() => PERP_SPECS.filter((sp) => (f === "all" || (f === "crypto" ? sp.kind === "crypto" : sp.kind === "xstock")) && (sp.symbol + sp.name + sp.underlying).toLowerCase().includes(q.toLowerCase())).map((sp) => ({ sp, live: markets.find((m) => m.symbol === sp.symbol), a: assets.find((x) => x.symbol === sp.symbol) })).sort((x, y) => Number(!!y.live) - Number(!!x.live)), [markets, assets, q, f]);
   return (
     <AnimatePresence>
       {open && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] bg-bg/60 backdrop-blur-[8px]" onClick={onClose}>
-          <motion.div initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -30, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} onClick={(e) => e.stopPropagation()} className="absolute inset-y-0 left-0 w-full max-w-md overflow-y-auto border-r border-line-2 bg-[#0F1116] p-4">
+          <motion.div initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: -30, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} onClick={(e) => e.stopPropagation()} className="absolute inset-y-0 left-0 w-full max-w-md overflow-y-auto border-r border-line-2 bg-surface p-4">
             <div className="mb-3 flex items-center justify-between"><span className="text-sm font-semibold text-ink">Perpetual markets</span><button onClick={onClose} className="text-dim hover:text-ink">✕</button></div>
-            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="mb-3 h-10 w-full rounded-lg border border-line-2 bg-surface px-3 text-sm text-ink outline-none focus:border-lime/50" />
-            <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-2 pb-1 text-[10px] text-faint"><span>Market</span><span className="text-right">Price · 24h</span><span className="w-16 text-right">OI</span></div>
-            {list.map((m) => (
-              <button key={m.symbol} onClick={() => onPick(m.symbol)} className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-3 rounded-lg px-2 py-2.5 text-left hover:bg-surface ${m.symbol === active ? "bg-surface" : ""}`}>
-                <span className="flex items-center gap-2"><Logo symbol={m.symbol} size={26} /><span><span className="num block text-sm font-bold text-ink">{m.symbol}-PERP</span><span className="block text-[10px] text-dim">{m.name} · {m.maxLeverage}x</span></span></span>
-                <span className="num text-right text-xs"><span className="block text-ink">{fmtPx(m.price)}</span><span className={(m.change24h ?? 0) >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{m.change24h == null ? "·" : `${signed(m.change24h)}%`}</span></span>
-                <span className="num w-16 text-right text-xs text-dim">{fmtCompact(m.longOi + m.shortOi)}</span>
-              </button>
-            ))}
+            <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="mb-2 h-10 w-full rounded-lg border border-line-2 bg-bg px-3 text-sm text-ink outline-none focus:border-lime/50" />
+            <div className="mb-2"><Seg id="mp-f" size="sm" value={f} onChange={setF} items={[["all", "All"], ["crypto", "Crypto"], ["stock", "Stocks"]] as const} /></div>
+            <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 px-2 pb-1 text-[10px] text-faint"><span>Market</span><span className="text-right">Price · 24h</span><span className="w-[72px] text-right">Dividend</span></div>
+            {list.map(({ sp, live, a }) => {
+              const px = live?.price ?? a?.price ?? null;
+              const ch = live?.change24h != null ? live.change24h / 100 : a?.change24h ?? null;
+              return (
+                <button key={sp.symbol} onClick={() => onPick(sp.symbol)} className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-3 rounded-lg px-2 py-2.5 text-left hover:bg-surface-2 ${sp.symbol === active ? "bg-surface-2" : ""}`}>
+                  <span className="flex items-center gap-2"><Logo symbol={sp.symbol} size={26} /><span><span className="flex items-center gap-1.5"><span className="num text-sm font-bold text-ink">{sp.underlying}-PERP</span><AssetChip kind={sp.kind === "xstock" ? "stock" : "crypto"} /></span><span className="block text-[10px] text-dim">{sp.name} · {live ? <span className="text-up">live</span> : "opening soon"}</span></span></span>
+                  <span className="num text-right text-xs"><span className="block text-ink">{fmtPx(px)}</span><span className={(ch ?? 0) >= 0 ? "text-up" : "text-down"}>{ch == null ? "·" : `${signed(ch * 100)}%`}</span></span>
+                  <span className="num w-[72px] text-right text-[11px]">{a?.div?.payer ? <span className="text-lime">{(a.div.yield * 100).toFixed(2)}%</span> : <span className="text-faint">·</span>}</span>
+                </button>
+              );
+            })}
           </motion.div>
         </motion.div>
       )}

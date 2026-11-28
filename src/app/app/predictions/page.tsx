@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { PageHead } from "@/components/app/ui";
+import { Logo as TokenLogo } from "@/components/perps/parts";
 import { MarketArtwork } from "@/components/app/MarketArtwork";
 import { usePredictMarkets, type MarketLive } from "@/components/predict/usePredictMarkets";
 import { cents, endLabel, endsIn, pctStr, probPath, statusOf } from "@/components/predict/format";
@@ -52,28 +52,41 @@ export default function PredictionsPage() {
   }, [markets]);
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      <PageHead
-        kicker="Prediction Markets · pm-AMM · Solana devnet"
-        title="Trade xStock outcomes,"
-        accent="settled by Pyth and the chain."
-        sub="Every market is a live pm-AMM pool on Solana. Price markets settle on the Pyth xStock feed; dividend markets settle on the Token-2022 multiplier of the real xStock mint. Winning shares redeem 1:1 for mUSDC."
-        right={
-          <div className="grid w-full grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:w-auto sm:grid-cols-4 sm:rounded-2xl">
-            {[
-              ["Volume", usd(totals.volume, 2), "text-lime"],
-              ["Pool value", usd(totals.liquidity, 0), "text-ink"],
-              ["Trades", String(totals.trades), "text-ink"],
-              ["Traders", String(totals.traders), "text-ink"],
-            ].map(([k, v, c]) => (
-              <div key={k} className="bg-surface px-3.5 py-2 sm:px-4 sm:py-2.5">
-                <div className="micro !text-[8px] text-dim">{k}</div>
-                <div className={`num mt-0.5 text-sm font-semibold sm:text-base ${c}`}>{markets ? v : "…"}</div>
-              </div>
-            ))}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink">Predict</h1>
+          <p className="mt-0.5 text-[12.5px] text-dim">Buy Yes or No on stock outcomes. Winners get $1 a share, settled by the price feed or the stock’s own dividend on chain.</p>
+        </div>
+        <div className="num flex gap-4 text-[11.5px] text-dim">
+          <span>Volume <span className="text-lime">{markets ? usd(totals.volume, 0) : "…"}</span></span>
+          <span>Traders <span className="text-ink">{markets ? totals.traders : "…"}</span></span>
+          <span>Trades <span className="text-ink">{markets ? totals.trades : "…"}</span></span>
+        </div>
+      </div>
+
+      {(() => {
+        const dm = (markets ?? []).filter((m) => m.spec.kind === "dividend" && !m.resolved).sort((x, y) => x.endTs - y.endTs);
+        if (!dm.length) return null;
+        return (
+          <div className="stub div-glow overflow-hidden rounded-2xl border border-lime/25 p-3.5">
+            <div className="mb-2.5 flex items-center justify-between px-0.5">
+              <span className="text-[13px] font-semibold text-lime">Dividend markets · will it pay by the date?</span>
+              <button onClick={() => setCat("Dividends")} className="text-[11px] text-dim hover:text-lime">See all ›</button>
+            </div>
+            <div className="no-scrollbar flex gap-2.5 overflow-x-auto">
+              {dm.map((m, i) => (
+                <motion.button key={m.spec.market} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} onClick={() => router.push(`/app/predictions/${m.spec.market}`)} className="w-[230px] shrink-0 rounded-xl border border-line-2 bg-bg/60 p-3 text-left hover:border-lime/40">
+                  <div className="flex items-center gap-2"><TokenLogo symbol={m.spec.symbol} size={22} /><span className="text-[12.5px] font-semibold text-ink">{m.spec.symbol.replace(/x$/, "")}</span><span className="ml-auto text-[10.5px] text-faint">ends {new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></div>
+                  <div className="mt-2 line-clamp-2 min-h-[34px] text-[12px] text-dim">{m.spec.question}</div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-down/30"><motion.div initial={{ width: 0 }} animate={{ width: `${m.price * 100}%` }} className="h-full rounded-full bg-up" /></div>
+                  <div className="num mt-1.5 flex justify-between text-[11.5px]"><span className="text-up">Yes {Math.round(m.price * 100)}¢</span><span className="text-down">No {Math.round((1 - m.price) * 100)}¢</span></div>
+                </motion.button>
+              ))}
+            </div>
           </div>
-        }
-      />
+        );
+      })()}
 
       <WalletStrip />
 
