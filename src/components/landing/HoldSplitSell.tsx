@@ -153,7 +153,7 @@ export default function HoldSplitSell() {
               <div className="relative h-0 sm:h-auto sm:w-0">
                 <div className="perf-h absolute -top-1 left-0 right-0 h-2 sm:hidden" />
                 <div className="perf-v absolute -left-1 bottom-0 top-0 hidden w-2 sm:block" />
-                <div className="hs-cutline absolute bottom-0 left-[-1px] top-0 hidden w-[2px] origin-top scale-y-0 bg-lime shadow-[0_0_14px_#A996FF] sm:block" />
+                <div className="hs-cutline absolute bottom-0 left-[-1px] top-0 hidden w-[2px] origin-top scale-y-0 bg-lime shadow-[0_0_14px_#c8f560] sm:block" />
               </div>
               <div className="hs-coupon relative w-full overflow-hidden rounded-b-2xl border sm:w-[45%] sm:rounded-r-2xl sm:rounded-bl-none border-lime/30 bg-[#12170e] p-3">
                 <Rosette size={260} spin className="pointer-events-none absolute -right-16 -top-10 text-lime" opacity={0.1} />

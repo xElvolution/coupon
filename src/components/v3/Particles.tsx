@@ -12,7 +12,7 @@ export default function Particles({ density = 1, className = "" }: { density?: n
     const px = { x: 0, y: 0, tx: 0, ty: 0 };
     type P = { x: number; y: number; z: number; r: number; c: string; vy: number; tw: number };
     let ps: P[] = [];
-    const cols = ["169,150,255", "122,184,255", "243,241,230"];
+    const cols = ["200,245,96", "122,184,255", "243,241,230"];
     const size = () => {
       dpr = Math.min(2, devicePixelRatio || 1);
       w = c.clientWidth; h = c.clientHeight;

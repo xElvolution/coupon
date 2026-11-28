@@ -1,4 +1,4 @@
-/** COUPON's flat line icons: one 24px grid, 1.8 stroke, soft purple fills for duotone accents */
+/** COUPON's flat line icons: one 24px grid, 1.8 stroke, soft lime fills for duotone accents */
 export type FlatName = "deposit" | "convert" | "split" | "perps" | "more" | "calendar" | "predict" | "gift" | "earn" | "share" | "shield" | "bell" | "withdraw" | "transfer";
 
 const P: Record<FlatName, { line: string; fill?: string; dash?: string }> = {

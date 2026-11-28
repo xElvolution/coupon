@@ -75,7 +75,7 @@ export function Segment<T extends string>({ value, onChange, items, id, size = "
       <div className="glass no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full p-1">
         {items.map(([k, l]) => (
           <button key={k} onClick={() => onChange(k)} className={`relative shrink-0 whitespace-nowrap rounded-full ${size === "sm" ? "h-8 px-3.5 text-[12px]" : "h-9 px-4 text-[13px]"} font-semibold transition-colors ${value === k ? "text-bg" : "text-dim hover:text-ink"}`}>
-            {value === k && <motion.span layoutId={`seg3-${id}`} className="absolute inset-0 rounded-full bg-lime shadow-[0_6px_20px_-6px_rgba(169, 150, 255,0.6)]" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+            {value === k && <motion.span layoutId={`seg3-${id}`} className="absolute inset-0 rounded-full bg-lime shadow-[0_6px_20px_-6px_rgba(200, 245, 96,0.6)]" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
             <span className="relative">{l}</span>
           </button>
         ))}
@@ -87,7 +87,7 @@ export function Segment<T extends string>({ value, onChange, items, id, size = "
 export function Orb({ label, d, href, onClick, soon, primary }: { label: string; d: string; href?: string; onClick?: () => void; soon?: boolean; primary?: boolean }) {
   const body = (
     <motion.span whileHover={{ y: -3 }} whileTap={{ scale: 0.92 }} className="flex flex-col items-center gap-2">
-      <span className={`relative grid h-[54px] w-[54px] place-items-center rounded-full ${primary ? "bg-lime text-bg shadow-[0_12px_30px_-10px_rgba(169, 150, 255,0.7)]" : "glass text-ink"} ${soon ? "opacity-50" : ""}`}>
+      <span className={`relative grid h-[54px] w-[54px] place-items-center rounded-full ${primary ? "bg-lime text-bg shadow-[0_12px_30px_-10px_rgba(200, 245, 96,0.7)]" : "glass text-ink"} ${soon ? "opacity-50" : ""}`}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
         {soon && <span className="absolute -bottom-1 rounded-full bg-surface-3 px-1.5 text-[8.5px] font-bold text-dim">SOON</span>}
       </span>

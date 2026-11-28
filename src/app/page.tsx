@@ -145,7 +145,7 @@ export default function Home() {
           </div>
         </div>
         <div className="micro mx-auto mt-14 max-w-6xl px-6 !text-[10px] text-faint">Built for Stocklana · Prices live on Solana, Pyth reference · Multipliers Solana mainnet</div>
-        <div aria-hidden className="display pointer-events-none mt-6 select-none text-center text-[clamp(6rem,24vw,22rem)] leading-[0.8]" style={{ marginBottom: "-0.14em", background: "linear-gradient(180deg, rgba(169, 150, 255,.16), transparent 85%)", WebkitBackgroundClip: "text", color: "transparent" }}>COUPON</div>
+        <div aria-hidden className="display pointer-events-none mt-6 select-none text-center text-[clamp(6rem,24vw,22rem)] leading-[0.8]" style={{ marginBottom: "-0.14em", background: "linear-gradient(180deg, rgba(200, 245, 96,.16), transparent 85%)", WebkitBackgroundClip: "text", color: "transparent" }}>COUPON</div>
       </footer>
     </main>
   );

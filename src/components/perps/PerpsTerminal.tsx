@@ -606,7 +606,7 @@ function Fills({ trades, owner }: { trades: PerpTrade[]; owner?: string }) {
     <div>
       <div className="mb-2 flex items-center justify-between px-1 text-[11px]">
         <span className="text-dim">Recent fills</span>
-        <label className="flex items-center gap-1.5 text-dim"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="accent-[#A996FF]" /> Mine</label>
+        <label className="flex items-center gap-1.5 text-dim"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="accent-[#c8f560]" /> Mine</label>
       </div>
       {!list.length ? <Empty text="No fills yet." /> : (
         <div className="max-h-[320px] overflow-y-auto">

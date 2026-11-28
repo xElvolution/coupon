@@ -11,9 +11,9 @@ export interface ArtworkTheme {
 
 export const STOCK_THEMES: Record<string, ArtworkTheme> = {
   SPYx: {
-    primary: "#A996FF",
+    primary: "#c8f560",
     secondary: "#1F5C45",
-    glow: "rgba(169, 150, 255, 0.28)",
+    glow: "rgba(200, 245, 96, 0.28)",
     pattern: "grid-wave",
     tagline: "S&P 500 Index · 500 US Large-Cap Equities",
   },
@@ -60,9 +60,9 @@ export const STOCK_THEMES: Record<string, ArtworkTheme> = {
     tagline: "Alphabet Inc · Search, Cloud & DeepMind",
   },
   QQQx: {
-    primary: "#A855F7",
-    secondary: "#4C1D95",
-    glow: "rgba(168, 85, 247, 0.28)",
+    primary: "#2DD4BF",
+    secondary: "#115E59",
+    glow: "rgba(45, 212, 191, 0.28)",
     pattern: "grid-wave",
     tagline: "Nasdaq 100 · Global Tech Leaders",
   },

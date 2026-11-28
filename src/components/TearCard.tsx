@@ -117,12 +117,12 @@ export default function TearCard() {
         <div className="relative z-20 h-0 md:h-auto md:w-0">
           <div className="perf-h absolute -top-1 left-0 right-0 h-2 md:hidden" />
           <div className="perf-v absolute -left-1 bottom-0 top-0 hidden w-2 md:block" />
-          <div className="tc-cut absolute left-0 right-0 top-0 h-[2px] origin-left bg-lime shadow-[0_0_14px_#A996FF] md:bottom-0 md:left-[-1px] md:right-auto md:h-auto md:w-[2px] md:origin-top" />
+          <div className="tc-cut absolute left-0 right-0 top-0 h-[2px] origin-left bg-lime shadow-[0_0_14px_#c8f560] md:bottom-0 md:left-[-1px] md:right-auto md:h-auto md:w-[2px] md:origin-top" />
         </div>
 
         {/* coupon half */}
         <div className="tc-coupon relative md:w-[42%]">
-          <div className={`tc-coupon-in relative h-full overflow-hidden rounded-b-[18px] border border-lime/30 bg-[linear-gradient(160deg,#151a10,#0e1013)] p-3 transition-shadow duration-700 md:rounded-r-[18px] md:rounded-bl-none ${torn ? "shadow-[0_0_60px_-10px_rgba(169, 150, 255,.35)]" : ""}`}>
+          <div className={`tc-coupon-in relative h-full overflow-hidden rounded-b-[18px] border border-lime/30 bg-[linear-gradient(160deg,#151a10,#0e1013)] p-3 transition-shadow duration-700 md:rounded-r-[18px] md:rounded-bl-none ${torn ? "shadow-[0_0_60px_-10px_rgba(200, 245, 96,.35)]" : ""}`}>
             <Rosette size={340} spin className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-lime" opacity={0.1} rings={5} />
             <div className="relative flex items-center justify-between px-1">
               <span className="micro text-lime">dSPYx</span>

@@ -253,7 +253,7 @@ export function AssetsOverview({ address, total, cash, holdings, divs, accounts,
             </div>
             <button disabled={!divs.onCollect} onClick={() => divs.onCollect?.()} className="btn btn-lime mt-4 h-10 w-full text-[14px] disabled:opacity-40">{divs.ready > 0 ? "Collect" : "Nothing to collect yet"}</button>
           </List>
-          <section className="mt-8">
+          <section className="mt-8 pb-8">
             <h2 className="text-[16px] font-semibold text-ink">Accounts</h2>
             <div className="mt-1">
               {accounts.map((a) => (

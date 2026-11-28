@@ -111,7 +111,7 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <Sheet open={open} onClose={onClose}>
       <div className="flex items-center gap-3 pr-10">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lime text-[18px] font-bold text-bg shadow-[0_12px_30px_-12px_rgba(169,150,255,0.8)]">{addr ? addr.slice(0, 1).toUpperCase() : <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={20} />}</span>
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lime text-[18px] font-bold text-bg shadow-[0_12px_30px_-12px_rgba(200,245,96,0.8)]">{addr ? addr.slice(0, 1).toUpperCase() : <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={20} />}</span>
         <div className="min-w-0">
           <div className="text-[16px] font-semibold text-ink">My account</div>
           {addr ? (
@@ -123,7 +123,7 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
         </div>
       </div>
 
-      <div className="mt-5 rounded-[22px] border border-lime/20 p-4" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(169,150,255,0.22), transparent 55%), rgba(255,255,255,0.02)" }}>
+      <div className="mt-5 rounded-[22px] border border-lime/20 p-4" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(200,245,96,0.22), transparent 55%), rgba(255,255,255,0.02)" }}>
         <button onClick={() => setHide((h) => !h)} className="flex items-center gap-1.5 text-[12px] text-dim">
           Total balance
           <Glyph d={hide ? "M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.6 9.6 0 0 0 4.4-1" : "M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z"} size={14} />
@@ -214,7 +214,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <nav className="glass absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-bg" : "text-dim hover:text-ink"}`}>
-                {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(169,150,255,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+                {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(200,245,96,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
                 <span className="relative">{n.label}</span>
               </Link>
             ))}

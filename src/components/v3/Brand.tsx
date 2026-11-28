@@ -7,7 +7,7 @@ export function Mark({ size = 30, split = 0 }: { size?: number; split?: number }
   return (
     <svg width={size} height={size * 0.75} viewBox="0 0 40 30" aria-hidden className="overflow-visible">
       <defs>
-        <linearGradient id="cpn-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#DCD3FF" /><stop offset="1" stopColor="#8B74F0" /></linearGradient>
+        <linearGradient id="cpn-a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#dcff8a" /><stop offset="1" stopColor="#c8f560" /></linearGradient>
         <linearGradient id="cpn-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fbfaf2" /><stop offset="1" stopColor="#cfd3c4" /></linearGradient>
       </defs>
       <g style={{ transform: `translateX(${-split}px)`, transition: "transform .5s cubic-bezier(.16,1,.3,1)" }}>
