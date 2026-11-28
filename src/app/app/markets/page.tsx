@@ -1,75 +1,83 @@
 "use client";
 import Link from "next/link";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useUniverse, type Asset } from "@/components/ui/useUniverse";
-import { useNow } from "@/components/ui/kit";
-import { AI_NAMES } from "@/components/ui/MarketList";
-import { Logo } from "@/components/perps/parts";
+import { DivChip, HoursChip, Seg, Src, Tabs } from "@/components/ui/kit";
+import { AI_NAMES, AssetTable, PctPill, fmtPrice } from "@/components/ui/MarketList";
+import { Logo, fmtCompact } from "@/components/perps/parts";
 import { PERP_SPECS } from "@/lib/perps/markets";
 import { untilText } from "@/lib/dividends";
-import Icon3D, { type Icon3DName } from "@/components/v3/Icon3D";
-import { AssetList, price } from "@/components/v3/List";
-import { Info, Segment, Title, pctS } from "@/components/v3/ui";
 
-type Tier = "stocks" | "crypto" | "perps" | "dividends";
-type Chip = "hot" | "gainers" | "losers" | "ai";
+type Tier = "spot" | "perps" | "stocks";
+type Sub = "crypto" | "stocks";
+type Chip = "hot" | "dividends" | "ai" | "gainers" | "losers";
 
 function applyChip(xs: Asset[], c: Chip) {
   if (c === "hot") return [...xs].sort((a, b) => Math.abs(b.change24h ?? 0) - Math.abs(a.change24h ?? 0));
+  if (c === "dividends") return xs.filter((a) => a.div?.payer).sort((a, b) => b.div!.yield - a.div!.yield);
   if (c === "ai") return xs.filter((a) => AI_NAMES.includes(a.symbol));
   if (c === "gainers") return xs.filter((a) => (a.change24h ?? 0) > 0).sort((a, b) => b.change24h! - a.change24h!);
   return xs.filter((a) => (a.change24h ?? 0) < 0).sort((a, b) => a.change24h! - b.change24h!);
 }
 
-function PerpList({ assets, perps }: { assets: Asset[]; perps: ReturnType<typeof useUniverse>["perps"] }) {
+function PerpRows({ assets, sub, perps }: { assets: Asset[]; sub: Sub; perps: ReturnType<typeof useUniverse>["perps"] }) {
+  const specs = PERP_SPECS.filter((s) => (sub === "crypto" ? s.kind === "crypto" : s.kind === "xstock"));
   return (
-    <div className="glass rounded-[26px] p-1.5 sm:p-2">
-      {PERP_SPECS.map((s, i) => {
+    <div>
+      <div className="hidden grid-cols-[minmax(0,1.5fr)_110px_100px_minmax(0,1fr)_110px_110px] gap-3 border-b border-line px-3 pb-2 text-[10.5px] text-faint md:grid">
+        <span>Perpetual</span><span className="text-right">Price</span><span className="text-right">24h</span><span>Dividends</span><span className="text-right">Funding / 1h</span><span className="text-right">Status</span>
+      </div>
+      {specs.map((s, i) => {
         const live = perps?.markets.find((m) => m.symbol === s.symbol);
         const a = assets.find((x) => x.symbol === s.symbol);
-        const px = live?.price ?? a?.price ?? null;
+        const price = live?.price ?? a?.price ?? null;
         const ch = live?.change24h != null ? live.change24h / 100 : a?.change24h ?? null;
         return (
-          <motion.div key={s.symbol} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.025 }}>
-            <Link href={`/app/perps?m=${s.symbol}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-white/[0.035]">
-              <Logo symbol={s.symbol} size={38} />
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
-                  <span className="text-[14.5px] font-semibold text-ink">{s.underlying}</span>
-                  <span className="rounded-full bg-white/[0.06] px-1.5 text-[10px] font-semibold text-dim">{s.maxLeverage}x</span>
+          <motion.div key={s.symbol} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
+            <Link href={`/app/perps?m=${s.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-2 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.5fr)_110px_100px_minmax(0,1fr)_110px_110px] md:px-3">
+              <span className="flex min-w-0 items-center gap-3">
+                <Logo symbol={s.symbol} size={34} />
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1.5"><span className="text-[14px] font-semibold text-ink">{s.underlying}-PERP</span><span className="rounded bg-surface-3 px-1 text-[9.5px] font-semibold text-dim">{s.maxLeverage}x</span></span>
+                  <span className="block truncate text-[11.5px] text-dim">{s.name}</span>
                 </span>
-                <span className={`block text-[12px] ${live ? "text-up" : "text-faint"}`}>{live ? "Live" : "Soon"}</span>
               </span>
-              <span className="fig w-[100px] text-right">
-                <span className="block text-[14px] text-ink">{price(px)}</span>
-                <span className={`text-[12px] font-semibold ${ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}`}>{pctS(ch)}</span>
-              </span>
+              <span className="num text-right md:hidden"><span className="block text-[13.5px] text-ink">{fmtPrice(price)}</span><span className="text-[11px]">{live ? <span className="text-up">Live</span> : <span className="text-faint">Opening soon</span>}</span></span>
+              <span className="num hidden text-right text-[13.5px] text-ink md:block">{fmtPrice(price)}</span>
+              <span className="hidden justify-self-end md:block"><PctPill v={ch} /></span>
+              <span className="hidden text-[11.5px] md:block">{a?.div?.payer ? <span className="flex items-center gap-2"><DivChip yieldPct={a.div.yield} /><span className="text-dim">longs collect</span></span> : <span className="text-faint">{s.kind === "crypto" ? "None (crypto)" : "No dividend"}</span>}</span>
+              <span className="num hidden text-right text-[12px] md:block">{live ? <span className={live.fundingLongHour >= 0 ? "text-up" : "text-down"}>{(live.fundingLongHour * 100).toFixed(3)}%</span> : <span className="text-faint">·</span>}</span>
+              <span className="hidden text-right text-[11.5px] md:block">{live ? <span className="text-up">Live · OI {fmtCompact(live.longOi + live.shortOi)}</span> : <span className="text-faint">Opening soon</span>}</span>
             </Link>
           </motion.div>
         );
       })}
+      <div className="px-3 py-2.5"><Src>Stock perps open on devnet as soon as each stock’s price feed is updated there. Until then you can read their dividends and charts.</Src></div>
     </div>
   );
 }
 
-function DividendList({ rows }: { rows: Asset[] }) {
-  const now = useNow(60_000);
+function StockDividendRows({ rows }: { rows: Asset[] }) {
   return (
-    <div className="glass rounded-[26px] p-1.5 sm:p-2">
+    <div>
+      <div className="hidden grid-cols-[minmax(0,1.4fr)_110px_100px_100px_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-line px-3 pb-2 text-[10.5px] text-faint md:grid">
+        <span>Stock</span><span className="text-right">Price</span><span className="text-right">24h</span><span className="text-right">Yearly yield</span><span>Last payout</span><span>Next payout</span>
+      </div>
       {rows.map((a, i) => (
-        <motion.div key={a.symbol} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.025 }}>
-          <Link href={`/app/asset/${a.symbol}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 transition-colors hover:bg-white/[0.035]">
-            <Logo symbol={a.symbol} size={38} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[14.5px] font-semibold text-ink">{a.ticker}</span>
-              <span className="block truncate text-[12px] text-faint">{a.div?.next ? `Next ${untilText(a.div.next.at, now)}${a.div.next.kind === "estimated" ? " · Est." : ""}` : a.name}</span>
+        <motion.div key={a.symbol} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
+          <Link href={`/app/asset/${a.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-2 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.4fr)_110px_100px_100px_minmax(0,1fr)_minmax(0,1fr)] md:px-3">
+            <span className="flex min-w-0 items-center gap-3">
+              <Logo symbol={a.symbol} size={34} />
+              <span className="min-w-0"><span className="block text-[14px] font-semibold text-ink">{a.ticker}</span><span className="block truncate text-[11.5px] text-dim">{a.name}</span></span>
             </span>
-            <span className="fig text-right">
-              <span className="block text-[15px] font-semibold text-lime">{((a.div?.yield ?? 0) * 100).toFixed(2)}%</span>
-              <span className="text-[11px] text-faint">a year</span>
-            </span>
+            <span className="text-right md:hidden">{a.div?.payer ? <><DivChip yieldPct={a.div.yield} />{a.div.next && <span className="mt-1 block text-[11px] text-dim">next in {untilText(a.div.next.at)}</span>}</> : <span className="text-[11.5px] text-faint">No dividend</span>}</span>
+            <span className="num hidden text-right text-[13.5px] text-ink md:block">{fmtPrice(a.price)}</span>
+            <span className="hidden justify-self-end md:block"><PctPill v={a.change24h} /></span>
+            <span className="num hidden text-right text-[13px] md:block">{a.div?.payer ? <span className="text-lime">{(a.div.yield * 100).toFixed(2)}%</span> : <span className="text-faint">·</span>}</span>
+            <span className="num hidden text-[12px] text-dim md:block">{a.div?.last ? `${new Date(a.div.last.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ≈ $${(a.div.last.perShare ?? 0).toFixed(2)}` : "·"}</span>
+            <span className="num hidden text-[12px] md:block">{a.div?.next ? <span className="text-ink">in {untilText(a.div.next.at)} <span className="text-faint">{a.div.next.kind === "estimated" ? "estimate" : "scheduled"}</span></span> : <span className="text-faint">·</span>}</span>
           </Link>
         </motion.div>
       ))}
@@ -77,37 +85,62 @@ function DividendList({ rows }: { rows: Asset[] }) {
   );
 }
 
-const IDEAS: [string, string, Icon3DName][] = [["/app/trade", "Buy a coupon", "ticket"], ["/app/split", "Split a stock", "split"], ["/app/predictions", "Predict payouts", "orb"]];
-
 function MarketsInner() {
   const sp = useSearchParams();
   const { assets, perps } = useUniverse();
-  const init = sp.get("tab");
-  const [tier, setTier] = useState<Tier>(init === "perps" || init === "crypto" || init === "dividends" ? init : "stocks");
+  const [tier, setTier] = useState<Tier>((sp.get("tab") as Tier) || "spot");
+  const [sub, setSub] = useState<Sub>(tier === "stocks" ? "stocks" : "stocks");
   const [chip, setChip] = useState<Chip>((sp.get("chip") as Chip) || "hot");
-  const rows = useMemo(() => applyChip(assets.filter((a) => (tier === "crypto" ? a.kind === "crypto" : a.kind === "stock")), chip), [assets, tier, chip]);
-  const payers = useMemo(() => assets.filter((a) => a.div?.payer).sort((a, b) => b.div!.yield - a.div!.yield), [assets]);
+  useEffect(() => { if (tier === "stocks") setSub("stocks"); }, [tier]);
+  const rows = useMemo(() => applyChip(assets.filter((a) => (sub === "crypto" ? a.kind === "crypto" : a.kind === "stock")), chip), [assets, sub, chip]);
+  const payers = assets.filter((a) => a.div?.payer);
+  const avgYield = payers.length ? payers.reduce((s, a) => s + a.div!.yield, 0) / payers.length : 0;
 
   return (
-    <div className="mx-auto max-w-[760px]">
-      <Title
-        title="Markets"
-        info={<Info title="Where prices come from"><p>Stock prices: Pyth and Jupiter on Solana mainnet. Charts: GeckoTerminal. Dividends: each stock&apos;s on chain history.</p><p>Stocks trade on US hours. Crypto trades 24/7.</p></Info>}
-      />
-      <Segment id="mk-tier" value={tier} onChange={setTier} items={[["stocks", "Stocks"], ["crypto", "Crypto"], ["perps", "Perps"], ["dividends", "Dividends"]] as const} className="mb-3" />
-      {(tier === "stocks" || tier === "crypto") && (
-        <Segment id="mk-chip" size="sm" value={chip} onChange={setChip} items={(tier === "crypto" ? [["hot", "Hot"], ["gainers", "Gainers"], ["losers", "Losers"]] : [["hot", "Hot"], ["ai", "AI"], ["gainers", "Gainers"], ["losers", "Losers"]]) as unknown as readonly (readonly [Chip, string])[]} className="mb-5" />
-      )}
-      {tier !== "stocks" && tier !== "crypto" && <div className="mb-5" />}
-      {(tier === "stocks" || tier === "crypto") && <AssetList rows={rows} empty="Nothing right now" />}
-      {tier === "perps" && <PerpList assets={assets} perps={perps} />}
-      {tier === "dividends" && <DividendList rows={payers} />}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-tight text-ink">Markets</h1>
+          <div className="mt-0.5 flex items-center gap-3"><HoursChip kind="stock" /><HoursChip kind="crypto" /></div>
+        </div>
+        <Link href="/app/dividends" className="hidden items-center gap-2 rounded-full border border-lime/30 bg-lime/10 px-3 py-1.5 text-[12px] text-lime sm:inline-flex">{payers.length} stocks pay dividends · avg {(avgYield * 100).toFixed(2)}% a year ›</Link>
+      </div>
 
-      <div className="mt-10 grid grid-cols-3 gap-3">
-        {IDEAS.map(([h, l, ico]) => (
-          <Link key={h} href={h} className="glass group flex flex-col items-center gap-2 rounded-[22px] px-2 py-5 text-center transition-transform hover:-translate-y-1">
-            <Icon3D name={ico} size={52} />
-            <span className="text-[12.5px] font-semibold text-ink group-hover:text-lime">{l}</span>
+      <div className="panel overflow-hidden">
+        <Tabs id="mk-tier" value={tier} onChange={setTier} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"]] as const} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-3">
+          {tier !== "stocks" && (
+            <div className="flex gap-4 text-[13px]">
+              {([["stocks", "Tokenized stocks"], ["crypto", "Crypto"]] as const).map(([k, l]) => (
+                <button key={k} onClick={() => setSub(k)} className={`font-semibold ${sub === k ? "text-ink" : "text-faint hover:text-dim"}`}>{l}{sub === k && <motion.span layoutId="mk-sub" className="mt-0.5 block h-[2px] rounded bg-ink" />}</button>
+              ))}
+            </div>
+          )}
+        </div>
+        {tier !== "perps" && (
+          <div className="px-3 py-2.5">
+            <Seg id="mk-chip" size="sm" value={chip} onChange={setChip} items={(sub === "crypto" && tier === "spot" ? [["hot", "Hot"], ["gainers", "Gainers"], ["losers", "Losers"]] : [["hot", "Hot"], ["dividends", "Dividends"], ["ai", "AI"], ["gainers", "Gainers"], ["losers", "Losers"]]) as unknown as readonly (readonly [Chip, string])[]} />
+          </div>
+        )}
+        {tier === "spot" && <AssetTable rows={rows} empty="Nothing matches this filter right now." />}
+        {tier === "perps" && <div className="pt-2"><PerpRows assets={assets} sub={sub} perps={perps} /></div>}
+        {tier === "stocks" && <StockDividendRows rows={rows} />}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2.5">
+          <Src>Stock prices: Pyth and Jupiter, Solana mainnet. Charts: GeckoTerminal. Dividends: each stock’s on chain history.</Src>
+          <Link href="/app/replay?x=SPYx" className="text-[11px] text-dim hover:text-lime">How we verify dividends ›</Link>
+        </div>
+      </div>
+
+      <div className="grid gap-3 md:grid-cols-3">
+        {[
+          ["Own the dividend, not the stock", "A dividend coupon pays you everything a stock pays out for 12 months. Cheaper than the stock.", "/app/trade", "Buy a coupon"],
+          ["Split a stock in two", "Turn one stock into its price part and its dividend part. Keep one, sell the other.", "/app/split", "Try split"],
+          ["Bet on the next payout", "Markets on whether a stock pays a dividend by a date. Settled by the stock itself.", "/app/predictions", "See markets"],
+        ].map(([t, d, h, c]) => (
+          <Link key={h} href={h} className="panel group p-4 hover:border-lime/30">
+            <div className="text-[14px] font-semibold text-ink">{t}</div>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-dim">{d}</p>
+            <span className="mt-3 inline-block text-[12px] font-semibold text-lime">{c} <span className="inline-block transition-transform group-hover:translate-x-1">→</span></span>
           </Link>
         ))}
       </div>
@@ -116,5 +149,5 @@ function MarketsInner() {
 }
 
 export default function Markets() {
-  return <Suspense fallback={<div className="glass mx-auto h-96 max-w-[760px] animate-pulse rounded-[26px]" />}><MarketsInner /></Suspense>;
+  return <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-surface" />}><MarketsInner /></Suspense>;
 }

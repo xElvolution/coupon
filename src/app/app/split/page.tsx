@@ -1,4 +1,5 @@
 "use client";
+import Sk from "@/components/Sk";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -7,9 +8,8 @@ import { useMarkets } from "@/components/useMarkets";
 import { useVault, posOf } from "@/components/useVault";
 import { ActionButton } from "@/components/app/ActionButton";
 import TradeTabs from "@/components/ui/TradeTabs";
-import { GasNote, TickerChips, TxModal } from "@/components/app/ui";
-import Icon3D from "@/components/v3/Icon3D";
-import { Fact, Info, Segment } from "@/components/v3/ui";
+import { AmountField, GasNote, Row, Seg, TestNote, TickerChips, TxModal } from "@/components/app/ui";
+import { Rosette } from "@/components/Guilloche";
 import { units, pct } from "@/lib/format";
 import { X_DECIMALS, fromRaw, shareValue, toRaw } from "@/lib/vault/sdk";
 
@@ -62,72 +62,73 @@ function SplitInner() {
   };
 
   const cta = n <= 0 ? "Enter an amount" : v.owner && n > max + 1e-9 ? (mode === "split" && xBal === 0 ? `Get test ${x} from the faucet` : "Not enough balance") : mode === "split" ? `Split ${units(n, 2)} ${x}` : `Recombine into ${x}`;
-  const btn = (cls = "") => <ActionButton className={cls} label={cta} connectLabel="Connect wallet" disabled={bad} onClick={go} />;
-  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
+  const btn = (cls = "") => <ActionButton className={cls} label={cta} connectLabel="Connect a devnet wallet to split" disabled={bad} onClick={go} />;
   return (
-    <div>
-      <TradeTabs />
-      <div className="mx-auto max-w-[480px]">
-        <Segment id="sp-mode" value={mode} onChange={(k) => { setMode(k); setAmt(""); }} items={[["split", "Split"], ["redeem", "Recombine"]] as const} className="mb-1" />
-        <div className="mb-4 flex items-center justify-center gap-1 text-[12.5px] text-dim">
-          {mode === "split" ? "One stock in, two parts out" : "Two parts back into one stock"}
-          <Info title="Split">
-            <p>Split one stock into a <span className="text-ink">price share</span> that follows the stock and a <span className="text-lime">dividend coupon</span> that collects its dividends for 12 months.</p>
-            <p>Keep one, sell the other, or put them back together any time.</p>
-            <p>When {m?.under ?? x} pays, the stock gets a little more stock per token. COUPON sends that extra to the coupon holder. Tap Claim to collect.</p>
-            <div className="text-[12.5px]">
-              <Fact k="Paid last 12 mo." v={<span className="text-lime">{pct(m?.trailingYield, 3)}</span>} />
-              <Fact k="Mint multiplier" v={mult?.toFixed(6) ?? "·"} />
-              <Fact k="Vault base" v={mBase?.toFixed(6) ?? "·"} />
-            </div>
-            <p className="text-[12px] text-faint">Test tokens on Solana devnet that mirror mainnet values.</p>
-          </Info>
-        </div>
-        <TickerChips markets={listed} value={x} onChange={setX} page />
-
-        <div className="glass mt-4 rounded-[28px] p-3 sm:p-4">
-          <div className="rounded-[22px] bg-black/30 p-4 ring-1 ring-white/[0.06] focus-within:ring-lime/40">
-            <div className="flex items-center justify-between text-[12px] text-dim">
-              <span>{mode === "split" ? `Deposit ${x}` : "Return both parts"}</span>
-              {v.owner && <button onClick={() => setAmt(String(Math.floor(max * 10000) / 10000))} className="font-semibold text-lime">Max {units(max, 2)}</button>}
-            </div>
-            <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="fig mt-2 w-full bg-transparent text-[32px] font-semibold text-ink outline-none placeholder:text-faint" />
+    <div className="pb-10 md:pb-0">
+      <TradeTabs right={<span className="num text-[11px] text-faint">Devnet</span>} />
+      <p className="-mt-1 mb-4 max-w-2xl text-[13px] text-dim">Split one stock into two parts: a <span className="text-ink">price share</span> that follows the stock, and a <span className="text-lime">dividend coupon</span> that collects its dividends for 12 months. Keep one, sell the other, or put them back together any time.</p>
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
+        <div className="card min-w-0 p-4 sm:p-7">
+          <div className="flex items-center justify-between gap-2">
+            <Seg options={[["split", "Split"], ["redeem", "Recombine"]]} value={mode} onChange={setMode} />
+            <span className="micro hidden !text-[9px] text-share sm:inline">Devnet · onchain</span>
           </div>
-          <div className="relative my-3 flex justify-center">
-            <motion.span animate={{ rotate: mode === "split" ? 0 : 180 }} className="grid h-12 w-12 place-items-center rounded-full bg-black/30 ring-1 ring-white/10"><Icon3D name="split" size={34} mode="auto" /></motion.span>
+          <div className="mt-3.5 sm:mt-5"><TickerChips markets={listed} value={x} onChange={setX} /></div>
+          <div className="mt-3.5 sm:mt-5">
+            <AmountField label={mode === "split" ? `Deposit test ${x}` : `Return p${x} + d${x}`} value={amt} onChange={setAmt} max={max} suffix={mode === "split" ? x : `p+d`} />
           </div>
-          {mode === "split" ? (
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-[20px] bg-white/[0.04] p-4 text-center"><div className="text-[11.5px] text-dim">Price share</div><div className="fig mt-1 truncate text-[22px] font-semibold text-ink">{units(minted, 4)}</div></div>
-              <div className="rounded-[20px] bg-lime/[0.08] p-4 text-center ring-1 ring-lime/25"><div className="text-[11.5px] text-lime">Dividend coupon</div><div className="fig mt-1 truncate text-[22px] font-semibold text-lime">{units(minted, 4)}</div></div>
-            </div>
-          ) : (
-            <div className="rounded-[20px] bg-white/[0.04] p-4 text-center"><div className="text-[11.5px] text-dim">You receive</div><div className="fig mt-1 text-[22px] font-semibold text-ink">{units(back, 4)} {x}</div></div>
-          )}
-          {mode === "split" && n > 0 && m && <div className="mt-3 text-center text-[12px] text-dim">Dividends / 12 mo. Est. <span className="fig text-lime">{units(n * m.trailingYield, 4)} {x}</span></div>}
-          <div className="mt-3 space-y-2"><GasNote sol={v.sol} />{btn()}</div>
+          <div className="my-2.5 flex justify-center sm:my-4">
+            <motion.div animate={{ rotate: mode === "split" ? 0 : 180 }} className="flex h-8 w-8 items-center justify-center rounded-full border border-line-2 bg-surface-2 text-xs text-lime sm:h-10 sm:w-10 sm:text-base">↓</motion.div>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            {mode === "split" ? (
+              <>
+                <div className="min-w-0 rounded-2xl border border-line-2 bg-surface-2 p-3 sm:p-4"><div className="micro !text-[9px] text-share">Share token</div><div className="num mt-1 truncate text-xl sm:mt-2 sm:text-2xl">{units(minted, 4)}</div><div className="num mt-0.5 text-xs text-dim sm:text-sm">p{x}</div></div>
+                <div className="min-w-0 rounded-2xl border border-lime/35 bg-lime/[0.06] p-3 sm:p-4"><div className="micro !text-[9px] text-lime">Dividend token</div><div className="num mt-1 truncate text-xl text-lime sm:mt-2 sm:text-2xl">{units(minted, 4)}</div><div className="num mt-0.5 text-xs text-dim sm:text-sm">d{x}</div></div>
+              </>
+            ) : (
+              <div className="col-span-2 rounded-2xl border border-line-2 bg-surface-2 p-3 sm:p-4"><div className="micro !text-[9px] text-dim">You receive</div><div className="num mt-1 text-xl sm:mt-2 sm:text-2xl">{units(back, 6)} {x}</div></div>
+            )}
+          </div>
+          <div className="mt-3.5 divide-y divide-line border-t border-line sm:mt-5">
+            <Row k="Dividends you'd collect in 12 months (projection)" v={m ? `≈ ${units(n * m.trailingYield, 6)} ${x}` : <Sk />} accent />
+            <details className="group py-2 text-xs"><summary className="cursor-pointer list-none text-dim">Technical details <span className="float-right transition-transform group-open:rotate-180">⌄</span></summary>
+              <div className="num mt-2 space-y-1 text-faint"><div>Test mint multiplier (mirrors mainnet): {mult?.toFixed(9) ?? "·"}</div><div>Vault base multiplier: {mBase?.toFixed(9) ?? "·"}</div></div>
+            </details>
+          </div>
+          <div className="mt-4 sm:mt-6">{btn()}</div>
+          <div className="mt-3 space-y-2.5 sm:mt-4 sm:space-y-3"><GasNote sol={v.sol} /><TestNote /></div>
         </div>
 
-        <div className="glass mt-6 rounded-[28px] p-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[13px] font-semibold text-ink">Your {x}</span>
-            <Link href="/app/faucet" className="text-[12px] font-semibold text-lime">Get test {x}</Link>
-          </div>
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-            {[["Stock", pos.x, "text-ink"], ["Share", pos.p, "text-ink"], ["Coupon", pos.d, "text-lime"]].map(([k, val, c]) => (
-              <div key={k as string} className="rounded-2xl bg-black/25 py-3">
-                <div className="text-[11px] text-faint">{k as string}</div>
-                <motion.div key={String(val)} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`fig mt-1 truncate text-[16px] font-semibold ${c}`}>{v.owner ? units(fromRaw(val as bigint, X_DECIMALS), 2) : "0.00"}</motion.div>
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
+          <div className="card relative min-w-0 overflow-hidden p-4 sm:p-7">
+            <Rosette size={420} spin className="pointer-events-none absolute -right-28 -top-28 text-lime" opacity={0.07} />
+            <div className="flex items-center justify-between gap-3">
+              <div className="micro !text-[9px] text-dim">Your {x} on devnet</div>
+              <Link href="/app/faucet" className="-my-2 inline-flex h-9 items-center text-xs text-lime hover:underline">Faucet →</Link>
+            </div>
+            <div className="mt-3.5 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-3">
+              {[[x, pos.x, "text-ink"], [`p${x}`, pos.p, "text-share"], [`d${x}`, pos.d, "text-lime"]].map(([k, val, c]) => (
+                <div key={k as string} className="min-w-0 rounded-2xl border border-line bg-bg/60 p-3 sm:p-4">
+                  <div className="num truncate text-xs text-dim">{k as string}</div>
+                  <motion.div key={String(val)} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`num mt-1.5 truncate text-lg sm:mt-2 sm:text-xl ${c}`}>{v.owner ? units(fromRaw(val as bigint, X_DECIMALS), 2) : "0.00"}</motion.div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-lime/25 bg-lime/[0.05] p-3.5 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+              <div className="min-w-0">
+                <div className="micro !text-[9px] text-lime">Dividends ready to collect</div>
+                <div className="num mt-1 text-lg text-ink sm:text-xl">{v.owner ? `${units(claimable, 8)} ${x}` : `0.0000 ${x}`}</div>
+                <div className="mt-0.5 text-xs text-dim">{pos.snap ? "Since your last claim" : "Starts counting at your first split"}</div>
               </div>
-            ))}
-          </div>
-          <div className="perf-line my-4" />
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <div className="text-[11.5px] text-lime">Ready to collect</div>
-              <div className="fig mt-0.5 text-[18px] font-semibold text-ink">{v.owner ? units(claimable, 6) : "0.00"} <span className="text-[12px] text-dim">{x}</span></div>
+              <button onClick={claim} disabled={!v.owner || pos.claimable === 0n || v.tx.state === "signing" || v.tx.state === "confirming"} className="btn btn-line h-10 shrink-0 px-5 text-xs sm:h-11 sm:text-sm">Claim</button>
             </div>
-            <button onClick={claim} disabled={!v.owner || pos.claimable === 0n || busy} className="btn btn-lime h-11 shrink-0 rounded-full px-6 text-[13px]">Claim</button>
+          </div>
+          <div className="card min-w-0 p-4 sm:p-7">
+            <div className="micro !text-[9px] text-dim">How d{x} gets paid</div>
+            <div className="mt-2 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays a dividend, coupon holders get it.</div>
+            <p className="mt-2 text-xs leading-relaxed text-dim sm:mt-3 sm:text-sm">The stock pays its dividend as a little more stock per token. COUPON sees that on chain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p>
+            <div className="mt-3.5 flex items-center justify-between rounded-xl border border-line bg-bg/60 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
           </div>
         </div>
       </div>

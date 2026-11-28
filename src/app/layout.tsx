@@ -23,7 +23,7 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [initial, initialMarkets] = await Promise.all([getSnapshotFast(), getChainMarketsFast()]);
   return (
-    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${inter.variable} ${mono.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${inter.variable} ${mono.variable}`}>
       <body className="noise min-h-screen">
         <Providers initial={initial} initialMarkets={initialMarkets}>{children}</Providers>
       </body>

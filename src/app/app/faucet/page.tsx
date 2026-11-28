@@ -1,13 +1,12 @@
 "use client";
+import Sk from "@/components/Sk";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { PublicKey } from "@solana/web3.js";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
-import { GasNote, TokenDot, TxModal } from "@/components/app/ui";
-import Icon3D from "@/components/v3/Icon3D";
-import { Fact, Info, Sheet } from "@/components/v3/ui";
+import { GasNote, PageHead, TestNote, TokenDot, TxModal } from "@/components/app/ui";
 import { units, short } from "@/lib/format";
 import { FAUCET_COOLDOWN, FAUCET_USDC, FAUCET_X, USDC_DECIMALS, X_DECIMALS, fromRaw } from "@/lib/vault/sdk";
 import { explorerAddr } from "@/lib/vault/deployment";
@@ -40,72 +39,62 @@ export default function FaucetPage() {
     ...(v.vault?.dep.markets ?? []).map((d) => ({ symbol: d.symbol, name: get(d.symbol)?.name ?? d.symbol, mint: d.xMint, bal: fromRaw(v.positions[d.symbol]?.x ?? 0n, X_DECIMALS), amount: FAUCET_X, mult: v.markets[d.symbol]?.multiplier ?? d.multiplier })),
   ];
 
-  const [detail, setDetail] = useState<string | null>(null);
-  const dt = tokens.find((t) => t.symbol === detail);
-
   return (
-    <div className="mx-auto max-w-[560px]">
-      <div className="flex flex-col items-center text-center">
-        <Icon3D name="drop" size={88} mode="auto" float />
-        <h1 className="mt-3 flex items-center gap-1 text-[26px] font-semibold tracking-tight text-ink sm:text-[30px]">
-          Test funds
-          <Info title="Test funds">
-            <p>Claim test xStocks and test USDC to try every flow. One claim per token per hour.</p>
-            <p>Each test xStock mirrors the real stock&apos;s dividend multiplier from mainnet.</p>
-            <p>Need a wallet? Phantom or Solflare with devnet on (Phantom: Settings, Developer settings, Testnet mode).</p>
-          </Info>
-        </h1>
-        <p className="mt-1 text-[13px] text-dim">Free on devnet</p>
-        {v.owner ? (
-          <a href={explorerAddr(v.owner.toBase58())} target="_blank" rel="noreferrer" className="glass fig mt-4 inline-flex h-10 items-center gap-2 rounded-full px-4 text-[12.5px] text-ink hover:text-lime">
-            <span className="h-1.5 w-1.5 rounded-full bg-up" />{short(v.owner.toBase58(), 4, 4)}
-            <span className="text-faint">·</span><span className="text-dim">{v.sol != null ? units(v.sol, 3) : "·"} SOL</span>
-          </a>
+    <div>
+      <PageHead kicker="Faucet" title="Test tokens," accent="free on devnet." sub="Claim test xStocks and test USDC to try every flow. Each test xStock is a Token-2022 mint whose ScaledUiAmount multiplier was set to the real mainnet value at deploy. A test mint moves above mainnet only when the admin replays a real bump size so claims can be shown. One claim per token per hour." />
+      <div className="mt-6 space-y-3 sm:mt-8">
+        {!v.owner ? (
+          <div className="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div><div className="display text-2xl">Connect a devnet wallet</div><p className="mt-1 text-sm text-dim">Phantom or Solflare with devnet enabled (Phantom: Settings, Developer settings, Testnet mode).</p></div>
+            <button onClick={() => setVisible(true)} className="btn btn-lime h-11 shrink-0 px-5 text-sm">Connect wallet</button>
+          </div>
         ) : (
-          <button onClick={() => setVisible(true)} className="btn btn-lime mt-4 h-11 rounded-full px-6 text-[13px]">Connect wallet</button>
+          <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+            <div className="min-w-0">
+              <div className="micro !text-[9px] text-dim">Connected · devnet</div>
+              <a href={explorerAddr(v.owner.toBase58())} target="_blank" rel="noreferrer" className="num mt-1 inline-flex min-h-11 items-center text-ink hover:text-lime">{short(v.owner.toBase58(), 6, 6)} ↗</a>
+            </div>
+            <div className="flex items-baseline gap-2"><span className="micro !text-[9px] text-dim">Gas</span><span className="num text-xl">{v.sol != null ? units(v.sol, 4) : <Sk />}</span><span className="text-sm text-dim">SOL</span></div>
+          </div>
         )}
+        <GasNote sol={v.sol} />
       </div>
-      <div className="mt-4"><GasNote sol={v.sol} /></div>
 
-      <div className="glass mt-6 rounded-[26px] p-1.5 sm:p-2">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {tokens.map((t, i) => {
           const last = v.drips[t.symbol];
           const wait = left(last, now);
           const m = get(t.symbol);
           const noMarket = t.symbol !== "USDC" && !v.markets[t.symbol]?.exists;
           return (
-            <motion.div key={t.symbol} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * 0.03 }} className="flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-white/[0.03]">
-              <button onClick={() => setDetail(t.symbol)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                {m ? <TokenDot m={m} size={38} /> : <span className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full bg-[#2775CA] text-[13px] font-bold text-white">$</span>}
-                <span className="min-w-0">
-                  <span className="block text-[14.5px] font-semibold text-ink">{t.symbol === "USDC" ? "USDC" : m?.under ?? t.symbol}</span>
-                  <span className="fig block text-[12px] text-faint">{v.owner ? units(t.bal, 2) : "0.00"} held</span>
-                </span>
-              </button>
-              {!v.owner ? (
-                <span className="fig grid h-10 shrink-0 place-items-center rounded-full bg-white/[0.05] px-4 text-[12.5px] font-semibold text-faint">+{units(t.amount, 0)}</span>
-              ) : (
-                <button disabled={busy || wait > 0 || noMarket || !v.deployed} onClick={() => claim(t.symbol)} className="btn btn-lime fig h-10 shrink-0 rounded-full px-4 text-[12.5px] disabled:opacity-50">
-                  {wait > 0 ? mmss(wait) : `+${units(t.amount, 0)}`}
-                </button>
-              )}
+            <motion.div key={t.symbol} initial={{ y: 12 }} animate={{ y: 0 }} transition={{ delay: i * 0.03 }} className={`card flex min-w-0 flex-col p-5 ${t.symbol === "USDC" ? "sm:col-span-2 lg:col-span-1" : ""}`}>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  {m ? <TokenDot m={m} size={40} /> : <span className="num flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-lime/40 bg-lime/10 text-[10px] text-lime">USDC</span>}
+                  <div className="min-w-0"><div className="num text-ink">{t.symbol}</div><div className="truncate text-xs text-dim">{t.name} · devnet test</div></div>
+                </div>
+                <div className="text-right"><div className="micro !text-[8px] text-faint">Balance</div><div className="num text-lg">{v.owner ? units(t.bal, 2) : <Sk />}</div></div>
+              </div>
+              <div className="mt-4 space-y-1.5 text-xs">
+                <div className="flex justify-between gap-3"><span className="text-dim">Per claim</span><span className="num">{units(t.amount, 0)} {t.symbol}</span></div>
+                {t.mult != null && <div className="flex justify-between gap-3"><span className="text-dim">Test mint multiplier</span><span className="num text-lime">{t.mult.toFixed(9)}</span></div>}
+                {m?.multiplier != null && <div className="flex justify-between gap-3"><span className="text-dim">Mainnet multiplier</span><span className="num">{m.multiplier.toFixed(9)}</span></div>}
+                {t.mint && <div className="flex justify-between gap-3"><span className="text-dim">Mint</span><a href={explorerAddr(t.mint)} target="_blank" rel="noreferrer" className="num text-dim hover:text-lime">{short(t.mint, 4, 4)} ↗</a></div>}
+              </div>
+              <div className="mt-auto pt-4">
+                {!v.owner ? (
+                  <button onClick={() => setVisible(true)} className="btn btn-line h-11 w-full text-sm">Connect to claim</button>
+                ) : (
+                  <button disabled={busy || wait > 0 || noMarket || !v.deployed} onClick={() => claim(t.symbol)} className="btn btn-lime h-11 w-full text-sm">
+                    {wait > 0 ? `Next claim in ${mmss(wait)}` : `Claim ${units(t.amount, 0)} ${t.symbol}`}
+                  </button>
+                )}
+              </div>
             </motion.div>
           );
         })}
       </div>
-
-      <Sheet open={!!dt} onClose={() => setDetail(null)} title={dt ? `${dt.symbol} details` : ""}>
-        {dt && (
-          <div className="text-[13px]">
-            <Fact k="Name" v={dt.name} />
-            <Fact k="Per claim" v={`${units(dt.amount, 0)} ${dt.symbol}`} />
-            {dt.mult != null && <Fact k="Test multiplier" v={<span className="text-lime">{dt.mult.toFixed(6)}</span>} />}
-            {get(dt.symbol)?.multiplier != null && <Fact k="Mainnet multiplier" v={get(dt.symbol)!.multiplier!.toFixed(6)} />}
-            {dt.mint && <Fact k="Mint" v={<a href={explorerAddr(dt.mint)} target="_blank" rel="noreferrer" className="hover:text-lime">{short(dt.mint, 4, 4)} ↗</a>} />}
-            <p className="mt-3 text-[12px] leading-relaxed text-faint">Token-2022 mint on devnet. Its ScaledUiAmount multiplier was set to the mainnet value at deploy.</p>
-          </div>
-        )}
-      </Sheet>
+      <div className="mt-4"><TestNote /></div>
       <TxModal tx={v.tx} onClose={v.closeTx} />
     </div>
   );

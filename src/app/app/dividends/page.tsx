@@ -4,10 +4,8 @@ import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
-import { useNow } from "@/components/ui/kit";
-import { upcoming } from "@/components/dividends/parts";
-import Icon3D from "@/components/v3/Icon3D";
-import { Info, Segment } from "@/components/v3/ui";
+import { CouponGlyph, Src, useNow } from "@/components/ui/kit";
+import { NextPayouts, upcoming } from "@/components/dividends/parts";
 import { Logo } from "@/components/perps/parts";
 import { fmtDate, untilText } from "@/lib/dividends";
 
@@ -46,125 +44,93 @@ export default function DividendsPage() {
   const divMkts = (markets ?? []).filter((m) => m.spec.kind === "dividend");
   const pickedEvents = picked ? byDay.get(picked) ?? [] : [];
 
-  const [view, setView] = useState<"upcoming" | "calendar" | "paid">("upcoming");
-
   return (
-    <div className="mx-auto max-w-[760px]">
-      <div className="flex flex-col items-center text-center">
-        <Icon3D name="calendar" size={84} mode="auto" float />
-        <div className="mt-3 flex items-center gap-1 text-[13px] font-medium text-dim">
-          Next payout
-          <Info title="Dividends">
-            <p>Every stock on COUPON that pays a dividend, when it paid, and when it is likely to pay next.</p>
-            <p>Collect them by holding a dividend coupon, splitting a stock, or going long a stock perp.</p>
-            <p>xStocks pay as extra stock on the ex-date. Amounts per share use today&apos;s price. Est. dates follow each stock&apos;s past rhythm.</p>
-          </Info>
-        </div>
-        {up[0] ? (
-          <Link href={`/app/asset/${up[0].a.symbol}`} className="mt-1 flex flex-col items-center">
-            <span className="fig text-[46px] font-semibold leading-none text-lime sm:text-[56px]">{untilText(up[0].next.at, now)}</span>
-            <span className="mt-2 flex items-center gap-2 text-[14px] font-semibold text-ink"><Logo symbol={up[0].a.symbol} size={22} />{up[0].a.ticker}{up[0].next.kind === "estimated" && <span className="rounded-full bg-white/[0.07] px-1.5 text-[10px] font-bold text-dim">EST.</span>}</span>
-          </Link>
-        ) : <div className="mt-2 h-14 w-40 animate-pulse rounded-xl bg-white/[0.04]" />}
-        <div className="mt-6 flex gap-8 text-center">
-          <div><div className="fig text-[20px] font-semibold text-ink">{payers.length}</div><div className="text-[11.5px] text-faint">Paying</div></div>
-          <div><div className="fig text-[20px] font-semibold text-lime">{(avg * 100).toFixed(2)}%</div><div className="text-[11.5px] text-faint">Avg. yield</div></div>
-          <div><div className="fig text-[20px] font-semibold text-ink">{lastYear}</div><div className="text-[11.5px] text-faint">Paid 12 mo.</div></div>
+    <div className="space-y-3">
+      <div className="stub div-glow overflow-hidden rounded-2xl border border-lime/25 p-5">
+        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-lime"><CouponGlyph size={13} /> DIVIDENDS</div>
+        <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[34px]">{up[0] ? <>Next payout in <span className="text-lime">{untilText(up[0].next.at, now)}</span> from {up[0].a.ticker}</> : "Get paid when your stocks pay"}</h1>
+        <p className="mt-1.5 max-w-2xl text-[13px] text-dim">Every stock on COUPON that pays a dividend, when it paid, and when it is likely to pay next. Collect them by holding a dividend coupon, splitting a stock, or going long a stock perp.</p>
+        <div className="mt-4 grid max-w-xl grid-cols-3 gap-3 border-t border-dashed border-line-2 pt-3">
+          <div><div className="lbl">Stocks paying</div><div className="num mt-1 text-[20px] font-semibold text-ink">{payers.length}</div></div>
+          <div><div className="lbl">Average yield</div><div className="num mt-1 text-[20px] font-semibold text-lime">{(avg * 100).toFixed(2)}%</div></div>
+          <div><div className="lbl">Payouts, last 12m</div><div className="num mt-1 text-[20px] font-semibold text-ink">{lastYear}</div></div>
         </div>
       </div>
 
-      <Segment id="dv-view" value={view} onChange={setView} items={[["upcoming", "Upcoming"], ["calendar", "Calendar"], ["paid", "Paid"]] as const} className="mb-5 mt-8" />
-
-      {view === "upcoming" && (
-        <div className="glass rounded-[26px] p-1.5 sm:p-2">
-          {up.slice(0, 12).map((u, i) => (
-            <motion.div key={u.a.symbol} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.03 }}>
-              <Link href={`/app/asset/${u.a.symbol}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-white/[0.035]">
-                <Logo symbol={u.a.symbol} size={38} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[14.5px] font-semibold text-ink">{u.a.ticker}</span>
-                  <span className="block text-[12px] text-faint">{fmtDate(u.next.at)}{u.next.kind === "estimated" ? " · Est." : ""}</span>
-                </span>
-                <span className="fig text-right">
-                  <span className="block text-[15px] font-semibold text-lime">{untilText(u.next.at, now)}</span>
-                  <span className="text-[11px] text-faint">{(u.d.yield * 100).toFixed(2)}% / yr</span>
-                </span>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
-      )}
-
-      {view === "calendar" && (
-        <div className="glass overflow-hidden rounded-[26px]">
-          <div className="flex items-center justify-between px-4 py-3">
-            <button onClick={() => setOffset(offset - 1)} aria-label="Previous month" className="grid h-9 w-9 place-items-center rounded-full text-dim hover:bg-white/5 hover:text-ink">‹</button>
-            <button onClick={() => setOffset(0)} className="text-[14px] font-semibold text-ink">{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</button>
-            <button onClick={() => setOffset(offset + 1)} aria-label="Next month" className="grid h-9 w-9 place-items-center rounded-full text-dim hover:bg-white/5 hover:text-ink">›</button>
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="panel overflow-hidden">
+          <div className="panel-h">
+            <span className="text-[14px] font-semibold text-ink">{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
+            <span className="flex items-center gap-1">
+              <button onClick={() => setOffset(offset - 1)} className="h-7 w-7 rounded-md border border-line-2 text-dim hover:text-ink">‹</button>
+              <button onClick={() => setOffset(0)} className="h-7 rounded-md border border-line-2 px-2 text-[11px] text-dim hover:text-ink">Today</button>
+              <button onClick={() => setOffset(offset + 1)} className="h-7 w-7 rounded-md border border-line-2 text-dim hover:text-ink">›</button>
+            </span>
           </div>
-          <div className="grid grid-cols-7 px-2 text-center text-[10.5px] text-faint">{["S", "M", "T", "W", "T", "F", "S"].map((d, i) => <div key={i} className="py-1">{d}</div>)}</div>
+          <div className="grid grid-cols-7 border-b border-line text-center text-[10.5px] text-faint">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="py-1.5">{d}</div>)}</div>
           <AnimatePresence mode="wait">
-            <motion.div key={offset} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.2 }} className="grid grid-cols-7 gap-1 px-2 pb-2">
+            <motion.div key={offset} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -12 }} transition={{ duration: 0.2 }} className="grid grid-cols-7">
               {cells.map((d, i) => {
                 const evs = d ? byDay.get(key(d)) ?? [] : [];
                 const today = d && key(d) === key(new Date(now));
-                const sel = picked && d && key(d) === picked;
                 return (
-                  <button key={i} disabled={!d} onClick={() => d && setPicked(key(d))} className={`flex min-h-[54px] flex-col items-center rounded-xl p-1 sm:min-h-[70px] ${d ? "hover:bg-white/[0.04]" : ""} ${sel ? "bg-white/[0.07]" : ""}`}>
-                    {d && <span className={`fig grid h-6 w-6 place-items-center rounded-full text-[11.5px] ${today ? "bg-lime font-bold text-bg" : "text-dim"}`}>{d.getDate()}</span>}
-                    <span className="mt-1 flex flex-wrap justify-center gap-0.5">
-                      {evs.slice(0, 3).map((e) => <span key={e.symbol + e.kind} className={`h-1.5 w-1.5 rounded-full ${e.kind === "paid" ? "bg-lime/40" : e.kind === "scheduled" ? "bg-lime" : "border border-lime"}`} />)}
-                    </span>
-                    {evs[0] && <span className="mt-0.5 hidden truncate text-[9.5px] font-semibold text-lime sm:block">{evs[0].ticker}</span>}
+                  <button key={i} disabled={!d} onClick={() => d && setPicked(key(d))} className={`min-h-[64px] border-b border-r border-line p-1 text-left align-top sm:min-h-[84px] ${d ? "hover:bg-surface-2/60" : "bg-bg/30"} ${picked && d && key(d) === picked ? "bg-surface-2" : ""}`}>
+                    {d && <div className={`num text-[11px] ${today ? "inline-grid h-5 w-5 place-items-center rounded-full bg-lime font-bold text-bg" : "text-dim"}`}>{d.getDate()}</div>}
+                    <div className="mt-0.5 space-y-0.5">
+                      {evs.slice(0, 3).map((e) => (
+                        <div key={e.symbol + e.kind} className={`truncate rounded px-1 text-[9.5px] font-semibold sm:text-[10.5px] ${e.kind === "paid" ? "bg-lime/15 text-lime" : e.kind === "scheduled" ? "bg-lime text-bg" : "border border-dashed border-lime/50 text-lime"}`}>{e.ticker}</div>
+                      ))}
+                      {evs.length > 3 && <div className="text-[9px] text-faint">+{evs.length - 3}</div>}
+                    </div>
                   </button>
                 );
               })}
             </motion.div>
           </AnimatePresence>
-          <div className="flex justify-center gap-4 pb-3 text-[10.5px] text-faint">
-            <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-lime/40" />Paid</span>
-            <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-lime" />Scheduled</span>
-            <span className="flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full border border-lime" />Est.</span>
+          <div className="flex flex-wrap items-center gap-3 px-3 py-2.5 text-[10.5px] text-dim">
+            <span className="flex items-center gap-1"><span className="h-2.5 w-4 rounded bg-lime/15" />Paid (on chain)</span>
+            <span className="flex items-center gap-1"><span className="h-2.5 w-4 rounded bg-lime" />Scheduled on chain</span>
+            <span className="flex items-center gap-1"><span className="h-2.5 w-4 rounded border border-dashed border-lime/50" />Estimate from past rhythm</span>
           </div>
           {pickedEvents.length > 0 && (
-            <div className="border-t border-white/[0.06] p-2">
+            <div className="border-t border-line p-3">
               {pickedEvents.map((e) => (
-                <Link key={e.symbol + e.kind} href={`/app/asset/${e.symbol}`} className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-white/[0.04]">
+                <Link key={e.symbol + e.kind} href={`/app/asset/${e.symbol}`} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-2">
                   <Logo symbol={e.symbol} size={26} />
-                  <span className="flex-1 text-[13px] text-ink">{e.ticker} <span className="text-faint">{e.kind === "paid" ? "Paid" : e.kind === "scheduled" ? "Scheduled" : "Est."}</span></span>
-                  <span className="fig text-[12.5px] text-lime">{e.usd ? `$${e.usd.toFixed(2)}` : ""}</span>
+                  <span className="flex-1 text-[13px] text-ink">{e.ticker} <span className="text-dim">· {e.kind === "paid" ? "paid" : e.kind === "scheduled" ? "scheduled" : "expected (estimate)"} {fmtDate(e.at, true)}</span></span>
+                  <span className="num text-[12.5px] text-lime">{e.usd ? `≈ $${e.usd.toFixed(2)}/share` : ""}</span>
                 </Link>
               ))}
             </div>
           )}
         </div>
-      )}
-
-      {view === "paid" && (
-        <div className="glass rounded-[26px] p-1.5 sm:p-2">
-          {events.filter((e) => e.kind === "paid").slice(-14).reverse().map((e) => (
-            <Link key={e.symbol + e.at} href={`/app/asset/${e.symbol}`} className="flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-white/[0.035]">
-              <Logo symbol={e.symbol} size={34} />
-              <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold text-ink">{e.ticker}</span><span className="block text-[12px] text-faint">{fmtDate(e.at, true)}</span></span>
-              <span className="fig text-[13.5px] font-semibold text-lime">{e.usd ? `$${e.usd.toFixed(2)}` : "·"}<span className="text-[11px] font-normal text-faint"> / sh</span></span>
-            </Link>
-          ))}
+        <div className="space-y-3">
+          <NextPayouts assets={assets} limit={8} title="Coming up" />
+          {divMkts.length > 0 && (
+            <div className="panel overflow-hidden">
+              <div className="panel-h"><span className="text-[13px] font-semibold text-ink">Dividend markets</span><Link href="/app/predictions?f=dividend" className="text-[11px] text-dim hover:text-lime">All ›</Link></div>
+              {divMkts.slice(0, 6).map((m) => (
+                <Link key={m.spec.market} href={`/app/predictions/${m.spec.market}`} className="flex items-center justify-between gap-3 border-b border-line px-3 py-2.5 last:border-0 hover:bg-surface-2/60">
+                  <span className="flex min-w-0 items-center gap-2"><Logo symbol={m.spec.symbol} size={22} /><span className="truncate text-[12.5px] text-ink">{m.spec.question}</span></span>
+                  {m.resolved ? <span className="shrink-0 text-[11px] text-dim">Settled {m.winner?.toUpperCase()}</span> : <span className="num shrink-0 rounded-md bg-up/12 px-2 py-1 text-[12px] font-semibold text-up">Yes {Math.round(m.price * 100)}¢</span>}
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
-      {divMkts.length > 0 && (
-        <section className="mt-10">
-          <div className="mb-3 flex items-center justify-center gap-2"><Icon3D name="orb" size={28} /><h2 className="text-[16px] font-semibold text-ink">Predict a payout</h2></div>
-          <div className="glass rounded-[26px] p-1.5 sm:p-2">
-            {divMkts.slice(0, 5).map((m) => (
-              <Link key={m.spec.market} href={`/app/predictions/${m.spec.market}`} className="flex items-center justify-between gap-3 rounded-2xl px-3 py-3 hover:bg-white/[0.035]">
-                <span className="flex min-w-0 items-center gap-2.5"><Logo symbol={m.spec.symbol} size={26} /><span className="truncate text-[13px] text-ink">{m.spec.question}</span></span>
-                {m.resolved ? <span className="shrink-0 text-[11.5px] text-dim">{m.winner?.toUpperCase()}</span> : <span className="fig shrink-0 rounded-full bg-up/12 px-2.5 py-1 text-[12px] font-semibold text-up">Yes {Math.round(m.price * 100)}¢</span>}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      <div className="panel overflow-hidden">
+        <div className="panel-h"><span className="text-[13px] font-semibold text-ink">Recent payouts</span><Src>On chain history, Solana mainnet</Src></div>
+        {events.filter((e) => e.kind === "paid").slice(-12).reverse().map((e) => (
+          <Link key={e.symbol + e.at} href={`/app/asset/${e.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-line px-3 py-2.5 last:border-0 hover:bg-surface-2/60">
+            <span className="flex items-center gap-2.5"><Logo symbol={e.symbol} size={26} /><span className="text-[13px] font-semibold text-ink">{e.ticker}</span></span>
+            <span className="num text-[12px] text-dim">{fmtDate(e.at, true)}</span>
+            <span className="num w-[110px] text-right text-[12.5px] text-lime">{e.usd ? `≈ $${e.usd.toFixed(2)}/share` : "·"}</span>
+          </Link>
+        ))}
+        <div className="px-3 py-2"><Src>Amounts per share use today’s price. xStocks pay dividends as extra stock on the ex-date, so there is no separate pay date.</Src></div>
+      </div>
     </div>
   );
 }
