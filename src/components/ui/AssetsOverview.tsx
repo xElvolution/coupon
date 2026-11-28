@@ -101,46 +101,51 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onReader }: { a: Accoun
   return createPortal(
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
       <div className="mx-auto max-w-[640px] px-6 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
-        <div className="grid grid-cols-[40px_1fr_auto] items-center">
+        <div className="grid grid-cols-[40px_1fr_40px] items-center">
           <button aria-label="Back" onClick={back} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></button>
           <div className="text-center text-[16px] font-semibold text-ink">{a.k}</div>
-          <div className="flex items-center text-dim">
-            {onReader && <button onClick={onReader} className="flex h-9 items-center gap-1 rounded-full px-2 text-[12.5px] font-semibold hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>}
-            <button aria-label="Help" onClick={() => setHelp(true)} className="grid h-9 w-9 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></svg></button>
-            <button aria-label="History" onClick={onHistory} className="grid h-9 w-9 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg></button>
-          </div>
+          <div />
         </div>
 
-        <button onClick={flip} className="mt-6 flex items-center gap-1.5 text-[12.5px] text-dim">Total <EyeIco hide={hide} /></button>
+        <section className="relative mt-6 overflow-hidden rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
+          <Rings />
+          <div className="relative">
+          <div className="flex items-center justify-end"><Wordmark /></div>
+        <button onClick={flip} className="flex items-center gap-1.5 text-[12.5px] text-dim">Total <EyeIco hide={hide} /></button>
         <div className="fig mt-1.5 text-[30px] font-semibold leading-none text-ink">{$(a.v)}</div>
         <div className="mt-1.5 text-[12px] text-faint">{a.sub}</div>
         {a.day != null && (
-          <div className="mt-5 flex items-center justify-between text-[13px]">
+          <div className="mt-4 flex items-center justify-between text-[13px]">
             <span className="text-dim">Today&apos;s P&amp;L</span>
             <span className={`fig font-semibold ${a.day >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${a.day >= 0 ? "+" : "-"}$${Math.abs(a.day).toFixed(2)}`}</span>
           </div>
         )}
         {a.avail != null && (
-          <div className="mt-5 grid grid-cols-2 gap-4">
+          <div className="mt-4 grid grid-cols-2 gap-4">
             <div><div className="text-[12px] text-faint">Available</div><div className="fig mt-1 text-[16px] font-semibold text-ink">{$(a.avail)}</div></div>
             <div><div className="text-[12px] text-faint">In use</div><div className="fig mt-1 text-[16px] font-semibold text-ink">{$(a.inUse ?? 0)}</div></div>
           </div>
         )}
 
-        <div className="mt-6 flex justify-around">
+        <div className="mt-5 flex justify-around">
           {ACTS.slice(0, 4).map((x) => {
-            const icon = <span className={`grid h-12 w-12 place-items-center rounded-full ${x.deposit ? "bg-lime text-bg" : "border border-white/[0.08] bg-white/[0.05] text-ink"}`}><FlatIcon name={x.ico} size={21} /></span>;
-            const cls = "flex w-[64px] flex-col items-center gap-1.5 text-[12px] text-ink active:scale-95";
+            const icon = <span className={`grid h-12 w-12 place-items-center rounded-full ${x.deposit ? "bg-lime text-bg" : "bg-black/40 text-ink"}`}><FlatIcon name={x.ico} size={21} /></span>;
+            const cls = "flex w-[58px] flex-col items-center gap-1.5 text-[12px] text-ink active:scale-95";
             if (x.deposit) return <button key={x.label} onClick={openDeposit} className={cls}>{icon}{x.label}</button>;
             if (x.href) return <Link key={x.label} href={x.href} className={cls}>{icon}{x.label}</Link>;
             return <button key={x.label} onClick={() => { setNote(x.note ?? null); setTimeout(() => setNote(null), 2000); }} className={`${cls} text-dim`}>{icon}{x.label}</button>;
           })}
         </div>
-        {note && <div className="mt-3 text-center text-[12px] text-dim">{note}</div>}
+          {note && <div className="mt-3 text-center text-[12px] text-dim">{note}</div>}
+          </div>
+        </section>
 
         <div className="mt-8 flex items-center justify-between">
           <h2 className="text-[16px] font-semibold text-ink">{a.listTitle ?? "Positions"}</h2>
-          <div className="flex items-center text-faint">
+          <div className="flex items-center text-dim">
+            {onReader && <button onClick={onReader} className="flex h-8 items-center gap-1 rounded-full px-2 text-[12.5px] font-semibold hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>}
+            <button aria-label="Help" onClick={() => setHelp(true)} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></svg></button>
+            <button aria-label="History" onClick={onHistory} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg></button>
             {a.onRefresh && <button aria-label="Refresh" onClick={a.onRefresh} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg></button>}
             <button aria-label="Search" onClick={() => setQ(q == null ? "" : null)} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg></button>
           </div>
@@ -166,6 +171,10 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onReader }: { a: Accoun
   );
 }
 
+/** the card's decorative concentric rings and wordmark (from the original COUPON card), in lime */
+const Rings = () => <svg aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 opacity-[0.12]" viewBox="0 0 200 200" fill="none" stroke="#c8f560">{Array.from({ length: 9 }).map((_, i) => <circle key={i} cx="100" cy="100" r={20 + i * 10} />)}</svg>;
+const Wordmark = () => <span className="text-[11px] font-semibold tracking-[0.2em] text-lime/80">COUPON</span>;
+
 /** Assets: one balance card, then Accounts; History opens from the icon in the card */
 export function AssetsOverview({ address, total, cash, accounts, history }: {
   address: string | null; total: number; cash: number; accounts: Account[]; history: Hist[];
@@ -183,13 +192,34 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
   const $ = (n: number) => (hide ? "••••••" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   const on = w.connected && !!address;
 
+  if (!on) {
+    return (
+      <div className="mx-auto max-w-[640px] px-3 pt-4 sm:px-0">
+        <section className="relative overflow-hidden rounded-[26px] border border-white/10 bg-[linear-gradient(150deg,rgba(28,36,26,0.94),rgba(12,16,20,0.95)_48%,rgba(10,13,17,0.97))] px-6 pb-7 pt-9 text-center shadow-[0_30px_80px_-40px_rgba(200,245,96,0.35)]">
+          <div className="holo absolute inset-0 opacity-30 mix-blend-screen" />
+          <div className="sweep absolute inset-0" />
+          <div className="pointer-events-none absolute -top-16 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-lime/25 blur-3xl" />
+          <div className="relative">
+            <span className="mx-auto grid h-16 w-16 place-items-center rounded-[20px] border border-lime/25 bg-lime/10 text-lime shadow-[0_0_40px_-8px_rgba(200,245,96,0.5)]">
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5H6a2 2 0 0 1-2-2V6" /><circle cx="16.5" cy="14" r="1.2" fill="currentColor" /></svg>
+            </span>
+            <h2 className="mt-5 text-[22px] font-semibold leading-tight text-ink">Connect your wallet</h2>
+            <p className="mt-1.5 text-[13.5px] text-dim">Sign in to see your assets and dividends.</p>
+            <button onClick={() => setVisible(true)} className="btn btn-lime mt-6 h-12 w-full text-[15px]">Connect wallet</button>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
-      <section className="rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
-        {on ? (
-          <>
-            <div className="flex items-center justify-between">
-              <button onClick={() => { navigator.clipboard?.writeText(address!); setCopied(true); setTimeout(() => setCopied(false), 1500); }} className="fig text-[12.5px] text-dim">{copied ? "Address copied" : short(address!)}</button>
+      <section className="relative overflow-hidden rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
+        <Rings />
+        <div className="relative">
+        <>
+            <div className="flex items-center justify-end gap-2">
+              <Wordmark />
               <button aria-label="History" onClick={() => setHistOpen(true)} className="-mr-1 grid h-8 w-8 place-items-center rounded-full text-dim hover:text-ink">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg>
               </button>
@@ -201,12 +231,6 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
             <div className="fig mt-1.5 text-[32px] font-semibold leading-none text-ink">{$(total)}</div>
             <div className="fig mt-2 text-[12.5px] text-dim">Cash {$(cash)}</div>
           </>
-        ) : (
-          <div className="flex items-center justify-between gap-3">
-            <div><div className="text-[12.5px] text-dim">Total balance</div><div className="mt-1 text-[16px] font-semibold text-ink">Connect to see your balance</div></div>
-            <button onClick={() => setVisible(true)} className="btn btn-lime h-10 shrink-0 px-5 text-[14px]">Connect wallet</button>
-          </div>
-        )}
         <div className="mt-5 flex justify-between">
           {ACTS.map((a) => {
             const icon = <span className={`grid h-12 w-12 place-items-center rounded-full ${a.deposit ? "bg-lime text-bg" : "bg-black/40 text-ink"}`}><FlatIcon name={a.ico} size={21} /></span>;
@@ -217,10 +241,10 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
           })}
         </div>
         {note && <div className="mt-3 text-center text-[12px] text-dim">{note}</div>}
+        </div>
       </section>
 
-      {on ? (
-        <>
+      <>
           <section className="mt-8 pb-8">
 <h2 className="text-[16px] font-semibold text-ink">Accounts</h2>
             <div className="mt-1">
@@ -243,9 +267,6 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
             ))}
           </Sheet>
         </>
-      ) : (
-        <div className="py-12 text-center text-[13px] text-faint">Connect a wallet to see your assets</div>
-      )}
     </div>
   );
 }

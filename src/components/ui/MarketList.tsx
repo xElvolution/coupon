@@ -7,7 +7,11 @@ import { assetHref } from "./links";
 import type { Asset } from "./useUniverse";
 import { untilText } from "@/lib/dividends";
 
-export const fmtPrice = (n: number | null) => (n == null ? "" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 })}`);
+export const fmtPrice = (n: number | null) => {
+  if (n == null) return "";
+  if (n > 0 && n < 0.01) return `$${n.toLocaleString("en-US", { minimumSignificantDigits: 3, maximumSignificantDigits: 3, maximumFractionDigits: 10 })}`;
+  return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 })}`;
+};
 export const fmtPct = (n: number | null) => (n == null ? "" : `${n >= 0 ? "+" : ""}${(n * 100).toFixed(2)}%`);
 
 export function PctPill({ v, solid = false }: { v: number | null; solid?: boolean }) {

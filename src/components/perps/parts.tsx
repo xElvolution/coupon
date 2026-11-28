@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { TOKEN_LOGOS } from "@/lib/token-logos";
+import { CRYPTO_LOGO } from "@/lib/crypto-list";
 import { short } from "@/lib/format";
 import { perpsTx, PERPS } from "@/lib/perps/config";
 
@@ -16,10 +17,10 @@ export function Portal({ children }: { children: React.ReactNode }) {
 }
 
 export function Logo({ symbol, size = 28 }: { symbol: string; size?: number }) {
-  const src = TOKEN_LOGOS[symbol];
+  const src = TOKEN_LOGOS[symbol] ?? CRYPTO_LOGO(symbol);
   return src ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt={symbol} width={size} height={size} className="shrink-0 rounded-full border border-line-2" style={{ width: size, height: size }} />
+    <img src={src} alt={symbol} width={size} height={size} loading="lazy" decoding="async" className="shrink-0 rounded-full border border-line-2" style={{ width: size, height: size }} />
   ) : (
     <span className="flex shrink-0 items-center justify-center rounded-full border border-line-2 bg-surface-2 text-[10px] font-bold text-ink" style={{ width: size, height: size }}>{symbol.slice(0, 2)}</span>
   );
