@@ -11,16 +11,18 @@ import { PERP_SPECS } from "@/lib/perps/markets";
 import { untilText } from "@/lib/dividends";
 import { Info } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
+import { isMeme } from "@/lib/crypto-list";
 
 type Tier = "spot" | "perps" | "stocks";
-type Chip = "all" | "stocks" | "crypto" | "dividends" | "gainers" | "losers";
-const PILLS: [Chip, string][] = [["all", "All"], ["stocks", "Stocks"], ["crypto", "Crypto"], ["dividends", "Dividends"], ["gainers", "Gainers"], ["losers", "Losers"]];
+type Chip = "all" | "stocks" | "crypto" | "memes" | "dividends" | "gainers" | "losers";
+const PILLS: [Chip, string][] = [["all", "All"], ["stocks", "Stocks"], ["crypto", "Crypto"], ["memes", "Memes"], ["dividends", "Dividends"], ["gainers", "Gainers"], ["losers", "Losers"]];
 
 function applyChip(xs: Asset[], c: Chip) {
   const hot = (ys: Asset[]) => [...ys].sort((a, b) => Math.abs(b.change24h ?? 0) - Math.abs(a.change24h ?? 0));
   if (c === "all") return hot(xs);
   if (c === "stocks") return hot(xs.filter((a) => a.kind === "stock"));
   if (c === "crypto") return hot(xs.filter((a) => a.kind === "crypto"));
+  if (c === "memes") return hot(xs.filter((a) => a.kind === "crypto" && isMeme(a.symbol)));
   if (c === "dividends") return xs.filter((a) => a.div?.payer).sort((a, b) => b.div!.yield - a.div!.yield);
   if (c === "gainers") return xs.filter((a) => (a.change24h ?? 0) > 0).sort((a, b) => b.change24h! - a.change24h!);
   return xs.filter((a) => (a.change24h ?? 0) < 0).sort((a, b) => a.change24h! - b.change24h!);
@@ -112,9 +114,9 @@ function MarketsInner() {
       </div>
 
       <div className="panel overflow-hidden">
-        <Tabs id="mk-tier" value={tier} onChange={setTier} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"]] as const} />
+        <Tabs id="mk-tier" value={tier} onChange={(v) => { setTier(v); if (v !== "spot" && chip === "memes") setChip("all"); }} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"]] as const} />
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 py-3">
-          {PILLS.filter(([k]) => tier !== "stocks" || (k !== "stocks" && k !== "crypto")).map(([k, l]) => (
+          {PILLS.filter(([k]) => (tier === "spot" || k !== "memes") && (tier !== "stocks" || (k !== "stocks" && k !== "crypto" && k !== "memes"))).map(([k, l]) => (
             <button key={k} onClick={() => setChip(k)} className={`h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${chip === k ? "bg-ink text-bg" : "bg-white/[0.06] text-dim hover:text-ink"}`}>{l}</button>
           ))}
         </div>

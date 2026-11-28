@@ -22,5 +22,9 @@ export const CRYPTO: CryptoCoin[] = [
   { symbol: "DRIFT", name: "Drift", mint: "DriFtupJYLTosbwoN8koMbEYSx54aFAVLddWsbksjwg7" },
   { symbol: "TNSR", name: "Tensor", mint: "TNSRxcUxoT9xBG3de7PiJyTDYu7kskLqcpddxnEJAS6" },
 ];
+/** meme coins listed under Markets > Spot > Memes. Keep in sync with CRYPTO. */
+export const MEME_SYMBOLS = ["BONK", "WIF", "POPCAT", "MEW", "TRUMP", "PENGU", "FARTCOIN"] as const;
+export const isMeme = (symbol: string) => (MEME_SYMBOLS as readonly string[]).includes(symbol);
+
 /** logos that are not inlined in token-logos.ts */
 export const CRYPTO_LOGO = (symbol: string) => CRYPTO.some((c) => c.symbol === symbol) ? `/tokens/crypto/${symbol}.webp` : undefined;
