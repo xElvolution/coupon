@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { openDeposit } from "@/components/app/DepositSheet";
@@ -84,6 +85,8 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onReader }: { a: Accoun
   const [q, setQ] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useEffect(() => setEl(document.body), []);
   useEffect(() => {
     history.pushState({ acct: a.id }, "");
     const pop = () => onBack();
@@ -91,11 +94,12 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onReader }: { a: Accoun
     document.body.style.overflow = "hidden";
     return () => { removeEventListener("popstate", pop); document.body.style.overflow = ""; };
   }, [a.id, onBack]);
+  if (!el) return null;
   const $ = (n: number) => (hide ? "••••••" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   const items = a.items.filter((l) => (!small || l.v >= 1) && (!q || `${l.k} ${l.sub}`.toLowerCase().includes(q.toLowerCase())));
   const back = () => history.back();
-  return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
+  return createPortal(
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
       <div className="mx-auto max-w-[640px] px-6 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_auto] items-center">
           <button aria-label="Back" onClick={back} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></button>
@@ -157,7 +161,8 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onReader }: { a: Accoun
         </div>
       </div>
       <Sheet open={help} onClose={() => setHelp(false)} title={a.k}><p className="text-[13.5px] leading-6 text-dim">{a.help}</p></Sheet>
-    </div>
+    </div>,
+    el,
   );
 }
 
