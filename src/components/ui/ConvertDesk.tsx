@@ -14,7 +14,7 @@ import { useVault, posOf } from "@/components/useVault";
 import { ActionButton } from "@/components/app/ActionButton";
 import { TxModal } from "@/components/app/ui";
 import { MARKETS } from "@/lib/markets";
-import { CRYPTO } from "@/lib/crypto-list";
+import { CRYPTO, isMeme } from "@/lib/crypto-list";
 import { DEPLOYMENT } from "@/lib/vault/deployment";
 import { FEE_BPS, USDC_DECIMALS, X_DECIMALS, fromRaw, swapOut, toRaw, type Side } from "@/lib/vault/sdk";
 import { USDC_MINT, SOL_MINT, type JupQuote, type TriggerOrder } from "@/lib/jupiter";
@@ -33,7 +33,11 @@ const BTC_MINT = "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh";
 const ETH_MINT = "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs";
 const SLIPS = [0.005, 0.01, 0.02];
 const MAINNET_RPC = "https://api.mainnet-beta.solana.com";
-const POPULAR = ["USDC", "SOL", "SPYx", "AAPLx", "BONK", "WIF", "BTC"];
+const QUICK = ["USDC", "SOL", "BTC", "ETH", "USDT"] as const;
+const STOCK_TILES = ["SPYx", "NVDAx", "AAPLx", "TSLAx"] as const;
+const COUPON_TILES = ["coupon:SPYx", "coupon:NVDAx", "coupon:AAPLx", "coupon:TSLAx"] as const;
+const MEME_TILES = ["BONK", "WIF", "POPCAT", "TRUMP"] as const;
+const VOL_LEAD = ["USDC", "SOL", "BTC", "ETH", "USDT", "JUP", "WIF", "BONK", "TRUMP", "RENDER", "JTO", "RAY", "PYTH"];
 
 function stockDec(sym: string) { return DEC[sym] ?? (sym.endsWith("x") ? 8 : 6); }
 
@@ -94,6 +98,48 @@ function Glyph({ d, size = 16 }: { d: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 
+function Ico({ d, size = 16, className = "" }: { d: string | string[]; size?: number; className?: string }) {
+  const ds = Array.isArray(d) ? d : [d];
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      {ds.map((p, i) => <path key={i} d={p} fill={p.endsWith("z") && p.includes("a1.25") ? "currentColor" : "none"} />)}
+    </svg>
+  );
+}
+
+const ICO = {
+  search: "M11 18.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM20.5 20.5l-4-4",
+  brief: ["M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z", "M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2", "M2 13h20"],
+  ticket: ["M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z", "M13 5v2M13 17v2M13 11v2"],
+  smile: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20", "M8 14s1.5 2 4 2 4-2 4-2", "M8.5 9.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z", "M15.5 9.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"],
+  trend: "M16 7h6v6M22 7l-8.5 8.5-5-5L2 17",
+};
+
+function prettyPx(n: number | null) {
+  if (n == null || !Number.isFinite(n)) return "";
+  if (n >= 1000) return usd(n, 0);
+  if (n >= 1) return usd(n, 2);
+  if (n >= 0.01) return usd(n, 4);
+  return `$${Number(n.toPrecision(3))}`;
+}
+
+function tileLabel(t: Tok) {
+  if (t.kind === "coupon" || t.kind === "share") return (t.stock ?? "").replace(/x$/, "") || t.symbol;
+  return t.symbol;
+}
+
+function BadgedLogo({ symbol, size = 28 }: { symbol: string; size?: number }) {
+  const b = Math.max(12, Math.round(size * 0.42));
+  return (
+    <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
+      <Logo symbol={symbol} size={size} />
+      <span className="absolute -bottom-0.5 -right-0.5 overflow-hidden rounded-full border-[1.5px] border-[#12171c] bg-[#12171c]">
+        <Logo symbol="SOL" size={b} />
+      </span>
+    </span>
+  );
+}
+
 function Pill({ t, onClick }: { t: Tok; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className="flex shrink-0 items-center gap-2 rounded-full border border-white/[0.1] bg-white/[0.06] py-1 pl-1 pr-2.5 active:scale-95">
@@ -106,6 +152,62 @@ function Pill({ t, onClick }: { t: Tok; onClick: () => void }) {
 
 function prettyBal(n: number) { return n === 0 ? "0" : units(n, n >= 100 ? 2 : 4); }
 function raw(n: number, d: number) { const s = n.toFixed(d); const [a, b = ""] = s.split("."); return (BigInt(a) * (10n ** BigInt(d)) + BigInt((b + "0".repeat(d)).slice(0, d))).toString(); }
+
+
+function Tile({ t, onPick }: { t: Tok; onPick: () => void }) {
+  return (
+    <button type="button" onClick={onPick} className="flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl bg-white/[0.06] px-0.5 active:scale-95">
+      <BadgedLogo symbol={t.logo} size={28} />
+      <span className="w-full truncate text-center text-[11px] font-semibold leading-none text-ink">{tileLabel(t)}</span>
+    </button>
+  );
+}
+
+function TileRow({ tiles, rest, open, onMore, onPick }: { tiles: Tok[]; rest: number; open: boolean; onMore: () => void; onPick: (t: Tok) => void }) {
+  return (
+    <div className="flex gap-2">
+      {tiles.map((t) => <Tile key={t.id} t={t} onPick={() => onPick(t)} />)}
+      {rest > 0 && (
+        <button type="button" onClick={onMore} aria-label={open ? "Show fewer tokens" : `Show ${rest} more tokens`} className={`flex h-16 min-w-0 flex-1 flex-col items-center justify-center rounded-2xl text-[15px] font-semibold active:scale-95 ${open ? "bg-lime/15 text-lime ring-1 ring-lime/40" : "bg-white/[0.06] text-ink"}`}>
+          {rest}+
+        </button>
+      )}
+    </div>
+  );
+}
+
+function SecHead({ icon, label, fresh }: { icon: string | string[]; label: string; fresh?: boolean }) {
+  return (
+    <div className="mb-2.5 mt-6 flex items-center gap-1.5 px-0.5">
+      <Ico d={icon} size={14} className="text-faint" />
+      <span className="text-[14px] font-semibold text-ink">{label}</span>
+      {fresh && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-semibold leading-4 text-bg">New</span>}
+    </div>
+  );
+}
+
+function TokRow({ t, bal, px, onPick }: { t: Tok; bal: number; px: number | null; onPick: () => void }) {
+  const held = bal > 0;
+  return (
+    <button type="button" onClick={onPick} className="flex w-full items-center gap-3 rounded-xl px-0.5 py-2.5 text-left hover:bg-white/[0.04]">
+      <BadgedLogo symbol={t.logo} size={40} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-[15px] font-semibold text-ink">{t.name}</span>
+        <span className="block truncate text-[13px] text-faint">{t.symbol}</span>
+      </span>
+      <span className="shrink-0 text-right">
+        {held ? (
+          <>
+            <span className="fig block text-[14px] font-semibold text-ink">{prettyBal(bal)}</span>
+            <span className="fig block text-[12px] text-faint">{px != null ? prettyPx(bal * px) : ""}</span>
+          </>
+        ) : (
+          <span className="fig block text-[14px] text-ink">{prettyPx(px)}</span>
+        )}
+      </span>
+    </button>
+  );
+}
 
 export default function ConvertDesk() {
   const toks = useMemo(allTokens, []);
@@ -124,6 +226,7 @@ export default function ConvertDesk() {
   const [slip, setSlip] = useState(0.01);
   const [pick, setPick] = useState<"pay" | "get" | null>(null);
   const [q, setQ] = useState("");
+  const [openSec, setOpenSec] = useState<string | null>(null);
   const [quote, setQuote] = useState<JupQuote | null>(null);
   const [qErr, setQErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -321,7 +424,8 @@ export default function ConvertDesk() {
   })();
   const canGo = connected && !badAmt && !busy && ((mode === "market" && (vaultRoute ? hasPool && vaultOut > 0 : !!quote)) || (mode === "limit" && showLimit && Number(limit) > 0 && jupRoute));
 
-  const openPick = (side: "pay" | "get") => { setPick(side); setQ(""); };
+  const openPick = (side: "pay" | "get") => { setPick(side); setQ(""); setOpenSec(null); };
+  useEffect(() => { if (!pick) { setQ(""); setOpenSec(null); } }, [pick]);
   const choose = (t: Tok) => {
     if (pick === "pay") { if (t.id === getId) setGetId(payId); setPayId(t.id); }
     else { if (t.id === payId) setPayId(getId); setGetId(t.id); }
@@ -330,12 +434,18 @@ export default function ConvertDesk() {
 
   const needle = q.trim().toLowerCase();
   const shown = toks.filter((t) => !needle || [t.symbol, t.name, t.kind, t.stock].some((x) => (x ?? "").toLowerCase().includes(needle)));
-  const groups: [string, Tok[]][] = [
-    ["Stocks", shown.filter((t) => t.kind === "stock")],
-    ["Coupons and price shares", shown.filter((t) => t.kind === "coupon" || t.kind === "share")],
-    ["Crypto", shown.filter((t) => t.kind === "crypto" || t.kind === "usdc")],
-  ];
-  const popular = POPULAR.map((s) => toks.find((t) => t.symbol === s || t.id === `stock:${s}` || t.id === `crypto:${s}`)).filter((t): t is Tok => !!t);
+  const findTok = (idOrSym: string) => toks.find((t) => t.id === idOrSym || t.symbol === idOrSym || t.id === `crypto:${idOrSym}` || t.id === `stock:${idOrSym}`);
+  const quick = QUICK.map((s) => findTok(s)).filter((t): t is Tok => !!t);
+  const stocksAll = toks.filter((t) => t.kind === "stock");
+  const couponsAll = toks.filter((t) => t.kind === "coupon" || t.kind === "share");
+  const memesAll = toks.filter((t) => t.kind === "crypto" && isMeme(t.symbol));
+  const stockTiles = STOCK_TILES.map((s) => findTok(s)).filter((t): t is Tok => !!t);
+  const couponTiles = COUPON_TILES.map((s) => findTok(s)).filter((t): t is Tok => !!t);
+  const memeTiles = MEME_TILES.map((s) => findTok(s)).filter((t): t is Tok => !!t);
+  const volList = shown.filter((t) => t.kind === "crypto" || t.kind === "usdc").slice().sort((a, b) => {
+    const ia = VOL_LEAD.indexOf(a.symbol); const ib = VOL_LEAD.indexOf(b.symbol);
+    return (ia < 0 ? 1000 : ia) - (ib < 0 ? 1000 : ib);
+  });
 
   const Box = ({ side }: { side: "pay" | "get" }) => {
     const t = side === "pay" ? pay : rec;
@@ -450,32 +560,72 @@ export default function ConvertDesk() {
         )}
       </div>
 
-      <Sheet open={!!pick} onClose={() => setPick(null)} title="Select a token">
-        <div className="sticky top-0 z-10 -mx-5 bg-[#0d1116] px-5 pb-3 pt-1">
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or symbol" className="h-11 w-full rounded-2xl border border-white/[0.08] bg-white/[0.05] px-4 text-[14px] text-ink outline-none placeholder:text-faint focus:border-lime/40" />
-          <div className="mt-3 grid grid-cols-4 gap-2">
-            {popular.map((t) => (
-              <button key={t.id} type="button" onClick={() => choose(t)} className="flex flex-col items-center gap-1 rounded-2xl border border-white/[0.08] bg-white/[0.03] py-2.5 active:scale-95">
-                <Logo symbol={t.logo} size={28} /><span className="text-[11px] font-semibold text-ink">{t.symbol.replace(/x$/, t.kind === "stock" ? "" : "")}</span>
-              </button>
-            ))}
-          </div>
+      <Sheet open={!!pick} onClose={() => setPick(null)} tall opaque header={
+        <div className="flex h-11 items-center gap-2.5 rounded-full bg-white/[0.08] px-3.5">
+          <Ico d={ICO.search} size={16} className="shrink-0 text-faint" />
+          <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setOpenSec(null); }} placeholder="Search tokens" className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
         </div>
-        <div className="mt-2">
-          {groups.map(([title, rows]) => rows.length === 0 ? null : (
-            <div key={title} className="mt-4">
-              <div className="px-1 text-[11px] font-semibold uppercase tracking-wider text-faint">{title}</div>
-              {rows.map((t) => (
-                <button key={t.id} type="button" onClick={() => choose(t)} className="flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left hover:bg-white/[0.04]">
-                  <Logo symbol={t.logo} size={36} />
-                  <span className="min-w-0 flex-1"><span className="block text-[14px] font-semibold text-ink">{t.symbol}</span><span className="block truncate text-[12px] text-faint">{t.name}</span></span>
-                  <span className="fig text-[13px] text-ink">{prettyBal(balOf(t))}</span>
-                </button>
+      }>
+        {needle ? (
+          <div className="pt-2">
+            {shown.map((t) => (
+              <TokRow key={t.id} t={t} bal={balOf(t)} px={priceOf(t)} onPick={() => choose(t)} />
+            ))}
+            {shown.length === 0 && <p className="mt-6 text-center text-[13px] text-dim">No tokens match that search.</p>}
+          </div>
+        ) : (
+          <div className="pt-3 pb-2">
+            <div className="flex gap-2">
+              {quick.map((t) => (
+                <Tile key={t.id} t={t} onPick={() => choose(t)} />
               ))}
             </div>
-          ))}
-          {shown.length === 0 && <p className="mt-6 text-center text-[13px] text-dim">No tokens match that search.</p>}
-        </div>
+
+            <SecHead icon={ICO.brief} label="Stocks" fresh />
+            <TileRow
+              tiles={stockTiles}
+              rest={stocksAll.length - stockTiles.length}
+              open={openSec === "stocks"}
+              onMore={() => setOpenSec(openSec === "stocks" ? null : "stocks")}
+              onPick={choose}
+            />
+            {openSec === "stocks" && stocksAll.map((t) => (
+              <TokRow key={t.id} t={t} bal={balOf(t)} px={priceOf(t)} onPick={() => choose(t)} />
+            ))}
+
+            <SecHead icon={ICO.ticket} label="Coupons" />
+            <TileRow
+              tiles={couponTiles}
+              rest={couponsAll.length - couponTiles.length}
+              open={openSec === "coupons"}
+              onMore={() => setOpenSec(openSec === "coupons" ? null : "coupons")}
+              onPick={choose}
+            />
+            {openSec === "coupons" && couponsAll.map((t) => (
+              <TokRow key={t.id} t={t} bal={balOf(t)} px={priceOf(t)} onPick={() => choose(t)} />
+            ))}
+
+            <SecHead icon={ICO.smile} label="Memes" />
+            <TileRow
+              tiles={memeTiles}
+              rest={memesAll.length - memeTiles.length}
+              open={openSec === "memes"}
+              onMore={() => setOpenSec(openSec === "memes" ? null : "memes")}
+              onPick={choose}
+            />
+            {openSec === "memes" && memesAll.map((t) => (
+              <TokRow key={t.id} t={t} bal={balOf(t)} px={priceOf(t)} onPick={() => choose(t)} />
+            ))}
+
+            <div className="mb-1 mt-6 flex items-center gap-1.5 px-0.5 text-faint">
+              <Ico d={ICO.trend} size={14} />
+              <span className="text-[14px] font-semibold text-ink">Tokens by 24H volume</span>
+            </div>
+            {volList.map((t) => (
+              <TokRow key={t.id} t={t} bal={balOf(t)} px={priceOf(t)} onPick={() => choose(t)} />
+            ))}
+          </div>
+        )}
       </Sheet>
       <TxModal tx={v.tx} onClose={v.closeTx} />
     </div>

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
 /** a sheet that rises from the bottom on phones and floats centered on desktop */
-export function Sheet({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title?: React.ReactNode; children: React.ReactNode; wide?: boolean }) {
+export function Sheet({ open, onClose, title, header, children, wide = false, tall = false, opaque = false }: { open: boolean; onClose: () => void; title?: React.ReactNode; header?: React.ReactNode; children: React.ReactNode; wide?: boolean; tall?: boolean; opaque?: boolean }) {
   const [el, setEl] = useState<HTMLElement | null>(null);
   useEffect(() => setEl(document.body), []);
   useEffect(() => {
@@ -24,11 +24,16 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
             transition={{ type: "spring", stiffness: 420, damping: 36 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.35 }} onDragEnd={(_, i) => i.offset.y > 110 && onClose()}
             onClick={(e) => e.stopPropagation()}
-            className={`glass-strong no-scrollbar relative max-h-[86svh] w-full overflow-y-auto rounded-t-[28px] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3 md:rounded-[28px] md:pb-6 ${wide ? "md:max-w-[560px]" : "md:max-w-[440px]"}`}
+            className={`${opaque ? "border border-white/[0.09] bg-[#0e1217]" : "glass-strong"} relative flex ${tall ? "h-[92svh] max-h-[92svh]" : "max-h-[86svh]"} w-full flex-col overflow-hidden rounded-t-[28px] pt-3 md:rounded-[28px] ${wide ? "md:max-w-[560px]" : "md:max-w-[440px]"}`}
           >
-            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15 md:hidden" />
-            {title && <div className="mb-4 text-center text-[15px] font-semibold text-ink">{title}</div>}
-            {children}
+            <div className="shrink-0 px-5">
+              <div className="mx-auto mb-3 h-[5px] w-12 rounded-full bg-white/35 md:hidden" />
+              {title && <div className="mb-4 text-center text-[15px] font-semibold text-ink">{title}</div>}
+              {header}
+            </div>
+            <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-[max(24px,env(safe-area-inset-bottom))] md:pb-6">
+              {children}
+            </div>
           </motion.div>
         </motion.div>
       )}
