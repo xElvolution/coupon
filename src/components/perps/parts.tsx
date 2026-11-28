@@ -103,10 +103,10 @@ export function BottomSheet({ open, onClose, children, title, always = false }: 
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
               drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.4 }} onDragEnd={(_, i) => i.offset.y > 120 && onClose()}
               onClick={(e) => e.stopPropagation()}
-              className="no-scrollbar absolute inset-x-0 bottom-0 mx-auto max-h-[88svh] max-w-[520px] overflow-y-auto rounded-t-3xl border-t border-line-2 bg-surface px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2"
+              className="glass-strong no-scrollbar absolute inset-x-0 bottom-0 mx-auto max-h-[88svh] max-w-[520px] overflow-y-auto rounded-t-[28px] px-5 pb-[max(24px,env(safe-area-inset-bottom))] pt-3"
             >
-              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-2" />
-              {title && <div className="mb-3 text-sm font-semibold text-ink">{title}</div>}
+              <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-white/15" />
+              {title && <div className="mb-4 text-center text-[15px] font-semibold text-ink">{title}</div>}
               {children}
             </motion.div>
           </motion.div>

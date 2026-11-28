@@ -11,3 +11,4 @@ AGENTS.md
 .deploy/devnet-*
 program/tests-perps/target/
 program/local-price-feed/target/
+scripts/icons/frames/
