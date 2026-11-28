@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useWallet } from "@/lib/wallet";
+import { useWalletModal } from "@/lib/wallet";
 import { openDeposit } from "@/components/app/DepositSheet";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { Logo } from "@/components/perps/parts";

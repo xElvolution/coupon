@@ -1,7 +1,7 @@
 "use client";
 import { explorerAddrUrl } from "@/lib/network";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useWallet } from "@/lib/wallet";
+import { useWalletModal } from "@/lib/wallet";
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { short } from "@/lib/format";

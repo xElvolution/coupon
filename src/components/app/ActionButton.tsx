@@ -1,5 +1,5 @@
 "use client";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useWalletModal } from "@/lib/wallet";
 import { useVault } from "../useVault";
 
 /** Primary action: opens the wallet modal when no devnet wallet is connected. */

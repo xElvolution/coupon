@@ -9,24 +9,8 @@ import { upcoming } from "@/components/dividends/parts";
 import { Logo } from "@/components/perps/parts";
 import { untilText } from "@/lib/dividends";
 import { BalanceBlock, NextDividendRow } from "@/components/v3/Hero";
-import { ActionOrb, type Act } from "@/components/v3/Actions";
 import { AssetList } from "@/components/v3/List";
-import { Info, Segment, Sheet } from "@/components/v3/ui";
-import { openDeposit } from "@/components/app/DepositSheet";
-
-const MAIN: Act[] = [
-  { label: "Convert", ico: "convert", href: "/app/trade" },
-  { label: "Split", ico: "split", href: "/app/split" },
-  { label: "Perps", ico: "perps", href: "/app/perps" },
-];
-const MORE: Act[] = [
-  { label: "Predict", ico: "predict", href: "/app/predictions" },
-  { label: "Dividends", ico: "calendar", href: "/app/dividends" },
-  { label: "Rewards", ico: "gift", href: "/app/referrals" },
-  { label: "Earn", ico: "earn", soon: true },
-  { label: "Share", ico: "share", soon: true },
-  { label: "Borrow", ico: "shield", soon: true },
-];
+import { Info, Segment } from "@/components/v3/ui";
 
 function Payouts() {
   const { assets } = useUniverse();
@@ -63,7 +47,6 @@ export default function Home() {
   const { assets } = useUniverse();
   const t = useTotals();
   const w = useWatchlist();
-  const [more, setMore] = useState(false);
   const [f, setF] = useState<F>("all");
   const rows = useMemo(() => {
     if (f === "all") return assets.filter((a) => a.price != null).sort((a, b) => Math.abs(b.change24h ?? 0) - Math.abs(a.change24h ?? 0)).slice(0, 10);
@@ -77,11 +60,6 @@ export default function Home() {
     <div className="space-y-8 md:space-y-12">
       <section className="mx-auto max-w-[760px] space-y-5">
         <BalanceBlock total={t.total} openPnl={t.openPnl} />
-        <div className="flex items-start justify-between sm:justify-center sm:gap-8">
-          <ActionOrb a={{ label: "Deposit", ico: "deposit" }} i={0} onClick={openDeposit} />
-          {MAIN.map((a, i) => <ActionOrb key={a.label} a={a} i={i + 1} />)}
-          <ActionOrb a={{ label: "More", ico: "more" }} i={4} onClick={() => setMore(true)} />
-        </div>
         <NextDividendRow assets={assets} claimable={t.claimable} projected={t.projected} />
       </section>
 
@@ -92,12 +70,6 @@ export default function Home() {
         <AssetList rows={rows} right={f === "dividends" ? "yield" : "change"} empty={f === "watch" ? "Star an asset to watch it" : "Nothing yet"} />
         <div className="mt-4 text-center"><Link href="/app/markets" className="glass inline-flex h-10 items-center rounded-full px-5 text-[13px] font-semibold text-ink hover:text-lime">All markets</Link></div>
       </section>
-
-      <Sheet open={more} onClose={() => setMore(false)} title="More">
-        <div className="grid grid-cols-3 gap-y-5 pb-2">
-          {MORE.map((a, i) => <ActionOrb key={a.label} a={a} i={i} onClick={() => a.href && setMore(false)} />)}
-        </div>
-      </Sheet>
     </div>
   );
 }

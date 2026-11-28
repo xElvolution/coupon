@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { animate } from "framer-motion";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useWallet } from "@/lib/wallet";
+import { useWalletModal } from "@/lib/wallet";
 import { Logo } from "@/components/perps/parts";
 import { useNow } from "@/components/ui/kit";
 import type { Asset } from "@/components/ui/useUniverse";

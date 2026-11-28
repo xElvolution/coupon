@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useWalletModal } from "@/lib/wallet";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
 import { TokenDot, TxModal } from "@/components/app/ui";

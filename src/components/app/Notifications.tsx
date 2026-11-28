@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useWallet } from "@/lib/wallet";
 import { useTotals } from "@/components/ui/useTotals";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";

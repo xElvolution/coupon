@@ -1,7 +1,7 @@
 "use client";
 import { Buffer } from "buffer";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { useConnection, useWallet } from "@/lib/wallet";
 import { PublicKey, Transaction, type TransactionInstruction } from "@solana/web3.js";
 import { CouponVault, TOKEN_2022, X_DECIMALS, USDC_DECIMALS, couponClaim, explainError, fromRaw, readScaledMultiplier, type MarketDeployment } from "@/lib/vault/sdk";
 import { DEPLOYMENT } from "@/lib/vault/deployment";

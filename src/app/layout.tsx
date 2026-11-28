@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import "@solana/wallet-adapter-react-ui/styles.css";
 import Providers from "@/components/Providers";
 import { getSnapshotFast } from "@/lib/cache";
 import { getChainMarketsFast } from "@/lib/vault-cache";

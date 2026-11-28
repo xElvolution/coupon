@@ -1,0 +1,162 @@
+"use client";
+/**
+ * The one place that knows about Privy. The rest of the app keeps using `useWallet`, `useConnection`
+ * and `useWalletModal` from here, so every reader of the connected wallet (vault, perps, predict,
+ * trader provider) gets the Privy wallet: an external Solana wallet (Phantom, Solflare, Backpack) or an
+ * embedded wallet created for email and social users.
+ *
+ * App ID: NEXT_PUBLIC_PRIVY_APP_ID only. Without it the app still builds and runs read only, and
+ * Connect wallet shows a short notice instead of a login.
+ *
+ * Signing happens locally in the wallet; transactions are sent through the RPC of the current cluster
+ * (lib/network.ts), so Privy never needs to know which cluster the app is on beyond the chain tag below.
+ */
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { Connection, PublicKey, Transaction, VersionedTransaction, type SendOptions } from "@solana/web3.js";
+import { PrivyProvider, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
+import { toSolanaWalletConnectors, useCreateWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
+import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
+import { NETWORK, RPC_URL } from "@/lib/network";
+import { Sheet } from "@/components/v3/ui";
+
+export const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "";
+export const PRIVY_ENABLED = PRIVY_APP_ID.length > 0;
+
+type AnyTx = Transaction | VersionedTransaction;
+type SignFn = <T extends AnyTx>(tx: T) => Promise<T>;
+
+export interface WalletState {
+  /** a wallet is available to sign: logged in and the wallet exists */
+  connected: boolean;
+  /** logged in, wallet still being created */
+  connecting: boolean;
+  publicKey: PublicKey | null;
+  wallet: { adapter: { name: string; icon?: string } } | null;
+  signTransaction?: SignFn;
+  signAllTransactions?: <T extends AnyTx>(txs: T[]) => Promise<T[]>;
+  sendTransaction: (tx: AnyTx, connection: Connection, opts?: SendOptions) => Promise<string>;
+  disconnect: () => Promise<void>;
+  openConnect: () => void;
+}
+
+const OFF: WalletState = {
+  connected: false, connecting: false, publicKey: null, wallet: null,
+  sendTransaction: async () => { throw new Error("Connect a wallet first"); },
+  disconnect: async () => {},
+  openConnect: () => {},
+};
+const Ctx = createContext<WalletState>(OFF);
+
+/** Privy's chain tag for the current cluster (localnet signs like devnet) */
+const CHAIN = NETWORK === "mainnet-beta" ? ("solana:mainnet" as const) : ("solana:devnet" as const);
+const WS_URL = RPC_URL.replace(/^http/, "ws").replace(":8899", ":8900");
+
+let shared: Connection | null = null;
+const connectionOnce = () => (shared ??= new Connection(RPC_URL, "confirmed"));
+export const useConnection = () => ({ connection: useMemo(connectionOnce, []) });
+
+export const useWallet = () => useContext(Ctx);
+export function useWalletModal() {
+  const { openConnect } = useContext(Ctx);
+  return useMemo(() => ({ visible: false, setVisible: (v: boolean) => { if (v) openConnect(); } }), [openConnect]);
+}
+
+const CONFIG: PrivyClientConfig = {
+  appearance: {
+    theme: "dark",
+    accentColor: "#c8f560",
+    logo: "/coupon-logo.png",
+    landingHeader: "Connect to COUPON",
+    walletChainType: "solana-only",
+    walletList: ["phantom", "solflare", "backpack", "detected_solana_wallets"],
+    showWalletLoginFirst: false,
+  },
+  // Google first (an embedded Solana wallet is created for it, so Google alone is enough), then email and X;
+  // Phantom, Solflare and Backpack are the secondary path
+  loginMethodsAndOrder: {
+    primary: ["google", "email", "twitter", "phantom"],
+    overflow: ["solflare", "backpack", "detected_solana_wallets"],
+  },
+  externalWallets: { solana: { connectors: toSolanaWalletConnectors() } },
+  embeddedWallets: { solana: { createOnLogin: "users-without-wallets" } },
+  solana: {
+    rpcs: {
+      [CHAIN]: { rpc: createSolanaRpc(RPC_URL), rpcSubscriptions: createSolanaRpcSubscriptions(WS_URL) },
+    },
+  },
+};
+
+function PrivyBridge({ children }: { children: React.ReactNode }) {
+  const { ready, authenticated, login, logout } = usePrivy();
+  const { wallets } = useWallets();
+  const { signTransaction } = useSignTransaction();
+  const { createWallet } = useCreateWallet();
+  const w = authenticated ? wallets[0] ?? null : null;
+  const address = w?.address ?? null;
+
+  const wRef = useRef(w);
+  wRef.current = w;
+  const signRef = useRef(signTransaction);
+  signRef.current = signTransaction;
+
+  const sign = useCallback<SignFn>(async (tx) => {
+    const cur = wRef.current;
+    if (!cur) throw new Error("Connect a wallet first");
+    const versioned = "version" in tx;
+    const bytes = versioned ? (tx as VersionedTransaction).serialize() : (tx as Transaction).serialize({ requireAllSignatures: false, verifySignatures: false });
+    const { signedTransaction } = await signRef.current({ transaction: bytes, wallet: cur, chain: CHAIN });
+    // hand back the same object with the wallet's signature on it, like an adapter does
+    if (versioned) (tx as VersionedTransaction).signatures = VersionedTransaction.deserialize(signedTransaction).signatures;
+    else (tx as Transaction).signatures = Transaction.from(signedTransaction).signatures;
+    return tx;
+  }, []);
+  const signAll = useCallback(async <T extends AnyTx>(txs: T[]) => { const out: T[] = []; for (const t of txs) out.push(await sign(t)); return out; }, [sign]);
+  const send = useCallback(async (tx: AnyTx, connection: Connection, opts?: SendOptions) => {
+    const signed = await sign(tx);
+    return connection.sendRawTransaction(signed.serialize(), opts);
+  }, [sign]);
+
+  const openConnect = useCallback(() => {
+    if (!ready) return;
+    if (!authenticated) { login(); return; }
+    // logged in but no wallet yet (embedded wallet creation was dismissed): offer it again
+    if (!wRef.current) createWallet().catch(() => {});
+  }, [ready, authenticated, login, createWallet]);
+  const disconnect = useCallback(async () => { await logout(); }, [logout]);
+
+  const value = useMemo<WalletState>(() => ({
+    connected: !!address,
+    connecting: authenticated && !address,
+    publicKey: address ? new PublicKey(address) : null,
+    wallet: w ? { adapter: { name: w.standardWallet.name, icon: w.standardWallet.name === "Privy" ? undefined : w.standardWallet.icon } } : null,
+    signTransaction: address ? sign : undefined,
+    signAllTransactions: address ? signAll : undefined,
+    sendTransaction: send,
+    disconnect,
+    openConnect,
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [address, authenticated, sign, signAll, send, disconnect, openConnect]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+function Unconfigured({ children }: { children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const value = useMemo<WalletState>(() => ({ ...OFF, openConnect: () => setOpen(true) }), []);
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      <Sheet open={open} onClose={() => setOpen(false)} title="Connect wallet">
+        <p className="py-6 text-center text-[13.5px] text-dim">Wallet sign in is not available yet.</p>
+      </Sheet>
+    </Ctx.Provider>
+  );
+}
+
+export function WalletProvider({ children }: { children: React.ReactNode }) {
+  if (!PRIVY_ENABLED) return <Unconfigured>{children}</Unconfigured>;
+  return (
+    <PrivyProvider appId={PRIVY_APP_ID} config={CONFIG}>
+      <PrivyBridge>{children}</PrivyBridge>
+    </PrivyProvider>
+  );
+}

@@ -14,8 +14,8 @@ import { Brand } from "../v3/Brand";
 import { BellButton, NotesSheet, useNotes, useUnread } from "./Notifications";
 import { Sheet, pctS, money } from "../v3/ui";
 import DepositSheet, { openDeposit } from "./DepositSheet";
-import { useWallet } from "@solana/wallet-adapter-react";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useWallet } from "@/lib/wallet";
+import { useWalletModal } from "@/lib/wallet";
 import { useTotals } from "../ui/useTotals";
 
 type NavItem = { href: string; label: string; icon: string; match: string[] };

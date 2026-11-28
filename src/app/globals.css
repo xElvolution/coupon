@@ -91,14 +91,16 @@ input[type="number"] { -moz-appearance: textfield; }
 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 
-/* wallet adapter modal on the COUPON system */
-.wallet-adapter-modal-wrapper { background: var(--color-surface) !important; border: 1px solid var(--color-line-2); border-radius: 20px !important; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6) !important; font-family: var(--font-sans) !important; }
-.wallet-adapter-modal-title { color: var(--color-ink) !important; font-family: var(--font-display) !important; font-weight: 400 !important; }
-.wallet-adapter-modal-list .wallet-adapter-button { color: var(--color-ink) !important; font-family: var(--font-sans) !important; border-radius: 12px !important; }
-.wallet-adapter-modal-list .wallet-adapter-button:hover { background: var(--color-surface-2) !important; }
-.wallet-adapter-modal-overlay { background: rgba(10, 11, 13, 0.72) !important; backdrop-filter: blur(14px) saturate(0.8); }
-.wallet-adapter-modal-list-more, .wallet-adapter-modal-middle-button { color: var(--color-ink) !important; }
-.wallet-adapter-modal-middle-button { background: var(--color-lime) !important; color: var(--color-bg) !important; }
+/* Privy login modal on the COUPON system: dark surface, lime accent */
+body {
+  --privy-border-radius-sm: 10px; --privy-border-radius-md: 14px; --privy-border-radius-lg: 20px; --privy-border-radius-full: 999px;
+  --privy-color-background: #0e1217; --privy-color-background-2: #141920; --privy-color-background-3: #1a2029;
+  --privy-color-foreground: #e8ece4; --privy-color-foreground-2: #b4bcc6; --privy-color-foreground-3: #8b95a1; --privy-color-foreground-4: #58616d;
+  --privy-color-foreground-accent: #07090c;
+  --privy-color-accent: #c8f560; --privy-color-accent-light: #dcff8a; --privy-color-accent-lightest: #eaffb8;
+  --privy-color-accent-dark: #a9d84a; --privy-color-accent-darkest: #8cb83a;
+  --privy-color-success: #2bd9a0; --privy-color-error: #ff5a6e; --privy-color-error-light: #3a1a20;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .marquee, .live-dot, .spin-slow, .tick { animation: none !important; }

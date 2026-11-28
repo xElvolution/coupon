@@ -4,7 +4,7 @@ import { useUniverse } from "@/components/ui/useUniverse";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { useWallet } from "@/lib/wallet";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
 import { GasNote, TokenDot, TxModal } from "@/components/app/ui";
