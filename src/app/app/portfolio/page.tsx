@@ -140,6 +140,18 @@ export default function Portfolio() {
         total={combinedTotal + solVal}
         cash={usdcAll}
         accounts={[
+          { id: "holdings", k: "Holdings",
+            sub: `${(usdcAll > 0.005 ? 1 : 0) + ((v.sol ?? 0) > 0 ? 1 : 0) + rows.filter(([x]) => { const r = val(x); return !!r && r.total - r.dv > 0.005; }).length} asset${((usdcAll > 0.005 ? 1 : 0) + ((v.sol ?? 0) > 0 ? 1 : 0) + rows.filter(([x]) => { const r = val(x); return !!r && r.total - r.dv > 0.005; }).length) === 1 ? "" : "s"}`,
+            v: usdcAll + solVal + rows.reduce((acc, [x]) => { const r = val(x); return acc + (r && r.total - r.dv > 0.005 ? r.total - r.dv : 0); }, 0),
+            day: rows.reduce((acc, [x]) => { const r = val(x); return acc + (r && r.total - r.dv > 0.005 ? dayPnl(r.total - r.dv, ch(x)) ?? 0 : 0); }, 0) + (dayPnl(solVal, ch("SOL")) ?? 0) || null,
+            help: "Coins and xStocks in this wallet. Open the Reader to look up Token-2022 xStock balances on mainnet for any address.",
+            reader: true, listTitle: "Assets",
+            items: [
+              ...(usdcAll > 0.005 ? [{ k: "USDC", logo: "USDC", sub: "USD Coin", v: usdcAll, href: "/app/trade", sub2: `${usdcAll.toFixed(2)} USDC` }] : []),
+              ...((v.sol ?? 0) > 0 ? [{ k: "SOL", logo: "SOL", sub: "Solana", v: solVal, pnl: dayPnl(solVal, ch("SOL")), href: "/app/asset/SOL", sub2: `${(v.sol ?? 0).toFixed(4)} SOL` }] : []),
+              ...rows.flatMap(([x, p]) => { const r = val(x); if (!r || r.total - r.dv <= 0.005) return []; const sv = r.total - r.dv;
+                return [{ k: x, logo: x, sub: get(x)?.name ?? x, v: sv, pnl: dayPnl(sv, ch(x)), href: `/app/asset/${x}`, sub2: `${(f(p.x) + f(p.p)).toFixed(4)} ${x}` }]; }),
+            ] },
           { id: "trading", k: "Trading", sub: `${perpRows.length} perp position${perpRows.length === 1 ? "" : "s"}`, v: perpValue,
             day: perpRows.length ? perpRows.reduce((acc, r) => acc + r.view.pnl + r.view.funding, 0) : null,
             avail: pacct.balance ?? 0, inUse: perpEquity,
@@ -149,13 +161,11 @@ export default function Portfolio() {
               ...perpRows.map((r) => ({ k: `${r.m.symbol}-PERP`, logo: r.m.symbol, sub: `${r.m.name} · ${r.p.side === 0 ? "Long" : "Short"}`, v: Math.max(0, r.view.equity), pnl: r.view.pnl + r.view.funding, href: `/app/perps?m=${r.m.symbol}` })),
               ...(pacct.lp > 0 ? [{ k: "House pool", logo: "USDC", sub: `${pacct.lp.toFixed(2)} shares`, v: pacct.lp * (perps?.pool?.sharePrice ?? 1), href: "/app/perps" }] : []),
             ] },
-          { id: "vault", k: "Split & coupon positions", sub: `${rows.length} stock${rows.length === 1 ? "" : "s"} in the vault`, v: (v.owner ? total : 0) + solVal,
-            day: (rows.reduce((acc, [x]) => { const r = val(x); return acc + (r ? dayPnl(r.total, ch(x)) ?? 0 : 0); }, 0)) + (dayPnl(solVal, ch("SOL")) ?? 0) || null,
+          { id: "vault", k: "Split & coupon positions", sub: `${rows.length} stock${rows.length === 1 ? "" : "s"} in the vault`, v: v.owner ? total - cash : 0,
+            day: rows.length ? rows.reduce((acc, [x]) => { const r = val(x); return acc + (r ? dayPnl(r.total, ch(x)) ?? 0 : 0); }, 0) : null,
             help: "Stocks you split in the vault. Each stock can sit as the xStock itself, as the share part (price only), or as the coupon part (dividends only). Today's P&L uses each stock's 24 hour price change.",
             onRefresh: () => v.refresh(),
             items: [
-              ...(vaultCash > 0.005 ? [{ k: "USDC", logo: "USDC", sub: "USD Coin", v: vaultCash, href: "/app/trade", sub2: `${vaultCash.toFixed(2)} USDC` }] : []),
-              ...((v.sol ?? 0) > 0 ? [{ k: "SOL", logo: "SOL", sub: "Solana", v: solVal, pnl: dayPnl(solVal, ch("SOL")), href: "/app/asset/SOL", sub2: `${(v.sol ?? 0).toFixed(4)} SOL` }] : []),
               ...rows.flatMap(([x, p]) => { const cm = v.markets[x], m = get(x); if (!cm || !m?.xPrice) return []; const t = m.under ?? x; const out: { k: string; logo: string; sub: string; v: number; href: string; sub2: string }[] = [];
               if (f(p.x) > 0) out.push({ k: x, logo: x, sub: m.name ?? t, v: f(p.x) * (cm.multiplier ?? 1) * m.xPrice, href: `/app/asset/${x}`, sub2: `${f(p.x).toFixed(4)} ${x}` });
               if (f(p.p) > 0) out.push({ k: `${t} share`, logo: x, sub: "Price part", v: f(p.p) * (cm.mBase ?? 1) * m.xPrice, href: `/app/split?x=${x}`, sub2: `${f(p.p).toFixed(4)} shares` });

@@ -9,7 +9,7 @@ import { Logo } from "@/components/perps/parts";
 import { Info, Sheet } from "@/components/v3/ui";
 
 export type Line = { k: string; sub: string; v: number; href: string; logo?: string; pnl?: number | null; sub2?: string };
-export type Account = { id: string; k: string; sub: string; v: number; day: number | null; avail?: number; inUse?: number; help: string; items: Line[]; onRefresh?: () => void };
+export type Account = { id: string; k: string; sub: string; v: number; day: number | null; avail?: number; inUse?: number; help: string; items: Line[]; onRefresh?: () => void; reader?: boolean; listTitle?: string };
 export type Hist = { id: string; at: number; type: string; amount: string; url: string };
 
 const ACTS: { label: string; ico: FlatName; href?: string; deposit?: boolean; note?: string }[] = [
@@ -79,7 +79,7 @@ function ReaderSheet({ open, onClose, initial }: { open: boolean; onClose: () =>
 const EyeIco = ({ hide }: { hide: boolean }) => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">{hide ? <path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.6 9.6 0 0 0 4.4-1" /> : <><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" /><circle cx="12" cy="12" r="2.6" /></>}</svg>;
 
 /** full page account detail: back, centered title, help and history on the right */
-function AccountPage({ a, hide, flip, onBack, onHistory }: { a: Account; hide: boolean; flip: () => void; onBack: () => void; onHistory: () => void }) {
+function AccountPage({ a, hide, flip, onBack, onHistory, onReader }: { a: Account; hide: boolean; flip: () => void; onBack: () => void; onHistory: () => void; onReader?: () => void }) {
   const [small, setSmall] = useState(false);
   const [q, setQ] = useState<string | null>(null);
   const [help, setHelp] = useState(false);
@@ -101,6 +101,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory }: { a: Account; hide: b
           <button aria-label="Back" onClick={back} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></button>
           <div className="text-center text-[16px] font-semibold text-ink">{a.k}</div>
           <div className="flex items-center text-dim">
+            {onReader && <button onClick={onReader} className="flex h-9 items-center gap-1 rounded-full px-2 text-[12.5px] font-semibold hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>}
             <button aria-label="Help" onClick={() => setHelp(true)} className="grid h-9 w-9 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></svg></button>
             <button aria-label="History" onClick={onHistory} className="grid h-9 w-9 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5M9 13h6M9 17h4" /></svg></button>
           </div>
@@ -134,7 +135,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory }: { a: Account; hide: b
         {note && <div className="mt-3 text-center text-[12px] text-dim">{note}</div>}
 
         <div className="mt-8 flex items-center justify-between">
-          <h2 className="text-[16px] font-semibold text-ink">Positions</h2>
+          <h2 className="text-[16px] font-semibold text-ink">{a.listTitle ?? "Positions"}</h2>
           <div className="flex items-center text-faint">
             {a.onRefresh && <button aria-label="Refresh" onClick={a.onRefresh} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" /></svg></button>}
             <button aria-label="Search" onClick={() => setQ(q == null ? "" : null)} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4-4" /></svg></button>
@@ -216,10 +217,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
       {on ? (
         <>
           <section className="mt-8 pb-8">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[16px] font-semibold text-ink">Accounts</h2>
-              <button onClick={() => setReader(true)} className="flex h-8 items-center gap-1.5 rounded-full px-2 text-[12.5px] font-semibold text-dim hover:text-ink"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>
-            </div>
+<h2 className="text-[16px] font-semibold text-ink">Accounts</h2>
             <div className="mt-1">
               {accounts.map((a) => (
                 <button key={a.id} onClick={() => setAcct(a.id)} className="flex w-full items-center justify-between py-3 text-left">
@@ -229,7 +227,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
               ))}
             </div>
           </section>
-          {acct && accounts.find((a) => a.id === acct) && <AccountPage a={accounts.find((a) => a.id === acct)!} hide={hide} flip={flip} onBack={() => setAcct(null)} onHistory={() => setHistOpen(true)} />}
+          {acct && accounts.find((a) => a.id === acct) && <AccountPage a={accounts.find((a) => a.id === acct)!} hide={hide} flip={flip} onBack={() => setAcct(null)} onHistory={() => setHistOpen(true)} onReader={accounts.find((a) => a.id === acct)?.reader ? () => setReader(true) : undefined} />}
           <ReaderSheet open={reader} onClose={() => setReader(false)} initial={address} />
           <Sheet open={histOpen} onClose={() => setHistOpen(false)} title="History">
             {history.length === 0 ? <div className="py-8 text-center text-[13px] text-faint">No transactions yet</div> : history.map((h) => (
