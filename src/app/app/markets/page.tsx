@@ -104,8 +104,8 @@ function MarketsInner() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-[24px] font-semibold tracking-tight text-ink">Markets</h1>
+        <div className="w-full sm:w-auto">
+          <h1 className="text-center text-[24px] font-semibold tracking-tight text-ink sm:text-left">Markets</h1>
           <div className="mt-0.5 flex items-center gap-3"><HoursChip kind="stock" /><HoursChip kind="crypto" /></div>
         </div>
         <Link href="/app/dividends" className="hidden items-center gap-2 rounded-full border border-lime/30 bg-lime/10 px-3 py-1.5 text-[12px] text-lime sm:inline-flex">{payers.length} stocks pay dividends · avg {(avgYield * 100).toFixed(2)}% a year ›</Link>
