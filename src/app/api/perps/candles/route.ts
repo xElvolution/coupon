@@ -3,7 +3,7 @@ import { specBySymbol } from "@/lib/perps/markets";
 
 export const dynamic = "force-dynamic";
 
-/** Real xStock spot candles from the deepest Solana pool (GeckoTerminal), cached a minute. */
+/** Real spot candles (xStock or crypto) from the highest volume Solana pool on GeckoTerminal, cached a minute. */
 const TF: Record<string, { unit: "minute" | "hour" | "day"; agg: number }> = {
   "15m": { unit: "minute", agg: 15 }, "1h": { unit: "hour", agg: 1 }, "4h": { unit: "hour", agg: 4 }, "1D": { unit: "day", agg: 1 },
 };
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   try {
     let pool = pools.get(spec.mint);
     if (!pool) {
-      const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${spec.mint}/pools?page=1`, { headers: { accept: "application/json" } });
+      const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${spec.mint}/pools?page=1&sort=h24_volume_usd_desc`, { headers: { accept: "application/json" } });
       const j = (await r.json()) as { data: { attributes: { address: string } }[] };
       pool = j.data[0]?.attributes.address;
       if (!pool) throw new Error("no pool");

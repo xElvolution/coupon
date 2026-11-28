@@ -4,6 +4,16 @@
   "programId": "FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg",
   "usdcMint": "AsGSH7q37BC9Zd8P7iUxtka64dv9LimCJVysSeTZE7av",
   "faucet": "coupon",
-  "keeper": "",
-  "markets": []
+  "keeper": "7WFRcBsFwAxDKKV9FU5SHUZR5afB3m5ygjTNqbmQ5mwG",
+  "markets": [
+    {
+      "symbol": "SOL",
+      "market": "FwQakgF8aEhCK57ahKuuub9AJq6T9CEw6wLvFSdPyb6C",
+      "priceAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+      "feedId": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+      "mint": "So11111111111111111111111111111111111111112"
+    }
+  ],
+  "deployedAt": 1795838563,
+  "initSig": "3Rd6o4jVJfoLGpEZAVWLYbiMvVucofHuLAGmMmsamWT47HypZkyUiUtseB9aPFNGRUSyAGK1nt8XkxNuvpLcMGoP"
 }

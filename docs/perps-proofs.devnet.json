@@ -1,0 +1,145 @@
+{
+  "cluster": "devnet",
+  "program": "FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg",
+  "market": "FwQakgF8aEhCK57ahKuuub9AJq6T9CEw6wLvFSdPyb6C",
+  "pythPriceAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+  "pythFeed": "Crypto.SOL/USD ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+  "wallet": "3W3aZbtL7uQKSPB63C2LnqCGEC3pNrZtBM2EqqByNbD7",
+  "keeper": "7WFRcBsFwAxDKKV9FU5SHUZR5afB3m5ygjTNqbmQ5mwG",
+  "at": "2026-11-28T04:06:49.520Z",
+  "note": "Every signature below is a devnet transaction against the real Pyth SOL/USD receiver account. Orders and the liquidation were executed by the keeper process.",
+  "flows": [
+    {
+      "step": "faucet: 10,000 test USDC (coupon_faucet admin_mint)",
+      "sig": "yqJsishnxPvJJLdt3NV6NvNtTwMpSM1RNYWTj4NFz6LWW9f818x1rbpW5uEk71GEAJnrxQ62kKdTSt38T2r1tvr",
+      "by": "test wallet"
+    },
+    {
+      "step": "LP deposit 1,000 USDC",
+      "sig": "TM4tPi4CFGh1ZguZZ66EXRS5WNe5gB8e9UEzEq42k9zKWYYM5Fjqh3G6C23WVihMPW92kmVEmmJq7q8N6Sqjvoz",
+      "by": "test wallet"
+    },
+    {
+      "step": "LP withdraw half of the LP shares",
+      "sig": "575QPCoencYezbNw4zKsaSRaUzTViJYqzgFyHR4EeWznA11VcKvSn9poshky1AhSTT7L9B6K6tD6sBYVeDW93LNf",
+      "by": "test wallet",
+      "detail": "500000000 shares"
+    },
+    {
+      "step": "market open long $2,000 at 10x",
+      "sig": "RT5mLvTpvxAfAPfJqdbBJ51Yj7r5jFqhD8LsN1fV9aKip36VYRid6pHMzwing21ZxbobQQ33MiX7AAzNk3z2YBn",
+      "by": "test wallet",
+      "detail": "Pyth SOL/USD 71.7086"
+    },
+    {
+      "step": "add collateral $50",
+      "sig": "VwugxvXZtAt6BhEV6smjJtoh6VX176EBGPeDvwBymzJDhj1HupDMyBHB3kHNPqwcSfWPFJ4VSLZrMpmwHwgZ3Vz",
+      "by": "test wallet"
+    },
+    {
+      "step": "remove collateral $25",
+      "sig": "5kzPVQGNsF7xfoDsrRUK6hSMn7DAVaCWfv6SyK3nDqTxJP68W7t3Nh81ibe6xLtvcUMdypvkeFVdhwEMSALWXK7A",
+      "by": "test wallet"
+    },
+    {
+      "step": "market close half the long",
+      "sig": "24ioU9ED6w9EhtrP3WaUFCcMRspgLezYVRJ3D7x4Dh1jcJpDJ67QWvpP824iutaYWeyTXBoRXiqtD5pyPT5cwDCv",
+      "by": "test wallet"
+    },
+    {
+      "step": "place take profit on the long",
+      "sig": "4rEqMQUJrn17KhUKpvAAbTqMuNQtbkLnuqbHY7Z3b794GUaMskDpTnDRmfyNdNFksngQgqnyizLSK2LEQCTXRpB5",
+      "by": "test wallet",
+      "detail": "trigger 71.5651, mark 71.7086"
+    },
+    {
+      "step": "keeper fills the take profit",
+      "sig": "5StKXZimvGFQqxZ12oDgFMo8ya1mzLsSuKMFu1bamxhw8LAt142ZmM6KEFQd2Kp1JUUULa2cJmGg2bkpjpRwh27a",
+      "by": "keeper"
+    },
+    {
+      "step": "market open short $1,500 at 10x",
+      "sig": "qEN7XFEcrhkiB7cogKBbyUfjtEtMeCfer7GonuuocMTeVnUEp6UDnR1gjZUinswXBAvaPe6CyE6Vu9YLivhvm6K",
+      "by": "test wallet"
+    },
+    {
+      "step": "place stop loss on the short",
+      "sig": "4DpBDgKv68uJmJPF6M43TN1SzvR6fhEnjSRrwqcvwrQai3r5KMtYBzqmRJqGoAKHKxcGafykHqMcHdSv8M7MU26D",
+      "by": "test wallet",
+      "detail": "trigger 71.5651, mark 71.7086"
+    },
+    {
+      "step": "keeper fills the stop loss",
+      "sig": "4XECCthCmiKYU34rN6myyRRLFMdDVmPoHW8oNtMBogaQy2uuiyZCQ8gziB1414WkU4yomYgMmCQfNpiMCpfh7w5W",
+      "by": "keeper"
+    },
+    {
+      "step": "place limit long $1,000 at 10x",
+      "sig": "Wjxfs39qsghQW36ehb7BWFHpZLdKF4yjqRyTTH7QKxQBnmjjiP69jjJ4ChwDWxEnEpewvYaZK5CJnLvsnmqhxZ9",
+      "by": "test wallet",
+      "detail": "limit 71.8520, mark 71.7086"
+    },
+    {
+      "step": "keeper fills the limit long",
+      "sig": "H9T7P111Yx8cpnNj3YqStBLaorTNcTxxS1o2Gb1jZN6p2nVFtDBfVeFENstSde5dLEqXoETNZe8AAo2PdH58MgG",
+      "by": "keeper"
+    },
+    {
+      "step": "market close the limit long",
+      "sig": "YgbDVh8Jqf99avhUpQXNVKqbW2ckg1zTh5S1HAD8h3pDJeBsYYuf5ymyEHpqEanx2Pviw4m4dCABeH2W4k22CKL",
+      "by": "test wallet"
+    },
+    {
+      "step": "place limit long far below the mark",
+      "sig": "5mZW9r8WhGkosUDrVbDeNUtRWKG4EPL5YZtqEDU8R1feDy6ud5u5YoYW5husn1tVvaNWJc7e5bTMKbDpgCg6tr25",
+      "by": "test wallet"
+    },
+    {
+      "step": "cancel that limit order",
+      "sig": "3HhyKWd1aTPahVeicetWDzHLCT53CRhqHeKPFhifhrRE4c5d4PwyzDWN4tSZgfHsjBV7cMSpNsjXFMaDjrZdH3yA",
+      "by": "test wallet"
+    },
+    {
+      "step": "market open long $1,000 at 19x",
+      "sig": "KQmyVakYrxgXg2YpewGm4tzhrock7dSbdNShEgXsMDLNpn6Z8xJSs1diTBfVybwY6Y3x4WwmH6VUsyetWB9uds2",
+      "by": "test wallet"
+    },
+    {
+      "step": "admin sets maintenance margin to 6% (test)",
+      "sig": "5vttGyN5xDEW6WYT5hASVqCUsLjaK4xzZ6PygqD2PcPEXWsVUDjJvKXTkDETwYQ9gjkgjS2UzvPhAQ7c1yTwhzPe",
+      "by": "perps admin"
+    },
+    {
+      "step": "keeper liquidates the 19x long",
+      "sig": "S9Zj2TuSvbg66MgjC7JH6ETV58s9jxNCikh5mydP1AAL5d3iJ1H52c2woZAkFvrk3G8negnwcnuucMnfe2yVNwR",
+      "by": "keeper"
+    },
+    {
+      "step": "admin restores maintenance margin to 2.5%",
+      "sig": "47Xs8D3A7WXtPw6qvtLCbkHzuK7yyCimQqLVoW5fap7pEpixhYjTtYoy471UC1emzkNPCf8MuHMZTxUKnr5Uj1Vn",
+      "by": "perps admin"
+    },
+    {
+      "step": "keeper accrues funding on the SOL market (update_funding)",
+      "sig": "5eKceYBsgMqy6cqDwDW5veYxQwJP12z2UToX5jzp8z9KqWiCP3RwBNcNAYZAh31zPS86EJzn8P9NTxwFE9Ba47bq",
+      "by": "keeper"
+    },
+    {
+      "step": "app UI: one tap wallet opens long $1,000 SOL at 10x from /app/perps",
+      "sig": "2ABXve8zp27A4nfzDSCt2587htzi3dhHLx1WTFTWWEnpybeHBjU3jBMPp225fVQTtS7iKoiaE6mgHnXhHjRZoroD",
+      "by": "app (one tap wallet CUh6\u2026fhbW)"
+    },
+    {
+      "step": "app UI: one tap wallet buys 25 mUSDC of YES on 'MSFTx above $500 at Dec 4 21:00 UTC?' (pm-AMM)",
+      "sig": "2uug2YgyTsXQxaBzj5NYmSfnuYnjaX5wTHxtnWPeK9PtCwvKR6A7XwHrYUpmTN6SymfUDrfkN5x6XxeBoo7EASY2",
+      "by": "app (one tap wallet CUh6\u2026fhbW)"
+    }
+  ],
+  "setup": {
+    "deploy": "3W1zBRUQRevCV46wqWa7DYBvoBmoABs3ECtzppgVKB4M62j7bfKyffVR3FKzuMbvUgdG4X3poUWgaU8sp6yKRcRF",
+    "initConfig": "3Rd6o4jVJfoLGpEZAVWLYbiMvVucofHuLAGmMmsamWT47HypZkyUiUtseB9aPFNGRUSyAGK1nt8XkxNuvpLcMGoP",
+    "addMarketSOL": "5tMzcKNu74ec3ygAfUqVFpdTw9mQg3QkVyHn6KfrquNXp843DHhSWBKEinE6Kd4cvAwughDKWhvQLJWhtv6gBxny",
+    "seedUsdcMint": "5ir5MviQ7gVopxF25wzLohXNgk5Y8hsZaGLxMr9cefyUs1kVHxcpwRBBhyaBBJTrDYDC7Qhbv5Nd7eC6to6yureA",
+    "seedLp250k": "29Pg6VbdN1wXWfptTMQCd2j7XXpou7DXD1NdCrG3WcscUUvYyDvr5VFSWHTiPoibk8Xs4qghJCfmu6MNenkWKVuG"
+  }
+}

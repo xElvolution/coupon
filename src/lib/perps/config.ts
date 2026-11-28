@@ -16,7 +16,7 @@ export interface PerpsRegistry {
   markets: { symbol: string; market: string; priceAccount: string; feedId: string; mint: string }[];
 }
 
-const CLUSTER = (process.env.NEXT_PUBLIC_PERPS_CLUSTER || "local") as "local" | "devnet";
+const CLUSTER = (process.env.NEXT_PUBLIC_PERPS_CLUSTER || "devnet") as "local" | "devnet";
 export const PERPS_REG: PerpsRegistry = (CLUSTER === "devnet" ? devnet : local) as PerpsRegistry;
 export const PERPS = {
   cluster: PERPS_REG.cluster,

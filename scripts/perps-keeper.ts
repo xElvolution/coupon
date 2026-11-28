@@ -4,13 +4,19 @@
 //   bun scripts/perps-keeper.ts watch     liquidate, fill triggered limit / take profit / stop loss orders, accrue funding,
 //                                         book dividends when Backed raises an xStock multiplier on mainnet
 //   bun scripts/perps-keeper.ts all       feed + watch in one process (local)
-// Cluster: PERPS_CLUSTER=local|devnet (default local). Keys in .keys/ (never printed).
+//   PERPS_CLUSTER=devnet bun scripts/perps-keeper.ts setup         devnet: init config, list every market whose Pyth
+//                                         account on devnet is fresh, seed the LP pool with Coupon test USDC
+//   PERPS_CLUSTER=devnet bun scripts/perps-keeper.ts list <SYMBOL> devnet: list one more market (fresh Pyth account required)
+// Cluster: PERPS_CLUSTER=local|devnet (default local). Keys in .keys/ or env (never printed).
+// Devnet prices are the real Pyth Solana receiver accounts (sponsored push feeds, shard 0). Nothing is written to them.
 import fs from "fs";
 import { Connection, Keypair, PublicKey, SystemProgram, Transaction, TransactionInstruction, LAMPORTS_PER_SOL } from "@solana/web3.js";
 import { createInitializeMint2Instruction, getMintLen, createAssociatedTokenAccountIdempotentInstruction, getAssociatedTokenAddressSync, createMintToInstruction } from "@solana/spl-token";
 import { PerpsClient, TOKEN_2022, PYTH_RECEIVER, decodePrice, pnl, funding, accrued, type Params, type MarketState, type PositionState, type OrderState } from "../src/lib/perps/sdk";
 import { PERP_SPECS } from "../src/lib/perps/markets";
-import { readMultiplier } from "../src/lib/predict/oracle";
+import { readMultiplier, pythPushAccount } from "../src/lib/predict/oracle";
+import { CouponVault } from "../src/lib/vault/sdk";
+import { DEPLOYMENT } from "../src/lib/vault/deployment";
 import { keypairSigner, sendPolling } from "../src/lib/predict/send";
 import type { PerpsRegistry } from "../src/lib/perps/config";
 
@@ -81,10 +87,74 @@ async function feedOnce() {
   if (ixs.length) await send(ixs);
 }
 
-const PARAMS: Params = { openFeeBps: 6, liqFeeBps: 50, maintBps: 250, maxConfBps: 100, maxAge: 60, fundBpsHour: 10, paused: 0 };
+// devnet push feeds update about every 30 s, so a 90 s window keeps every live feed usable
+const PARAMS: Params = { openFeeBps: 6, liqFeeBps: 50, maintBps: 250, maxConfBps: 100, maxAge: CLUSTER === "devnet" ? 90 : 60, fundBpsHour: 10, paused: 0 };
+
+/** A devnet market is listable only when its Pyth receiver account exists, is fully verified and published recently. */
+async function freshOnDevnet(feedId: string, maxAge = 90) {
+  const acct = pythPushAccount(feedId);
+  const p = decodePrice(await conn.getAccountInfo(acct));
+  const ok = !!p && Math.floor(Date.now() / 1000) - p.publishTime <= maxAge;
+  return { acct, ok, age: p ? Math.floor(Date.now() / 1000) - p.publishTime : null };
+}
+
+async function listDevnet(symbol: string) {
+  const s = PERP_SPECS.find((x) => x.symbol === symbol);
+  if (!s) throw new Error(`unknown market ${symbol}`);
+  const f = await freshOnDevnet(s.feedId);
+  if (!f.ok) throw new Error(`${symbol}: Pyth account ${f.acct.toBase58()} is not fresh on devnet (age ${f.age ?? "none"} s)`);
+  const reg = loadReg();
+  if (reg.markets.some((m) => m.symbol === symbol)) return log("already listed", symbol);
+  const mult = s.kind === "xstock" ? await multiplier12(s.mint).catch(() => 1_000_000_000_000n) : 1_000_000_000_000n;
+  const sig = await send([client.addMarket(admin.publicKey, s.symbol, s.feedId, s.maxLeverage, 2_000_000n * 1_000_000n, mult)], admin);
+  reg.markets.push({ symbol: s.symbol, market: client.market(s.symbol).toBase58(), priceAccount: f.acct.toBase58(), feedId: s.feedId, mint: s.mint });
+  saveReg(reg);
+  log("market", s.symbol, sig);
+}
+
+function faucetAdmin(): Keypair {
+  const raw = process.env.COUPON_ADMIN_KEY ?? fs.readFileSync(".keys/deployer.json", "utf8");
+  return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
+}
+
+async function setupDevnet() {
+  const reg = loadReg();
+  const usdc = new PublicKey(reg.usdcMint);
+  if (!DEPLOYMENT) throw new Error("no Coupon devnet deployment");
+  const vault = new CouponVault(DEPLOYMENT);
+  if (!vault.usdc.equals(usdc)) throw new Error("registry usdcMint is not the Coupon devnet USDC");
+  let initSig = reg.initSig;
+  if (!(await client.fetchConfig(conn))) {
+    initSig = await send([client.initConfig(admin.publicKey, usdc, keeper.publicKey, PARAMS)], admin);
+    log("init", initSig);
+  }
+  Object.assign(reg, { keeper: keeper.publicKey.toBase58(), deployedAt: reg.deployedAt ?? Math.floor(Date.now() / 1000), initSig });
+  saveReg(reg);
+  for (const s of PERP_SPECS) {
+    const f = await freshOnDevnet(s.feedId);
+    if (!f.ok) { log("skip", s.symbol, "Pyth account not fresh on devnet", f.acct.toBase58(), "age", f.age ?? "none"); continue; }
+    await listDevnet(s.symbol);
+  }
+  const listed = loadReg();
+  if (!listed.markets.length) throw new Error("no market has a fresh Pyth account on devnet");
+  // seed the LP pool: the Coupon faucet admin mints test USDC to the perps admin, who deposits it
+  const seed = BigInt(process.env.PERPS_LP_SEED ?? "250000") * 1_000_000n;
+  const fa = faucetAdmin();
+  const ata = getAssociatedTokenAddressSync(usdc, admin.publicKey, false, TOKEN_2022);
+  const lpAta = getAssociatedTokenAddressSync(client.lpMint, admin.publicKey, false, TOKEN_2022);
+  await send([
+    createAssociatedTokenAccountIdempotentInstruction(admin.publicKey, ata, admin.publicKey, usdc, TOKEN_2022),
+    createAssociatedTokenAccountIdempotentInstruction(admin.publicKey, lpAta, admin.publicKey, client.lpMint, TOKEN_2022),
+  ], admin);
+  const mintSig = await sendPolling(conn, [vault.adminMint(fa.publicKey, usdc, ata, seed)], admin.publicKey, keypairSigner(admin), [fa]);
+  log("test USDC minted to perps admin", mintSig);
+  const pairs = listed.markets.map((m) => ({ market: new PublicKey(m.market), price: new PublicKey(m.priceAccount) }));
+  const lpSig = await send([client.lp("deposit", admin.publicKey, usdc, ata, lpAta, seed, 0n, pairs)], admin);
+  log("lp seeded", (seed / 1_000_000n).toString(), "USDC", lpSig);
+}
 
 async function setup() {
-  if (CLUSTER !== "local") throw new Error("devnet setup runs after deploy: see docs/perps.md");
+  if (CLUSTER === "devnet") return setupDevnet();
   for (const k of [admin, keeper]) {
     if ((await conn.getBalance(k.publicKey)) < 5 * LAMPORTS_PER_SOL) {
       const sig = await conn.requestAirdrop(k.publicKey, 100 * LAMPORTS_PER_SOL);
@@ -195,7 +265,7 @@ async function watchOnce() {
     lastDividendCheck = now;
     for (const m of markets) {
       const spec = reg.markets.find((x) => x.market === m.address.toBase58());
-      if (!spec) continue;
+      if (!spec || PERP_SPECS.find((x) => x.symbol === spec.symbol)?.kind !== "xstock") continue;
       try {
         const next = await multiplier12(spec.mint);
         if (next > m.multiplier) {
@@ -216,7 +286,8 @@ async function loop(fn: () => Promise<void>, ms: number, name: string) {
 
 const cmd = process.argv[2];
 if (cmd === "setup") await setup();
-else if (cmd === "feed") await loop(feedOnce, 2000, "feed");
+else if (cmd === "list") await listDevnet(process.argv[3]);
+else if (cmd === "feed") { if (CLUSTER !== "local") throw new Error("feed writes the local Pyth stand-in; devnet reads the real Pyth accounts"); await loop(feedOnce, 2000, "feed"); }
 else if (cmd === "watch") await loop(watchOnce, 3000, "watch");
-else if (cmd === "all") await Promise.all([loop(feedOnce, 2000, "feed"), loop(watchOnce, 3000, "watch")]);
+else if (cmd === "all") await Promise.all([...(CLUSTER === "local" ? [loop(feedOnce, 2000, "feed")] : []), loop(watchOnce, 3000, "watch")]);
 else console.log("usage: bun scripts/perps-keeper.ts setup|feed|watch|all");

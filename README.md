@@ -216,7 +216,8 @@ program no longer reads them).
 
 USDC margined xStock perps up to 20x with Pyth pricing, skew and dividend funding,
 liquidations, limit / take profit / stop loss orders and an LP pool. Tested on LiteSVM and a
-local validator; devnet deploy pending. See [docs/perps.md](docs/perps.md).
+local validator, and deployed on devnet (`FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg`) with
+SOL-PERP on the real Pyth SOL/USD account. See [docs/perps.md](docs/perps.md).
 
 ## Remaining gaps
 

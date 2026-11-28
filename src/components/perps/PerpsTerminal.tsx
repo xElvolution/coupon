@@ -34,7 +34,7 @@ function useCandles(symbol: string, tf: Tf) {
           return tf === "1D" ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
         };
         setRows(withMas(j.candles, label));
-        setSource(`xStock spot · ${j.source}`);
+        setSource(`${symbol.endsWith("x") ? "xStock" : symbol} spot · ${j.source}`);
       }).catch(() => {});
     load();
     const id = setInterval(load, 60_000);
@@ -100,7 +100,7 @@ export default function PerpsTerminal() {
             <Stat k="Oracle" v={<span className="inline-flex items-center gap-1"><span className={`h-1.5 w-1.5 rounded-full ${ageS <= (s.params?.maxAge ?? 60) ? "bg-[#16C784] live-dot" : "bg-[#EA3943]"}`} />{ageS}s · ±{fmtPx(m.conf)}</span>} />
             <Stat k="Open interest" v={<><span className="text-[#16C784]">{fmtCompact(m.longOi)}</span><span className="text-faint"> / </span><span className="text-[#EA3943]">{fmtCompact(m.shortOi)}</span></>} />
             <Stat k="Funding 1h · long" v={<span className={m.fundingLongHour >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{signed(m.fundingLongHour * 100, 4)}%</span>} />
-            <Stat k="Dividends" v={<span className="text-lime">×{m.multiplier.toFixed(6)} · {m.dividends} booked</span>} />
+            {m.kind === "xstock" && <Stat k="Dividends" v={<span className="text-lime">×{m.multiplier.toFixed(6)} · {m.dividends} booked</span>} />}
             <Stat k="24h volume" v={fmtCompact(m.volume24h)} />
             <Stat k="Network" v={<span className="text-share">{PERPS.cluster === "devnet" ? "Solana devnet" : "Local validator"}</span>} />
           </div>
@@ -281,7 +281,7 @@ function Ticket({ s, m, acct, run, initialSide = 0 }: { s: PerpsState; m: PerpMa
         <KV k="Liquidation price" v={<span className="text-[#F5A524]">{fmtPx(liq)}</span>} />
         <KV k={`Fee ${(p.openFeeBps / 100).toFixed(2)}%`} v={fmtUsd(fee)} />
         <KV k="Funding now" v={<span className={fundH >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}>{signed(fundH * 100, 4)}%/h</span>} />
-        <KV k="Dividends" v={<span className="text-lime">{long ? "Longs" : "Shorts"} {divCarry} each payout</span>} />
+        {m.kind === "xstock" && <KV k="Dividends" v={<span className="text-lime">{long ? "Longs" : "Shorts"} {divCarry} each payout</span>} />}
       </div>
       {!acct.owner ? (
         <div className="h-11 rounded-xl bg-surface-2 text-center text-xs leading-[44px] text-dim">Preparing your trading wallet…</div>
@@ -549,9 +549,9 @@ function Contract({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
   const rows: [string, React.ReactNode][] = [
     ["Program", <a key="p" href={perpsAddr(s.programId)} target="_blank" rel="noreferrer" className="text-lime hover:underline">{short(s.programId, 6, 6)}</a>],
     ["Market account", <a key="m" href={perpsAddr(m.market)} target="_blank" rel="noreferrer" className="text-lime hover:underline">{short(m.market, 6, 6)}</a>],
-    ["Pyth feed", <span key="f">Crypto.{m.symbol.toUpperCase()}/USD · {m.feedId.slice(0, 10)}…</span>],
+    ["Pyth feed", <span key="f">{m.pythSymbol} · {m.feedId.slice(0, 10)}…</span>],
     ["Price account", <a key="pa" href={perpsAddr(m.priceAccount)} target="_blank" rel="noreferrer" className="text-lime hover:underline">{short(m.priceAccount, 6, 6)}</a>],
-    ["Dividend source", <span key="d">xStock multiplier on mainnet · {short(m.mint, 4, 4)}</span>],
+    ["Dividend source", <span key="d">{m.kind === "xstock" ? <>xStock multiplier on mainnet · {short(m.mint, 4, 4)}</> : "None, crypto market"}</span>],
     ["Max leverage", `${m.maxLeverage}x`], ["Open interest cap", `${fmtCompact(m.maxOi)} per side`],
     ["Trading fee", `${(p.openFeeBps / 100).toFixed(2)}% open and close`], ["Maintenance margin", `${(p.maintBps / 100).toFixed(2)}%`], ["Liquidation fee", `${(p.liqFeeBps / 100).toFixed(2)}% to the liquidator`],
     ["Oracle limits", `${p.maxAge}s max age · ${(p.maxConfBps / 100).toFixed(2)}% max confidence`], ["Skew funding", `up to ${(p.fundBpsHour / 100).toFixed(2)}%/h, crowded side pays`],

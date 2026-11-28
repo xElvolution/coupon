@@ -2,9 +2,10 @@
 
 `program/programs/coupon_perps` is a native Rust Solana program for USDC margined
 perpetuals on Solana xStocks (NVDAx, SPYx, TSLAx, AAPLx, QQQx, MSFTx, GOOGLx, METAx,
-AMZNx). Status: tested locally on LiteSVM and a local validator. Not deployed to devnet yet
-(the deploy needs about 2 to 3 devnet SOL on the deployer key, and live Pyth updates need
-a Hermes API key).
+AMZNx) plus crypto markets (SOL). Status: deployed to Solana devnet at
+`FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg`, with the SOL-PERP market live on the real Pyth
+SOL/USD receiver account. xStock markets are listed on devnet once their Pyth accounts are kept
+fresh there (see Devnet below).
 
 ## Design
 
@@ -64,9 +65,33 @@ NEXT_PUBLIC_PERPS_CLUSTER=local bun run dev  # app; /app/perps has a local USDC 
 
 Candles on the terminal are real xStock spot candles from GeckoTerminal.
 
-## Devnet (pending)
+## Devnet
 
-1. Fund the deployer with about 3 devnet SOL and deploy `coupon_perps.so`.
-2. Set `PYTH_API_KEY`; the keeper then posts real Pyth updates through the receiver.
-3. Run setup for devnet against the devnet Coupon USDC and set
-   `NEXT_PUBLIC_PERPS_CLUSTER=devnet`.
+| | |
+|---|---|
+| Program | `FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg` (upgrade authority: the Coupon deployer) |
+| Collateral | Coupon devnet USDC `AsGSH7q37BC9Zd8P7iUxtka64dv9LimCJVysSeTZE7av` (Token-2022, coupon_faucet) |
+| SOL-PERP | market `FwQakgF8aEhCK57ahKuuub9AJq6T9CEw6wLvFSdPyb6C`, Pyth SOL/USD account `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` (Pyth sponsored push feed, Full verification, about every 30 s) |
+| LP pool | seeded with 250,000 test USDC |
+| Keeper | `7WFRcBsFwAxDKKV9FU5SHUZR5afB3m5ygjTNqbmQ5mwG` |
+
+Prices are the real Pyth receiver accounts; nothing writes to them. `max_age` is 90 s on devnet.
+A market is only listed when its Pyth account on devnet is fresh, because LP deposits and
+withdrawals value the pool at every listed market's price. Today the xStock accounts on devnet
+are stale (Pyth no longer sponsors them), so the xStock markets wait for a Pyth Pro / Hermes key
+and a price pusher that posts their updates.
+
+```
+PERPS_CLUSTER=devnet bun scripts/perps-keeper.ts setup         # config, every fresh market, LP seed
+PERPS_CLUSTER=devnet bun scripts/perps-keeper.ts list NVDAx    # list one more market once its feed is fresh
+PERPS_CLUSTER=devnet bun scripts/perps-keeper.ts watch         # liquidations, orders, funding, dividends
+PERPS_CLUSTER=devnet bun scripts/perps-e2e.ts                  # end to end check, writes docs/perps-proofs.devnet.json
+```
+
+The app reads the devnet registry by default (`NEXT_PUBLIC_PERPS_CLUSTER=local` switches back to
+the local stack). On devnet the Get test USDC button mints 10,000 Coupon test USDC through the
+coupon_faucet admin (server keys: `COUPON_ADMIN_KEY`, `COUPON_PERPS_ADMIN_KEY`).
+
+Every devnet signature from the end to end check (LP deposit and withdraw, market open and close,
+collateral moves, limit, take profit and stop loss filled by the keeper, a cancelled order, a
+keeper liquidation, funding) is in `docs/perps-proofs.devnet.json`.

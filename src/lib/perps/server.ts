@@ -8,7 +8,7 @@ import type { PerpsRegistry } from "./config";
 import localReg from "./registry.local.json";
 import devnetReg from "./registry.devnet.json";
 
-const CLUSTER = (process.env.NEXT_PUBLIC_PERPS_CLUSTER || "local") as "local" | "devnet";
+const CLUSTER = (process.env.NEXT_PUBLIC_PERPS_CLUSTER || "devnet") as "local" | "devnet";
 /** read fresh: the setup script rewrites the registry while the server runs */
 export function registry(): PerpsRegistry {
   try {
@@ -28,7 +28,7 @@ export function perpsConn() {
 
 export interface PerpTrade { sig: string; ts: number; symbol: string; kind: "open" | "close" | "liquidation" | "limit" | "take profit" | "stop loss"; side: "long" | "short"; size: number; price: number; wallet: string }
 export interface PerpMarketLive {
-  symbol: string; name: string; underlying: string; category: string; mint: string; feedId: string;
+  symbol: string; name: string; underlying: string; category: string; kind: "xstock" | "crypto"; pythSymbol: string; mint: string; feedId: string;
   market: string; priceAccount: string;
   price: number; conf: number; publishTime: number; change24h: number | null;
   maxLeverage: number; maxOi: number; longOi: number; shortOi: number; multiplier: number; dividends: number;
@@ -125,7 +125,7 @@ async function build(): Promise<PerpsState> {
       const f = fundingRateHour(m, cfg.params.fundBpsHour);
       const day = tr.filter((t) => t.symbol === r.symbol && t.ts >= dayAgo);
       return [{
-        symbol: r.symbol, name: spec.name, underlying: spec.underlying, category: spec.category, mint: spec.mint, feedId: spec.feedId,
+        symbol: r.symbol, name: spec.name, underlying: spec.underlying, category: spec.category, kind: spec.kind, pythSymbol: spec.pythSymbol, mint: spec.mint, feedId: spec.feedId,
         market: r.market, priceAccount: r.priceAccount, price: px, conf: p?.conf ?? 0, publishTime: p?.publishTime ?? m.lastPriceTs,
         change24h: Number.isFinite(chg[r.symbol]) ? chg[r.symbol] : null,
         maxLeverage: m.maxLeverage, maxOi: Number(m.maxOi) / 1e6, longOi: Number(m.longSize) / 1e6, shortOi: Number(m.shortSize) / 1e6,
