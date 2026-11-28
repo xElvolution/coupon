@@ -11,9 +11,9 @@
  * Signing happens locally in the wallet; transactions are sent through the RPC of the current cluster
  * (lib/network.ts), so Privy never needs to know which cluster the app is on beyond the chain tag below.
  */
-import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Connection, PublicKey, Transaction, VersionedTransaction, type SendOptions } from "@solana/web3.js";
-import { PrivyProvider, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
+import { PrivyProvider, useLoginWithOAuth, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useCreateWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 import { NETWORK, RPC_URL } from "@/lib/network";
@@ -36,7 +36,24 @@ export interface WalletState {
   signAllTransactions?: <T extends AnyTx>(txs: T[]) => Promise<T[]>;
   sendTransaction: (tx: AnyTx, connection: Connection, opts?: SendOptions) => Promise<string>;
   disconnect: () => Promise<void>;
-  openConnect: () => void;
+  openConnect: (method?: LoginHint["method"]) => void;
+}
+
+/** What the sign in screen remembers about the last person who logged in here: how, and a masked label. Never the raw email or handle. */
+export interface LoginHint { method: "google" | "twitter" | "email" | "wallet"; label: string }
+const HINT_KEY = "coupon.lastLogin";
+const maskEmail = (e: string) => { const [u, d = ""] = e.split("@"); return `${u.slice(0, 3)}***@${d ? "****" : ""}`; };
+const maskHandle = (h: string) => `@${h.replace(/^@/, "").slice(0, 3)}***`;
+const maskAddr = (a: string) => `${a.slice(0, 4)}***${a.slice(-4)}`;
+export function useLoginHint(): LoginHint | null {
+  const [h, setH] = useState<LoginHint | null>(null);
+  useEffect(() => {
+    const read = () => { try { const v = JSON.parse(localStorage.getItem(HINT_KEY) || "null"); setH(v && v.method && v.label ? v : null); } catch { setH(null); } };
+    read();
+    addEventListener("storage", read);
+    return () => removeEventListener("storage", read);
+  }, []);
+  return h;
 }
 
 const OFF: WalletState = {
@@ -87,10 +104,11 @@ const CONFIG: PrivyClientConfig = {
 };
 
 function PrivyBridge({ children }: { children: React.ReactNode }) {
-  const { ready, authenticated, login, logout } = usePrivy();
+  const { ready, authenticated, login, logout, user } = usePrivy();
   const { wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
   const { createWallet } = useCreateWallet();
+  const { initOAuth } = useLoginWithOAuth();
   const w = authenticated ? wallets[0] ?? null : null;
   const address = w?.address ?? null;
 
@@ -116,12 +134,26 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
     return connection.sendRawTransaction(signed.serialize(), opts);
   }, [sign]);
 
-  const openConnect = useCallback(() => {
+  const openConnect = useCallback((method?: LoginHint["method"]) => {
     if (!ready) return;
-    if (!authenticated) { login(); return; }
+    if (!authenticated) {
+      // quick login: Google and X go straight to the provider; email and wallet open the full list
+      if (method === "google" || method === "twitter") { initOAuth({ provider: method }).catch(() => login()); return; }
+      login();
+      return;
+    }
     // logged in but no wallet yet (embedded wallet creation was dismissed): offer it again
     if (!wRef.current) createWallet().catch(() => {});
-  }, [ready, authenticated, login, createWallet]);
+  }, [ready, authenticated, login, createWallet, initOAuth]);
+  // remember how this person signed in, masked, for the welcome back screen
+  useEffect(() => {
+    if (!authenticated || !user) return;
+    const hint: LoginHint | null = user.google?.email ? { method: "google", label: maskEmail(user.google.email) }
+      : user.twitter?.username ? { method: "twitter", label: maskHandle(user.twitter.username) }
+      : user.email?.address ? { method: "email", label: maskEmail(user.email.address) }
+      : address ? { method: "wallet", label: maskAddr(address) } : null;
+    if (hint) try { localStorage.setItem(HINT_KEY, JSON.stringify(hint)); } catch {}
+  }, [authenticated, user, address]);
   const disconnect = useCallback(async () => { await logout(); }, [logout]);
 
   const value = useMemo<WalletState>(() => ({

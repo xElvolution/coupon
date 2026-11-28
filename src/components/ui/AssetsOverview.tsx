@@ -2,8 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useWallet } from "@/lib/wallet";
-import { useWalletModal } from "@/lib/wallet";
+import { useLoginHint, useWallet } from "@/lib/wallet";
 import { openDeposit } from "@/components/app/DepositSheet";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { Logo } from "@/components/perps/parts";
@@ -180,7 +179,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
   address: string | null; total: number; cash: number; accounts: Account[]; history: Hist[];
 }) {
   const w = useWallet();
-  const { setVisible } = useWalletModal();
+  const hint = useLoginHint();
   const [hide, setHide] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [histOpen, setHistOpen] = useState(false);
@@ -193,21 +192,29 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
   const on = w.connected && !!address;
 
   if (!on) {
+    const returning = !!hint;
     return (
-      <div className="mx-auto max-w-[640px] px-3 pt-4 sm:px-0">
-        <section className="relative overflow-hidden rounded-[26px] border border-white/10 bg-[linear-gradient(150deg,rgba(28,36,26,0.94),rgba(12,16,20,0.95)_48%,rgba(10,13,17,0.97))] px-6 pb-7 pt-9 text-center shadow-[0_30px_80px_-40px_rgba(200,245,96,0.35)]">
-          <div className="holo absolute inset-0 opacity-30 mix-blend-screen" />
-          <div className="sweep absolute inset-0" />
-          <div className="pointer-events-none absolute -top-16 left-1/2 h-44 w-44 -translate-x-1/2 rounded-full bg-lime/25 blur-3xl" />
-          <div className="relative">
-            <span className="mx-auto grid h-16 w-16 place-items-center rounded-[20px] border border-lime/25 bg-lime/10 text-lime shadow-[0_0_40px_-8px_rgba(200,245,96,0.5)]">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M19 7V5.5A1.5 1.5 0 0 0 17.5 4H6a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h13.5A1.5 1.5 0 0 1 21 9.5v9a1.5 1.5 0 0 1-1.5 1.5H6a2 2 0 0 1-2-2V6" /><circle cx="16.5" cy="14" r="1.2" fill="currentColor" /></svg>
-            </span>
-            <h2 className="mt-5 text-[22px] font-semibold leading-tight text-ink">Connect your wallet</h2>
-            <p className="mt-1.5 text-[13.5px] text-dim">Sign in to see your assets and dividends.</p>
-            <button onClick={() => setVisible(true)} className="btn btn-lime mt-6 h-12 w-full text-[15px]">Connect wallet</button>
-          </div>
-        </section>
+      <div className="relative mx-auto flex min-h-[calc(100dvh-190px)] max-w-[640px] flex-col items-center px-6 pb-4 pt-6 text-center">
+        {/* warm lime glow at the top of the screen */}
+        <div className="pointer-events-none fixed inset-x-0 top-0 -z-0 h-[460px]" style={{ background: "radial-gradient(ellipse 85% 100% at 50% 0%, rgba(200,245,96,0.34) 0%, rgba(150,175,50,0.16) 38%, rgba(10,13,17,0) 72%)" }} />
+        <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center">
+          <div className="text-[13px] font-medium tracking-wide text-dim">{returning ? "Welcome back" : "Welcome to"}</div>
+          {returning ? (
+            <>
+              <span className="mt-6 grid h-[104px] w-[104px] place-items-center rounded-full border border-white/25 shadow-[0_18px_50px_-18px_rgba(200,245,96,0.5)]" style={{ background: "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.75), rgba(190,200,170,0.38) 38%, rgba(60,70,50,0.55) 72%, rgba(20,24,18,0.9) 100%)" }}>
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="rgba(10,13,17,0.55)" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="8.5" r="3.6" fill="rgba(255,255,255,0.35)" /><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6" fill="rgba(255,255,255,0.25)" /></svg>
+              </span>
+              <div className="fig mt-6 text-[30px] font-bold leading-tight text-ink">{hint!.label}</div>
+            </>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="mt-5 h-16 w-auto" />
+          )}
+        </div>
+        <div className="relative z-10 w-full">
+          <button onClick={() => (returning ? w.openConnect(hint!.method) : w.openConnect())} className="btn btn-lime h-[54px] w-full rounded-full text-[16px] font-semibold">{returning ? "Quick login" : "Connect wallet"}</button>
+          {returning && <button onClick={() => w.openConnect()} className="mt-5 text-[14px] font-medium text-dim hover:text-ink">Use other account</button>}
+        </div>
       </div>
     );
   }
