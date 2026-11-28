@@ -22,8 +22,8 @@ export function WalletHeader({ total, cash, rows, address, mode }: { total: numb
   const money = (n: number) => (hide ? "••••••" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   return (
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <motion.div initial={{ rotateX: 8, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 24 }} className="relative overflow-hidden rounded-[22px] border border-line-2 p-5" style={{ background: "radial-gradient(120% 120% at 100% 0%, rgba(200,245,96,.18), transparent 50%), radial-gradient(90% 90% at 0% 100%, rgba(122,184,255,.12), transparent 60%), linear-gradient(160deg,#121820,#0a0d11)" }}>
-        <svg className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 opacity-[0.12]" viewBox="0 0 200 200" fill="none" stroke="#c8f560">{Array.from({ length: 9 }).map((_, i) => <circle key={i} cx="100" cy="100" r={20 + i * 10} />)}</svg>
+      <motion.div initial={{ rotateX: 8, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 24 }} className="relative overflow-hidden rounded-[22px] border border-line-2 p-5" style={{ background: "radial-gradient(120% 120% at 100% 0%, rgba(169, 150, 255,.18), transparent 50%), radial-gradient(90% 90% at 0% 100%, rgba(122,184,255,.12), transparent 60%), linear-gradient(160deg,#121820,#0a0d11)" }}>
+        <svg className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 opacity-[0.12]" viewBox="0 0 200 200" fill="none" stroke="#A996FF">{Array.from({ length: 9 }).map((_, i) => <circle key={i} cx="100" cy="100" r={20 + i * 10} />)}</svg>
         <div className="relative flex items-center justify-between">
           <button onClick={openAccount} className="flex items-center gap-2 text-[12px] text-dim hover:text-ink">
             <span className="grid h-7 w-7 place-items-center rounded-full bg-lime text-[11px] font-black text-bg">{address ? address.slice(0, 1) : "C"}</span>

@@ -2,61 +2,52 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import Logo from "../Logo";
+import { motion } from "framer-motion";
 import WalletButton from "../WalletButton";
 import { useTrader } from "../predict/TraderProvider";
-import { PERPS } from "@/lib/perps/config";
 import { short } from "@/lib/format";
 import { useUniverse, type Asset } from "../ui/useUniverse";
-import { AssetChip, DivChip, Spark, useWatchlist } from "../ui/kit";
+import { useWatchlist } from "../ui/kit";
 import { assetHref } from "../ui/links";
 import { Logo as TokenLogo } from "../perps/parts";
-import DepositSheet from "./DepositSheet";
+import { Brand, Mark } from "../v3/Brand";
+import Icon3D, { type Icon3DName } from "../v3/Icon3D";
+import { Sheet, pctS, money } from "../v3/ui";
+import DepositSheet, { openDeposit } from "./DepositSheet";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { useTotals } from "../ui/useTotals";
 
 type NavItem = { href: string; label: string; icon: string; match: string[] };
 
-/** exactly five destinations, on every screen size */
 const NAV: NavItem[] = [
-  { href: "/app", label: "Home", icon: "M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z", match: ["/app"] },
-  { href: "/app/markets", label: "Markets", icon: "M4 19V9M10 19V5M16 19v-7M22 19H2", match: ["/app/markets", "/app/asset", "/app/dividends"] },
-  { href: "/app/trade", label: "Trade", icon: "M7 7h13l-3-3M17 17H4l3 3", match: ["/app/trade", "/app/split", "/app/perps"] },
-  { href: "/app/predictions", label: "Predict", icon: "M12 3a9 9 0 1 0 9 9M12 7v5l3 3M19 3v4M17 5h4", match: ["/app/predictions"] },
-  { href: "/app/portfolio", label: "Assets", icon: "M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14.5h.01", match: ["/app/portfolio", "/app/earn", "/app/share", "/app/borrow", "/app/referrals", "/app/replay"] },
+  { href: "/app", label: "Home", icon: "M4 11l8-6.5 8 6.5v8.5a1 1 0 0 1-1 1h-4.5v-5.5h-5V20.5H5a1 1 0 0 1-1-1z", match: ["/app"] },
+  { href: "/app/markets", label: "Markets", icon: "M5 19V11M11 19V6M17 19v-5", match: ["/app/markets", "/app/asset", "/app/dividends"] },
+  { href: "/app/trade", label: "Trade", icon: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5", match: ["/app/trade", "/app/split", "/app/perps"] },
+  { href: "/app/predictions", label: "Predict", icon: "M12 4a8 8 0 1 0 8 8M12 8v4l2.5 2.5M18 3v4M16 5h4", match: ["/app/predictions"] },
+  { href: "/app/portfolio", label: "Assets", icon: "M4 8a2 2 0 0 1 2-2h12v3M4 8v10a2 2 0 0 0 2 2h14V10H6a2 2 0 0 1-2-2zM16.5 15h.01", match: ["/app/portfolio", "/app/earn", "/app/share", "/app/borrow", "/app/referrals", "/app/replay"] },
 ];
 
-function Icon({ d, size = 20 }: { d: string; size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
-  );
+function Glyph({ d, size = 20, w = 1.8 }: { d: string; size?: number; w?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={w} strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
+const SEARCH = "M11 18.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM20.5 20.5l-4-4";
 
 export const openSearch = () => window.dispatchEvent(new Event("coupon:search"));
 export const openAccount = () => window.dispatchEvent(new Event("coupon:account"));
 
-export function SearchBar({ className = "" }: { className?: string }) {
-  return (
-    <button onClick={openSearch} className={`flex h-9 min-w-0 items-center gap-2 rounded-full border border-line-2 bg-surface px-3 text-left text-[12.5px] text-faint transition-colors hover:border-lime/40 ${className}`}>
-      <Icon d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" size={15} />
-      <span className="min-w-0 flex-1 truncate">Search stocks, crypto, dividends</span>
-      <span className="hidden rounded-md border border-line-2 px-1.5 text-[10px] text-dim sm:inline">/</span>
-    </button>
-  );
-}
-
 function Row({ a, onGo }: { a: Asset; onGo: () => void }) {
   const ch = a.change24h;
   return (
-    <Link href={assetHref(a)} onClick={onGo} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-surface-2">
-      <TokenLogo symbol={a.symbol} size={30} />
+    <Link href={assetHref(a)} onClick={onGo} className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-white/[0.04]">
+      <TokenLogo symbol={a.symbol} size={32} />
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5"><span className="text-[13px] font-semibold text-ink">{a.ticker}</span><AssetChip kind={a.kind} />{a.div?.payer && <DivChip yieldPct={a.div.yield} />}</span>
-        <span className="block truncate text-[11px] text-dim">{a.name}</span>
+        <span className="block text-[14px] font-semibold text-ink">{a.ticker}</span>
+        <span className="block truncate text-[11.5px] text-faint">{a.name}</span>
       </span>
-      <Spark data={a.spark} w={56} h={22} />
-      <span className="num w-[86px] text-right text-[12.5px]">
-        <span className="block text-ink">{a.price ? `$${a.price.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}` : "·"}</span>
-        <span className={`text-[11px] ${ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}`}>{ch == null ? "·" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</span>
+      <span className="fig text-right text-[13px]">
+        <span className="block text-ink">{a.price ? `$${a.price.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}` : ""}</span>
+        {ch != null && <span className={`text-[11.5px] ${ch >= 0 ? "text-up" : "text-down"}`}>{pctS(ch)}</span>}
       </span>
     </Link>
   );
@@ -72,85 +63,103 @@ function SearchSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
     if (!s) return [];
     return assets.filter((a) => [a.symbol, a.ticker, a.name, a.kind, a.div?.payer ? "dividend" : ""].some((v) => v.toLowerCase().includes(s)));
   }, [q, assets]);
-  const trending = [...assets].filter((a) => a.change24h != null).sort((a, b) => Math.abs(b.change24h!) - Math.abs(a.change24h!)).slice(0, 6);
-  const top = [...assets].sort((a, b) => Number(watch.has(b.symbol)) - Number(watch.has(a.symbol)) || (b.div?.yield ?? 0) - (a.div?.yield ?? 0)).slice(0, 8);
+  const trending = [...assets].filter((a) => a.change24h != null).sort((a, b) => Math.abs(b.change24h!) - Math.abs(a.change24h!)).slice(0, 5);
+  const top = [...assets].sort((a, b) => Number(watch.has(b.symbol)) - Number(watch.has(a.symbol)) || (b.div?.yield ?? 0) - (a.div?.yield ?? 0)).slice(0, 6);
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] bg-bg/80 backdrop-blur-md" onClick={onClose}>
-          <motion.div initial={{ y: -16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -16, opacity: 0 }} transition={{ type: "spring", stiffness: 420, damping: 36 }} onClick={(e) => e.stopPropagation()} className="mx-auto flex h-full max-w-xl flex-col bg-bg sm:mt-16 sm:h-auto sm:max-h-[78vh] sm:rounded-2xl sm:border sm:border-line-2 sm:bg-surface">
-            <div className="flex items-center gap-2 border-b border-line p-3">
-              <div className="flex h-10 flex-1 items-center gap-2 rounded-full border border-lime/40 bg-surface-2 px-3">
-                <Icon d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3" size={16} />
-                <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search stocks, crypto, dividends" className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-faint" />
+    <Sheet open={open} onClose={onClose} wide>
+      <div className="flex h-12 items-center gap-2.5 rounded-2xl border border-lime/30 bg-black/30 px-4">
+        <span className="text-dim"><Glyph d={SEARCH} size={17} /></span>
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
               </div>
-              <button onClick={onClose} className="px-2 text-sm font-semibold text-dim hover:text-ink">Cancel</button>
+      <div className="mt-4 min-h-[300px]">
+        {q ? (
+          hits.length ? hits.map((a) => <Row key={a.symbol} a={a} onGo={onClose} />) : <div className="py-12 text-center text-[13px] text-faint">No match</div>
+        ) : (
+          <>
+            <div className="flex flex-wrap justify-center gap-2 pb-4">
+              {trending.map((a) => (
+                <Link key={a.symbol} href={assetHref(a)} onClick={onClose} className="fig glass inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] text-ink">
+                  {a.ticker}<span className={a.change24h! >= 0 ? "text-up" : "text-down"}>{pctS(a.change24h, 1)}</span>
+                </Link>
+              ))}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-3">
-              {q ? (
-                hits.length ? hits.map((a) => <Row key={a.symbol} a={a} onGo={onClose} />) : <div className="py-10 text-center text-sm text-dim">Nothing matches “{q}”.</div>
-              ) : (
-                <>
-                  <div className="mb-3 flex items-center gap-2 rounded-xl border border-dashed border-line-2 px-3 py-2.5 text-[12px] text-dim">
-                    <span className="rounded-md bg-lime/12 px-1.5 py-0.5 text-[10px] font-bold text-lime">AI</span>
-                    Ask COUPON in plain words, like “stocks paying dividends this month”. Coming soon.
-                  </div>
-                  <div className="px-2 pb-1 pt-2 text-[11px] font-semibold text-dim">Trending today</div>
-                  <div className="flex flex-wrap gap-1.5 px-2 pb-3">
-                    {trending.map((a) => (
-                      <Link key={a.symbol} href={assetHref(a)} onClick={onClose} className="num inline-flex items-center gap-1.5 rounded-full border border-line-2 px-2.5 py-1 text-[11.5px] text-ink hover:border-lime/40">
-                        {a.ticker}<span className={a.change24h! >= 0 ? "text-up" : "text-down"}>{a.change24h! >= 0 ? "+" : ""}{(a.change24h! * 100).toFixed(1)}%</span>
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="px-2 pb-1 text-[11px] font-semibold text-dim">Top searched</div>
-                  {top.map((a) => <Row key={a.symbol} a={a} onGo={onClose} />)}
-                </>
-              )}
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+            {top.map((a) => <Row key={a.symbol} a={a} onGo={onClose} />)}
+          </>
+        )}
+      </div>
+    </Sheet>
   );
 }
 
+const MENU: [string, string, string][] = [
+  ["/app/portfolio", "Assets", "M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14.5h.01"],
+  ["/app/dividends", "Dividend calendar", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"],
+  ["/app/referrals", "Invite friends", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"],
+  ["/app/replay", "Dividend replay", "M3 12a9 9 0 1 0 3-6.7M3 4v5h5"],
+];
+
+/** wallet style account sheet: identity, balance, one primary action, then menu rows */
 function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useTrader();
-  const items: [string, string, string][] = [
-    ["/app/portfolio", "Assets and balances", "M3 7h18v12H3zM16 13h.01"],
-    ["/app/dividends", "Dividend calendar", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"],
-    ["/app/referrals", "Invite friends", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],
-    ["/app/replay", "Dividend replay", "M3 12a9 9 0 1 0 3-6.7M3 4v5h5"],
-  ];
+  const totals = useTotals();
+  const w = useWallet();
+  const { setVisible } = useWalletModal();
+  const [copied, setCopied] = useState(false);
+  const [hide, setHide] = useState(false);
+  const addr = w.publicKey?.toBase58() ?? t.owner?.toBase58() ?? null;
+  const copy = () => { if (!addr) return; navigator.clipboard?.writeText(addr).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); };
   return (
-    <AnimatePresence>
-      {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm" onClick={onClose}>
-          <motion.aside initial={{ x: "-100%" }} animate={{ x: 0 }} exit={{ x: "-100%" }} transition={{ type: "spring", stiffness: 380, damping: 38 }} onClick={(e) => e.stopPropagation()} className="flex h-full w-[86%] max-w-[360px] flex-col border-r border-line-2 bg-surface p-4">
-            <div className="flex items-center gap-3">
-              <div className="grid h-12 w-12 place-items-center rounded-full bg-gradient-to-br from-lime to-[#5c7a22] text-lg font-black text-bg">{t.owner ? t.owner.toBase58().slice(0, 1) : "C"}</div>
-              <div className="min-w-0">
-                <div className="text-[15px] font-semibold text-ink">My COUPON</div>
-                <div className="num truncate text-[11px] text-dim">{t.owner ? short(t.owner.toBase58()) : "No wallet yet"} · {t.mode === "burner" ? "one tap wallet" : "your wallet"}</div>
-              </div>
-            </div>
-            <div className="mt-4 rounded-xl border border-line-2 bg-bg/50 p-3 text-[12px] text-dim">
-              <div className="flex items-center justify-between"><span>Network</span><span className="text-ink">Solana</span></div>
-            </div>
-            <div className="mt-3"><WalletButton /></div>
-            <p className="mt-2 text-[11px] leading-relaxed text-faint">Connect your Solana wallet to trade.</p>
-            <nav className="mt-4 space-y-0.5">
-              {items.map(([href, label, d]) => (
-                <Link key={href} href={href} onClick={onClose} className="flex items-center gap-3 rounded-xl px-2.5 py-2.5 text-[13.5px] text-ink hover:bg-surface-2">
-                  <span className="text-dim"><Icon d={d} size={18} /></span>{label}<span className="ml-auto text-faint">›</span>
-                </Link>
-              ))}
-            </nav>
-          </motion.aside>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <Sheet open={open} onClose={onClose}>
+      <div className="flex items-center gap-3 pr-10">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lime text-[18px] font-bold text-bg shadow-[0_12px_30px_-12px_rgba(169,150,255,0.8)]">{addr ? addr.slice(0, 1).toUpperCase() : <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={20} />}</span>
+        <div className="min-w-0">
+          <div className="text-[16px] font-semibold text-ink">My account</div>
+          {addr ? (
+            <button onClick={copy} className="fig mt-0.5 inline-flex items-center gap-1.5 text-[12.5px] text-dim hover:text-ink">
+              {short(addr)}
+              <span className="text-faint">{copied ? <Glyph d="M5 12.5l4.5 4.5L19 7.5" size={13} w={2.2} /> : <Glyph d="M9 9h10v10H9zM5 15V5h10" size={13} />}</span>
+            </button>
+          ) : <div className="mt-0.5 text-[12.5px] text-dim">Not connected</div>}
+        </div>
+      </div>
+
+      <div className="mt-5 rounded-[22px] border border-lime/20 p-4" style={{ background: "radial-gradient(120% 140% at 100% 0%, rgba(169,150,255,0.22), transparent 55%), rgba(255,255,255,0.02)" }}>
+        <button onClick={() => setHide((h) => !h)} className="flex items-center gap-1.5 text-[12px] text-dim">
+          Total balance
+          <Glyph d={hide ? "M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.6 9.6 0 0 0 4.4-1" : "M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z"} size={14} />
+        </button>
+        <div className="fig mt-1 text-[28px] font-semibold leading-none text-ink">{money(totals.total, hide)}</div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {w.connected ? (
+            <>
+              <button onClick={() => { onClose(); openDeposit(); }} className="btn btn-lime h-12 text-[14px]">Deposit</button>
+              <Link href="/app/portfolio" onClick={onClose} className="btn btn-line h-12 text-[14px]">View assets</Link>
+            </>
+          ) : (
+            <>
+              <button onClick={() => { onClose(); setVisible(true); }} className="btn btn-lime h-12 text-[14px]">Connect wallet</button>
+              <button onClick={() => { onClose(); openDeposit(); }} className="btn btn-line h-12 text-[14px]">Deposit</button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <nav className="mt-4 overflow-hidden rounded-[22px] border border-white/[0.07]">
+        {MENU.map(([href, label, d]) => (
+          <Link key={href} href={href} onClick={onClose} className="flex min-h-[56px] items-center gap-3 border-b border-white/[0.06] px-4 last:border-b-0 hover:bg-white/[0.03]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-lime/10 text-lime"><Glyph d={d} size={18} /></span>
+            <span className="flex-1 text-[14px] font-medium text-ink">{label}</span>
+            <span className="text-faint"><Glyph d="M9 6l6 6-6 6" size={16} /></span>
+          </Link>
+        ))}
+        {w.connected && (
+          <button onClick={() => { w.disconnect().catch(() => {}); onClose(); }} className="flex min-h-[56px] w-full items-center gap-3 px-4 text-left hover:bg-white/[0.03]">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-white/[0.05] text-dim"><Glyph d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" size={18} /></span>
+            <span className="flex-1 text-[14px] font-medium text-dim">Disconnect</span>
+          </button>
+        )}
+      </nav>
+    </Sheet>
   );
 }
 
@@ -158,6 +167,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [search, setSearch] = useState(false);
   const [account, setAccount] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [deposit, setDeposit] = useState(false);
   useEffect(() => {
     const d = () => setDeposit(true);
@@ -167,47 +177,69 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     const s = () => setSearch(true), a = () => setAccount(true);
-    const k = (e: KeyboardEvent) => { if (e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); setSearch(true); } if (e.key === "Escape") { setSearch(false); setAccount(false); setDeposit(false); } };
-    window.addEventListener("coupon:search", s); window.addEventListener("coupon:account", a); window.addEventListener("keydown", k);
-    return () => { window.removeEventListener("coupon:search", s); window.removeEventListener("coupon:account", a); window.removeEventListener("keydown", k); };
+    const k = (e: KeyboardEvent) => { if (e.key === "/" && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); setSearch(true); } };
+    const sc = () => setScrolled(scrollY > 8);
+    window.addEventListener("coupon:search", s); window.addEventListener("coupon:account", a); window.addEventListener("keydown", k); window.addEventListener("scroll", sc, { passive: true });
+    return () => { window.removeEventListener("coupon:search", s); window.removeEventListener("coupon:account", a); window.removeEventListener("keydown", k); window.removeEventListener("scroll", sc); };
   }, []);
   useEffect(() => { setSearch(false); setAccount(false); }, [path]);
 
-  const active = (n: NavItem) => n.href === "/app" ? path === "/app" : n.match.some((m) => path === m || path.startsWith(`${m}/`));
+  const active = (n: NavItem) => (n.href === "/app" ? path === "/app" : n.match.some((m) => path === m || path.startsWith(`${m}/`)));
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-50 border-b border-line bg-bg/[0.94] backdrop-blur-[14px]">
-        <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-3 px-3 sm:px-5">
-          <button onClick={() => setAccount(true)} aria-label="Account" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line-2 bg-surface text-dim hover:border-lime/40 hover:text-ink">
-            <Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" size={17} />
+    <div className="relative min-h-screen">
+      <div className="aurora" />
+      <div className="grid-fade" />
+
+      <header className={`pt-safe sticky top-0 z-50 transition-[background,backdrop-filter] duration-300 ${scrolled ? "bg-bg/70 backdrop-blur-xl" : ""}`}>
+        <div className="relative mx-auto flex h-16 max-w-[1440px] items-center justify-between px-3 sm:px-5">
+          <button onClick={() => setAccount(true)} aria-label="Account" className="glass grid h-11 w-11 place-items-center rounded-full text-dim transition-colors hover:text-ink md:hidden">
+            <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />
           </button>
-          <div className="hidden md:block"><Logo href="/app" /></div>
-          <nav className="ml-2 hidden items-center gap-0.5 md:flex">
+          <div className="absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0"><Brand /></div>
+
+          <nav className="glass absolute left-1/2 hidden -translate-x-1/2 items-center gap-1 rounded-full p-1.5 md:flex">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className={`relative rounded-full px-3.5 py-1.5 text-[13.5px] font-medium transition-colors ${active(n) ? "text-ink" : "text-dim hover:text-ink"}`}>
-                {active(n) && <motion.span layoutId="nav-pill" className="absolute inset-0 rounded-full bg-surface-3" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
+              <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-bg" : "text-dim hover:text-ink"}`}>
+                {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(200,245,96,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
                 <span className="relative">{n.label}</span>
-                {active(n) && <motion.span layoutId="nav-dot" className="absolute -bottom-[9px] left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-full bg-lime" />}
               </Link>
             ))}
           </nav>
-          <SearchBar className="flex-1 md:ml-auto md:max-w-[340px]" />
-          <div className="hidden md:block"><WalletButton compact /></div>
+
+          <div className="flex items-center gap-2">
+            <button onClick={() => setSearch(true)} aria-label="Search" className="glass grid h-11 w-11 place-items-center rounded-full text-dim transition-colors hover:text-ink"><Glyph d={SEARCH} size={18} /></button>
+            <button onClick={() => setAccount(true)} aria-label="Account" className="glass hidden h-11 w-11 place-items-center rounded-full text-dim transition-colors hover:text-ink md:grid">
+              <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />
+            </button>
+            <div className="hidden xl:block"><WalletButton compact /></div>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] px-3 pb-28 pt-6 sm:px-5 sm:pt-8 md:pb-14">{children}</main>
+      <main className="relative z-10 mx-auto max-w-[1440px] px-3 pb-dock pt-6 sm:px-5 md:pt-8">{children}</main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
-        <div className="flex h-[60px] items-stretch">
-          {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={`relative flex flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-medium ${active(n) ? "text-ink" : "text-faint"}`}>
-              {active(n) && <motion.span layoutId="dock-bar" className="absolute top-0 h-[2px] w-8 rounded-full bg-lime" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-              <motion.span animate={{ scale: active(n) ? 1.08 : 1 }} className={active(n) ? "text-lime" : ""}><Icon d={n.icon} size={21} /></motion.span>
-              {n.label}
-            </Link>
-          ))}
+      <nav className="dock-bottom fixed inset-x-4 z-50 mx-auto max-w-[440px] md:hidden" aria-label="Main">
+        <div className="glass-strong flex h-[66px] items-center justify-around rounded-[26px] px-2 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
+          {NAV.map((n) => {
+            const on = active(n);
+            if (n.href === "/app/trade")
+              return (
+                <Link key={n.href} href={n.href} aria-label="Trade" className="-mt-7 flex flex-col items-center gap-1">
+                  <motion.span whileTap={{ scale: 0.9 }} className={`grid h-[56px] w-[56px] place-items-center rounded-full bg-lime text-bg shadow-[0_14px_30px_-8px_rgba(200,245,96,0.75)] ring-4 ring-bg ${on ? "" : "opacity-95"}`}>
+                    <Glyph d={n.icon} size={24} w={2.2} />
+                  </motion.span>
+                  <span className={`text-[10.5px] font-semibold ${on ? "text-lime" : "text-dim"}`}>{n.label}</span>
+                </Link>
+              );
+            return (
+              <Link key={n.href} href={n.href} className={`relative flex w-14 flex-col items-center gap-1 py-1 text-[10.5px] font-semibold ${on ? "text-ink" : "text-faint"}`}>
+                <span className={on ? "text-lime" : ""}><Glyph d={n.icon} size={22} /></span>
+                {n.label}
+                {on && <motion.span layoutId="dock-dot" className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-lime" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
+              </Link>
+            );
+          })}
         </div>
       </nav>
 

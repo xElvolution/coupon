@@ -70,7 +70,7 @@ function SplitInner() {
       <p className="-mt-1 mb-4 max-w-2xl text-[13px] text-dim">Split one stock into two parts: a <span className="text-ink">price share</span> that follows the stock, and a <span className="text-lime">dividend coupon</span> that collects its dividends for 12 months. Keep one, sell the other, or put them back together any time.</p>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
         <div className="card min-w-0 p-4 sm:p-7">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-center gap-2">
             <Seg options={[["split", "Split"], ["redeem", "Recombine"]]} value={mode} onChange={setMode} />
             
           </div>

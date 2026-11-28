@@ -187,7 +187,7 @@ export function TxModal({ tx, onClose }: { tx: TxState; onClose: () => void }) {
 /** Mobile only: the primary action docks above the tab bar so the ticket is always reachable. */
 export function StickyAction({ label, value, accent, children }: { label: string; value: string; accent?: boolean; children: React.ReactNode }) {
   return (
-    <Portal><div className="fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+66px)] z-30 px-3 md:hidden">
+    <Portal><div className="fixed inset-x-0 above-dock z-30 px-3 md:hidden">
       <div className="rounded-2xl border border-line-2 bg-surface/95 p-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,.8)] backdrop-blur-[14px]">
         <div className="flex items-center justify-between gap-3 px-2 pb-2">
           <span className="micro !text-[9px] text-dim">{label}</span>

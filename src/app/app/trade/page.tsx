@@ -82,7 +82,7 @@ function TradeInner() {
       <TradeTabs />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,480px)_minmax(0,1fr)] lg:items-start">
         <div className="panel p-3 sm:p-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-col items-center gap-1.5">
             <div className="flex gap-1 rounded-full border border-line-2 p-0.5">
               {(["d", "p"] as const).map((k) => (
                 <button key={k} onClick={() => { setKind(k); setAmt(""); }} className={`relative h-8 rounded-full px-3 text-[12px] font-semibold ${kind === k ? "text-bg" : "text-dim"}`}>
@@ -91,7 +91,7 @@ function TradeInner() {
                 </button>
               ))}
             </div>
-            <span className="num text-[11px] text-dim">{v.owner ? `Balance ${units(balIn, 2)} ${side === "sell" ? "" : "USDC"}` : ""}</span>
+            {v.owner && <span className="num text-[11px] text-dim">{`Balance ${units(balIn, 2)} ${side === "sell" ? "" : "USDC"}`}</span>}
           </div>
           <div className="mt-3"><TickerChips markets={tradable} value={x} onChange={(k) => { setX(k); setAmt(""); }} /></div>
 
@@ -120,7 +120,7 @@ function TradeInner() {
           <div className="mt-3 space-y-1.5 px-1 text-[12px]">
             <div className="flex justify-between"><span className="text-dim">Rate</span><span className="num text-ink">1 {kind === "d" ? "coupon" : "share"} = {usd(exec ?? mid, kind === "d" ? 3 : 2)}</span></div>
             {kind === "d" && perYear != null && <div className="flex justify-between"><span className="text-dim">Pays you about</span><span className="num text-lime">{usd(perYear, 2)} per coupon a year</span></div>}
-            <div className="flex justify-between"><span className="text-dim">You get at least</span><span className="num text-ink">{n > 0 ? (side === "sell" ? usd(fromRaw(minRaw, USDC_DECIMALS)) : units(fromRaw(minRaw, X_DECIMALS), 4)) : "·"}</span></div>
+            <div className="flex justify-between"><span className="text-dim">You get at least</span><span className="num text-ink">{n > 0 ? (side === "sell" ? usd(fromRaw(minRaw, USDC_DECIMALS)) : units(fromRaw(minRaw, X_DECIMALS), 4)) : "0"}</span></div>
             {impact != null && impact > 0.01 && <div className="flex justify-between"><span className="text-warn">Large order, price moves</span><span className="num text-warn">{pct(impact, 2)}</span></div>}
           </div>
 

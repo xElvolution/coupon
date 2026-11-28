@@ -158,7 +158,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 border-t border-line bg-bg/95 p-2.5 backdrop-blur md:hidden">{actions}</div>
+      <div className="fixed inset-x-0 above-dock z-30 border-t border-line bg-bg/95 p-2.5 backdrop-blur md:hidden">{actions}</div>
 
       <BottomSheet always open={!!sheet} onClose={() => setSheet(null)} title={sheet === "buy" ? `Buy ${a.ticker}` : `Sell ${a.ticker}`}>
         <div className="space-y-2 pb-2">

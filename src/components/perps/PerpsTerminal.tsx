@@ -157,7 +157,7 @@ export default function PerpsTerminal() {
       </div>
 
       {/* mobile view switch */}
-      <div className="lg:hidden"><Seg id="perp-mview" size="sm" value={mview} onChange={setMview} items={[["chart", "Chart"], ["quotes", "Quotes"], ["dividends", stock ? "Dividends" : "Funding"], ["info", "Info"]] as const} /></div>
+      <div className="flex justify-center lg:hidden"><Seg id="perp-mview" size="sm" value={mview} onChange={setMview} items={[["chart", "Chart"], ["quotes", "Quotes"], ["dividends", stock ? "Dividends" : "Funding"], ["info", "Info"]] as const} /></div>
 
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_280px_340px]">
         <div className="min-w-0 space-y-2.5">
@@ -177,7 +177,7 @@ export default function PerpsTerminal() {
       </div>
 
       {/* mobile: sticky Long / Short above the nav, ticket in a bottom sheet */}
-      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-30 grid grid-cols-2 gap-2 border-t border-line bg-bg/95 p-2.5 backdrop-blur-md lg:hidden">
+      <div className="fixed inset-x-0 above-dock z-30 grid grid-cols-2 gap-2 border-t border-line bg-bg/95 p-2.5 backdrop-blur-md lg:hidden">
         <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(0)} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg">Long</motion.button>
         <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(1)} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white">Short</motion.button>
       </div>
@@ -377,7 +377,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
         <button onClick={() => setLevOpen(true)} className="num flex items-center justify-center gap-1 rounded-lg border border-line-2 text-[12px] font-bold text-lime hover:border-lime/50">{lev}x <span className="text-[10px] text-dim">▾</span></button>
       </div>
       {cross && <div className="rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-1.5 text-[10.5px] text-warn">Cross margin is not in the program yet. Every position is isolated, so one bad trade can never touch your other margin.</div>}
-      <div className="flex gap-4 border-b border-line text-[12px] font-semibold">
+      <div className="flex justify-center gap-4 border-b border-line text-[12px] font-semibold">
         {([["market", "Market"], ["limit", "Limit"], ["tpsl", "TP / SL"]] as const).map(([k, l]) => {
           const on = k === "tpsl" ? kind === "market" && tpsl : kind === k && !(k === "market" && tpsl);
           return <button key={k} onClick={() => { if (k === "tpsl") { setKind("market"); setTpsl(true); } else { setKind(k); setTpsl(false); } }} className={`relative pb-1.5 ${on ? "text-ink" : "text-dim hover:text-ink"}`}>{l}{on && <motion.span layoutId={`tk-${m.symbol}`} className="absolute inset-x-0 -bottom-px h-[2px] rounded bg-lime" />}</button>;
@@ -605,7 +605,7 @@ function Fills({ trades, owner }: { trades: PerpTrade[]; owner?: string }) {
     <div>
       <div className="mb-2 flex items-center justify-between px-1 text-[11px]">
         <span className="text-dim">Recent fills</span>
-        <label className="flex items-center gap-1.5 text-dim"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="accent-[#C8F560]" /> Mine</label>
+        <label className="flex items-center gap-1.5 text-dim"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="accent-[#A996FF]" /> Mine</label>
       </div>
       {!list.length ? <Empty text="No fills yet." /> : (
         <div className="max-h-[320px] overflow-y-auto">

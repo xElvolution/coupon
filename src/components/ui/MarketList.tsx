@@ -7,13 +7,14 @@ import { assetHref } from "./links";
 import type { Asset } from "./useUniverse";
 import { untilText } from "@/lib/dividends";
 
-export const fmtPrice = (n: number | null) => (n == null ? "·" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 })}`);
-export const fmtPct = (n: number | null) => (n == null ? "·" : `${n >= 0 ? "+" : ""}${(n * 100).toFixed(2)}%`);
+export const fmtPrice = (n: number | null) => (n == null ? "" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 })}`);
+export const fmtPct = (n: number | null) => (n == null ? "" : `${n >= 0 ? "+" : ""}${(n * 100).toFixed(2)}%`);
 
 export function PctPill({ v, solid = false }: { v: number | null; solid?: boolean }) {
   const up = (v ?? 0) >= 0;
+  if (v == null) return null;
   return (
-    <span className={`num inline-flex min-w-[64px] justify-center rounded-md px-1.5 py-1 text-[11.5px] font-semibold ${v == null ? "bg-surface-2 text-faint" : solid ? (up ? "bg-up text-bg" : "bg-down text-white") : up ? "bg-up/12 text-up" : "bg-down/12 text-down"}`}>{fmtPct(v)}</span>
+    <span className={`num fig inline-flex min-w-[62px] justify-center rounded-md px-1.5 py-[3px] text-[12px] font-semibold ${solid ? (up ? "bg-up text-bg" : "bg-down text-white") : up ? "bg-up/12 text-up" : "bg-down/12 text-down"}`}>{fmtPct(v)}</span>
   );
 }
 
@@ -22,21 +23,21 @@ export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; s
   const next = a.div?.next;
   return (
     <motion.div layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: Math.min(i, 12) * 0.02 }}>
-      <Link href={assetHref(a)} className="group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line px-2 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.6fr)_120px_120px_minmax(0,1fr)_110px_32px] md:px-3">
+      <Link href={assetHref(a)} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-2 py-2.5 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.6fr)_120px_120px_minmax(0,1fr)_110px_32px] md:px-3">
         <span className="flex min-w-0 items-center gap-3">
-          <Logo symbol={a.symbol} size={34} />
+          <Logo symbol={a.symbol} size={32} />
           <span className="min-w-0">
-            <span className="flex items-center gap-1.5"><span className="text-[14px] font-semibold text-ink">{a.ticker}</span><AssetChip kind={a.kind} /></span>
-            <span className="block truncate text-[11.5px] text-dim">{a.name}</span>
+            <span className="flex items-center gap-1.5"><span className="text-[14px] font-semibold leading-5 text-ink">{a.ticker}</span><AssetChip kind={a.kind} /></span>
+            <span className="block truncate text-[12px] leading-4 text-faint">{a.name}</span>
           </span>
         </span>
-        <span className="justify-self-end md:order-none"><Spark data={a.spark} w={64} h={26} /></span>
-        <span className="num text-right md:hidden">
-          <span className="block text-[13.5px] text-ink">{fmtPrice(a.price)}</span>
-          <span className={`text-[11.5px] ${a.change24h == null ? "text-faint" : a.change24h >= 0 ? "text-up" : "text-down"}`}>{fmtPct(a.change24h)}</span>
+        <span className="hidden justify-self-end md:block"><Spark data={a.spark} w={72} h={24} /></span>
+        <span className="fig whitespace-nowrap text-right md:hidden">
+          <span className="block text-[14px] font-medium leading-5 text-ink">{fmtPrice(a.price)}</span>
+          {a.change24h != null && <span className={`block text-[12px] leading-4 ${a.change24h >= 0 ? "text-up" : "text-down"}`}>{fmtPct(a.change24h)}</span>}
         </span>
-        <span className="num hidden text-right text-[13.5px] text-ink md:block">{fmtPrice(a.price)}</span>
-        <span className="hidden min-w-0 text-[11.5px] md:block">
+        <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(a.price)}</span>
+        <span className="hidden min-w-0 text-[12px] md:block">
           {showDiv && a.div?.payer ? (
             <span className="flex items-center gap-2"><DivChip yieldPct={a.div.yield} />{next && <span className="truncate text-dim">next in {untilText(next.at)}{next.kind === "estimated" ? " (est.)" : ""}</span>}</span>
           ) : a.kind === "stock" ? <span className="text-faint">No dividend</span> : <span className="text-faint">{a.perpLive ? "Perp live" : "Watch only"}</span>}
@@ -51,7 +52,7 @@ export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; s
 export function AssetTable({ rows, empty = "Nothing here yet.", showDiv = true }: { rows: Asset[]; empty?: string; showDiv?: boolean }) {
   return (
     <div>
-      <div className="hidden grid-cols-[minmax(0,1.6fr)_120px_120px_minmax(0,1fr)_110px_32px] gap-3 border-b border-line px-3 pb-2 text-[10.5px] text-faint md:grid">
+      <div className="hidden grid-cols-[minmax(0,1.6fr)_120px_120px_minmax(0,1fr)_110px_32px] gap-3 border-b border-line px-3 py-2 text-[11px] font-medium text-faint md:grid">
         <span>Name</span><span className="text-right">7d</span><span className="text-right">Price</span><span>Dividends</span><span className="text-right">24h</span><span />
       </div>
       <AnimatePresence initial={false}>

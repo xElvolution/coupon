@@ -319,7 +319,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
 
       {st === "live" && (
         <Portal>
-          <div className="fixed inset-x-0 bottom-[calc(max(12px,env(safe-area-inset-bottom))+64px)] z-30 px-3 lg:hidden">
+          <div className="fixed inset-x-0 above-dock z-30 px-3 lg:hidden">
             <div className="flex items-center gap-2 rounded-2xl border border-line-2 bg-[#11131A]/95 p-2 shadow-[0_-12px_36px_rgba(0,0,0,0.85)] backdrop-blur-md">
               <button type="button" onClick={() => { setSide("YES"); setAction("Buy"); setSheet(true); }} className="flex h-11 flex-1 items-center justify-between rounded-xl bg-up px-3.5 font-bold text-[#0A0B0D]">
                 <span className="text-xs uppercase tracking-wide">Buy YES</span><span className="num text-sm font-extrabold">{cents(price)}</span>

@@ -11,9 +11,9 @@ export interface ArtworkTheme {
 
 export const STOCK_THEMES: Record<string, ArtworkTheme> = {
   SPYx: {
-    primary: "#C8F560",
+    primary: "#A996FF",
     secondary: "#1F5C45",
-    glow: "rgba(200, 245, 96, 0.28)",
+    glow: "rgba(169, 150, 255, 0.28)",
     pattern: "grid-wave",
     tagline: "S&P 500 Index · 500 US Large-Cap Equities",
   },

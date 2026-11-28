@@ -17,7 +17,7 @@ export function useNow(ms = 1000) {
 
 export function AssetChip({ kind, className = "" }: { kind: AssetKind; className?: string }) {
   return (
-    <span className={`inline-flex h-[17px] items-center rounded-[5px] px-1.5 text-[9.5px] font-semibold tracking-wide ${kind === "stock" ? "bg-stock/12 text-stock" : "bg-crypto/12 text-crypto"} ${className}`}>
+    <span className={`inline-flex h-[15px] items-center rounded-[4px] px-1 text-[8.5px] font-semibold tracking-[0.06em] ${kind === "stock" ? "bg-stock/10 text-stock/80" : "bg-crypto/10 text-crypto/80"} ${className}`}>
       {kind === "stock" ? "STOCK" : "CRYPTO"}
     </span>
   );
@@ -25,7 +25,7 @@ export function AssetChip({ kind, className = "" }: { kind: AssetKind; className
 
 export function DivChip({ yieldPct, className = "" }: { yieldPct: number; className?: string }) {
   return (
-    <span className={`num inline-flex h-[17px] items-center gap-1 rounded-[5px] bg-lime/12 px-1.5 text-[9.5px] font-semibold text-lime ${className}`}>
+    <span className={`fig inline-flex h-[17px] items-center gap-1 rounded-[5px] bg-lime/12 px-1.5 text-[10.5px] font-semibold text-lime ${className}`}>
       <CouponGlyph size={9} /> {(yieldPct * 100).toFixed(2)}%
     </span>
   );
@@ -58,7 +58,7 @@ export function HoursChip({ kind, compact = false }: { kind: AssetKind; compact?
 }
 
 export function Spark({ data, w = 84, h = 28, up, fill = true }: { data: number[] | undefined; w?: number; h?: number; up?: boolean; fill?: boolean }) {
-  if (!data || data.length < 2) return <div style={{ width: w, height: h }} className="rounded bg-surface-2/40" />;
+  if (!data || data.length < 2) return <svg width={w} height={h} className="shrink-0"><line x1="0" x2={w} y1={h / 2} y2={h / 2} stroke="var(--color-line-2)" strokeDasharray="3 3" /></svg>;
   const min = Math.min(...data), max = Math.max(...data);
   const rng = max - min || 1;
   const pts = data.map((v, i) => [(i / (data.length - 1)) * w, h - 2 - ((v - min) / rng) * (h - 4)]);
@@ -111,7 +111,7 @@ export function Seg<T extends string>({ value, onChange, items, id, size = "md" 
   return (
     <div className="no-scrollbar flex gap-1 overflow-x-auto">
       {items.map(([k, l]) => (
-        <button key={k} onClick={() => onChange(k)} className={`relative whitespace-nowrap rounded-full px-3 ${size === "sm" ? "h-7 text-[11px]" : "h-8 text-xs"} font-semibold transition-colors ${value === k ? "text-bg" : "text-dim hover:text-ink border border-line-2"}`}>
+        <button key={k} onClick={() => onChange(k)} className={`relative whitespace-nowrap rounded-full px-3 ${size === "sm" ? "h-8 text-[12px]" : "h-9 text-[13px]"} font-semibold transition-colors ${value === k ? "text-bg" : "text-dim hover:text-ink border border-line-2"}`}>
           {value === k && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
           <span className="relative">{l}</span>
         </button>
@@ -124,7 +124,7 @@ export function Tabs<T extends string>({ value, onChange, items, id }: { value: 
   return (
     <div className="no-scrollbar flex gap-1 overflow-x-auto border-b border-line px-1">
       {items.map(([k, l]) => (
-        <button key={k} onClick={() => onChange(k)} className={`relative whitespace-nowrap px-3 pb-2.5 pt-2 text-[12px] font-semibold ${value === k ? "text-ink" : "text-dim hover:text-ink"}`}>
+        <button key={k} onClick={() => onChange(k)} className={`relative whitespace-nowrap px-3.5 pb-3 pt-3 text-[14px] font-semibold ${value === k ? "text-ink" : "text-dim hover:text-ink"}`}>
           {l}
           {value === k && <motion.span layoutId={`tab-${id}`} className="absolute inset-x-2 -bottom-px h-[2px] rounded bg-lime" />}
         </button>

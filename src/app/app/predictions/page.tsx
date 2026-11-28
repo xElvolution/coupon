@@ -168,7 +168,7 @@ function Card({ m, idx, onOpen, live, holding }: { m: MarketLive; idx: number; o
   return (
     <motion.div role="button" tabIndex={0} onClick={() => onOpen()} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.03, duration: 0.25 }}
-      className="card group flex cursor-pointer flex-col justify-between overflow-hidden border-line-2 transition-all duration-300 hover:-translate-y-1 hover:border-lime/45 hover:shadow-[0_24px_60px_-24px_rgba(200,245,96,0.18)]">
+      className="card group flex cursor-pointer flex-col justify-between overflow-hidden border-line-2 transition-all duration-300 hover:-translate-y-1 hover:border-lime/45 hover:shadow-[0_24px_60px_-24px_rgba(169, 150, 255,0.18)]">
       <div>
         <div className="overflow-hidden border-b border-line">
           <div className="transition-transform duration-500 group-hover:scale-[1.02]">
