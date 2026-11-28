@@ -54,8 +54,6 @@ export default function PredictionsPage() {
 
   return (
     <div className="space-y-3">
-      <h1 className="text-center text-[24px] font-semibold tracking-tight text-ink">Predict</h1>
-
       {(() => {
         const dm = (markets ?? []).filter((m) => m.spec.kind === "dividend" && !m.resolved).sort((x, y) => x.endTs - y.endTs);
         if (!dm.length) return null;

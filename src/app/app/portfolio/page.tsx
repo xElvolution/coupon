@@ -1,6 +1,5 @@
 "use client";
 import { AssetsOverview } from "@/components/ui/AssetsOverview";
-import { untilText } from "@/lib/dividends";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -125,29 +124,8 @@ export default function Portfolio() {
   const solVal = (v.sol ?? 0) * solPrice;
   const vaultCash = v.owner ? cash : 0;
   const usdcAll = vaultCash + tradingCash;
-  const fundingVal = vaultCash + solVal;
-  const unifiedVal = perpValue + predValue + trader.usdc;
   const ch = (x: string) => assets.find((a) => a.symbol === x)?.change24h ?? null;
   const dayPnl = (val: number, c: number | null) => (c == null ? null : val - val / (1 + c));
-  const couponBase = rows.reduce((acc, [x, p]) => acc + f(p.d) * (get(x)?.xPrice ?? 0), 0);
-  const yieldPct = couponBase > 0 ? (proj / couponBase) * 100 : 0;
-  const claimables = rows.filter(([x, p]) => p.claimable > 0n && v.markets[x]);
-  const collect = async () => {
-    if (!v.vault || !v.owner || !claimables.length) return;
-    const vault = v.vault, owner = v.owner;
-    const ixs = claimables.flatMap(([x, p]) => {
-      const dep = v.markets[x]!.dep;
-      const accts = p.dAccounts.filter((a) => a.claimable > 0n);
-      return (accts.length ? accts : [{ key: vault.ata(vault.keys(dep).d, owner) }]).flatMap((a, i) => {
-        const ix = vault.claim(owner, dep, a.key);
-        return i === 0 ? [vault.ensureAta(owner, vault.keys(dep).x, owner), ...ix] : ix;
-      });
-    });
-    await v.run("Collect dividends", ixs, (sig) => ({
-      action: "claim", symbol: claimables.map(([x]) => x).join(", "), badge: "d", sig, at: Date.now(), title: "Dividends collected",
-      lines: [["Coupons", claimables.map(([x]) => x).join(", ")], ["Value", usd(claim)]],
-    }));
-  };
   const secs = (t: number) => (t < 1e12 ? t * 1000 : t);
   const history: { id: string; at: number; type: string; amount: string; url: string }[] = [
     ...hist.map((h) => ({ id: h.sig, at: h.at, type: h.title, amount: h.lines[h.lines.length - 1]?.[1] ?? h.symbol, url: explorerTx(h.sig) })),
@@ -161,37 +139,29 @@ export default function Portfolio() {
         address={publicKey?.toBase58() ?? null}
         total={combinedTotal + solVal}
         cash={usdcAll}
-        holdings={[
-          ...(usdcAll > 0.005 ? [{ k: "USDC", logo: "USDC", sub: "USD Coin", v: usdcAll, href: "/app/trade", sub2: `${usdcAll.toFixed(2)} USDC` }] : []),
-          ...((v.sol ?? 0) > 0 ? [{ k: "SOL", logo: "SOL", sub: "Solana", v: solVal, pnl: dayPnl(solVal, ch("SOL")), href: "/app/asset/SOL", sub2: `${(v.sol ?? 0).toFixed(4)} SOL` }] : []),
-          ...rows.flatMap(([x, p]) => { const r = val(x); if (!r || r.total - r.dv <= 0.005) return []; const sv = r.total - r.dv;
-            return [{ k: x, logo: x, sub: get(x)?.name ?? x, v: sv, pnl: dayPnl(sv, ch(x)), href: `/app/asset/${x}`, sub2: `${(f(p.x) + f(p.p)).toFixed(4)} ${x}` }]; }),
-        ]}
-        divs={{
-          ready: claim, next12: proj, yieldPct,
-          onCollect: claimables.length ? collect : null,
-          coupons: rows.flatMap(([x, p]) => { const r = val(x); if (!r || f(p.d) <= 0) return []; const t = get(x)?.under ?? x; const nx = assets.find((a) => a.symbol === x)?.div?.next;
-            return [{ k: `${t} coupon`, logo: x, sub: nx ? `Next payout in ${untilText(nx.at)}` : "Dividend coupon", v: r.dv, href: `/app/asset/${x}`, sub2: `${f(p.d).toFixed(4)} coupons` }]; }),
-        }}
         accounts={[
           { id: "trading", k: "Trading", sub: `${perpRows.length} perp position${perpRows.length === 1 ? "" : "s"}`, v: perpValue,
             day: perpRows.length ? perpRows.reduce((acc, r) => acc + r.view.pnl + r.view.funding, 0) : null,
             avail: pacct.balance ?? 0, inUse: perpEquity,
             help: "Your perps margin and open positions. Available is free margin; In use is the equity inside open positions. P&L here is the open P&L of those positions.",
             items: [
-              ...((pacct.balance ?? 0) > 0 ? [{ k: "USDC", logo: "USDC", sub: "Margin", v: pacct.balance ?? 0, href: "/app/perps", sub2: `${(pacct.balance ?? 0).toFixed(2)} USDC` }] : []),
+              ...(tradingCash > 0.005 ? [{ k: "USDC", logo: "USDC", sub: "USD Coin", v: tradingCash, href: "/app/perps", sub2: `${tradingCash.toFixed(2)} USDC` }] : []),
               ...perpRows.map((r) => ({ k: `${r.m.symbol}-PERP`, logo: r.m.symbol, sub: `${r.m.name} · ${r.p.side === 0 ? "Long" : "Short"}`, v: Math.max(0, r.view.equity), pnl: r.view.pnl + r.view.funding, href: `/app/perps?m=${r.m.symbol}` })),
               ...(pacct.lp > 0 ? [{ k: "House pool", logo: "USDC", sub: `${pacct.lp.toFixed(2)} shares`, v: pacct.lp * (perps?.pool?.sharePrice ?? 1), href: "/app/perps" }] : []),
             ] },
-          { id: "vault", k: "Split & coupon positions", sub: `${rows.length} stock${rows.length === 1 ? "" : "s"} in the vault`, v: v.owner ? total - cash : 0,
-            day: rows.length ? rows.reduce((acc, [x]) => { const r = val(x); return acc + (r ? dayPnl(r.total, ch(x)) ?? 0 : 0); }, 0) : null,
+          { id: "vault", k: "Split & coupon positions", sub: `${rows.length} stock${rows.length === 1 ? "" : "s"} in the vault`, v: (v.owner ? total : 0) + solVal,
+            day: (rows.reduce((acc, [x]) => { const r = val(x); return acc + (r ? dayPnl(r.total, ch(x)) ?? 0 : 0); }, 0)) + (dayPnl(solVal, ch("SOL")) ?? 0) || null,
             help: "Stocks you split in the vault. Each stock can sit as the xStock itself, as the share part (price only), or as the coupon part (dividends only). Today's P&L uses each stock's 24 hour price change.",
             onRefresh: () => v.refresh(),
-            items: rows.flatMap(([x, p]) => { const cm = v.markets[x], m = get(x); if (!cm || !m?.xPrice) return []; const t = m.under ?? x; const out: { k: string; logo: string; sub: string; v: number; href: string; sub2: string }[] = [];
+            items: [
+              ...(vaultCash > 0.005 ? [{ k: "USDC", logo: "USDC", sub: "USD Coin", v: vaultCash, href: "/app/trade", sub2: `${vaultCash.toFixed(2)} USDC` }] : []),
+              ...((v.sol ?? 0) > 0 ? [{ k: "SOL", logo: "SOL", sub: "Solana", v: solVal, pnl: dayPnl(solVal, ch("SOL")), href: "/app/asset/SOL", sub2: `${(v.sol ?? 0).toFixed(4)} SOL` }] : []),
+              ...rows.flatMap(([x, p]) => { const cm = v.markets[x], m = get(x); if (!cm || !m?.xPrice) return []; const t = m.under ?? x; const out: { k: string; logo: string; sub: string; v: number; href: string; sub2: string }[] = [];
               if (f(p.x) > 0) out.push({ k: x, logo: x, sub: m.name ?? t, v: f(p.x) * (cm.multiplier ?? 1) * m.xPrice, href: `/app/asset/${x}`, sub2: `${f(p.x).toFixed(4)} ${x}` });
               if (f(p.p) > 0) out.push({ k: `${t} share`, logo: x, sub: "Price part", v: f(p.p) * (cm.mBase ?? 1) * m.xPrice, href: `/app/split?x=${x}`, sub2: `${f(p.p).toFixed(4)} shares` });
               if (f(p.d) > 0) out.push({ k: `${t} coupon`, logo: x, sub: "Dividend part", v: f(p.d) * (cm.poolPrice ?? 0), href: `/app/split?x=${x}`, sub2: `${f(p.d).toFixed(4)} coupons` });
-              return out; }) },
+              return out; }),
+            ] },
         ]}
         history={history}
       />

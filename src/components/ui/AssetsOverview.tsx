@@ -11,7 +11,6 @@ import { Info, Sheet } from "@/components/v3/ui";
 export type Line = { k: string; sub: string; v: number; href: string; logo?: string; pnl?: number | null; sub2?: string };
 export type Account = { id: string; k: string; sub: string; v: number; day: number | null; avail?: number; inUse?: number; help: string; items: Line[]; onRefresh?: () => void };
 export type Hist = { id: string; at: number; type: string; amount: string; url: string };
-export type Divs = { ready: number; next12: number; yieldPct: number; onCollect: (() => void) | null; coupons: Line[] };
 
 const ACTS: { label: string; ico: FlatName; href?: string; deposit?: boolean; note?: string }[] = [
   { label: "Add", ico: "deposit", deposit: true },
@@ -161,9 +160,9 @@ function AccountPage({ a, hide, flip, onBack, onHistory }: { a: Account; hide: b
   );
 }
 
-/** Assets: one balance card, then Holdings, Dividends, Accounts; History opens from the icon in the card */
-export function AssetsOverview({ address, total, cash, holdings, divs, accounts, history }: {
-  address: string | null; total: number; cash: number; holdings: Line[]; divs: Divs; accounts: Account[]; history: Hist[];
+/** Assets: one balance card, then Accounts; History opens from the icon in the card */
+export function AssetsOverview({ address, total, cash, accounts, history }: {
+  address: string | null; total: number; cash: number; accounts: Account[]; history: Hist[];
 }) {
   const w = useWallet();
   const { setVisible } = useWalletModal();
@@ -172,34 +171,11 @@ export function AssetsOverview({ address, total, cash, holdings, divs, accounts,
   const [histOpen, setHistOpen] = useState(false);
   const [acct, setAcct] = useState<string | null>(null);
   const [reader, setReader] = useState(false);
-  const [small, setSmall] = useState(false);
   const [copied, setCopied] = useState(false);
   useEffect(() => { setHide(localStorage.getItem("coupon.hide") === "1"); }, []);
   const flip = () => { const n = !hide; setHide(n); localStorage.setItem("coupon.hide", n ? "1" : "0"); };
   const $ = (n: number) => (hide ? "••••••" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
   const on = w.connected && !!address;
-
-  const List = ({ title, rows, empty, children, right }: { title: string; rows: Line[]; empty: string; children?: React.ReactNode; right?: React.ReactNode }) => (
-    <section className="mt-8">
-      <div className="flex items-center justify-between"><h2 className="text-[16px] font-semibold text-ink">{title}</h2>{right}</div>
-      {children}
-      <div className="mt-1">
-        {rows.length === 0 ? <div className="py-6 text-[13px] text-faint">{empty}</div> : rows.map((l) => (
-          <Link key={l.k} href={l.href} className="flex items-center gap-3 py-3">
-            <Logo symbol={l.logo ?? l.k} size={34} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[14.5px] font-semibold text-ink">{l.k}</span>
-              {l.pnl != null ? <span className={`fig block text-[12px] ${l.pnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${l.pnl >= 0 ? "+" : "-"}$${Math.abs(l.pnl).toFixed(2)}`}</span> : <span className="block truncate text-[12px] text-faint">{l.sub}</span>}
-            </span>
-            <span className="text-right">
-              <span className="fig block text-[14.5px] font-medium text-ink">{$(l.v)}</span>
-              {l.sub2 && <span className="fig block text-[12px] text-faint">{hide ? "••••" : l.sub2}</span>}
-            </span>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
 
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
@@ -239,22 +215,11 @@ export function AssetsOverview({ address, total, cash, holdings, divs, accounts,
 
       {on ? (
         <>
-          <List title="Holdings" rows={holdings.filter((l) => !small || l.v >= 1)} empty="No coins or xStocks yet" right={
-            <div className="flex items-center gap-1 text-dim">
-              <button aria-label="Hide small balances" title="Hide small balances" onClick={() => setSmall(!small)} className={`grid h-8 w-8 place-items-center rounded-full hover:text-ink ${small ? "text-lime" : ""}`}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg></button>
-              <button onClick={() => setReader(true)} className="flex h-8 items-center gap-1.5 rounded-full px-2 text-[12.5px] font-semibold hover:text-ink"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>
-            </div>
-          } />
-          <List title="Dividends" rows={divs.coupons} empty="No coupons yet. Split a stock to get one.">
-            <div className="mt-3 grid grid-cols-3 gap-3">
-              <div><div className="text-[12px] text-faint">Ready</div><div className="fig mt-0.5 text-[15px] font-semibold text-ink">{$(divs.ready)}</div></div>
-              <div><div className="text-[12px] text-faint">Next 12 mo.</div><div className="fig mt-0.5 text-[15px] font-semibold text-lime">{$(divs.next12)}</div></div>
-              <div><div className="text-[12px] text-faint">Yield</div><div className="fig mt-0.5 text-[15px] font-semibold text-ink">{divs.yieldPct > 0 ? `${divs.yieldPct.toFixed(2)}%` : "None"}</div></div>
-            </div>
-            <button disabled={!divs.onCollect} onClick={() => divs.onCollect?.()} className="btn btn-lime mt-4 h-10 w-full text-[14px] disabled:opacity-40">{divs.ready > 0 ? "Collect" : "Nothing to collect yet"}</button>
-          </List>
           <section className="mt-8 pb-8">
-            <h2 className="text-[16px] font-semibold text-ink">Accounts</h2>
+            <div className="flex items-center justify-between">
+              <h2 className="text-[16px] font-semibold text-ink">Accounts</h2>
+              <button onClick={() => setReader(true)} className="flex h-8 items-center gap-1.5 rounded-full px-2 text-[12.5px] font-semibold text-dim hover:text-ink"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>
+            </div>
             <div className="mt-1">
               {accounts.map((a) => (
                 <button key={a.id} onClick={() => setAcct(a.id)} className="flex w-full items-center justify-between py-3 text-left">
