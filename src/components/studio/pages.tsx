@@ -2,37 +2,16 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
-import { useI18n, localeOf } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { useWallet, useWalletModal } from "@/lib/wallet";
-import { useTotals } from "@/components/ui/useTotals";
-import { useStudio } from "./useStudio";
-import { StudioHeader, PriceBand, Stat, Card, Cta, EmptyNote, WalletChip, usd, pct, HeroFigure, Pills, pressSpring } from "./ui";
-import { Logo } from "@/components/perps/parts";
-import { Segment } from "@/components/v3/ui";
-import { floorFeePerShare, mixForTarget, parseIncomeIntent, cappedLeverage, haircutValue } from "@/lib/studio/math";
-import { tradingOpen } from "@/lib/studio/band";
+import { StudioHeader, pressSpring } from "./ui";
+import { mixForTarget } from "@/lib/studio/math";
 import { useMarkets } from "@/components/useMarkets";
-import { useVault, type TxReceipt } from "@/components/useVault";
-import { PublicKey } from "@solana/web3.js";
+import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
-import { X_DECIMALS } from "@/lib/vault/sdk";
-import { buildAutopilot, buildCopyBuys, buildCappedOpen, buildFloorBuy, buildSplitSell, depOf, livePerp } from "./buildTx";
-import { useSparks } from "@/components/ui/kit";
-import {
-  AllocationBar, AutopilotError, AutopilotHero, AutopilotLoading, BudgetField,
-  LegCard, PresetChips, PulseTimeline, RiskCard, ScrollCue, haptic, useClockSession,
-} from "./AutopilotVisuals";
-import {
-  CopyEmpty, CopyError, CopyHero, CopyHeroLoading, CopyRiskCard, CopySheet, LeaderCard, LeaderCardSkeleton, aliasOf,
-  type Leader, type LeaderHolding,
-} from "./CopyVisuals";
-import { QHero, RollNum } from "./quiet/kit";
+import { buildAutopilot } from "./buildTx";
+import { QHero, RollNum, receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
-import type { MixLeg } from "@/lib/studio/math";
-import {
-  FloorHero, FloorLoading, FloorNote, FloorPresets, FloorRisk, PayoutCard, SectionCue,
-  SharesField, StockChips, VaultCard, floorNext, floorPayouts,
-} from "./FloorVisuals";
 
 function Shell({ title, info, children, cta, hero }: { title: string; info: ReactNode; children: ReactNode; cta?: ReactNode; hero?: ReactNode }) {
   return (
@@ -50,19 +29,6 @@ function Shell({ title, info, children, cta, hero }: { title: string; info: Reac
       {cta}
     </div>
   );
-}
-
-function NeedData({ loading, error, ready, children }: { loading: boolean; error: string | null; ready?: boolean; children: ReactNode }) {
-  const { t } = useI18n();
-  if (!ready) {
-    if (error) return <EmptyNote>{t("Could not load live data")}</EmptyNote>;
-    return <div className="py-10 text-center text-[13px] text-dim">{t("Loading")}</div>;
-  }
-  return <>{children}</>;
-}
-
-function receipt(action: TxReceipt["action"], symbol: string, title: string, sig: string, lines: [string, string][] = []): TxReceipt {
-  return { action, symbol, title, lines, sig, at: Date.now() };
 }
 
 const GROUPS: { title: string; items: { href: string; title: string; icon: FlatName }[] }[] = [
@@ -186,7 +152,6 @@ export function AutopilotPage() {
   const busy = v.tx.state === "signing" || v.tx.state === "confirming";
   const presets = [50, 100, 200, 500];
   const disabled = busy || !mix?.legs.length;
-  const sparks = useSparks();
   const session = useClockSession();
   const [edge, setEdge] = useState<"loading" | "error" | "connected" | null>(null);
   useEffect(() => {
@@ -196,10 +161,6 @@ export function AutopilotPage() {
     if (q === "loading" || q === "error" || q === "connected") setEdge(q);
   }, []);
   const connected = w.connected || edge === "connected";
-  const sparkOf = (leg: { x: string; under: string }) => {
-    const row = sparks[leg.x] ?? sparks[leg.under] ?? sparks[`${leg.under}x`];
-    return row?.closes && row.closes.length >= 2 ? row.closes : undefined;
-  };
   const priceOf = (x: string) => snap?.markets.find((m) => m.x === x)?.xPrice ?? null;
   const ready = edge !== "loading" && edge !== "error" && (snap || (!loading && !error));
   const showLoading = edge === "loading" || (loading && !snap && edge !== "error");
@@ -269,4 +230,3 @@ export { DivPredictPage } from "./quiet/DivPredictPage";
 export { LeveragePage } from "./quiet/LeveragePage";
 
 export { LeaderboardPage } from "./quiet/LeaderboardPage";
-

@@ -10,7 +10,7 @@ import { useVault } from "@/components/useVault";
 import { useStudio } from "../useStudio";
 import { buildCappedOpen } from "../buildTx";
 import { usd } from "../ui";
-import { Coin, QChips, QCta, QError, QFact, QGroup, QHero, QLoading, QPage, QRisks, QSection, RollNum, receipt, useEdge } from "./kit";
+import { Coin, QChips, QCta, QError, QFact, QGroup, QHero, QLoading, QPage, QRisks, RollNum, receipt, useEdge } from "./kit";
 
 /** Signature visual: the payoff line. Profit rises with the price, the loss side goes flat at the margin you post. */
 function Payoff({ margin, lev }: { margin: number; lev: number }) {

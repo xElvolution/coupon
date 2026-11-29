@@ -7,8 +7,7 @@ import { fmtDate } from "@/lib/dividends";
 import type { Session } from "@/lib/hours";
 import type { MixLeg } from "@/lib/studio/math";
 import { pressSpring, usd, pct } from "./ui";
-import { RollingDigits, blendYield, haptic, monthBuckets, nextPayout } from "./AutopilotVisuals";
-import { HoldingCoin } from "./CopyVisuals";
+import { Coin, RollNum, blendYield, haptic, monthBuckets, nextPayout } from "./quiet/kit";
 
 type Mix = { legs: MixLeg[]; couponCost: number; notional: number; monthly: number; worstCase: number };
 
@@ -42,7 +41,7 @@ export function QuietHero({ monthly, typed, onTyped, mix }: { monthly: number; t
           </label>
         ) : (
           <button type="button" onClick={() => setEditing(true)} aria-label={t("Edit monthly income")} className="min-h-11 text-left">
-            <RollingDigits value={monthly} className="text-[56px] !font-medium !tracking-[-0.04em] text-ink [&>span:first-child]:text-ink" />
+            <RollNum value={monthly} className="text-[56px] font-medium tracking-[-0.04em] text-ink" />
           </button>
         )}
         <span className="text-[20px] font-medium text-dim">/{t("mo")}</span>
@@ -201,7 +200,7 @@ export function QuietMix({ legs, priceOf }: { legs: MixLeg[]; priceOf: (x: strin
                 transition={{ duration: 0.25, delay: 0.03 * i }}
                 className="flex items-center gap-3 border-b border-line px-4 py-3.5 last:border-0"
               >
-                <HoldingCoin under={l.under} size={40} />
+                <Coin under={l.under} size={40} />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-semibold text-ink">{l.under}</div>
                   <div className="truncate text-[13px] text-dim">
