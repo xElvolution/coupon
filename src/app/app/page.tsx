@@ -11,16 +11,18 @@ import { untilText } from "@/lib/dividends";
 import { HeroTicket } from "@/components/v3/Hero";
 import { AssetList } from "@/components/v3/List";
 import { Info, Segment } from "@/components/v3/ui";
+import { useI18n } from "@/lib/i18n";
 
 function Payouts() {
+  const { t } = useI18n();
   const { assets } = useUniverse();
   const now = useNow(30_000);
   const up = upcoming(assets).slice(0, 8);
   return (
     <section>
       <div className="mb-3 flex items-center justify-center gap-1">
-        <h2 className="text-[16px] font-semibold text-ink">Next payouts</h2>
-        <Info title="Next payouts"><p>Upcoming dividends for stocks on COUPON. Est. dates follow each stock&apos;s usual rhythm.</p></Info>
+        <h2 className="text-[16px] font-semibold text-ink">{t("Next payouts")}</h2>
+        <Info title={t("Next payouts")}><p>{t("Upcoming dividends for stocks on COUPON. Est. dates follow each stock's usual rhythm.")}</p></Info>
       </div>
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:justify-center sm:px-0">
         {(up.length ? up : Array.from({ length: 4 }, () => null)).map((u, i) =>
@@ -44,8 +46,9 @@ function Payouts() {
 type F = "all" | "dividends" | "gainers" | "losers" | "watch";
 
 export default function Home() {
+  const { t } = useI18n();
   const { assets } = useUniverse();
-  const t = useTotals();
+  const totals = useTotals();
   const w = useWatchlist();
   const [f, setF] = useState<F>("all");
   const rows = useMemo(() => {
@@ -59,15 +62,15 @@ export default function Home() {
   return (
     <div className="space-y-8 md:space-y-12">
       <section className="mx-auto max-w-[760px] space-y-5">
-        <HeroTicket total={t.total} openPnl={t.openPnl} projected={t.projected} claimable={t.claimable} assets={assets} />
+        <HeroTicket total={totals.total} openPnl={totals.openPnl} projected={totals.projected} claimable={totals.claimable} assets={assets} />
       </section>
 
       <Payouts />
 
       <section className="mx-auto max-w-[760px]">
-        <Segment id="home-f" value={f} onChange={setF} items={[["all", "All"], ["dividends", "Dividends"], ["gainers", "Gainers"], ["losers", "Losers"], ["watch", "Watchlist"]] as const} className="mb-4" />
-        <AssetList rows={rows} right={f === "dividends" ? "yield" : "change"} empty={f === "watch" ? "Star an asset to watch it" : "Nothing yet"} />
-        <div className="mt-4 text-center"><Link href="/app/markets" className="glass inline-flex h-10 items-center rounded-full px-5 text-[13px] font-semibold text-ink hover:text-lime">All markets</Link></div>
+        <Segment id="home-f" value={f} onChange={setF} items={[["all", t("All")], ["dividends", t("Dividends")], ["gainers", t("Gainers")], ["losers", t("Losers")], ["watch", t("Watchlist")]] as const} className="mb-4" />
+        <AssetList rows={rows} right={f === "dividends" ? "yield" : "change"} empty={f === "watch" ? t("Star an asset to watch it") : t("Nothing yet")} />
+        <div className="mt-4 text-center"><Link href="/app/markets" className="glass inline-flex h-10 items-center rounded-full px-5 text-[13px] font-semibold text-ink hover:text-lime">{t("All markets")}</Link></div>
       </section>
     </div>
   );

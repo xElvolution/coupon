@@ -2,11 +2,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useWallet, useWalletModal } from "@/lib/wallet";
-import { Info } from "@/components/v3/ui";
+import { Info, Sheet } from "@/components/v3/ui";
 import { Mark, Wordmark } from "@/components/v3/Brand";
+import { NetGrid } from "@/components/ui/NetGrid";
+import { useI18n } from "@/lib/i18n";
 
 const LIME = "#c8f560";
-const INK = "#0b0e12";
 const msgFor = (code: string) => `Join me on COUPON with my invite ${code}`;
 
 function uidOf(acctId: string | null | undefined, addr: string | null) {
@@ -23,6 +24,11 @@ function useInvite() {
   const link = code && origin ? `${origin}/?ref=${code}` : "";
   const shortLink = link.replace(/^https?:\/\//, "");
   return { w, code, link, shortLink, connected: w.connected };
+}
+
+/** No invite ledger is wired yet, so counts stay at 0 until real values exist. */
+function useInviteStats() {
+  return { friends: 0, earned: 0 };
 }
 
 async function ticketPng(code: string, shortLink: string) {
@@ -43,7 +49,6 @@ async function ticketPng(code: string, shortLink: string) {
     g.arcTo(xx, yy, xx + ww, yy, rr);
     g.closePath();
   };
-  // card
   g.save();
   round(x, y, tw, th, r);
   g.clip();
@@ -54,65 +59,62 @@ async function ticketPng(code: string, shortLink: string) {
   g.fillStyle = bg;
   g.fillRect(x, y, tw, th);
 
-  // soft lime glow
-  const glow = g.createRadialGradient(x + tw * 0.5, y + 80, 20, x + tw * 0.5, y + 200, 520);
-  glow.addColorStop(0, "rgba(200,245,96,0.28)");
+  const glow = g.createRadialGradient(x + tw * 0.85, y + 40, 20, x + tw * 0.85, y + 80, 520);
+  glow.addColorStop(0, "rgba(200,245,96,0.16)");
   glow.addColorStop(1, "rgba(200,245,96,0)");
   g.fillStyle = glow;
   g.fillRect(x, y, tw, th);
 
-  // rings
-  g.strokeStyle = "rgba(200,245,96,0.16)";
-  g.lineWidth = 3;
-  for (const rad of [90, 160, 230, 300]) {
-    g.beginPath();
-    g.arc(x + tw - 40, y + 40, rad, 0, Math.PI * 2);
-    g.stroke();
+  g.strokeStyle = "rgba(200,245,96,0.10)";
+  g.lineWidth = 1;
+  const step = 36;
+  for (let gx = x; gx <= x + tw; gx += step) {
+    g.beginPath(); g.moveTo(gx, y); g.lineTo(gx, y + th); g.stroke();
   }
+  for (let gy = y; gy <= y + th; gy += step) {
+    g.beginPath(); g.moveTo(x, gy); g.lineTo(x + tw, gy); g.stroke();
+  }
+  // fade the left of the grid so it sits on the right, like the in-app texture
+  const fade = g.createLinearGradient(x, y, x + tw, y);
+  fade.addColorStop(0, "rgba(12,16,14,0.88)");
+  fade.addColorStop(0.45, "rgba(12,16,14,0.35)");
+  fade.addColorStop(1, "rgba(12,16,14,0)");
+  g.fillStyle = fade;
+  g.fillRect(x, y, tw, th);
 
-  // wordmark
   g.fillStyle = LIME;
-  g.font = "700 28px Inter, ui-sans-serif, system-ui, sans-serif";
+  g.font = "700 28px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
   g.letterSpacing = "8px";
-  g.fillText("COUPON", x + 72, y + 100);
+  g.fillText("COUPON", x + 72, y + 110);
   g.letterSpacing = "0px";
 
   g.fillStyle = "#e8ece4";
-  g.font = "440 92px Fraunces, ui-serif, Georgia, serif";
-  g.fillText("Your invite", x + 72, y + 250);
-  g.fillStyle = LIME;
-  g.font = "italic 440 92px Fraunces, ui-serif, Georgia, serif";
-  g.fillText("is ready.", x + 72, y + 350);
+  g.font = "600 64px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
+  g.fillText("Invite friends", x + 72, y + 240);
 
-  // perforation
-  const py = y + th * 0.58;
-  g.fillStyle = "#07090c";
-  g.beginPath(); g.arc(x, py, 28, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(x + tw, py, 28, 0, Math.PI * 2); g.fill();
-  g.setLineDash([10, 16]);
-  g.strokeStyle = "rgba(232,236,228,0.22)";
-  g.lineWidth = 3;
-  g.beginPath(); g.moveTo(x + 44, py); g.lineTo(x + tw - 44, py); g.stroke();
-  g.setLineDash([]);
+  g.fillStyle = "rgba(232,236,228,0.55)";
+  g.font = "500 28px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
+  g.fillText("Your invite code", x + 72, y + 430);
 
-  // lime stub
-  g.fillStyle = LIME;
-  g.fillRect(x, py + 28, tw, th - (py - y) - 28);
+  // tabular code chip
+  const chipY = y + 460, chipH = 120, chipR = 28;
+  g.fillStyle = "rgba(0,0,0,0.35)";
+  round(x + 72, chipY, tw - 144, chipH, chipR);
+  g.fill();
+  g.strokeStyle = "rgba(200,245,96,0.28)";
+  g.lineWidth = 2;
+  round(x + 72, chipY, tw - 144, chipH, chipR);
+  g.stroke();
+  g.fillStyle = "#e8ece4";
+  g.font = "600 56px ui-monospace, SFMono-Regular, Menlo, monospace";
+  g.fillText(code, x + 104, chipY + 76);
 
-  g.fillStyle = INK;
-  g.font = "600 22px Inter, ui-sans-serif, system-ui, sans-serif";
-  g.letterSpacing = "6px";
-  g.fillText("INVITE CODE", x + 72, py + 110);
-  g.letterSpacing = "0px";
-  g.font = "440 118px Fraunces, ui-serif, Georgia, serif";
-  g.fillText(code, x + 72, py + 250);
+  g.fillStyle = "rgba(232,236,228,0.55)";
   g.font = "500 28px ui-monospace, SFMono-Regular, Menlo, monospace";
-  g.fillStyle = "rgba(11,14,18,0.65)";
-  g.fillText(shortLink, x + 72, py + 320);
+  g.fillText(shortLink, x + 72, chipY + 200);
 
   g.restore();
 
-  // outline
   g.strokeStyle = "rgba(200,245,96,0.35)";
   g.lineWidth = 2;
   round(x, y, tw, th, r);
@@ -129,9 +131,9 @@ const SHARES = [
 ] as const;
 
 const STEPS = [
-  { t: "Share link", d: "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14" },
-  { t: "Friend trades", d: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5" },
-  { t: "You earn", d: "M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11" },
+  { t: "Share link" },
+  { t: "Friend trades" },
+  { t: "You earn" },
 ] as const;
 
 function Glyph({ d, size = 18 }: { d: string; size?: number }) {
@@ -139,43 +141,49 @@ function Glyph({ d, size = 18 }: { d: string; size?: number }) {
 }
 
 export default function InvitePage() {
-  const { w, code, link, shortLink, connected } = useInvite();
+  const { t } = useI18n();
+  const { code, link, shortLink, connected } = useInvite();
+  const { friends, earned } = useInviteStats();
   const { setVisible } = useWalletModal();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"code" | "link" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const hide = useRef<number>(0);
 
-  const flash = (t: string) => {
-    setToast(t);
+  const flash = (msg: string) => {
+    setToast(msg);
     window.clearTimeout(hide.current);
     hide.current = window.setTimeout(() => setToast(null), 2200);
   };
 
-  const copy = async () => {
-    if (!link) return;
+  const copyText = async (value: string, kind: "code" | "link") => {
     try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-      flash("Link copied");
-      window.setTimeout(() => setCopied(false), 1800);
+      await navigator.clipboard.writeText(value);
+      setCopied(kind);
+      flash(kind === "code" ? t("Code copied") : t("Link copied"));
+      window.setTimeout(() => setCopied(null), 1800);
     } catch {
-      flash("Couldn't copy. Long-press the link instead.");
+      flash(t("Couldn't copy. Long-press the link instead."));
     }
   };
 
+  const copyCode = () => { if (code) void copyText(code, "code"); };
+  const copyLink = () => { if (link) void copyText(link, "link"); };
+
   const share = async () => {
+    if (!connected) { setVisible(true); return; }
     if (!link || !code) return;
-    if (navigator.share) {
+    if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: "COUPON", text: msgFor(code), url: link });
-        flash("Invite shared");
+        flash(t("Invite shared"));
         return;
       } catch (e) {
         if ((e as { name?: string }).name === "AbortError") return;
       }
     }
-    await copy();
+    setShareOpen(true);
   };
 
   const shareCard = async () => {
@@ -188,7 +196,7 @@ export default function InvitePage() {
       if (can) {
         try {
           await navigator.share({ title: "COUPON", text: msgFor(code), files: [file] });
-          flash("Invite card shared");
+          flash(t("Invite card shared"));
           return;
         } catch (e) {
           if ((e as { name?: string }).name === "AbortError") return;
@@ -199,21 +207,22 @@ export default function InvitePage() {
       a.download = file.name;
       a.click();
       window.setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-      flash("Invite card saved");
+      flash(t("Invite card saved"));
     } finally {
       setBusy(false);
     }
   };
 
   const text = useMemo(() => (code ? msgFor(code) : ""), [code]);
+  const earnedLabel = earned.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   return (
-    <div className="mx-auto max-w-[440px] px-1 pt-1">
+    <div className="mx-auto max-w-[440px] px-1 pt-1 pb-4">
       <div className="flex items-start justify-between gap-3">
-        <h1 className="display text-[34px] leading-[0.95] text-ink sm:text-[40px]">Invite friends</h1>
-        <Info title="How invites work" size={18}>
-          <p>Share your link or code. When a friend joins COUPON with it, they are tied to your invite.</p>
-          <p>You earn when they trade. There is nothing to claim on this screen.</p>
+        <h1 className="text-[28px] font-semibold tracking-tight text-ink sm:text-[32px]">{t("Invite friends")}</h1>
+        <Info title={t("How invites work")} size={18}>
+          <p>{t("Share your link or code. When a friend joins COUPON with it, they are tied to your invite.")}</p>
+          <p>{t("You earn when they trade. There is nothing to claim on this screen.")}</p>
         </Info>
       </div>
 
@@ -221,101 +230,112 @@ export default function InvitePage() {
         initial={{ y: 16, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 32 }}
-        className="relative mt-5"
+        className="relative mt-5 overflow-hidden rounded-[24px] border border-lime/25 bg-white/[0.035] shadow-[0_20px_50px_-28px_rgba(200,245,96,0.25)]"
       >
-        <div className="relative overflow-hidden rounded-t-[28px] border border-b-0 border-lime/25" style={{ background: "linear-gradient(165deg, rgba(200,245,96,0.16) 0%, #101610 42%, #0b0f0d 100%)" }}>
-        <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full border border-lime/15" />
-        <div className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full border border-lime/20" />
-        <div className="pointer-events-none absolute -right-2 top-0 h-20 w-20 rounded-full bg-lime/15 blur-2xl" />
+        <NetGrid />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_at_80%_0%,rgba(200,245,96,0.14),transparent_70%)]" />
 
         <div className="relative px-5 pb-5 pt-5">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2"><Mark size={26} /><Wordmark className="!text-[13px] !text-lime" /></span>
             {connected && (
-              <motion.button whileTap={{ scale: 0.92 }} type="button" onClick={shareCard} disabled={busy} aria-label="Save invite card" className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-dim hover:text-ink disabled:opacity-50">
+              <motion.button whileTap={{ scale: 0.92 }} type="button" onClick={shareCard} disabled={busy} aria-label={t("Save invite card")} className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-dim hover:text-ink disabled:opacity-50">
                 <Glyph d="M12 3v12M8 11l4 4 4-4M5 21h14" size={16} />
               </motion.button>
             )}
           </div>
-          <div className="display mt-6 text-[28px] leading-[1] text-ink">{connected ? <>Your invite <em className="text-lime">is ready.</em></> : <>Get your <em className="text-lime">invite.</em></>}</div>
-        </div>
-        </div>
 
-        <div className="relative h-0 border-x border-lime/25">
-          <span className="absolute -left-3 top-1/2 z-10 h-6 w-6 -translate-y-1/2 rounded-full bg-bg" />
-          <span className="absolute -right-3 top-1/2 z-10 h-6 w-6 -translate-y-1/2 rounded-full bg-bg" />
-          <span className="absolute inset-x-6 top-1/2 border-t border-dashed border-white/20" />
-        </div>
-
-        <div className="relative overflow-hidden rounded-b-[28px] border border-t-0 border-lime/25 bg-lime px-5 pb-5 pt-4 text-bg">
-          <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.16em] text-bg/60">
-            Invite code
-            <button type="button" onClick={connected ? copy : () => setVisible(true)} className="tracking-normal text-[11px] font-bold text-bg/80">
-              {connected ? (copied ? "Copied" : "Tap to copy") : "Connect"}
-            </button>
+          <div className="mt-6 flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-black/25 px-3.5 py-3">
+            <span className="fig min-w-0 flex-1 truncate text-[22px] font-semibold tracking-tight text-ink">
+              {code ?? "········"}
+            </span>
+            <motion.button
+              whileTap={{ scale: 0.9 }}
+              type="button"
+              onClick={connected ? copyCode : () => setVisible(true)}
+              aria-label={copied === "code" ? t("Copied") : t("Copy")}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-lime"
+            >
+              <AnimatePresence mode="wait">
+                {copied === "code" ? (
+                  <motion.span key="ok" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}>
+                    <Glyph d="M5 12.5l4.5 4.5L19 7.5" size={16} />
+                  </motion.span>
+                ) : (
+                  <motion.span key="cp" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}>
+                    <Glyph d="M9 9h10v10H9zM5 15V5h10" size={15} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
           </div>
-          <button type="button" onClick={connected ? copy : () => setVisible(true)} className="display mt-1 block w-full truncate text-left text-[42px] leading-none tracking-tight text-bg active:scale-[0.99]">
-            {code ?? "········"}
-          </button>
-          <div className="mt-2 flex items-center justify-between gap-2">
-            <span className="fig min-w-0 truncate text-[12.5px] text-bg/70">{connected ? shortLink || "Preparing link…" : "Connect to get your link"}</span>
-            {connected && (
-              <motion.button whileTap={{ scale: 0.9 }} type="button" onClick={copy} aria-label={copied ? "Copied" : "Copy link"} className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-bg text-lime">
-                <AnimatePresence mode="wait">
-                  {copied ? (
-                    <motion.span key="ok" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}>
-                      <Glyph d="M5 12.5l4.5 4.5L19 7.5" size={18} />
-                    </motion.span>
-                  ) : (
-                    <motion.span key="cp" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}>
-                      <Glyph d="M9 9h10v10H9zM5 15V5h10" size={16} />
-                    </motion.span>
-                  )}
-                </AnimatePresence>
-              </motion.button>
-            )}
-          </div>
+          <p className="fig mt-2.5 truncate text-[12.5px] text-dim">
+            {connected ? (shortLink || t("Preparing link…")) : t("Connect to get your link")}
+          </p>
         </div>
       </motion.article>
 
-      {connected ? (
-        <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={share} className="btn btn-lime mt-5 h-12 w-full text-[15px]">
-          Share invite
-        </motion.button>
-      ) : (
-        <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={() => setVisible(true)} className="btn btn-lime mt-5 h-12 w-full text-[15px]">
-          Connect to get your link
-        </motion.button>
-      )}
+      <motion.button
+        whileTap={{ scale: 0.97 }}
+        type="button"
+        onClick={share}
+        className="btn btn-lime mt-5 h-12 w-full text-[15px]"
+      >
+        {connected ? t("Share") : t("Connect to get your link")}
+      </motion.button>
 
-      <div className="mt-4 flex items-center justify-center gap-2.5">
-        {SHARES.map((s) => (
-          connected && link ? (
-            <a key={s.id} href={s.href(text, link)} target="_blank" rel="noreferrer" aria-label={s.label} className="grid h-11 w-11 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-ink transition hover:border-lime/40 hover:text-lime active:scale-95">
-              <Glyph d={s.d} size={16} />
+      <div className="mt-8">
+        <div className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("How it works")}</div>
+        <div className="grid grid-cols-3 gap-2">
+          {STEPS.map((s, i) => (
+            <div key={s.t} className="flex items-start gap-2">
+              <span className="fig grid h-5 w-5 shrink-0 place-items-center rounded-full bg-lime text-[11px] font-bold text-bg">{i + 1}</span>
+              <span className="text-[12.5px] font-medium leading-5 text-ink">{t(s.t)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-2">
+        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
+          <div className="fig text-[22px] font-semibold leading-none text-ink">{friends}</div>
+          <div className="mt-1.5 text-[12px] text-dim">{t("Friends joined")}</div>
+        </div>
+        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
+          <div className="fig text-[22px] font-semibold leading-none text-ink">{earnedLabel}</div>
+          <div className="mt-1.5 text-[12px] text-dim">{t("Earned")}</div>
+        </div>
+      </div>
+
+      <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title={t("Share via")}>
+        <div className="space-y-1 pb-2">
+          {SHARES.map((s) => (
+            <a
+              key={s.id}
+              href={link ? s.href(text, link) : undefined}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setShareOpen(false)}
+              className="flex min-h-[52px] items-center gap-3 rounded-xl px-1 text-ink hover:bg-white/[0.04]"
+            >
+              <span className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-lime">
+                <Glyph d={s.d} size={16} />
+              </span>
+              <span className="text-[15px] font-medium">{s.label}</span>
             </a>
-          ) : (
-            <button key={s.id} type="button" onClick={() => setVisible(true)} aria-label={s.label} className="grid h-11 w-11 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-dim">
-              <Glyph d={s.d} size={16} />
-            </button>
-          )
-        ))}
-        <motion.button whileTap={{ scale: 0.9 }} type="button" onClick={connected ? copy : () => setVisible(true)} aria-label="Copy" className={`grid h-11 w-11 place-items-center rounded-full border text-ink transition active:scale-95 ${copied ? "border-lime/50 bg-lime/15 text-lime" : "border-white/[0.08] bg-white/[0.04] hover:border-lime/40 hover:text-lime"}`}>
-          <Glyph d={copied ? "M5 12.5l4.5 4.5L19 7.5" : "M9 9h10v10H9zM5 15V5h10"} size={16} />
-        </motion.button>
-      </div>
-
-      <div className="mt-8 grid grid-cols-3 gap-2">
-        {STEPS.map((s, i) => (
-          <div key={s.t} className="flex flex-col items-center px-1 text-center">
-            <span className="grid h-10 w-10 place-items-center rounded-full border border-lime/25 bg-lime/10 text-lime">
-              <Glyph d={s.d} size={16} />
+          ))}
+          <button
+            type="button"
+            onClick={() => { copyLink(); setShareOpen(false); }}
+            className="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-1 text-left text-ink hover:bg-white/[0.04]"
+          >
+            <span className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-lime">
+              <Glyph d={copied === "link" ? "M5 12.5l4.5 4.5L19 7.5" : "M9 9h10v10H9zM5 15V5h10"} size={16} />
             </span>
-            <span className="mt-2 text-[12px] font-semibold text-ink">{s.t}</span>
-            {i < STEPS.length - 1 && <span className="sr-only">then</span>}
-          </div>
-        ))}
-      </div>
+            <span className="text-[15px] font-medium">{copied === "link" ? t("Copied") : t("Copy")}</span>
+          </button>
+        </div>
+      </Sheet>
 
       <AnimatePresence>
         {toast && (

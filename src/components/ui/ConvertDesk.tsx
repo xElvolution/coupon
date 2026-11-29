@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Connection, VersionedTransaction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import { Info, Sheet } from "@/components/v3/ui";
 import { Logo } from "@/components/perps/parts";
 import TradeTabs from "@/components/ui/TradeTabs";
-import { useWallet, useWalletModal, useConnection } from "@/lib/wallet";
+import { useWallet, useWalletModal } from "@/lib/wallet";
 import { useMarkets } from "@/components/useMarkets";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { useVault, posOf } from "@/components/useVault";
@@ -19,6 +20,8 @@ import { DEPLOYMENT } from "@/lib/vault/deployment";
 import { FEE_BPS, USDC_DECIMALS, X_DECIMALS, fromRaw, swapOut, toRaw, type Side } from "@/lib/vault/sdk";
 import { USDC_MINT, SOL_MINT, type JupQuote, type TriggerOrder } from "@/lib/jupiter";
 import { units, usd, pct } from "@/lib/format";
+import { MAINNET_RPC_URL } from "@/lib/network";
+import { useI18n } from "@/lib/i18n";
 
 type Mode = "market" | "limit";
 type Kind = Side;
@@ -32,7 +35,6 @@ const DEC: Record<string, number> = {
 const BTC_MINT = "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh";
 const ETH_MINT = "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs";
 const SLIPS = [0.005, 0.01, 0.02];
-const MAINNET_RPC = "https://api.mainnet-beta.solana.com";
 const QUICK = ["USDC", "SOL", "BTC", "ETH", "USDT"] as const;
 const STOCK_TILES = ["SPYx", "NVDAx", "AAPLx", "TSLAx"] as const;
 const COUPON_TILES = ["coupon:SPYx", "coupon:NVDAx", "coupon:AAPLx", "coupon:TSLAx"] as const;
@@ -64,8 +66,8 @@ function jupable(t: Tok) { return t.kind === "stock" || t.kind === "crypto" || t
 function vaultable(t: Tok) { return t.kind === "coupon" || t.kind === "share"; }
 
 function useMintBals(mints: string[]) {
-  const { connection } = useConnection();
   const { publicKey } = useWallet();
+  const connection = useMemo(() => new Connection(MAINNET_RPC_URL, "confirmed"), []);
   const [bal, setBal] = useState<Record<string, number>>({});
   const key = publicKey?.toBase58();
   const list = useMemo(() => [...new Set(mints.filter(Boolean))].sort().join(","), [mints]);
@@ -177,11 +179,12 @@ function TileRow({ tiles, rest, open, onMore, onPick }: { tiles: Tok[]; rest: nu
 }
 
 function SecHead({ icon, label, fresh }: { icon: string | string[]; label: string; fresh?: boolean }) {
+  const { t } = useI18n();
   return (
     <div className="mb-2.5 mt-6 flex items-center gap-1.5 px-0.5">
       <Ico d={icon} size={14} className="text-faint" />
       <span className="text-[14px] font-semibold text-ink">{label}</span>
-      {fresh && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-semibold leading-4 text-bg">New</span>}
+      {fresh && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-semibold leading-4 text-bg">{t("New")}</span>}
     </div>
   );
 }
@@ -210,8 +213,10 @@ function TokRow({ t, bal, px, onPick }: { t: Tok; bal: number; px: number | null
 }
 
 export default function ConvertDesk() {
+  const { t } = useI18n();
   const toks = useMemo(allTokens, []);
   const byId = useMemo(() => Object.fromEntries(toks.map((t) => [t.id, t])), [toks]);
+  const sp = useSearchParams();
   const w = useWallet();
   const { setVisible } = useWalletModal();
   const v = useVault();
@@ -249,6 +254,26 @@ export default function ConvertDesk() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind]);
+
+  useEffect(() => {
+    const x = sp.get("x");
+    const side = sp.get("side");
+    const kindQ = sp.get("kind");
+    if (!x) return;
+    if (kindQ === "d" || kindQ === "p") {
+      const id = `${kindQ === "d" ? "coupon" : "share"}:${x}`;
+      if (!byId[id]) return;
+      if (side === "sell") { setPayId(id); setGetId("usdc"); }
+      else { setPayId("usdc"); setGetId(id); }
+      setKind(kindQ === "p" ? "p" : "d");
+      return;
+    }
+    const id = byId[`stock:${x}`] ? `stock:${x}` : byId[`crypto:${x}`] ? `crypto:${x}` : byId[`crypto:${x.replace(/x$/, "")}`] ? `crypto:${x.replace(/x$/, "")}` : null;
+    if (!id) return;
+    if (side === "sell") { setPayId(id); setGetId("usdc"); }
+    else { setPayId("usdc"); setGetId(id); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const bals = useMintBals(toks.map((t) => t.mint));
   const balOf = (t: Tok) => {
@@ -329,8 +354,8 @@ export default function ConvertDesk() {
   const sendMainnet = async (txB64: string) => {
     if (!w.signTransaction) throw new Error("Connect a wallet first");
     const tx = VersionedTransaction.deserialize(Buffer.from(txB64, "base64"));
-    const signed = await w.signTransaction(tx);
-    const conn = new Connection(MAINNET_RPC, "confirmed");
+    const signed = await w.signTransaction(tx, { chain: "solana:mainnet" });
+    const conn = new Connection(MAINNET_RPC_URL, "confirmed");
     return conn.sendRawTransaction(signed.serialize(), { skipPreflight: false });
   };
 
@@ -413,14 +438,14 @@ export default function ConvertDesk() {
   const connected = !!w.publicKey;
   const badAmt = n <= 0 || (connected && n > max + 1e-9);
   const cta = (() => {
-    if (!connected) return "Connect wallet";
-    if (n <= 0) return "Enter an amount";
-    if (connected && n > max + 1e-9) return `Not enough ${pay.symbol}`;
-    if (mode === "limit") return "Place limit order";
+    if (!connected) return t("Connect wallet");
+    if (n <= 0) return t("Enter an amount");
+    if (connected && n > max + 1e-9) return t("Not enough {symbol}", { symbol: pay.symbol });
+    if (mode === "limit") return t("Place limit order");
     if (vaultRoute && !hasPool && v.loaded) return `No pool for ${rec.kind === "usdc" ? pay.symbol : rec.symbol}`;
-    if (jupRoute && qErr) return "No route right now";
-    if (jupRoute && n > 0 && !quote) return "Finding a price…";
-    return "Convert";
+    if (jupRoute && qErr) return t("No route right now");
+    if (jupRoute && n > 0 && !quote) return t("Finding a price…");
+    return t("Convert");
   })();
   const canGo = connected && !badAmt && !busy && ((mode === "market" && (vaultRoute ? hasPool && vaultOut > 0 : !!quote)) || (mode === "limit" && showLimit && Number(limit) > 0 && jupRoute));
 
@@ -448,17 +473,17 @@ export default function ConvertDesk() {
   });
 
   const Box = ({ side }: { side: "pay" | "get" }) => {
-    const t = side === "pay" ? pay : rec;
-    const showAmt = side === "pay" ? amt : (out > 0 ? units(out, t.decimals > 6 ? 6 : 4) : "0");
+    const tok = side === "pay" ? pay : rec;
+    const showAmt = side === "pay" ? amt : (out > 0 ? units(out, tok.decimals > 6 ? 6 : 4) : "0");
     const val = side === "pay" ? payVal : outVal;
-    const bal = balOf(t);
+    const bal = balOf(tok);
     return (
       <div className="rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4 focus-within:border-lime/40">
         <div className="flex items-center justify-between text-[12.5px] text-dim">
-          <span>{side === "pay" ? "You pay" : "You get"}</span>
+          <span>{side === "pay" ? t("You pay") : t("You get")}</span>
           <span className="flex items-center gap-2">
-            <span className="fig">Balance {prettyBal(bal)}</span>
-            {side === "pay" && connected && bal > 0 && <button type="button" onClick={() => setAmt(String(Math.floor(bal * 1e6) / 1e6))} className="font-semibold text-lime">Max</button>}
+            <span className="fig">{t("Balance")} {prettyBal(bal)}</span>
+            {side === "pay" && connected && bal > 0 && <button type="button" onClick={() => setAmt(String(Math.floor(bal * 1e6) / 1e6))} className="font-semibold text-lime">{t("Max")}</button>}
           </span>
         </div>
         <div className="mt-2 flex items-center gap-3">
@@ -467,7 +492,7 @@ export default function ConvertDesk() {
           ) : (
             <div className={`fig min-w-0 flex-1 truncate text-[34px] font-semibold leading-none ${out > 0 ? "text-ink" : "text-faint"}`}>{showAmt}</div>
           )}
-          <Pill t={t} onClick={() => openPick(side)} />
+          <Pill t={tok} onClick={() => openPick(side)} />
         </div>
         <div className="fig mt-2 text-[12.5px] text-faint">{val != null ? usd(val) : ""}</div>
       </div>
@@ -495,7 +520,7 @@ export default function ConvertDesk() {
             {([["d", "Dividend coupon"], ["p", "Price share"]] as const).map(([k, l]) => (
               <button key={k} onClick={() => setKind(k)} className={`relative h-8 rounded-full px-3.5 text-[12px] font-semibold ${kind === k ? "text-bg" : "text-dim"}`}>
                 {kind === k && <motion.span layoutId="cv-kind" className="absolute inset-0 rounded-full bg-lime" />}
-                <span className="relative">{l}</span>
+                <span className="relative">{t(l)}</span>
               </button>
             ))}
           </div>
@@ -511,14 +536,14 @@ export default function ConvertDesk() {
 
         {mode === "limit" && (
           <div className="mt-3 rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4">
-            <div className="text-[12.5px] text-dim">Limit price (USD)</div>
+            <div className="text-[12.5px] text-dim">{t("Limit price (USD)")}</div>
             <input inputMode="decimal" placeholder="0.00" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))} className="fig mt-1 w-full bg-transparent text-[28px] font-semibold text-ink outline-none placeholder:text-faint" />
             <div className="mt-1 text-[12.5px] text-faint">Order waits on chain until this price is reached.</div>
           </div>
         )}
 
         <div className="mt-3 space-y-1 px-1 text-[12.5px]">
-          {mode === "market" && <div className="flex justify-between"><span className="text-dim">Rate</span><span className="fig text-ink">{out > 0 && n > 0 ? `1 ${pay.symbol} = ${units(out / n, 6)} ${rec.symbol}` : ""}</span></div>}
+          {mode === "market" && <div className="flex justify-between"><span className="text-dim">{t("Rate")}</span><span className="fig text-ink">{out > 0 && n > 0 ? `1 ${pay.symbol} = ${units(out / n, 6)} ${rec.symbol}` : ""}</span></div>}
           {qErr && mode === "market" && jupRoute && <div className="text-down">{qErr}</div>}
         </div>
 
@@ -526,7 +551,7 @@ export default function ConvertDesk() {
           {vaultRoute && mode === "market" ? (
             <ActionButton label={cta} connectLabel="Connect wallet" disabled={!canGo} onClick={goVault} />
           ) : !connected ? (
-            <button type="button" onClick={() => setVisible(true)} className="btn btn-lime h-[52px] w-full text-[15px]">Connect wallet</button>
+            <button type="button" onClick={() => setVisible(true)} className="btn btn-lime h-[52px] w-full text-[15px]">{t("Connect wallet")}</button>
           ) : (
             <button type="button" disabled={!canGo} onClick={mode === "limit" ? goLimit : goJup} className="btn btn-lime h-[52px] w-full text-[15px] disabled:opacity-50">{busy ? "Waiting for wallet…" : cta}</button>
           )}
@@ -534,17 +559,17 @@ export default function ConvertDesk() {
         {note && <div className="mt-2 text-center text-[13px] text-lime">{note}</div>}
 
         <details className="group mt-3 rounded-xl border border-white/[0.08] px-3 py-2 text-[12px]">
-          <summary className="cursor-pointer list-none text-dim marker:hidden">Settings <span className="float-right transition-transform group-open:rotate-180">⌄</span></summary>
+          <summary className="cursor-pointer list-none text-dim marker:hidden">{t("Settings")} <span className="float-right transition-transform group-open:rotate-180">⌄</span></summary>
           <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="text-dim">Slippage tolerance</span>
+            <span className="text-dim">{t("Slippage tolerance")}</span>
             <span className="flex gap-1">{SLIPS.map((s) => <button key={s} onClick={() => setSlip(s)} className={`fig h-7 rounded-full border px-2.5 text-[11px] ${slip === s ? "border-lime text-lime" : "border-white/[0.1] text-dim"}`}>{pct(s, 1)}</button>)}</span>
           </div>
-          {vaultRoute && <div className="mt-1.5 flex justify-between text-dim"><span>Trading fee</span><span className="fig">{pct(FEE_BPS / 10_000, 2)}</span></div>}
+          {vaultRoute && <div className="mt-1.5 flex justify-between text-dim"><span>{t("Trading fee")}</span><span className="fig">{pct(FEE_BPS / 10_000, 2)}</span></div>}
         </details>
 
         {mode === "limit" && (
           <div className="mt-5 pb-24">
-            <div className="text-[15px] font-semibold text-ink">Open orders</div>
+            <div className="text-[15px] font-semibold text-ink">{t("Open orders")}</div>
             {orders.length === 0 ? (
               <p className="mt-2 text-[13px] text-dim">No open orders. Spot share and crypto limits appear here after you place one.</p>
             ) : orders.map((o, i) => (
@@ -563,7 +588,7 @@ export default function ConvertDesk() {
       <Sheet open={!!pick} onClose={() => setPick(null)} tall opaque header={
         <div className="flex h-11 items-center gap-2.5 rounded-full bg-white/[0.08] px-3.5">
           <Ico d={ICO.search} size={16} className="shrink-0 text-faint" />
-          <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setOpenSec(null); }} placeholder="Search tokens" className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
+          <input autoFocus value={q} onChange={(e) => { setQ(e.target.value); setOpenSec(null); }} placeholder={t("Search tokens")} className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
         </div>
       }>
         {needle ? (
@@ -581,7 +606,7 @@ export default function ConvertDesk() {
               ))}
             </div>
 
-            <SecHead icon={ICO.brief} label="Stocks" fresh />
+            <SecHead icon={ICO.brief} label={t("Stocks")} fresh />
             <TileRow
               tiles={stockTiles}
               rest={stocksAll.length - stockTiles.length}
@@ -593,7 +618,7 @@ export default function ConvertDesk() {
               <TokRow key={t.id} t={t} bal={balOf(t)} px={priceOf(t)} onPick={() => choose(t)} />
             ))}
 
-            <SecHead icon={ICO.ticket} label="Coupons" />
+            <SecHead icon={ICO.ticket} label={t("Coupons")} />
             <TileRow
               tiles={couponTiles}
               rest={couponsAll.length - couponTiles.length}
@@ -605,7 +630,7 @@ export default function ConvertDesk() {
               <TokRow key={t.id} t={t} bal={balOf(t)} px={priceOf(t)} onPick={() => choose(t)} />
             ))}
 
-            <SecHead icon={ICO.smile} label="Memes" />
+            <SecHead icon={ICO.smile} label={t("Memes")} />
             <TileRow
               tiles={memeTiles}
               rest={memesAll.length - memeTiles.length}
@@ -619,7 +644,7 @@ export default function ConvertDesk() {
 
             <div className="mb-1 mt-6 flex items-center gap-1.5 px-0.5 text-faint">
               <Ico d={ICO.trend} size={14} />
-              <span className="text-[14px] font-semibold text-ink">Tokens by 24H volume</span>
+              <span className="text-[14px] font-semibold text-ink">{t("Tokens by 24H volume")}</span>
             </div>
             {volList.map((t) => (
               <TokRow key={t.id} t={t} bal={balOf(t)} px={priceOf(t)} onPick={() => choose(t)} />

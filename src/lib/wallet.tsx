@@ -16,14 +16,15 @@ import { Connection, PublicKey, Transaction, VersionedTransaction, type SendOpti
 import { PrivyProvider, useLoginWithOAuth, usePrivy, type PrivyClientConfig } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useCreateWallet, useExportWallet, useSignTransaction, useWallets } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
-import { NETWORK, RPC_URL } from "@/lib/network";
+import { NETWORK, RPC_URL, MAINNET_RPC_URL } from "@/lib/network";
 import { Sheet } from "@/components/v3/ui";
 
 export const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID ?? "";
 export const PRIVY_ENABLED = PRIVY_APP_ID.length > 0;
 
 type AnyTx = Transaction | VersionedTransaction;
-type SignFn = <T extends AnyTx>(tx: T) => Promise<T>;
+type SignChain = "solana:mainnet" | "solana:devnet";
+type SignFn = <T extends AnyTx>(tx: T, opts?: { chain?: SignChain }) => Promise<T>;
 
 /** the signed in person: how they log in and which of those methods can be linked or removed (Privy) */
 export interface AccountInfo {
@@ -79,7 +80,9 @@ const Ctx = createContext<WalletState>(OFF);
 
 /** Privy's chain tag for the current cluster (localnet signs like devnet) */
 const CHAIN = NETWORK === "mainnet-beta" ? ("solana:mainnet" as const) : ("solana:devnet" as const);
+const MAINNET_CHAIN = "solana:mainnet" as const;
 const WS_URL = RPC_URL.replace(/^http/, "ws").replace(":8899", ":8900");
+const MAINNET_WS = MAINNET_RPC_URL.replace(/^http/, "ws");
 
 let shared: Connection | null = null;
 const connectionOnce = () => (shared ??= new Connection(RPC_URL, "confirmed"));
@@ -112,6 +115,9 @@ const CONFIG: PrivyClientConfig = {
   solana: {
     rpcs: {
       [CHAIN]: { rpc: createSolanaRpc(RPC_URL), rpcSubscriptions: createSolanaRpcSubscriptions(WS_URL) },
+      ...(CHAIN === MAINNET_CHAIN ? {} : {
+        [MAINNET_CHAIN]: { rpc: createSolanaRpc(MAINNET_RPC_URL), rpcSubscriptions: createSolanaRpcSubscriptions(MAINNET_WS) },
+      }),
     },
   },
 };
@@ -131,12 +137,13 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
   const signRef = useRef(signTransaction);
   signRef.current = signTransaction;
 
-  const sign = useCallback<SignFn>(async (tx) => {
+  const sign = useCallback<SignFn>(async (tx, opts) => {
     const cur = wRef.current;
     if (!cur) throw new Error("Connect a wallet first");
     const versioned = "version" in tx;
     const bytes = versioned ? (tx as VersionedTransaction).serialize() : (tx as Transaction).serialize({ requireAllSignatures: false, verifySignatures: false });
-    const { signedTransaction } = await signRef.current({ transaction: bytes, wallet: cur, chain: CHAIN });
+    const chain = opts?.chain ?? CHAIN;
+    const { signedTransaction } = await signRef.current({ transaction: bytes, wallet: cur, chain });
     // hand back the same object with the wallet's signature on it, like an adapter does
     if (versioned) (tx as VersionedTransaction).signatures = VersionedTransaction.deserialize(signedTransaction).signatures;
     else (tx as Transaction).signatures = Transaction.from(signedTransaction).signatures;

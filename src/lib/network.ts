@@ -21,6 +21,9 @@ const DEFAULT_RPC: Record<Network, string> = {
   localnet: "http://127.0.0.1:8899",
 };
 export const RPC_URL = process.env.NEXT_PUBLIC_SOLANA_RPC || DEFAULT_RPC[NETWORK];
+/** Mainnet RPC for Jupiter spot swaps and balances, even when the app cluster is devnet. */
+export const MAINNET_RPC_URL = process.env.NEXT_PUBLIC_SOLANA_MAINNET_RPC || (NETWORK === "mainnet-beta" ? RPC_URL : "https://solana-rpc.publicnode.com");
+export const solscanMainnetTxUrl = (sig: string) => `https://solscan.io/tx/${sig}`;
 
 const query = (rpc: string) => (NETWORK === "mainnet-beta" ? "" : NETWORK === "localnet" ? `?cluster=custom&customUrl=${encodeURIComponent(rpc)}` : "?cluster=devnet");
 export const explorerTxUrl = (sig: string, rpc = RPC_URL) => `https://explorer.solana.com/tx/${sig}${query(rpc)}`;

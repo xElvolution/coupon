@@ -28,8 +28,8 @@ export type TriggerOrder = {
   status?: string;
 };
 
-export async function jupQuote(inputMint: string, outputMint: string, amount: string, slippageBps: number): Promise<JupQuote> {
-  const q = new URLSearchParams({ inputMint, outputMint, amount, slippageBps: String(slippageBps), swapMode: "ExactIn" });
+export async function jupQuote(inputMint: string, outputMint: string, amount: string, slippageBps: number, swapMode: "ExactIn" | "ExactOut" = "ExactIn"): Promise<JupQuote> {
+  const q = new URLSearchParams({ inputMint, outputMint, amount, slippageBps: String(slippageBps), swapMode });
   const r = await fetch(`${JUP}/swap/v1/quote?${q}`, { cache: "no-store" });
   const j = await r.json();
   if (!r.ok || j.error) throw new Error(j.error || j.errorCode || `Quote failed (${r.status})`);

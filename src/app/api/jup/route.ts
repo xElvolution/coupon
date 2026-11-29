@@ -8,7 +8,8 @@ export async function GET(req: NextRequest) {
   const op = u.searchParams.get("op");
   try {
     if (op === "quote") {
-      const q = await jupQuote(u.searchParams.get("inputMint")!, u.searchParams.get("outputMint")!, u.searchParams.get("amount")!, Number(u.searchParams.get("slippageBps") ?? 50));
+      const mode = u.searchParams.get("swapMode") === "ExactOut" ? "ExactOut" as const : "ExactIn" as const;
+      const q = await jupQuote(u.searchParams.get("inputMint")!, u.searchParams.get("outputMint")!, u.searchParams.get("amount")!, Number(u.searchParams.get("slippageBps") ?? 50), mode);
       return NextResponse.json(q);
     }
     if (op === "orders") {

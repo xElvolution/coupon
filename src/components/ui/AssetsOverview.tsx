@@ -8,6 +8,7 @@ import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { Logo } from "@/components/perps/parts";
 import { Info, Sheet } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
+import { NetGrid } from "@/components/ui/NetGrid";
 
 export type Line = { k: string; sub: string; v: number; href: string; logo?: string; pnl?: number | null; sub2?: string };
 export type Account = { id: string; k: string; sub: string; v: number; day: number | null; avail?: number; inUse?: number; help: string; items: Line[]; onRefresh?: () => void; reader?: boolean; listTitle?: string };
@@ -243,7 +244,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
         </div>
 
         <section className="relative mt-6 overflow-hidden rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
-          <Rings />
+          <NetGrid />
           <div className="relative">
           <div className="flex items-center justify-end"><Wordmark /></div>
         <button onClick={flip} className="flex items-center gap-1.5 text-[12.5px] text-dim">Total <EyeIco hide={hide} /></button>
@@ -305,8 +306,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
   );
 }
 
-/** the card's decorative concentric rings and wordmark (from the original COUPON card), in lime */
-const Rings = () => <svg aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-56 w-56 opacity-[0.12]" viewBox="0 0 200 200" fill="none" stroke="#c8f560">{Array.from({ length: 9 }).map((_, i) => <circle key={i} cx="100" cy="100" r={20 + i * 10} />)}</svg>;
+/** Wordmark on the balance card */
 const Wordmark = () => <span className="text-[11px] font-semibold tracking-[0.2em] text-lime/80">COUPON</span>;
 
 /** Assets: one balance card, then Accounts; History opens from the icon in the card */
@@ -358,7 +358,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
       <section className="relative overflow-hidden rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
-        <Rings />
+        <NetGrid />
         <div className="relative">
         <>
             <div className="flex items-center justify-between">

@@ -8,6 +8,8 @@ import { useMarkets } from "@/components/useMarkets";
 import { AssetChip, CouponGlyph, HoursChip, Src, Star, useNow, useWatchlist } from "@/components/ui/kit";
 import { fmtPct, fmtPrice } from "@/components/ui/MarketList";
 import { BottomSheet, Logo } from "@/components/perps/parts";
+import SpotBuy from "@/components/ui/SpotBuy";
+import { useI18n } from "@/lib/i18n";
 import { CandleChart } from "@/components/perps/CandleChart";
 import { TFS, useCandles, type Tf } from "@/components/perps/useCandles";
 import { fmtDate, untilText, type DivInfo } from "@/lib/dividends";
@@ -88,6 +90,7 @@ function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
 }
 
 export default function AssetPage({ params }: { params: Promise<{ symbol: string }> }) {
+  const { t } = useI18n();
   const { symbol } = use(params);
   const router = useRouter();
   const { assets } = useUniverse();
@@ -96,21 +99,32 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
   const a = assets.find((x) => x.symbol === symbol);
   const [tf, setTf] = useState<Tf>("1h");
   const { rows, source } = useCandles(symbol, tf);
-  const [sheet, setSheet] = useState<null | "buy" | "sell">(null);
+  const [sheet, setSheet] = useState<null | "buy" | "sell" | "spot">(null);
+  const [spotSide, setSpotSide] = useState<"buy" | "sell">("buy");
+  const [spotFrom, setSpotFrom] = useState<null | "buy" | "sell">(null);
   if (!a) return <div className="space-y-3">{[60, 320, 200].map((h, i) => <div key={i} className="animate-pulse rounded-2xl bg-surface" style={{ height: h }} />)}</div>;
   const stock = a.kind === "stock";
   const divMkts = (markets ?? []).filter((m) => m.spec.symbol === a.symbol && m.spec.kind === "dividend" && !m.resolved);
   const ch = a.change24h;
 
+  const openSpot = (side: "buy" | "sell", from: "buy" | "sell" | null = null) => { setSpotSide(side); setSpotFrom(from); setSheet("spot"); };
   const actions = stock ? (
     <div className="grid grid-cols-2 gap-2">
-      <button onClick={() => setSheet("buy")} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg active:scale-[0.98]">Buy</button>
-      <button onClick={() => setSheet("sell")} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white active:scale-[0.98]">Sell</button>
+      <button onClick={() => setSheet("buy")} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg active:scale-[0.98]">{t("Buy")}</button>
+      <button onClick={() => setSheet("sell")} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white active:scale-[0.98]">{t("Sell")}</button>
     </div>
   ) : (
-    <div className="grid grid-cols-2 gap-2">
-      <button disabled={!a.perpLive} onClick={() => router.push(`/app/perps?m=${a.symbol}`)} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg disabled:bg-surface-2 disabled:text-faint">Long</button>
-      <button disabled={!a.perpLive} onClick={() => router.push(`/app/perps?m=${a.symbol}`)} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white disabled:bg-surface-2 disabled:text-faint">Short</button>
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        <button onClick={() => openSpot("buy")} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg active:scale-[0.98]">{t("Buy")}</button>
+        <button onClick={() => openSpot("sell")} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white active:scale-[0.98]">{t("Sell")}</button>
+      </div>
+      {a.perpLive && (
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => router.push(`/app/perps?m=${a.symbol}`)} className="h-10 rounded-xl border border-line-2 text-[13px] font-semibold text-ink">{t("Long")}</button>
+          <button onClick={() => router.push(`/app/perps?m=${a.symbol}`)} className="h-10 rounded-xl border border-line-2 text-[13px] font-semibold text-ink">{t("Short")}</button>
+        </div>
+      )}
     </div>
   );
 
@@ -160,26 +174,40 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
 
       <div className="fixed inset-x-0 above-dock z-30 border-t border-line bg-bg/95 p-2.5 backdrop-blur md:hidden">{actions}</div>
 
-      <BottomSheet always open={!!sheet} onClose={() => setSheet(null)} title={sheet === "buy" ? `Buy ${a.ticker}` : `Sell ${a.ticker}`}>
-        <div className="space-y-2 pb-2">
-          {(sheet === "buy"
-            ? [
-                ["Dividend coupon", "Collect every dividend for 12 months. Costs a fraction of the stock.", `/app/trade?x=${a.symbol}&side=buy&kind=d`],
-                ["Price share", "Own the price moves, without the dividends.", `/app/trade?x=${a.symbol}&side=buy&kind=p`],
-                ["Long perp", "Up to 20x, longs collect dividends. Opening soon.", `/app/perps?m=${a.symbol}`],
-              ]
-            : [
-                ["Sell dividend coupon", "Cash out future dividends today.", `/app/trade?x=${a.symbol}&side=sell&kind=d`],
-                ["Sell price share", "Keep the dividends, sell the price part.", `/app/trade?x=${a.symbol}&side=sell&kind=p`],
-                ["Short perp", "Bet on a fall. Shorts pay the dividend. Opening soon.", `/app/perps?m=${a.symbol}`],
-              ]
-          ).map(([t, d, h]) => (
-            <Link key={t} href={h} className="flex items-center justify-between gap-3 rounded-xl border border-line-2 p-3 hover:border-lime/40">
-              <span><span className="block text-[14px] font-semibold text-ink">{t}</span><span className="block text-[12px] text-dim">{d}</span></span><span className="text-lime">›</span>
-            </Link>
-          ))}
-          <p className="pt-1 text-[11px] text-faint">Trades settle onchain in USDC.</p>
-        </div>
+      <BottomSheet always open={!!sheet} onClose={() => { setSheet(null); setSpotFrom(null); }} title={sheet === "spot" ? undefined : sheet === "buy" ? `${t("Buy")} ${a.ticker}` : `${t("Sell")} ${a.ticker}`}>
+        {sheet === "spot" ? (
+          <SpotBuy symbol={a.symbol} side={spotSide} onBack={spotFrom ? () => setSheet(spotFrom) : undefined} />
+        ) : (
+          <div className="space-y-2 pb-2">
+            <button type="button" onClick={() => openSpot(sheet === "sell" ? "sell" : "buy", sheet === "sell" ? "sell" : "buy")} className="flex w-full items-center justify-between gap-3 rounded-xl border border-line-2 p-3 text-left hover:border-lime/40">
+              <span className="flex min-w-0 items-center gap-3">
+                <Logo symbol={a.symbol} size={36} />
+                <span>
+                  <span className="block text-[14px] font-semibold text-ink">{t("Stock")}</span>
+                  <span className="block text-[12px] text-dim">{sheet === "sell" ? t("{symbol} · Sell the full tokenized stock.", { symbol: a.symbol }) : t("{symbol} · Own the full stock, dividends included.", { symbol: a.symbol })}</span>
+                </span>
+              </span>
+              <span className="text-lime">›</span>
+            </button>
+            {(sheet === "buy"
+              ? [
+                  ["Dividend coupon", "Collect every dividend for 12 months. Costs a fraction of the stock.", `/app/trade?x=${a.symbol}&side=buy&kind=d`],
+                  ["Price share", "Own the price moves, without the dividends.", `/app/trade?x=${a.symbol}&side=buy&kind=p`],
+                  ["Long perp", "Up to 20x, longs collect dividends. Opening soon.", `/app/perps?m=${a.symbol}`],
+                ]
+              : [
+                  ["Sell dividend coupon", "Cash out future dividends today.", `/app/trade?x=${a.symbol}&side=sell&kind=d`],
+                  ["Sell price share", "Keep the dividends, sell the price part.", `/app/trade?x=${a.symbol}&side=sell&kind=p`],
+                  ["Short perp", "Bet on a fall. Shorts pay the dividend. Opening soon.", `/app/perps?m=${a.symbol}`],
+                ]
+            ).map(([title, d, h]) => (
+              <Link key={title} href={h} className="flex items-center justify-between gap-3 rounded-xl border border-line-2 p-3 hover:border-lime/40">
+                <span><span className="block text-[14px] font-semibold text-ink">{t(title)}</span><span className="block text-[12px] text-dim">{t(d)}</span></span><span className="text-lime">›</span>
+              </Link>
+            ))}
+            <p className="pt-1 text-[11px] text-faint">{t("Trades settle onchain in USDC.")}</p>
+          </div>
+        )}
       </BottomSheet>
     </div>
   );

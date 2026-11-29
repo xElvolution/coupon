@@ -18,6 +18,7 @@ import DepositSheet, { openDeposit } from "./DepositSheet";
 import { useWallet } from "@/lib/wallet";
 import { useWalletModal } from "@/lib/wallet";
 import { useTotals } from "../ui/useTotals";
+import { useI18n } from "@/lib/i18n";
 
 type NavItem = { href: string; label: string; icon: string; match: string[] };
 
@@ -55,6 +56,7 @@ function Row({ a, onGo }: { a: Asset; onGo: () => void }) {
 }
 
 function SearchSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useI18n();
   const { assets } = useUniverse();
   const watch = useWatchlist();
   const [q, setQ] = useState("");
@@ -70,7 +72,7 @@ function SearchSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
     <Sheet open={open} onClose={onClose} wide>
       <div className="flex h-12 items-center gap-2.5 rounded-2xl border border-lime/30 bg-black/30 px-4">
         <span className="text-dim"><Glyph d={SEARCH} size={17} /></span>
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("Search")} className="min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-faint" />
               </div>
       <div className="mt-4 min-h-[300px]">
         {q ? (
@@ -166,6 +168,7 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
+  const { t } = useI18n();
   const path = usePathname();
   const [search, setSearch] = useState(false);
   const [account, setAccount] = useState(false);
@@ -206,7 +209,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />
           </button>
           <button onClick={() => setSearch(true)} aria-label="Search" className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-white/[0.06] px-4 text-left text-[14px] text-faint">
-            <Glyph d={SEARCH} size={16} /><span className="truncate">Search stocks, coupons</span>
+            <Glyph d={SEARCH} size={16} /><span className="truncate">{t("Search stocks, coupons")}</span>
           </button>
           <BellButton unread={unread} onClick={openN} className="border border-white/[0.08] bg-white/[0.04]" />
         </div>
@@ -217,7 +220,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-bg" : "text-dim hover:text-ink"}`}>
                 {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(200,245,96,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
-                <span className="relative">{n.label}</span>
+                <span className="relative">{t(n.label)}</span>
               </Link>
             ))}
           </nav>
@@ -244,13 +247,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                   <motion.span whileTap={{ scale: 0.9 }} className={`grid h-[56px] w-[56px] place-items-center rounded-full bg-lime text-bg shadow-[0_14px_30px_-8px_rgba(200,245,96,0.75)] ring-4 ring-bg ${on ? "" : "opacity-95"}`}>
                     <Glyph d={n.icon} size={24} w={2.2} />
                   </motion.span>
-                  <span className={`text-[10.5px] font-semibold ${on ? "text-lime" : "text-dim"}`}>{n.label}</span>
+                  <span className={`text-[10.5px] font-semibold ${on ? "text-lime" : "text-dim"}`}>{t(n.label)}</span>
                 </Link>
               );
             return (
               <Link key={n.href} href={n.href} className={`relative flex w-14 flex-col items-center gap-1 py-1 text-[10.5px] font-semibold ${on ? "text-ink" : "text-faint"}`}>
                 <span className={on ? "text-lime" : ""}><Glyph d={n.icon} size={22} /></span>
-                {n.label}
+                {t(n.label)}
                 {on && <motion.span layoutId="dock-dot" className="absolute -bottom-1.5 h-1 w-1 rounded-full bg-lime" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
               </Link>
             );

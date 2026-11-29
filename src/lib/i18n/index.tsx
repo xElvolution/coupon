@@ -1,0 +1,101 @@
+"use client";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { LANGS, langMeta, t as translate, type Lang, type Theme } from "./messages";
+
+export { LANGS, langMeta };
+export type { Lang, Theme };
+
+const LANG_KEY = "coupon.lang";
+const THEME_KEY = "coupon.theme";
+
+function isLang(v: string | null): v is Lang {
+  return !!v && LANGS.some((l) => l.id === v);
+}
+function isTheme(v: string | null): v is Theme {
+  return v === "dark" || v === "light" || v === "system";
+}
+
+export function resolveTheme(theme: Theme): "light" | "dark" {
+  if (theme === "system" && typeof window !== "undefined") {
+    return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  return theme === "light" ? "light" : "dark";
+}
+
+export function applyLang(lang: Lang) {
+  const de = document.documentElement;
+  const meta = langMeta(lang);
+  de.lang = lang;
+  de.dir = meta.dir;
+  try { localStorage.setItem(LANG_KEY, lang); } catch {}
+}
+
+export function applyTheme(theme: Theme) {
+  const mode = resolveTheme(theme);
+  const de = document.documentElement;
+  de.classList.toggle("light", mode === "light");
+  de.setAttribute("data-theme", mode);
+  try { localStorage.setItem(THEME_KEY, theme); } catch {}
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", mode === "light" ? "#f3f5ef" : "#07090c");
+}
+
+type Ctx = {
+  lang: Lang;
+  theme: Theme;
+  mode: "light" | "dark";
+  t: (key: string, vars?: Record<string, string | number>) => string;
+  setLang: (l: Lang) => void;
+  setTheme: (t: Theme) => void;
+};
+
+const I18nCtx = createContext<Ctx | null>(null);
+
+export function I18nProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("en");
+  const [theme, setThemeState] = useState<Theme>("dark");
+  const [mode, setMode] = useState<"light" | "dark">("dark");
+
+  useEffect(() => {
+    let l: Lang = "en";
+    let th: Theme = "dark";
+    try {
+      const storedL = localStorage.getItem(LANG_KEY);
+      const storedT = localStorage.getItem(THEME_KEY);
+      if (isLang(storedL)) l = storedL;
+      if (isTheme(storedT)) th = storedT;
+    } catch {}
+    setLangState(l);
+    setThemeState(th);
+    setMode(resolveTheme(th));
+    applyLang(l);
+    applyTheme(th);
+  }, []);
+
+  useEffect(() => {
+    if (theme !== "system") return;
+    const mq = window.matchMedia("(prefers-color-scheme: light)");
+    const on = () => { setMode(resolveTheme("system")); applyTheme("system"); };
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [theme]);
+
+  const setLang = useCallback((l: Lang) => { setLangState(l); applyLang(l); }, []);
+  const setThemePref = useCallback((th: Theme) => { setThemeState(th); setMode(resolveTheme(th)); applyTheme(th); }, []);
+  const t = useCallback((key: string, vars?: Record<string, string | number>) => translate(lang, key, vars), [lang]);
+  const value = useMemo(() => ({ lang, theme, mode, t, setLang, setTheme: setThemePref }), [lang, theme, mode, t, setLang, setThemePref]);
+  return <I18nCtx.Provider value={value}>{children}</I18nCtx.Provider>;
+}
+
+export function useI18n(): Ctx {
+  const c = useContext(I18nCtx);
+  if (c) return c;
+  return {
+    lang: "en",
+    theme: "dark",
+    mode: "dark",
+    t: (key, vars) => translate("en", key, vars),
+    setLang: () => {},
+    setTheme: () => {},
+  };
+}

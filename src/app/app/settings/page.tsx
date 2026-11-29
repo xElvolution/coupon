@@ -8,6 +8,7 @@ import { saveProfile, useProfile } from "@/lib/profile";
 import { NOTE_KINDS, notePrefs } from "@/components/app/Notifications";
 import { Sheet } from "@/components/v3/ui";
 import FlatIcon from "@/components/v3/FlatIcon";
+import { LANGS, useI18n } from "@/lib/i18n";
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const mask = (e: string) => { const [u, d = ""] = e.split("@"); return `${u.slice(0, 3)}***@${d ? "****" : ""}`; };
@@ -29,7 +30,7 @@ function Row({ label, value, onClick, right, danger }: { label: string; value?: 
   return onClick ? <button onClick={onClick} className={cls}>{inner}</button> : <div className={cls}>{inner}</div>;
 }
 function Toggle({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
-  return <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-lime" : "bg-white/15"}`}><span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${on ? "left-[22px] bg-bg" : "left-0.5"}`} /></button>;
+  return <button role="switch" aria-checked={on} onClick={() => onChange(!on)} className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-lime" : "bg-white/15"}`}><span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white transition-all ${on ? "left-[22px]" : "left-0.5"}`} /></button>;
 }
 const Opt = ({ on, label, sub, onPick }: { on: boolean; label: string; sub?: string; onPick: () => void }) => (
   <button onClick={onPick} className="flex w-full items-center justify-between py-3.5 text-left"><span><span className={`block text-[15px] ${on ? "font-semibold text-lime" : "text-ink"}`}>{label}</span>{sub && <span className="block text-[12px] text-faint">{sub}</span>}</span>{on && <Check />}</button>
@@ -72,6 +73,7 @@ function Glyph({ d }: { d: string }) { return <svg width="20" height="20" viewBo
 export default function Settings() {
   const router = useRouter();
   const w = useWallet();
+  const { t, lang, theme, setLang, setTheme } = useI18n();
   const me = useProfile();
   const [tab, setTab] = useState<Tab>("info");
   const [sheet, setSheet] = useState<string | null>(null);
@@ -146,7 +148,7 @@ export default function Settings() {
         )}
 
         <div className="no-scrollbar mt-4 flex gap-6 overflow-x-auto border-b border-white/[0.08]">
-          {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`relative shrink-0 pb-3 text-[15px] ${tab === k ? "font-semibold text-ink" : "text-dim"}`}>{l}{tab === k && <span className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-lime" />}</button>)}
+          {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`relative shrink-0 pb-3 text-[15px] ${tab === k ? "font-semibold text-ink" : "text-dim"}`}>{t(l)}{tab === k && <span className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-lime" />}</button>)}
         </div>
 
         <div className="mt-2">
@@ -175,10 +177,10 @@ export default function Settings() {
           )}
           {tab === "pref" && (
             <>
-              <Row label="Display currency" value="USD" onClick={() => setSheet("cur")} />
-              <Row label="Language" value="English" onClick={() => setSheet("lang")} />
-              <Row label="Theme" value="Dark" onClick={() => setSheet("theme")} />
-              <Row label="Hide small balances by default" right={<Toggle on={small} onChange={(v) => { setSmall(v); localStorage.setItem("coupon.hideSmall", v ? "1" : "0"); }} />} />
+              <Row label={t("Display currency")} value="USD" onClick={() => setSheet("cur")} />
+              <Row label={t("Language")} value={LANGS.find((l) => l.id === lang)?.native ?? "English"} onClick={() => setSheet("lang")} />
+              <Row label={t("Theme")} value={t(theme === "light" ? "Light" : theme === "system" ? "System" : "Dark")} onClick={() => setSheet("theme")} />
+              <Row label={t("Hide small balances by default")} right={<Toggle on={small} onChange={(v) => { setSmall(v); localStorage.setItem("coupon.hideSmall", v ? "1" : "0"); }} />} />
               <div className="pb-1 pt-5 text-[12px] font-semibold uppercase tracking-wider text-faint">Notifications</div>
               {NOTE_KINDS.map(([k, l, sub]) => (
                 <div key={k} className="flex min-h-[60px] items-center gap-3 border-b border-white/[0.06] py-3 last:border-b-0"><span className="flex-1"><span className="block text-[15px] text-ink">{l}</span><span className="block text-[12px] text-faint">{sub}</span></span><Toggle on={notes[k]} onChange={(v) => setNote(k, v)} /></div>
@@ -196,7 +198,7 @@ export default function Settings() {
           )}
         </div>
 
-        <button onClick={logout} className="mt-8 h-[54px] w-full rounded-full border border-white/25 text-[16px] font-semibold text-ink active:scale-[0.99]">Log out</button>
+        <button onClick={logout} className="mt-8 h-[54px] w-full rounded-full border border-white/25 text-[16px] font-semibold text-ink active:scale-[0.99]">{t("Log out")}</button>
         {msg && <div className="mt-3 text-center text-[13px] text-lime">{msg}</div>}
       </div>
 
@@ -220,8 +222,16 @@ export default function Settings() {
         <button onClick={async () => { setSheet(null); await logout(); }} className="mt-4 h-[52px] w-full rounded-full border border-white/25 text-[15px] font-semibold text-ink">Sign out of this device</button>
       </Sheet>
       <Sheet open={sheet === "cur"} onClose={() => setSheet(null)} title="Display currency"><Opt on label="USD" sub="US dollar" onPick={() => setSheet(null)} /><div className="pt-2 text-[12px] text-faint">All balances are priced in US dollars.</div></Sheet>
-      <Sheet open={sheet === "lang"} onClose={() => setSheet(null)} title="Language"><Opt on label="English" onPick={() => setSheet(null)} /><div className="pt-2 text-[12px] text-faint">More languages are on the way.</div></Sheet>
-      <Sheet open={sheet === "theme"} onClose={() => setSheet(null)} title="Theme"><Opt on label="Dark" sub="Easy on the eyes, made for charts" onPick={() => setSheet(null)} /><div className="pt-2 text-[12px] text-faint">A light theme is on the way.</div></Sheet>
+      <Sheet open={sheet === "lang"} onClose={() => setSheet(null)} title={t("Language")}>
+        {LANGS.map((l) => (
+          <Opt key={l.id} on={lang === l.id} label={l.native} onPick={() => { setLang(l.id); setSheet(null); }} />
+        ))}
+      </Sheet>
+      <Sheet open={sheet === "theme"} onClose={() => setSheet(null)} title={t("Theme")}>
+        <Opt on={theme === "dark"} label={t("Dark")} sub={t("Easy on the eyes, made for charts")} onPick={() => { setTheme("dark"); setSheet(null); }} />
+        <Opt on={theme === "light"} label={t("Light")} sub={t("A light, bright look")} onPick={() => { setTheme("light"); setSheet(null); }} />
+        <Opt on={theme === "system"} label={t("System")} sub={t("Follows your device")} onPick={() => { setTheme("system"); setSheet(null); }} />
+      </Sheet>
       <Sheet open={sheet === "faq"} onClose={() => setSheet(null)} title="Help and FAQ">
         <div className="space-y-5 text-[14px]">
           {[["What is a tokenized stock?", "A token on Solana that tracks a real share. You trade it any time, in any size."], ["What is Split and coupon?", "Split a stock into its price part and its dividend part. Keep one, sell the other."], ["Who holds my funds?", "You do. COUPON is non-custodial and every transaction is signed by your wallet."], ["How do dividends arrive?", "Hold the stock or its coupon and the payout lands in your vault. Collect it from Assets."]].map(([q, a]) => <div key={q}><div className="font-semibold text-ink">{q}</div><div className="mt-1 leading-6 text-dim">{a}</div></div>)}

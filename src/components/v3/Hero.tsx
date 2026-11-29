@@ -11,6 +11,7 @@ import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
 import FlatIcon from "./FlatIcon";
 import { Eye, Info, money, useHidden } from "./ui";
+import { useI18n } from "@/lib/i18n";
 
 /** counts up to a value the first time it shows */
 export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: boolean; d?: number; className?: string }) {
@@ -26,6 +27,7 @@ export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: b
 
 /** The home focal piece, compact: a glass coupon. Main half holds your money, the stub holds your next dividend. */
 export function HeroTicket({ total, openPnl, projected, claimable, assets }: { total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
+  const { t } = useI18n();
   const { hide, toggle } = useHidden();
   const w = useWallet();
   const { setVisible } = useWalletModal();
@@ -60,19 +62,19 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
             {/* main */}
             <div className="flex flex-1 flex-col items-center px-5 pb-3 pt-4 text-center md:py-8">
               <div className="flex items-center gap-1 text-[12px] font-medium text-dim">
-                Total assets
+                {t("Total assets")}
                 {w.connected && <Eye hide={hide} onClick={toggle} />}
               </div>
               {w.connected ? (
                 <>
                   <div className="fig mt-0.5 text-[30px] font-semibold leading-none text-ink sm:text-[40px]"><CountUp v={total} hide={hide} /></div>
                   <div className="mt-1.5 flex items-center gap-2 text-[12px]">
-                    <span className="text-faint">Open P&amp;L</span>
+                    <span className="text-faint">{t("Open P&L")}</span>
                     <span className={`fig font-semibold ${openPnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${openPnl >= 0 ? "+" : "-"}$${Math.abs(openPnl).toFixed(2)}`}</span>
                   </div>
                 </>
               ) : (
-                <button onClick={() => setVisible(true)} className="btn btn-lime mt-2 h-10 px-6 text-[14px]">Connect wallet</button>
+                <button onClick={() => setVisible(true)} className="btn btn-lime mt-2 h-10 px-6 text-[14px]">{t("Connect wallet")}</button>
               )}
             </div>
             {/* perforation */}
@@ -84,10 +86,10 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
             <div className="flex flex-col items-center px-5 pb-3.5 pt-3 text-center md:w-[300px] md:py-8">
               <div className="flex items-center gap-1 text-[12px] font-semibold text-lime">
                 <FlatIcon name="calendar" size={15} />
-                Next dividend
-                <Info title="Dividends" size={14}>
-                  <p>Hold a stock or its dividend coupon and the payout lands in your vault.</p>
-                  <p>Dates come from each stock&apos;s on chain history. Marked Est. when projected from its usual rhythm.</p>
+                {t("Next dividend")}
+                <Info title={t("Dividends")} size={14}>
+                  <p>{t("Hold a stock or its dividend coupon and the payout lands in your vault.")}</p>
+                  <p>{t("Dates come from each stock's on chain history. Marked Est. when projected from its usual rhythm.")}</p>
                 </Info>
               </div>
               {next ? (
@@ -102,8 +104,8 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
               ) : <div className="mt-2 h-8 w-32 animate-pulse rounded-xl bg-white/[0.04]" />}
               {w.connected && (
                 <div className="mt-2 flex w-full justify-between text-[11px] md:mt-4 md:w-auto md:gap-5">
-                  <div className="flex gap-1.5 md:block"><span className="text-faint">Ready</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(claimable, hide)}</span></div>
-                  <div className="flex gap-1.5 md:block"><span className="text-faint">12 mo. Est.</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(projected, hide)}</span></div>
+                  <div className="flex gap-1.5 md:block"><span className="text-faint">{t("Ready")}</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(claimable, hide)}</span></div>
+                  <div className="flex gap-1.5 md:block"><span className="text-faint">{t("12 mo. Est.")}</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(projected, hide)}</span></div>
                 </div>
               )}
             </div>
