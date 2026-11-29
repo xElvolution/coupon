@@ -20,7 +20,8 @@ function PayoutStrip({ rows, pick, onPick }: { rows: Strip[]; pick: string; onPi
   const now = Date.now();
   const dated = rows.filter((r) => r.when != null && r.when > now) as (Strip & { when: number })[];
   const cols: { key: string; label: string; items: (Strip & { when: number })[] }[] = [];
-  const d0 = new Date(now);
+  const first = dated.length ? Math.min(...dated.map((r) => r.when)) : now;
+  const d0 = new Date(first);
   const last = dated.length ? new Date(Math.max(...dated.map((r) => r.when))) : d0;
   const n = Math.min(6, Math.max(3, (last.getFullYear() - d0.getFullYear()) * 12 + last.getMonth() - d0.getMonth() + 1));
   for (let k = 0; k < n; k++) {
@@ -36,7 +37,7 @@ function PayoutStrip({ rows, pick, onPick }: { rows: Strip[]; pick: string; onPi
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
         {cols.map((c, ci) => (
           <div key={c.key} className="min-w-0">
-            <div className={`pb-2 text-center text-[12px] ${ci === 0 ? "font-semibold text-ink" : "text-dim"}`}>{c.label}</div>
+            <div className="pb-2 text-center text-[12px] text-dim">{c.label}</div>
             <div className="space-y-1.5">
               {c.items.length === 0 && <div className="h-11 rounded-xl border border-dashed border-line" />}
               {c.items.map((r, i) => {
