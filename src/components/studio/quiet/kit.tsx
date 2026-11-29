@@ -110,6 +110,8 @@ export function RollNum({ value, prefix = "$", suffix = "", decimals, className 
   const text = abs.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   return (
     <span className={`fig inline-flex items-baseline leading-none ${className}`}>
+      <span className="sr-only">{`${safe < 0 ? "-" : ""}${prefix}${text}${suffix}`}</span>
+      <span aria-hidden className="inline-flex items-baseline">
       {safe < 0 && <span>-</span>}
       {prefix && <span>{prefix}</span>}
       {text.split("").map((ch, i) =>
@@ -129,6 +131,7 @@ export function RollNum({ value, prefix = "$", suffix = "", decimals, className 
         ),
       )}
       {suffix && <span>{suffix}</span>}
+      </span>
     </span>
   );
 }
@@ -379,7 +382,7 @@ export function SessionNote({ session }: { session: { session: Session; label: s
   );
 }
 
-/** The studio read can land before the market reads warm up. Treat an empty market list as still loading while the vault lists markets. */
-export function marketsWarming(data: { markets: unknown[]; vault: { markets: number } } | null | undefined) {
-  return !!data && data.markets.length === 0 && data.vault.markets > 0;
+/** On a cold start the studio read can land before the market reads warm up. The stock list is never empty once warm, so an empty list means still loading. */
+export function marketsWarming(data: { markets: unknown[] } | null | undefined) {
+  return !!data && data.markets.length === 0;
 }

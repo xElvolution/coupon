@@ -353,53 +353,7 @@ export function MarginPage() {
   );
 }
 
-export function StrategiesPage() {
-  const { t } = useI18n();
-  const { data } = useStudio();
-  const w = useWallet();
-  const { setVisible } = useWalletModal();
-  const v = useVault();
-  const [sym, setSym] = useState("SPYx");
-  const m = data?.markets.find((x) => x.x === sym);
-  const hedge = livePerp(sym);
-  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
-  const [need, setNeed] = useState(false);
-  const run = async () => {
-    if (!w.connected) { setVisible(true); return; }
-    if (!v.vault || !v.owner || !m) return;
-    const dep = depOf(v.vault, sym);
-    const held = Number(v.positions[sym]?.x ?? 0n) / 10 ** X_DECIMALS;
-    const use = Math.min(1, held);
-    if (!dep || use <= 0) { setNeed(true); return; }
-    setNeed(false);
-    const couponUsd = m.poolPrice ?? m.bid ?? m.ask ?? m.fair ?? null;
-    const ixs = buildSplitSell(v.vault, v.owner, dep, use, couponUsd);
-    if (!ixs.length) { setNeed(true); return; }
-    await v.run(t("Run strategy"), ixs, (sig) => receipt("strategy", sym, t("Strategy submitted"), sig));
-  };
-  return (
-    <Shell title="Strategy Blocks" info={<p>{t("Stack a split, a coupon sale and a short perp hedge into one run. Each leg uses the live vault or perps program. You sign once.")}</p>}
-      hero={<HeroFigure label="Sell coupon" value={m?.poolPrice ?? m?.bid ?? m?.ask ?? m?.fair ?? null} digits={3} logos={m ? [m.under] : (data?.markets ?? []).map((x) => x.under)} />}>
-      <Card>
-        <div className="text-[11px] text-faint">{t("Stock")}</div>
-        <div className="mt-2">
-          <Pills value={sym} onChange={setSym} items={(data?.markets ?? []).map((x) => ({ id: x.x, label: x.under, logo: x.under }))} />
-        </div>
-        <ol className="mt-4 space-y-2 text-[13px] text-ink">
-          <li>1. {t("Split")} {m?.x ?? ""}</li>
-          <li>2. {t("Sell coupon")} {m?.poolPrice != null ? usd(m.poolPrice, 3) : m?.bid != null && m.bid > 0 ? usd(m.bid, 3) : ""}</li>
-          {hedge ? <li>3. {t("Hedge with a short perp")}</li> : null}
-        </ol>
-        {m && <div className="mt-3"><PriceBand price={m.price} conf={m.conf} publish={m.publish} status={m.status} /></div>}
-        {m && !tradingOpen(m.status) && <div className="mt-2 text-[12px] text-warn">{t("Trading paused until the Pyth band tightens.")}</div>}
-      </Card>
-      {(need || v.tx.state === "err") && <EmptyNote>{need ? t("Need shares to run") : v.tx.error}</EmptyNote>}
-      <Cta onClick={run} disabled={busy || (w.connected && !!m && !tradingOpen(m.status))}>
-        {w.connected ? (busy ? t("Signing") : t("Run strategy")) : t("Connect wallet")}
-      </Cta>
-    </Shell>
-  );
-}
+export { StrategiesPage } from "./quiet/StrategiesPage";
 
 export { CopilotPage } from "./quiet/CopilotPage";
 
