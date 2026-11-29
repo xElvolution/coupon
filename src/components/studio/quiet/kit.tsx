@@ -378,3 +378,8 @@ export function SessionNote({ session }: { session: { session: Session; label: s
     </div>
   );
 }
+
+/** The studio read can land before the market reads warm up. Treat an empty market list as still loading while the vault lists markets. */
+export function marketsWarming(data: { markets: unknown[]; vault: { markets: number } } | null | undefined) {
+  return !!data && data.markets.length === 0 && data.vault.markets > 0;
+}

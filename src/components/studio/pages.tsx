@@ -168,47 +168,7 @@ export function GuardPage() {
   );
 }
 
-export function StripsPage() {
-  const { t } = useI18n();
-  const { data, loading, error } = useStudio();
-  const rows = useMemo(() => {
-    const list = [...(data?.markets ?? [])]
-      .map((m) => ({ m, px: m.poolPrice ?? m.ask ?? m.fair ?? m.bid }))
-      .filter((r) => r.px != null && r.px > 0)
-      .sort((a, b) => (a.m.maturity ?? a.m.nextAt ?? 0) - (b.m.maturity ?? b.m.nextAt ?? 0));
-    return list;
-  }, [data]);
-  return (
-    <Shell title="Coupon Strips" info={<p>{t("Split-off dividend coupons, sorted by payout date, with the live pool price where a pool exists.")}</p>}
-      hero={<HeroFigure label="Coupons" value={rows.length} kind="int" logos={rows.map((r) => r.m.under)} hint={rows[0] && rows[0].px != null ? <span>{rows[0].m.under} {usd(rows[0].px, 3)}</span> : null} />}>
-      <NeedData loading={loading} error={error} ready={!!data}>
-        {rows.length === 0 && <EmptyNote>{t("No coupon markets to show")}</EmptyNote>}
-        <div className="card overflow-hidden rounded-2xl">
-          {rows.map(({ m, px }) => {
-            const when = m.maturity ? m.maturity * 1000 : m.nextAt;
-            return (
-              <Link key={m.x} href={`/app/trade?x=${m.x}&side=buy&kind=d`} className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3 last:border-0 hover:bg-white/[0.03]">
-                <Logo symbol={m.under} size={28} />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[14px] font-semibold text-ink">{m.under}</span>
-                    <span className="text-[11px] text-faint">{m.x}</span>
-                  </div>
-                  <div className="text-[12px] text-dim">{when ? new Date(when).toLocaleDateString() : t("Date from chain")} · {t("Yield")} {pct(m.yield)}</div>
-                </div>
-                <div className="text-right">
-                  <div className="num text-[14px] font-semibold text-ink">{usd(px, 3)}</div>
-                  <div className="text-[11px] text-faint">{m.hasPool ? t("Pool") : t("Fair")}</div>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </NeedData>
-      <Cta href="/app/trade">{t("Trade a coupon")}</Cta>
-    </Shell>
-  );
-}
+export { StripsPage } from "./quiet/StripsPage";
 
 export { FloorPage } from "./quiet/FloorPage";
 
