@@ -441,49 +441,7 @@ export function StrategiesPage() {
   );
 }
 
-export function CopilotPage() {
-  const { t } = useI18n();
-  const { data: snap } = useMarkets();
-  const [q, setQ] = useState("I want $200 a month safely");
-  const parsed = parseIncomeIntent(q);
-  const mix = snap && parsed ? mixForTarget(parsed.monthly, snap.markets) : null;
-  const { run, v, w } = useRunMix();
-  const [empty, setEmpty] = useState(false);
-  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
-  return (
-    <Shell title="COUPON Copilot" info={<><p>{t("Describe a monthly income. Copilot builds a coupon mix from live yields and shows the worst case before you sign.")}</p><p>{t("Worst case assumes no dividend is paid this term, so every coupon expires at zero.")}</p></>}
-      hero={<HeroFigure label="Monthly target" value={parsed?.monthly ?? null} logos={mix?.legs.map((l) => l.under)} />}>
-      <Card>
-        <label className="text-[11px] text-faint">{t("Your target")}</label>
-        <textarea value={q} onChange={(e) => setQ(e.target.value)} rows={3} className="mt-1 w-full resize-none rounded-xl border border-white/[0.08] bg-transparent px-3 py-2 text-[14px] text-ink" />
-      </Card>
-      {parsed && mix && mix.legs.length > 0 && (
-        <Card>
-          <div className="grid grid-cols-2 gap-3">
-            <Stat k="Monthly target" v={usd(parsed.monthly)} />
-            <Stat k="Coupon cost" v={usd(mix.couponCost)} lime />
-            <Stat k="Est. monthly" v={usd(mix.monthly)} />
-            <Stat k="Worst case" v={usd(mix.worstCase)} />
-          </div>
-          <div className="mt-3 space-y-2">
-            {mix.legs.map((l) => (
-              <div key={l.x} className="flex justify-between text-[13px]">
-                <span className="flex items-center gap-2 text-ink"><Logo symbol={l.under} size={20} />{l.under}</span>
-                <span className="num text-dim">{usd(l.couponCost)} · {pct(l.yield)}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-      {parsed && mix && mix.legs.length === 0 && <EmptyNote>{t("No live yields to build a mix")}</EmptyNote>}
-      {!parsed && q.trim() && <EmptyNote>{t("Add a dollar amount, for example $200 a month")}</EmptyNote>}
-      {(empty || v.tx.state === "err") && <EmptyNote>{empty ? t("Need shares to run") : v.tx.error}</EmptyNote>}
-      <Cta disabled={busy || !mix || !mix.legs.length} onClick={async () => { if (!parsed) return; setEmpty(false); const r = await run(parsed.monthly); if (r === "empty") setEmpty(true); }}>
-        {w.connected ? (busy ? t("Signing") : t("Review and sign")) : t("Connect wallet")}
-      </Cta>
-    </Shell>
-  );
-}
+export { CopilotPage } from "./quiet/CopilotPage";
 
 export function DivPredictPage() {
   const { t } = useI18n();
