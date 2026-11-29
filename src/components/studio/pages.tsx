@@ -27,6 +27,7 @@ import {
   type Leader, type LeaderHolding,
 } from "./CopyVisuals";
 import { dividendInfo } from "@/lib/dividends";
+import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
 import type { MixLeg } from "@/lib/studio/math";
 import {
   FloorHero, FloorLoading, FloorNote, FloorPresets, FloorRisk, PayoutCard, SectionCue,
@@ -436,6 +437,9 @@ export function AutopilotPage() {
     return row?.closes && row.closes.length >= 2 ? row.closes : undefined;
   };
   const priceOf = (x: string) => snap?.markets.find((m) => m.x === x)?.xPrice ?? null;
+  const ready = edge !== "loading" && edge !== "error" && (snap || (!loading && !error));
+  const showLoading = edge === "loading" || (loading && !snap && edge !== "error");
+  const showError = edge === "error" || (!loading && !!error && !snap);
   return (
     <Shell
       title="Income Autopilot"
@@ -446,51 +450,39 @@ export function AutopilotPage() {
         </>
       }
     >
-      <div>
-        {(edge === "loading" || (loading && !snap && edge !== "error")) && <AutopilotLoading />}
-        {(edge === "error" || (!loading && error && !snap)) && <AutopilotError message={error || t("Markets did not respond. Try again in a moment.")} />}
-        {edge !== "loading" && edge !== "error" && (snap || (!loading && !error)) && (
-          <AutopilotHero monthly={Number.isFinite(n) ? n : 0} typed={monthly} onTyped={setMonthly} mix={mix} session={session} />
+      <div className="space-y-8">
+        {showLoading && <QuietLoading />}
+        {showError && <QuietError message={error || t("Markets did not respond. Try again in a moment.")} />}
+        {ready && !showLoading && !showError && (
+          <>
+            <QuietHero monthly={Number.isFinite(n) ? n : 0} typed={monthly} onTyped={setMonthly} mix={mix} />
+            {mix && mix.legs.length > 0 && <IncomeLine12 legs={mix.legs} session={session} />}
+            <div className="-mt-4">
+              <QuietPresets value={monthly} presets={presets} onPick={(p) => setMonthly(String(p))} />
+            </div>
+            {mix && mix.legs.length > 0 && <QuietFacts mix={mix} cap={budget} onCap={setBudget} />}
+            {mix && mix.legs.length > 0 && <QuietMix legs={mix.legs} priceOf={priceOf} />}
+            {mix && mix.legs.length > 0 && <QuietRisks mix={mix} session={session} />}
+            {mix && mix.legs.length === 0 && <p className="text-[15px] text-dim">{t("No live yields to build a mix")}</p>}
+          </>
         )}
-
-        <div className="mt-5">
-          <PresetChips value={monthly} presets={presets} onPick={(p) => setMonthly(String(p))} />
-        </div>
-
-        <div className="mt-5">
-          <BudgetField value={budget} onChange={setBudget} suggested={mix && mix.couponCost > 0 ? mix.couponCost : null} />
-        </div>
-
-        {edge !== "loading" && edge !== "error" && mix && mix.legs.length > 0 && <div className="mt-3"><ScrollCue /></div>}
-
-        {edge !== "loading" && edge !== "error" && mix && mix.legs.length > 0 && (
-          <div className="mt-6 space-y-3">
-            <AllocationBar legs={mix.legs} />
-            <PulseTimeline legs={mix.legs} />
-            {mix.legs.map((l, i) => (
-              <LegCard key={l.x} leg={l} price={priceOf(l.x)} spark={sparkOf(l)} index={i} />
-            ))}
-            <RiskCard mix={mix} session={session} />
-          </div>
-        )}
-        {mix && mix.legs.length === 0 && <div className="mt-8"><EmptyNote>{t("No live yields to build a mix")}</EmptyNote></div>}
-        {(empty || v.tx.state === "err") && <div className="mt-4"><EmptyNote>{empty ? t("Need shares to run") : v.tx.error}</EmptyNote></div>}
+        {(empty || v.tx.state === "err") && <p className="text-[14px] text-down">{empty ? t("Need shares to run") : v.tx.error}</p>}
       </div>
 
-      {/* Spacer equals the fade + CTA + dock so the last card can scroll fully into view. */}
-      <div className="-mb-28 h-[12.5rem] md:mb-0 md:h-6" aria-hidden />
+      {/* The page already pads for the dock; cancel the Shell padding so the last section ends just above the CTA. */}
+      <div className="-mb-28 h-10 md:mb-0 md:h-6" aria-hidden />
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:static md:inset-auto md:bottom-auto md:pointer-events-auto">
-        <div className="pointer-events-none h-16 bg-gradient-to-t from-bg via-bg/80 to-transparent md:hidden" />
+        <div className="pointer-events-none h-12 bg-gradient-to-t from-bg to-transparent md:hidden" />
         <div className="pointer-events-auto mx-auto max-w-[1440px] bg-bg px-3 pt-1 pb-[calc(7.75rem+env(safe-area-inset-bottom))] md:bg-transparent md:px-0 md:pt-2 md:pb-0">
           <motion.button
             type="button"
-            disabled={disabled}
-            whileTap={disabled ? undefined : { scale: 0.95 }}
+            disabled={(disabled || showLoading) && !showError}
+            whileTap={(disabled || showLoading) && !showError ? undefined : { scale: 0.97 }}
             transition={pressSpring}
-            onClick={async () => { setEmpty(false); const r = await run(n, cap && Number.isFinite(cap) ? cap : undefined); if (r === "empty") setEmpty(true); }}
-            className={`btn btn-lime ap-cta flex h-12 w-full items-center justify-center text-[14px] font-semibold ${disabled ? "pointer-events-none opacity-40" : ""}`}
+            onClick={async () => { if (showError) { window.location.reload(); return; } setEmpty(false); const r = await run(n, cap && Number.isFinite(cap) ? cap : undefined); if (r === "empty") setEmpty(true); }}
+            className={`flex h-[52px] w-full items-center justify-center rounded-full bg-lime text-[16px] font-semibold text-bg ${(disabled || showLoading) && !showError ? "pointer-events-none opacity-40" : ""}`}
           >
-            {connected ? (busy ? t("Signing") : t("Start mix")) : t("Connect wallet")}
+            {showError ? t("Try again") : connected ? (busy ? t("Signing") : t("Start mix")) : t("Connect wallet")}
           </motion.button>
         </div>
       </div>
