@@ -1,0 +1,258 @@
+{
+  "version": "0.1.0",
+  "name": "coupon_floor",
+  "instructions": [
+    {
+      "name": "init",
+      "accounts": [
+        {
+          "name": "admin",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "auth",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "vault",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "usdc",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "token",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "sys",
+          "isMut": false,
+          "isSigner": false
+        }
+      ],
+      "args": [],
+      "discriminant": {
+        "type": "u8",
+        "value": 0
+      }
+    },
+    {
+      "name": "buyFloor",
+      "accounts": [
+        {
+          "name": "user",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "vault",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "usdc",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "userUsdc",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "position",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "token",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "sys",
+          "isMut": false,
+          "isSigner": false
+        }
+      ],
+      "args": [
+        {
+          "name": "symbol",
+          "type": "bytes8"
+        },
+        {
+          "name": "floorMicro",
+          "type": "u64"
+        },
+        {
+          "name": "shares",
+          "type": "u64"
+        },
+        {
+          "name": "maturity",
+          "type": "i64"
+        },
+        {
+          "name": "fee",
+          "type": "u64"
+        },
+        {
+          "name": "nonce",
+          "type": "u64"
+        }
+      ],
+      "discriminant": {
+        "type": "u8",
+        "value": 1
+      }
+    },
+    {
+      "name": "payShortfall",
+      "accounts": [
+        {
+          "name": "admin",
+          "isMut": false,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "auth",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "vault",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "usdc",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "userUsdc",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "position",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "token",
+          "isMut": false,
+          "isSigner": false
+        }
+      ],
+      "args": [
+        {
+          "name": "actualMicro",
+          "type": "u64"
+        }
+      ],
+      "discriminant": {
+        "type": "u8",
+        "value": 2
+      }
+    }
+  ],
+  "errors": [
+    {
+      "code": 1,
+      "name": "BadAccount",
+      "msg": "Account mismatch. Refresh and try again."
+    },
+    {
+      "code": 2,
+      "name": "Unauthorized",
+      "msg": "Not authorized for this action."
+    },
+    {
+      "code": 3,
+      "name": "Math",
+      "msg": "Math overflow."
+    },
+    {
+      "code": 4,
+      "name": "Cooldown",
+      "msg": "Faucet cooldown: one claim per token per hour."
+    },
+    {
+      "code": 5,
+      "name": "Matured",
+      "msg": "Coupon matured. This market no longer accepts new positions."
+    },
+    {
+      "code": 6,
+      "name": "NotMatured",
+      "msg": "Not matured yet. Shares redeem after the 12 month maturity."
+    },
+    {
+      "code": 7,
+      "name": "ZeroAmount",
+      "msg": "Enter an amount above zero."
+    },
+    {
+      "code": 8,
+      "name": "NoMultiplier",
+      "msg": "This mint has no ScaledUiAmount multiplier."
+    },
+    {
+      "code": 9,
+      "name": "Insufficient",
+      "msg": "Insufficient balance."
+    },
+    {
+      "code": 10,
+      "name": "BadData",
+      "msg": "Malformed instruction."
+    },
+    {
+      "code": 11,
+      "name": "Slippage",
+      "msg": "Slippage exceeded. The pool moved; try again or widen tolerance."
+    },
+    {
+      "code": 12,
+      "name": "EmptyPool",
+      "msg": "This coupon has no liquidity pool yet."
+    },
+    {
+      "code": 13,
+      "name": "NotCoupon",
+      "msg": "Not a genuine coupon_vault coupon."
+    },
+    {
+      "code": 14,
+      "name": "AlreadyInitialized",
+      "msg": "Already initialized."
+    }
+  ],
+  "metadata": {
+    "origin": "shank",
+    "address": "HU26fcL5xBKQNN8R5efyGkZZN2MgCHymCJBfJquw4XUu",
+    "encoding": "u8 tag, then little endian args; no Anchor discriminators"
+  }
+}

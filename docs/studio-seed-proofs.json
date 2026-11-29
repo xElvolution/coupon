@@ -1,6 +1,16 @@
 {
-  "at": "2026-11-29T05:43:36.348Z",
+  "at": "2026-11-29T09:05:00.419Z",
   "proofs": [
+    {
+      "step": "deploy coupon_floor",
+      "sig": "nc4WPpZ2QzAp1WE3tPDyAxBjZ6fUe6WYwvKW8qEAN6E4MoDTHjXjgyczfzTR5ZTJDsF526Xgxwby1LZfFtDhbyw",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV"
+    },
+    {
+      "step": "upgrade coupon_perps",
+      "sig": "b9MnFdWswQoqgT6gz1ArvrA7viLvSHvtwNqcCbcvj8tQxH9o5K9vzMsgN7Z73BR7mT1xU5miGmjW59iZRGjZx2H",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV"
+    },
     {
       "step": "tester: fee top-up",
       "sig": "3XGxaSTVXYzCuQGtoBSFamzfEDLBD2vKyyKEfvoUQR7gSucv2ED8KPFnbrJChCr3XweE1F2hm8gT9b25m2cdKQGs",
@@ -75,6 +85,61 @@
       "step": "receiver: split METAx",
       "sig": "5BsFRc5GHvjJjFy6gECNeYPA4dtX7yDShh8zViLwMBCQjqZkV1iQW3CBNKcR8e2HfYPsEQG7E1cK51dUAbEJfZwe",
       "by": "B2zCCHASnx5qF8z3UHeUQXguD4ewDq8rRrepUr2rs3qA"
+    },
+    {
+      "step": "floor: init",
+      "sig": "4PnFiYu5Pgjox1Sx2MfaUSL4iJvbNt3tMVFGmaQ9EQx48iFnXTC1ZRyRkPBRTXvuj1WmAW8bhX2nf1aNgcBKwcTZ",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV"
+    },
+    {
+      "step": "floor: mint 10000 USDC to admin",
+      "sig": "2uLzHRNY5Kd4Fhm5Dq1Rhwi4rYzRCN97BNbtvTiTNzpRb8nS59ccocJixxVvTkTSrFKF5WLi8kcqXhbf7g4Guuzb",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV"
+    },
+    {
+      "step": "floor: fund vault 10000 USDC",
+      "sig": "4rzmeeFgzT9tLCnxgcpcP67Xu58X41yWUifqNi7ix5XbC1CnHbnEBD1baVyp7q3Thw2k3JriVk2cXJBJU5FSztcq",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV"
+    },
+    {
+      "step": "tester: mint floor fee USDC",
+      "sig": "3Ze9HPKYjFyneiL2XvxPiddpUFj7cZVVyJXtCHRVzx3GBwMXv7sJXFuPb7QGkgMwchSiqUd5bCQzWVVTMhXBphtU",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n"
+    },
+    {
+      "step": "tester: buy_floor 1 SPYx @ $0.20",
+      "sig": "wzwCwKcHceCgYUrQhf5uz8Xw3paiCWKW52wBcudnKvzMjXgFDDYqz2wt9e9qya9iF9kHUqsqUnJ8cSWEasdgBrr",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n"
+    },
+    {
+      "step": "floor: pay_shortfall SPYx (actual $0)",
+      "sig": "5hMH5qjS8MbpTyJVEQCPYgB7AUFFc5jg243TnDHwrL9jnuf4C8KUQUSJKCrdCjnrdXhHVb9wtycvdT5L1GSf6BTt",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV"
+    },
+    {
+      "step": "perps-e2e: mint 10 USDC for cap proof",
+      "sig": "3Rg637KTFfyt4CimPARjTw7r6WHCBLDLFrFWGZLqtUSuGqcLajDzMv4TdTjR1cj4xJpDCcNcjo7nWLdTpbe3kPNt",
+      "by": "3W3aZbtL7uQKSPB63C2LnqCGEC3pNrZtBM2EqqByNbD7"
+    },
+    {
+      "step": "perps-e2e: open SOL long $10 (before cap-flag offset fix)",
+      "sig": "HyRPKT7pWRcr8nXSeoNHfPkCxj69k1iqBDHSRyT9AE3zrVLvMgQZjh1bcfowy3WvFNhfFfSSLnsvYR7Uif8qKPL",
+      "by": "3W3aZbtL7uQKSPB63C2LnqCGEC3pNrZtBM2EqqByNbD7"
+    },
+    {
+      "step": "tester: mint 10 USDC for cap proof",
+      "sig": "56XGedQ2vwFfPFMjnFUPGScRQnC1vJzxLjmZJK1dJYnMhRzmGRmzraBHUe9wkrawSWNtWTunz84kKJZBpFLNS7vT",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n"
+    },
+    {
+      "step": "tester: capped open 5x SOL long $10",
+      "sig": "338yeeXNDQXWqSJFL17UjgZZQAFahbcTBBqnpKqHRX3zusDa5nvH6w6XgpfL9GKzCQDiRbqgzgfqELesyHzg47HC",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n"
+    },
+    {
+      "step": "upgrade coupon_perps (5x cap byte offset)",
+      "sig": "ertpZkyBT6GrQqZUmLLJB6RxLVeRaVUPP17bAviXAnghz9TY5ohoqGUYrr7tj6457XzAxRosxSZ2Aj6FNjoFkG2",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV"
     }
   ]
 }

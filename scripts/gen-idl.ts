@@ -4,12 +4,15 @@
 // Usage: bun scripts/gen-idl.ts
 import fs from "fs";
 import { ERRORS } from "../src/lib/vault/sdk";
+import { ERRORS as PERPS_ERRORS } from "../src/lib/perps/sdk";
+import { FLOOR_PROGRAM } from "../src/lib/floor/sdk";
+import { PERPS } from "../src/lib/perps/config";
 
 const dep = JSON.parse(fs.readFileSync("src/lib/vault/deployment.devnet.json", "utf8"));
 const common = fs.readFileSync("program/crates/common/src/lib.rs", "utf8");
 const errNames = [...common.matchAll(/^\s+([A-Z]\w+) = (\d+),/gm)].map((m) => ({ code: Number(m[2]), name: m[1] }));
 const camel = (s: string) => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
-const argType = (name: string, explicit?: string) => explicit ?? (name === "maturity_secs" ? "i64" : "u64");
+const argType = (name: string, explicit?: string) => explicit ?? (name === "maturity" || name === "maturity_secs" ? "i64" : name === "symbol" ? "bytes8" : name === "side" || name === "capped" || name === "kind" ? "u8" : "u64");
 
 function parse(src: string) {
   const blocks: string[] = [];
@@ -49,15 +52,34 @@ function parse(src: string) {
   return out.sort((a, b) => a.discriminant.value - b.discriminant.value);
 }
 
+const addresses: Record<string, string> = {
+  coupon_vault: dep.programs.vault,
+  coupon_market: dep.programs.market,
+  coupon_faucet: dep.programs.faucet,
+  coupon_floor: FLOOR_PROGRAM.toBase58(),
+  coupon_perps: PERPS.programId.toBase58(),
+};
+const errorTable: Record<string, Record<number, string>> = {
+  coupon_vault: ERRORS,
+  coupon_market: ERRORS,
+  coupon_faucet: ERRORS,
+  coupon_floor: ERRORS,
+  coupon_perps: { ...ERRORS, ...PERPS_ERRORS },
+};
+
 fs.mkdirSync("idl", { recursive: true });
-for (const [key, name] of [["vault", "coupon_vault"], ["market", "coupon_market"], ["faucet", "coupon_faucet"]]) {
+for (const name of ["coupon_vault", "coupon_market", "coupon_faucet", "coupon_floor", "coupon_perps"]) {
   const instructions = parse(fs.readFileSync(`program/programs/${name}/src/lib.rs`, "utf8"));
+  const msgs = errorTable[name] ?? ERRORS;
+  const used = name === "coupon_perps"
+    ? [...errNames, ...Object.keys(PERPS_ERRORS).map((c) => ({ code: Number(c), name: `E${c}` }))].filter((e, i, a) => a.findIndex((x) => x.code === e.code) === i)
+    : errNames;
   const idl = {
     version: "0.1.0",
     name,
     instructions,
-    errors: errNames.map((e) => ({ ...e, msg: ERRORS[e.code] ?? e.name })),
-    metadata: { origin: "shank", address: dep.programs[key], encoding: "u8 tag, then little endian args; no Anchor discriminators" },
+    errors: used.map((e) => ({ ...e, msg: msgs[e.code] ?? e.name })),
+    metadata: { origin: "shank", address: addresses[name], encoding: "u8 tag, then little endian args; no Anchor discriminators" },
   };
   fs.writeFileSync(`idl/${name}.json`, JSON.stringify(idl, null, 2) + "\n");
   console.log(`idl/${name}.json`, instructions.map((i) => `${i.discriminant.value}:${i.name}(${i.accounts.length})`).join(" "));

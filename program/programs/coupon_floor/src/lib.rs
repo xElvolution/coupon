@@ -137,6 +137,7 @@ fn ix_transfer(src: &Pubkey, mint: &Pubkey, dst: &Pubkey, auth: &Pubkey, amount:
     }
 }
 
+/// 0 init: [admin s w, config w, auth, vault w, usdc, token, sys]
 fn init<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     let [admin, config, auth, vault, usdc, token, sys, ..] = a else { return Err(err(E_BAD_ACCOUNT)) };
     signer(admin)?;
@@ -159,6 +160,7 @@ fn init<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     Ok(())
 }
 
+/// 1 buy_floor(symbol bytes8, floor_micro u64, shares u64, maturity i64, fee u64, nonce u64): [user s w, config, vault w, usdc, user_usdc w, position w, token, sys]
 fn buy_floor<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
     let [user, config, vault, usdc, user_usdc, position, token, sys, ..] = a else { return Err(err(E_BAD_ACCOUNT)) };
     signer(user)?;
@@ -184,6 +186,7 @@ fn buy_floor<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Program
     Ok(())
 }
 
+/// 2 pay_shortfall(actual_micro u64): [admin s, config, auth, vault w, usdc, user_usdc w, position w, token]
 fn pay_shortfall<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
     let [admin, config, auth, vault, usdc, user_usdc, position, token, ..] = a else { return Err(err(E_BAD_ACCOUNT)) };
     signer(admin)?;

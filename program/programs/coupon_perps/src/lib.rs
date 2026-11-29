@@ -979,8 +979,7 @@ fn withdraw_lp<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progr
     pay_out(vault, usdc, user_usdc, auth, token, out, pid)
 }
 
-/// 5 open: [user s w, config w, market w, pyth, position w, auth, vault w, usdc_mint, user_usdc w, token, system]
-///   data: side u8, size u64, collateral u64, acceptable_price u64
+/// 5 open(side u8, size u64, collateral u64, acceptable_price u64, capped u8): [user s w, config w, market w, pyth, position w, auth, vault w, usdc_mint, user_usdc w, token, system]
 fn open<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
     let [user, config, market, pyth, position, auth, vault, usdc, user_usdc, token, sys, ..] = a else { return Err(E::BadAccount.into()) };
     signer(user)?;
@@ -1000,7 +999,7 @@ fn open<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResul
     let collateral = r.u64();
     let acceptable = r.u64();
     // Optional trailing flag: 1 = cap leverage at 5x for the capped-leverage flow.
-    let capped = data.len() >= 1 + 25 && data[25] != 0;
+    let capped = data.len() >= 27 && data[26] != 0;
     if side > 1 || size == 0 {
         return Err(E::BadData.into());
     }

@@ -119,7 +119,7 @@ export function GuardPage() {
     : null;
   const pool = data?.perps.poolNav;
   return (
-    <Shell title="Weekend Guard" info={<><p>{t("While the US cash market is closed, the keeper will not liquidate stock perps. Crypto perps stay open.")}</p><p>{t("A wide Pyth confidence band is a second brake: liquidations already reject a print outside the program cap.")}</p></>}>
+    <Shell title="Weekend Guard" info={<><p>{t("While the US cash market is closed, stock perp liquidations are paused. Crypto perps stay open.")}</p><p>{t("A wide Pyth confidence band is a second brake: liquidations already reject a print outside the program cap.")}</p></>}>
       <NeedData loading={loading} error={error} ready={!!data}>
         <Card>
           <div className="text-[11px] text-faint">{t("Liquidations")}</div>
@@ -217,7 +217,7 @@ export function FloorPage() {
     <Shell title="Dividend Floor" info={<><p>{t("Pay a fee, locked from an onchain USDC vault, to set a minimum dividend per share. If the next payout is below the floor, the vault pays the difference.")}</p><p>{t("The fee is the historical shortfall of that floor, plus a 10% buffer. The vault balance is read from the chain.")}</p></>}>
       <NeedData loading={loading} error={error} ready={!!data}>
       <Card>
-        <Stat k="Vault reserves" v={reserves == null ? "-" : usd(reserves)} lime />
+        <Stat k="Vault reserves" v={reserves == null ? "-" : `$${reserves.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`} lime />
         {data?.floor.address && (
           <a href={data.floor.href ?? "#"} target="_blank" rel="noreferrer" className="mt-2 block truncate text-[11px] text-faint">{data.floor.address}</a>
         )}
