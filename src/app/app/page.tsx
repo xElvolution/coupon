@@ -9,6 +9,7 @@ import { upcoming } from "@/components/dividends/parts";
 import { Logo } from "@/components/perps/parts";
 import { untilText } from "@/lib/dividends";
 import { HeroTicket } from "@/components/v3/Hero";
+import { QuickActions } from "@/components/v3/QuickActions";
 import { AssetList } from "@/components/v3/List";
 import { Info, Segment } from "@/components/v3/ui";
 import { useI18n } from "@/lib/i18n";
@@ -63,6 +64,7 @@ export default function Home() {
     <div className="space-y-8 md:space-y-12">
       <section className="mx-auto max-w-[760px] space-y-5">
         <HeroTicket total={totals.total} openPnl={totals.openPnl} projected={totals.projected} claimable={totals.claimable} assets={assets} />
+        <QuickActions />
       </section>
 
       <Payouts />

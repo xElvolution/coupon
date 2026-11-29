@@ -1,5 +1,13 @@
 export const STUDIO: Record<string, Record<string, string>> = {
   fr: {
+    "Autopilot": "Autopilot",
+    "Floor": "Plancher",
+    "Leverage": "Levier",
+    "Pre-IPO": "Pre-IPO",
+    "Strips": "Coupons",
+    "More": "Plus",
+    "HOT": "HOT",
+    "Tools": "Outils",
   "Earn": "Gagner",
   "Safety": "Sécurité",
   "Social": "Social",
@@ -153,6 +161,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "Mois pour recharger 10%"
 },
   es: {
+    "Autopilot": "Autopilot",
+    "Floor": "Piso",
+    "Leverage": "Apalancamiento",
+    "Pre-IPO": "Pre-IPO",
+    "Strips": "Cupones",
+    "More": "Más",
+    "HOT": "HOT",
+    "Tools": "Herramientas",
   "Earn": "Ganar",
   "Safety": "Seguridad",
   "Social": "Social",
@@ -306,6 +322,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "Meses para recargar el 10%"
 },
   pt: {
+    "Autopilot": "Autopilot",
+    "Floor": "Piso",
+    "Leverage": "Alavancagem",
+    "Pre-IPO": "Pre-IPO",
+    "Strips": "Cupons",
+    "More": "Mais",
+    "HOT": "HOT",
+    "Tools": "Ferramentas",
   "Earn": "Renda",
   "Safety": "Segurança",
   "Social": "Social",
@@ -459,6 +483,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "Meses para recarregar 10%"
 },
   de: {
+    "Autopilot": "Autopilot",
+    "Floor": "Floor",
+    "Leverage": "Hebel",
+    "Pre-IPO": "Pre-IPO",
+    "Strips": "Coupons",
+    "More": "Mehr",
+    "HOT": "HOT",
+    "Tools": "Tools",
   "Earn": "Ertrag",
   "Safety": "Sicherheit",
   "Social": "Social",
@@ -612,6 +644,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "Monate für 10% Auffüllung"
 },
   zh: {
+    "Autopilot": "自动驾驶",
+    "Floor": "下限",
+    "Leverage": "杠杆",
+    "Pre-IPO": "上市前",
+    "Strips": "票息",
+    "More": "更多",
+    "HOT": "热门",
+    "Tools": "工具",
   "Earn": "收益",
   "Safety": "安全",
   "Social": "社交",
@@ -765,6 +805,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "补回 10% 所需月数"
 },
   ar: {
+    "Autopilot": "الطيار الآلي",
+    "Floor": "الحد الأدنى",
+    "Leverage": "الرافعة",
+    "Pre-IPO": "قبل الإدراج",
+    "Strips": "الكوبونات",
+    "More": "المزيد",
+    "HOT": "رائج",
+    "Tools": "الأدوات",
   "Earn": "الربح",
   "Safety": "الأمان",
   "Social": "اجتماعي",
@@ -918,6 +966,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "أشهر لإعادة تعبئة 10%"
 },
   ja: {
+    "Autopilot": "オートパイロット",
+    "Floor": "フロア",
+    "Leverage": "レバレッジ",
+    "Pre-IPO": "上場前",
+    "Strips": "ストリップ",
+    "More": "その他",
+    "HOT": "注目",
+    "Tools": "ツール",
   "Earn": "運用",
   "Safety": "安全",
   "Social": "ソーシャル",
@@ -1071,6 +1127,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "10%を補う月数"
 },
   ko: {
+    "Autopilot": "오토파일럿",
+    "Floor": "플로어",
+    "Leverage": "레버리지",
+    "Pre-IPO": "상장 전",
+    "Strips": "스트립",
+    "More": "더보기",
+    "HOT": "인기",
+    "Tools": "도구",
   "Earn": "수익",
   "Safety": "안전",
   "Social": "소셜",
@@ -1224,6 +1288,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "10%를 채우는 데 걸리는 달"
 },
   tr: {
+    "Autopilot": "Otopilot",
+    "Floor": "Taban",
+    "Leverage": "Kaldıraç",
+    "Pre-IPO": "Halka arz öncesi",
+    "Strips": "Kuponlar",
+    "More": "Daha fazla",
+    "HOT": "SICAK",
+    "Tools": "Araçlar",
   "Earn": "Kazanç",
   "Safety": "Güvenlik",
   "Social": "Sosyal",
@@ -1377,6 +1449,14 @@ export const STUDIO: Record<string, Record<string, string>> = {
   "Months to refill 10%": "%10'u dolduracak ay"
 },
   hi: {
+    "Autopilot": "ऑटोपायलट",
+    "Floor": "फ्लोर",
+    "Leverage": "लीवरेज",
+    "Pre-IPO": "प्री-आईपीओ",
+    "Strips": "स्ट्रिप्स",
+    "More": "और",
+    "HOT": "हॉट",
+    "Tools": "टूल्स",
   "Earn": "कमाई",
   "Safety": "सुरक्षा",
   "Social": "सोशल",

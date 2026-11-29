@@ -282,7 +282,7 @@ export default function InvitePage() {
       >
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <span className="absolute right-6 top-10 h-32 w-32 rounded-full bg-black/55" />
-          <Rosette size={520} className="absolute -right-36 -top-32 text-lime" opacity={0.15} rings={4} strokeWidth={0.4} />
+          <Rosette size={520} className="absolute -right-36 -top-32 text-lime" opacity={0.15} rings={4} strokeWidth={0.4} spin />
           <div className="absolute inset-x-0 top-0 h-36 bg-[radial-gradient(ellipse_at_80%_0%,rgba(200,245,96,0.08),transparent_70%)]" />
         </div>
 

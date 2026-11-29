@@ -24,7 +24,7 @@ function Monogram({ symbol, size }: { symbol: string; size: number }) {
 }
 
 export function Logo({ symbol, size = 28 }: { symbol: string; size?: number }) {
-  const src = TOKEN_LOGOS[symbol] ?? CRYPTO_LOGO(symbol);
+  const src = TOKEN_LOGOS[symbol] ?? TOKEN_LOGOS[symbol.endsWith("x") ? symbol : `${symbol}x`] ?? CRYPTO_LOGO(symbol);
   const [ok, setOk] = useState(!!src);
   useEffect(() => { setOk(!!src); }, [src, symbol]);
   if (!src || !ok) return <Monogram symbol={symbol} size={size} />;
