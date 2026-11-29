@@ -364,34 +364,7 @@ export function AutopilotPage() {
   );
 }
 
-export function PreIpoPage() {
-  const { t } = useI18n();
-  const { data, loading, error } = useStudio();
-  return (
-    <Shell title="Pre-IPO coupons" info={<p>{t("Official PreStocks mints on Solana. Prices come from Jupiter. A coupon or floor only appears when the mint itself books a multiplier on chain.")}</p>}
-      hero={<HeroFigure label={((data?.preipo ?? []).find((p) => p.price != null && Number.isFinite(p.price))?.name) || "Pre-IPO"} value={(data?.preipo ?? []).find((p) => p.price != null && Number.isFinite(p.price))?.price ?? null} />}>
-      <NeedData loading={loading} error={error} ready={!!data}>
-        {(data?.preipo ?? []).map((p) => (
-          <Card key={p.mint}>
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <div className="text-[15px] font-semibold text-ink">{p.name}</div>
-                <div className="text-[11px] text-faint">{p.symbol} · {p.sector}</div>
-              </div>
-              <div className="num text-[18px] font-semibold text-ink">{usd(p.price)}</div>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <Stat k="Multiplier" v={p.multiplier != null ? p.multiplier.toFixed(6) : t("None booked")} />
-              <Stat k="Onchain yield" v={p.yield != null ? pct(p.yield) : "-"} />
-            </div>
-            <a href={`https://solscan.io/token/${p.mint}`} target="_blank" rel="noreferrer" className="mt-2 block truncate text-[11px] text-faint">{p.mint}</a>
-          </Card>
-        ))}
-      </NeedData>
-      <Cta href="/app/floor">{t("Open a floor")}</Cta>
-    </Shell>
-  );
-}
+export { PreIpoPage } from "./quiet/PreIpoPage";
 
 export { CopyPage } from "./quiet/CopyPage";
 
