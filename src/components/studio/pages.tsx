@@ -217,7 +217,7 @@ export function FloorPage() {
     <Shell title="Dividend Floor" info={<><p>{t("Pay a fee, locked from an onchain USDC vault, to set a minimum dividend per share. If the next payout is below the floor, the vault pays the difference.")}</p><p>{t("The fee is the historical shortfall of that floor, plus a 10% buffer. The vault balance is read from the chain.")}</p></>}>
       <NeedData loading={loading} error={error} ready={!!data}>
       <Card>
-        <Stat k="Vault reserves" v={reserves == null ? t("Not on chain yet") : usd(reserves)} lime />
+        <Stat k="Vault reserves" v={reserves == null ? "-" : usd(reserves)} lime />
         {data?.floor.address && (
           <a href={data.floor.href ?? "#"} target="_blank" rel="noreferrer" className="mt-2 block truncate text-[11px] text-faint">{data.floor.address}</a>
         )}
@@ -243,7 +243,7 @@ export function FloorPage() {
       </Card>
       {v.tx.state === "err" && v.tx.error && <EmptyNote>{v.tx.error}</EmptyNote>}
       <Cta disabled={busy || (w.connected && !canPay)} onClick={lock}>
-        {w.connected ? (busy ? t("Signing") : canPay ? t("Lock floor") : t("Vault cannot cover this floor")) : t("Connect wallet")}
+        {w.connected ? (busy ? t("Signing") : t("Lock floor")) : t("Connect wallet")}
       </Cta>
       </NeedData>
     </Shell>
