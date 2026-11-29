@@ -139,34 +139,7 @@ export function ProductsHub() {
   );
 }
 
-export function GuardPage() {
-  const { t, lang } = useI18n();
-  const { data, loading, error } = useStudio();
-  const next = data?.nextChange ? new Date(data.nextChange) : null;
-  const when = next
-    ? next.toLocaleString(localeOf(lang), { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
-    : null;
-  const pool = data?.perps.poolNav;
-  return (
-    <Shell title="Weekend Guard" info={<><p>{t("While the US cash market is closed, stock perp liquidations are paused. Crypto perps stay open.")}</p><p>{t("A wide Pyth confidence band is a second brake: liquidations already reject a print outside the program cap.")}</p></>}
-      hero={<HeroFigure label="Perps pool" value={pool} kind="usd" hint={<span className={data?.guard.allowed ? "text-lime" : "text-ink"}>{t(data?.guard.allowed ? "Open" : "Paused")}{data?.sessionLabel ? ` · ${t(data.sessionLabel)}` : ""}{when ? ` · ${t("Next change")} ${when}` : ""}</span>} logos={(data?.markets ?? []).map((m) => m.under)} />}>
-      <NeedData loading={loading} error={error} ready={!!data}>
-        <Card><Stat k="Liquidations on record" v={data?.perps.liquidations ?? 0} /></Card>
-        <div className="space-y-2">
-          {(data?.markets ?? []).slice(0, 8).map((m) => (
-            <Card key={m.x} className="py-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-[14px] font-semibold text-ink"><Logo symbol={m.under} size={24} />{m.under}</div>
-                <span className="text-[11px] font-semibold text-dim">{t(data?.guard.allowed ? "Can liquidate" : "Liq. paused")}</span>
-              </div>
-              <PriceBand price={m.price} conf={m.conf} publish={m.publish} status={m.status} />
-            </Card>
-          ))}
-        </div>
-      </NeedData>
-    </Shell>
-  );
-}
+export { GuardPage } from "./quiet/GuardPage";
 
 export { StripsPage } from "./quiet/StripsPage";
 
