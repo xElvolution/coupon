@@ -26,7 +26,7 @@ import {
   CopyEmpty, CopyError, CopyHero, CopyHeroLoading, CopyRiskCard, CopySheet, LeaderCard, LeaderCardSkeleton, aliasOf,
   type Leader, type LeaderHolding,
 } from "./CopyVisuals";
-import { dividendInfo } from "@/lib/dividends";
+import { QHero, RollNum } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
 import type { MixLeg } from "@/lib/studio/math";
 import {
@@ -94,7 +94,7 @@ export function ProductsHub() {
   const { t } = useI18n();
   const count = GROUPS.reduce((n, g) => n + g.items.length, 0);
   return (
-    <div className="space-y-6 pb-28">
+    <div className="space-y-8 pb-28">
       <StudioHeader
         title="Products"
         info={
@@ -106,10 +106,10 @@ export function ProductsHub() {
           </>
         }
       />
-      <HeroFigure label="Tools" value={count} kind="int" />
+      <QHero label={t("Tools")} figure={<RollNum value={count} prefix="" decimals={0} />} sentence={t("Live prices, the coupon vault, perps and Predict")} />
       {GROUPS.map((g, gi) => (
         <section key={g.title}>
-          <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-faint">{t(g.title)}</div>
+          <h2 className="mb-3 text-[17px] font-semibold tracking-[-0.01em] text-ink">{t(g.title)}</h2>
           <div className="grid grid-cols-2 gap-2">
             {g.items.map((p, i) => (
               <motion.div
@@ -120,14 +120,14 @@ export function ProductsHub() {
               >
                 <Link href={p.href} className="group block">
                   <motion.div
-                    whileTap={{ scale: 0.95 }}
+                    whileTap={{ scale: 0.96 }}
                     transition={pressSpring}
-                    className="card flex min-h-[108px] flex-col justify-between p-3.5 transition-colors group-hover:border-lime/40"
+                    className="flex min-h-[108px] flex-col justify-between rounded-2xl bg-surface p-3.5 transition-colors group-hover:bg-surface-2"
                   >
-                    <div className="grid h-10 w-10 place-items-center rounded-2xl bg-lime/15 text-lime shadow-[0_10px_24px_-10px_rgba(200,245,96,0.85)] transition-transform duration-300 group-hover:scale-105">
-                      <FlatIcon name={p.icon} size={22} />
+                    <div className="grid h-10 w-10 place-items-center rounded-full bg-surface-3 text-ink">
+                      <FlatIcon name={p.icon} size={20} />
                     </div>
-                    <div className="mt-3 text-[13px] font-semibold leading-tight text-ink">{t(p.title)}</div>
+                    <div className="mt-3 text-[14px] font-semibold leading-tight text-ink">{t(p.title)}</div>
                   </motion.div>
                 </Link>
               </motion.div>
