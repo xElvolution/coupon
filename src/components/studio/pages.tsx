@@ -169,28 +169,7 @@ export function ProofPage() {
   );
 }
 
-export function PricingPage() {
-  const { t } = useI18n();
-  const { data, loading, error } = useStudio();
-  const wide = (data?.markets ?? []).filter((m) => m.status === "wide" || m.status === "paused").length;
-  const featured = (data?.markets ?? []).find((m) => m.price != null && Number.isFinite(m.price));
-  return (
-    <Shell title="Pyth Pricing" info={<p>{t("Every ticket reads the Pyth price, its confidence band and the last publish time. Trading widens when the band is above 0.5%, and pauses above 1.5% or when the print is too old.")}</p>}
-      hero={<HeroFigure label={featured?.under ?? "Pyth Pricing"} value={featured?.price ?? null} logos={(data?.markets ?? []).map((m) => m.x)} hint={wide > 0 ? <span>{wide} {t("Markets with a wide band")}</span> : t("Trading open")} />}>
-      <NeedData loading={loading} error={error} ready={!!data}>
-        {(data?.markets ?? []).map((m) => (
-          <Card key={m.x} className="py-3">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2"><Logo symbol={m.under} size={24} /><span className="text-[14px] font-semibold text-ink">{m.under}</span></span>
-              <span className="text-[11px] text-faint">{tradingOpen(m.status) ? t("Trading open") : t("Trading paused")}</span>
-            </div>
-            <PriceBand price={m.price} conf={m.conf} publish={m.publish} status={m.status} />
-          </Card>
-        ))}
-      </NeedData>
-    </Shell>
-  );
-}
+export { PricingPage } from "./quiet/PricingPage";
 
 function useRunMix() {
   const { t } = useI18n();
