@@ -14,7 +14,7 @@ import { Info, Segment } from "@/components/v3/ui";
 import { useI18n } from "@/lib/i18n";
 
 function Payouts() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { assets } = useUniverse();
   const now = useNow(30_000);
   const up = upcoming(assets).slice(0, 8);
@@ -32,8 +32,8 @@ function Payouts() {
                 <Logo symbol={u.a.symbol} size={34} />
                 <div className="mt-2 text-[13.5px] font-semibold text-ink">{u.a.ticker}</div>
                 <div className="perf-line my-3 w-full" />
-                <div className="fig text-[17px] font-semibold text-lime">{untilText(u.next.at, now)}</div>
-                <div className="mt-1 text-[10.5px] text-faint">{(u.d.yield * 100).toFixed(2)}% / yr{u.next.kind === "estimated" ? " · Est." : ""}</div>
+                <div className="fig text-[17px] font-semibold text-lime">{untilText(u.next.at, now, lang)}</div>
+                <div className="mt-1 text-[10.5px] text-faint">{(u.d.yield * 100).toFixed(2)}% {t("/ yr")}{u.next.kind === "estimated" ? ` · ${t("Est.")}` : ""}</div>
               </Link>
             </motion.div>
           ) : <div key={i} className="glass h-[172px] w-[138px] shrink-0 animate-pulse rounded-[22px]" />,
@@ -46,7 +46,7 @@ function Payouts() {
 type F = "all" | "dividends" | "gainers" | "losers" | "watch";
 
 export default function Home() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { assets } = useUniverse();
   const totals = useTotals();
   const w = useWatchlist();

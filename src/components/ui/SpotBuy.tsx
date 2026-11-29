@@ -76,12 +76,12 @@ function raw(n: number, d: number) {
   const [a, b = ""] = s.split(".");
   return (BigInt(a) * (10n ** BigInt(d)) + BigInt((b + "0".repeat(d)).slice(0, d))).toString();
 }
-function prettyAmt(n: number) { return n === 0 ? "0" : units(n, n >= 100 ? 2 : n >= 1 ? 4 : 6); }
+function prettyAmt(n: number) { return n === 0 ? "0" : units(n, n >= 100 ? 2 : n >= 0.01 ? 4 : 6); }
 function impactLabel(s: string | undefined) {
   const n = Number(s);
-  if (!Number.isFinite(n)) return "";
+  if (!Number.isFinite(n)) return null;
   const pctPts = Math.abs(n) <= 1 ? Math.abs(n) * 100 : Math.abs(n);
-  if (pctPts < 0.01) return "<0.01%";
+  if (pctPts < 0.01) return null;
   return `${pctPts.toFixed(pctPts >= 1 ? 2 : 3)}%`;
 }
 function humanErr(e: unknown) {
@@ -112,6 +112,7 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [unitPay, setUnitPay] = useState(true); // true = enter in the token you pay
+  const [quoting, setQuoting] = useState(false);
 
   useEffect(() => { setSide(initialSide); setAmt(""); setQuote(null); setQErr(null); setNote(null); }, [initialSide, symbol]);
   useEffect(() => { setAmt(""); setQuote(null); setQErr(null); }, [side, mode]);
@@ -128,15 +129,19 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
 
   useEffect(() => {
     if (!tok) return;
-    if (mode !== "market" || n <= 0) { setQuote(null); setQErr(null); return; }
-    const t = setTimeout(() => {
+    if (mode !== "market" || n <= 0) { setQuote(null); setQErr(null); setQuoting(false); return; }
+    setQuoting(true);
+    setQErr(null);
+    const ac = new AbortController();
+    const timer = setTimeout(() => {
       const amount = raw(n, inDec);
       const swapMode = exactIn ? "ExactIn" : "ExactOut";
-      fetch(`/api/jup?op=quote&inputMint=${exactIn ? pay.mint : rec.mint}&outputMint=${exactIn ? rec.mint : pay.mint}&amount=${amount}&slippageBps=${Math.round(slip * 10_000)}&swapMode=${swapMode}`)
-        .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error); setQuote(j); setQErr(null); })
-        .catch((e) => { setQuote(null); setQErr(humanErr(e)); });
+      fetch(`/api/jup?op=quote&inputMint=${exactIn ? pay.mint : rec.mint}&outputMint=${exactIn ? rec.mint : pay.mint}&amount=${amount}&slippageBps=${Math.round(slip * 10_000)}&swapMode=${swapMode}`, { signal: ac.signal })
+        .then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || "No route right now"); setQuote(j); setQErr(null); })
+        .catch((e) => { if ((e as { name?: string }).name === "AbortError") return; setQuote(null); setQErr(humanErr(e)); })
+        .finally(() => { if (!ac.signal.aborted) setQuoting(false); });
     }, 350);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(timer); ac.abort(); };
   }, [mode, n, pay.mint, rec.mint, inDec, slip, exactIn]);
 
   const received = quote ? (exactIn ? Number(quote.outAmount) / 10 ** rec.decimals : Number(quote.inAmount) / 10 ** rec.decimals) : 0;
@@ -266,10 +271,16 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
       </div>
 
       <div className="mt-3 space-y-1 px-0.5 text-[12.5px]">
-        {mode === "market" && (
-          <div className="flex justify-between"><span className="text-dim">{t("Est. receive")}</span><span className="fig text-ink">{received > 0 ? `${prettyAmt(received)} ${rec.symbol}` : ""}</span></div>
+        {mode === "market" && n > 0 && (
+          <div className="flex justify-between gap-3"><span className="text-dim">{t("Est. receive")}</span>
+            {quoting && received <= 0 ? (
+              <span className="mt-0.5 inline-block h-3 w-[5.5rem] animate-pulse rounded bg-white/[0.1]" />
+            ) : received > 0 ? (
+              <span className={`fig text-ink ${quoting ? "opacity-70" : ""}`}>≈ {prettyAmt(received)} {rec.symbol}</span>
+            ) : null}
+          </div>
         )}
-        {mode === "market" && quote && (
+        {mode === "market" && quote && impactLabel(quote.priceImpactPct) && (
           <div className="flex justify-between"><span className="text-dim">{t("Price impact")}</span><span className="fig text-ink">{impactLabel(quote.priceImpactPct)}</span></div>
         )}
         {mode === "limit" && n > 0 && Number(limit) > 0 && (

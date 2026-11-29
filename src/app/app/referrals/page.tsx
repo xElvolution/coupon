@@ -3,8 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import { Info, Sheet } from "@/components/v3/ui";
-import { Mark, Wordmark } from "@/components/v3/Brand";
-import { NetGrid } from "@/components/ui/NetGrid";
+import { Rosette } from "@/components/Guilloche";
 import { useI18n } from "@/lib/i18n";
 
 const LIME = "#c8f560";
@@ -29,6 +28,19 @@ function useInvite() {
 /** No invite ledger is wired yet, so counts stay at 0 until real values exist. */
 function useInviteStats() {
   return { friends: 0, earned: 0 };
+}
+
+function rosettePath(c: number, R: number, r: number, d: number, steps = 900) {
+  const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+  const k = (R - r) / r;
+  const turns = r / gcd(Math.round(R), Math.round(r));
+  const total = Math.PI * 2 * turns;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * total;
+    pts.push([c + (R - r) * Math.cos(t) + d * Math.cos(k * t), c + (R - r) * Math.sin(t) - d * Math.sin(k * t)]);
+  }
+  return pts;
 }
 
 async function ticketPng(code: string, shortLink: string) {
@@ -59,28 +71,28 @@ async function ticketPng(code: string, shortLink: string) {
   g.fillStyle = bg;
   g.fillRect(x, y, tw, th);
 
-  const glow = g.createRadialGradient(x + tw * 0.85, y + 40, 20, x + tw * 0.85, y + 80, 520);
-  glow.addColorStop(0, "rgba(200,245,96,0.16)");
+  const glow = g.createRadialGradient(x + tw * 0.82, y + 80, 20, x + tw * 0.82, y + 80, 480);
+  glow.addColorStop(0, "rgba(200,245,96,0.18)");
   glow.addColorStop(1, "rgba(200,245,96,0)");
   g.fillStyle = glow;
   g.fillRect(x, y, tw, th);
 
-  g.strokeStyle = "rgba(200,245,96,0.10)";
-  g.lineWidth = 1;
-  const step = 36;
-  for (let gx = x; gx <= x + tw; gx += step) {
-    g.beginPath(); g.moveTo(gx, y); g.lineTo(gx, y + th); g.stroke();
+  // Curved mesh around a dark circle, same construction as the in-app Rosette.
+  const cx = x + tw - 80, cy = y + 120, cc = 200;
+  g.save();
+  g.translate(cx - cc, cy - cc);
+  g.fillStyle = "rgba(0,0,0,0.45)";
+  g.beginPath(); g.arc(cc, cc, 72, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = "rgba(200,245,96,0.28)";
+  g.lineWidth = 1.2;
+  for (let i = 0; i < 5; i++) {
+    const R = 190 - i * 34;
+    const pts = rosettePath(cc, R, Math.round(R / (6 + i * 2)), R * (0.24 + i * 0.03));
+    g.beginPath();
+    pts.forEach(([px, py], n) => n ? g.lineTo(px, py) : g.moveTo(px, py));
+    g.stroke();
   }
-  for (let gy = y; gy <= y + th; gy += step) {
-    g.beginPath(); g.moveTo(x, gy); g.lineTo(x + tw, gy); g.stroke();
-  }
-  // fade the left of the grid so it sits on the right, like the in-app texture
-  const fade = g.createLinearGradient(x, y, x + tw, y);
-  fade.addColorStop(0, "rgba(12,16,14,0.88)");
-  fade.addColorStop(0.45, "rgba(12,16,14,0.35)");
-  fade.addColorStop(1, "rgba(12,16,14,0)");
-  g.fillStyle = fade;
-  g.fillRect(x, y, tw, th);
+  g.restore();
 
   g.fillStyle = LIME;
   g.font = "700 28px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
@@ -90,31 +102,37 @@ async function ticketPng(code: string, shortLink: string) {
 
   g.fillStyle = "#e8ece4";
   g.font = "600 64px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
-  g.fillText("Invite friends", x + 72, y + 240);
+  g.fillText("Invite friends.", x + 72, y + 250);
+  g.fillStyle = LIME;
+  g.font = "600 56px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
+  g.fillText("Earn on every trade.", x + 72, y + 330);
 
-  g.fillStyle = "rgba(232,236,228,0.55)";
-  g.font = "500 28px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
-  g.fillText("Your invite code", x + 72, y + 430);
-
-  // tabular code chip
-  const chipY = y + 460, chipH = 120, chipR = 28;
-  g.fillStyle = "rgba(0,0,0,0.35)";
-  round(x + 72, chipY, tw - 144, chipH, chipR);
+  // lime ticket
+  const tx = x + 72, ty = y + 400;
+  g.fillStyle = LIME;
+  round(tx, ty, 360, 200, 28);
   g.fill();
-  g.strokeStyle = "rgba(200,245,96,0.28)";
-  g.lineWidth = 2;
-  round(x + 72, chipY, tw - 144, chipH, chipR);
-  g.stroke();
-  g.fillStyle = "#e8ece4";
-  g.font = "600 56px ui-monospace, SFMono-Regular, Menlo, monospace";
-  g.fillText(code, x + 104, chipY + 76);
+  g.fillStyle = "#0b0e12";
+  g.beginPath(); g.arc(tx, ty + 100, 16, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(tx + 360, ty + 100, 16, 0, Math.PI * 2); g.fill();
+  g.setLineDash([8, 10]);
+  g.strokeStyle = "rgba(11,14,18,0.28)";
+  g.lineWidth = 3;
+  g.beginPath(); g.moveTo(tx + 28, ty + 100); g.lineTo(tx + 332, ty + 100); g.stroke();
+  g.setLineDash([]);
+  g.fillStyle = "#0b0e12";
+  g.font = "700 22px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
+  g.letterSpacing = "6px";
+  g.fillText("COUPON", tx + 40, ty + 64);
+  g.letterSpacing = "0px";
+  g.font = "600 36px ui-monospace, SFMono-Regular, Menlo, monospace";
+  g.fillText(code, tx + 40, ty + 160);
 
-  g.fillStyle = "rgba(232,236,228,0.55)";
+  g.fillStyle = "rgba(232,236,228,0.7)";
   g.font = "500 28px ui-monospace, SFMono-Regular, Menlo, monospace";
-  g.fillText(shortLink, x + 72, chipY + 200);
+  g.fillText(shortLink, x + 72, ty + 280);
 
   g.restore();
-
   g.strokeStyle = "rgba(200,245,96,0.35)";
   g.lineWidth = 2;
   round(x, y, tw, th, r);
@@ -130,15 +148,52 @@ const SHARES = [
   { id: "wa", label: "WhatsApp", href: (t: string, u: string) => `https://wa.me/?text=${encodeURIComponent(`${t} ${u}`)}`, d: "M4 20l1.4-4A8 8 0 1 1 8 18.6zM9 9c0 3 3 6 6 6" },
 ] as const;
 
-const STEPS = [
-  { t: "Share link" },
-  { t: "Friend trades" },
-  { t: "You earn" },
-] as const;
-
 function Glyph({ d, size = 18 }: { d: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
+
+function TicketVisual() {
+  return (
+    <div className="relative mx-auto mt-7 h-[168px] w-[200px]" style={{ perspective: 900 }}>
+      <motion.div
+        className="absolute left-1/2 top-6 h-24 w-24 -translate-x-1/2 rounded-full border border-lime/30 bg-[radial-gradient(circle_at_32%_28%,#d4ff7a,#8fb83a_58%,#3d4a18)] shadow-[0_20px_40px_-16px_rgba(200,245,96,0.55)]"
+        style={{ transform: "translateZ(-24px)" }}
+        animate={{ y: [6, 0, 6], rotate: [8, 14, 8] }}
+        transition={{ duration: 6.4, repeat: Infinity, ease: "easeInOut" }}
+      />
+      <motion.div
+        className="absolute left-1/2 top-4 -translate-x-1/2"
+        style={{ transformStyle: "preserve-3d" }}
+        animate={{ y: [0, -10, 0], rotateY: [-16, -24, -16], rotateZ: [-3, 3, -3] }}
+        transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <div
+          className="relative h-[118px] w-[168px] overflow-hidden rounded-[18px] bg-lime shadow-[0_22px_40px_-18px_rgba(200,245,96,0.7)]"
+          style={{ transform: "rotateX(14deg)" }}
+        >
+          <span className="absolute -left-3 top-[52px] h-6 w-6 rounded-full bg-[#0c100e]" />
+          <span className="absolute -right-3 top-[52px] h-6 w-6 rounded-full bg-[#0c100e]" />
+          <span className="absolute inset-x-5 top-[64px] border-t border-dashed border-bg/30" />
+          <div className="px-5 pt-4">
+            <div className="text-[10px] font-bold tracking-[0.22em] text-bg">COUPON</div>
+            <div className="mt-1 text-[15px] font-semibold leading-tight tracking-tight text-bg">Invite ticket</div>
+          </div>
+          <div className="absolute inset-x-5 bottom-3 flex items-end justify-between">
+            <span className="fig text-[11px] font-semibold text-bg/70">REF</span>
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-bg text-[11px] font-bold text-lime">C</span>
+          </div>
+        </div>
+      </motion.div>
+      <div className="absolute inset-x-10 bottom-1 h-3 rounded-full bg-black/50 blur-md" />
+    </div>
+  );
+}
+
+const STEPS = [
+  { t: "Share your link", d: "Send your code. Friends join COUPON with it.", ico: "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14" },
+  { t: "Friend trades", d: "They trade on COUPON.", ico: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5" },
+  { t: "You earn", d: "You earn when they trade.", ico: "M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11" },
+] as const;
 
 export default function InvitePage() {
   const { t } = useI18n();
@@ -167,7 +222,6 @@ export default function InvitePage() {
       flash(t("Couldn't copy. Long-press the link instead."));
     }
   };
-
   const copyCode = () => { if (code) void copyText(code, "code"); };
   const copyLink = () => { if (link) void copyText(link, "link"); };
 
@@ -215,97 +269,137 @@ export default function InvitePage() {
 
   const text = useMemo(() => (code ? msgFor(code) : ""), [code]);
   const earnedLabel = earned.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const rawHeadline = t("Invite friends. Earn on every trade.");
+  const [headline, subline] = rawHeadline.split(/(?<=[。.])\s*/);
 
   return (
-    <div className="mx-auto max-w-[440px] px-1 pt-1 pb-4">
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="text-[28px] font-semibold tracking-tight text-ink sm:text-[32px]">{t("Invite friends")}</h1>
-        <Info title={t("How invites work")} size={18}>
-          <p>{t("Share your link or code. When a friend joins COUPON with it, they are tied to your invite.")}</p>
-          <p>{t("You earn when they trade. There is nothing to claim on this screen.")}</p>
-        </Info>
-      </div>
-
-      <motion.article
-        initial={{ y: 16, opacity: 0 }}
+    <div className="mx-auto max-w-[440px] px-1 pb-28 pt-1">
+      <motion.section
+        initial={{ y: 18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 32 }}
-        className="relative mt-5 overflow-hidden rounded-[24px] border border-lime/25 bg-white/[0.035] shadow-[0_20px_50px_-28px_rgba(200,245,96,0.25)]"
+        className="relative overflow-hidden rounded-[28px] border border-lime/25 bg-[#0c100e] shadow-[0_24px_60px_-32px_rgba(200,245,96,0.4)]"
       >
-        <NetGrid />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[radial-gradient(ellipse_at_80%_0%,rgba(200,245,96,0.14),transparent_70%)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0">
+          <span className="absolute right-6 top-10 h-32 w-32 rounded-full bg-black/55" />
+          <Rosette size={440} className="absolute -right-28 -top-24 text-lime" opacity={0.32} rings={6} />
+          <div className="absolute inset-x-0 top-0 h-36 bg-[radial-gradient(ellipse_at_80%_0%,rgba(200,245,96,0.16),transparent_70%)]" />
+        </div>
 
-        <div className="relative px-5 pb-5 pt-5">
-          <div className="flex items-center justify-between">
-            <span className="flex items-center gap-2"><Mark size={26} /><Wordmark className="!text-[13px] !text-lime" /></span>
+        <div className="relative px-5 pb-2 pt-4">
+          <div className="flex items-center justify-end gap-1">
             {connected && (
-              <motion.button whileTap={{ scale: 0.92 }} type="button" onClick={shareCard} disabled={busy} aria-label={t("Save invite card")} className="grid h-9 w-9 place-items-center rounded-full bg-white/[0.06] text-dim hover:text-ink disabled:opacity-50">
+              <motion.button whileTap={{ scale: 0.92 }} type="button" onClick={shareCard} disabled={busy} aria-label={t("Save invite card")} className="grid h-9 w-9 place-items-center rounded-full text-dim hover:text-ink disabled:opacity-50">
                 <Glyph d="M12 3v12M8 11l4 4 4-4M5 21h14" size={16} />
               </motion.button>
             )}
+            <Info title={t("How invites work")} size={18}>
+              <p className="font-semibold text-ink">{t("How do invites work?")}</p>
+              <p>{t("Share your link or code. When a friend joins COUPON with it, they are tied to your invite.")}</p>
+              <p className="font-semibold text-ink">{t("When is a friend counted?")}</p>
+              <p>{t("A friend is counted when they join COUPON with your link or code.")}</p>
+              <p className="font-semibold text-ink">{t("What do I earn?")}</p>
+              <p>{t("You earn when they trade. There is nothing to claim on this screen.")}</p>
+            </Info>
           </div>
 
-          <div className="mt-6 flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-black/25 px-3.5 py-3">
-            <span className="fig min-w-0 flex-1 truncate text-[22px] font-semibold tracking-tight text-ink">
-              {code ?? "········"}
-            </span>
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              type="button"
-              onClick={connected ? copyCode : () => setVisible(true)}
-              aria-label={copied === "code" ? t("Copied") : t("Copy")}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-lime"
-            >
-              <AnimatePresence mode="wait">
-                {copied === "code" ? (
-                  <motion.span key="ok" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}>
-                    <Glyph d="M5 12.5l4.5 4.5L19 7.5" size={16} />
-                  </motion.span>
-                ) : (
-                  <motion.span key="cp" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}>
-                    <Glyph d="M9 9h10v10H9zM5 15V5h10" size={15} />
-                  </motion.span>
-                )}
-              </AnimatePresence>
-            </motion.button>
-          </div>
-          <p className="fig mt-2.5 truncate text-[12.5px] text-dim">
-            {connected ? (shortLink || t("Preparing link…")) : t("Connect to get your link")}
-          </p>
+          <h1 className="mt-2 text-[30px] font-semibold leading-[1.05] tracking-tight text-ink">
+            {headline || t("Invite friends.")}
+            <span className="mt-1 block text-lime">{subline || t("Earn on every trade.")}</span>
+          </h1>
+
+          <TicketVisual />
         </div>
-      </motion.article>
+      </motion.section>
 
-      <motion.button
-        whileTap={{ scale: 0.97 }}
-        type="button"
-        onClick={share}
-        className="btn btn-lime mt-5 h-12 w-full text-[15px]"
-      >
-        {connected ? t("Share") : t("Connect to get your link")}
-      </motion.button>
-
-      <div className="mt-8">
-        <div className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("How it works")}</div>
-        <div className="grid grid-cols-3 gap-2">
-          {STEPS.map((s, i) => (
-            <div key={s.t} className="flex items-start gap-2">
-              <span className="fig grid h-5 w-5 shrink-0 place-items-center rounded-full bg-lime text-[11px] font-bold text-bg">{i + 1}</span>
-              <span className="text-[12.5px] font-medium leading-5 text-ink">{t(s.t)}</span>
+      {!connected ? (
+        <motion.button
+          initial={{ y: 12, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ delay: 0.12 }}
+          whileTap={{ scale: 0.97 }}
+          type="button"
+          onClick={() => setVisible(true)}
+          className="btn btn-lime mt-5 h-12 w-full text-[15px]"
+        >
+          {t("Connect to get your link")}
+        </motion.button>
+      ) : (
+        <>
+          <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="mt-5">
+            <div className="flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="fig truncate text-[20px] font-semibold tracking-tight text-ink">{code}</div>
+                <div className="fig mt-0.5 truncate text-[12px] text-dim">{shortLink || t("Preparing link…")}</div>
+              </div>
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                type="button"
+                onClick={copyCode}
+                aria-label={copied === "code" ? t("Copied") : t("Copy")}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-lime"
+              >
+                <AnimatePresence mode="wait">
+                  {copied === "code" ? (
+                    <motion.span key="ok" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}>
+                      <Glyph d="M5 12.5l4.5 4.5L19 7.5" size={16} />
+                    </motion.span>
+                  ) : (
+                    <motion.span key="cp" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }}>
+                      <Glyph d="M9 9h10v10H9zM5 15V5h10" size={15} />
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </motion.button>
             </div>
-          ))}
-        </div>
-      </div>
+            <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={share} className="btn btn-lime mt-3 h-12 w-full text-[15px]">
+              {t("Share")}
+            </motion.button>
+          </motion.div>
 
-      <div className="mt-6 grid grid-cols-2 gap-2">
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
-          <div className="fig text-[22px] font-semibold leading-none text-ink">{friends}</div>
-          <div className="mt-1.5 text-[12px] text-dim">{t("Friends joined")}</div>
-        </div>
-        <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
-          <div className="fig text-[22px] font-semibold leading-none text-ink">{earnedLabel}</div>
-          <div className="mt-1.5 text-[12px] text-dim">{t("Earned")}</div>
-        </div>
-      </div>
+          <section className="mt-8">
+            <div className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("How it works")}</div>
+            <div className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1">
+              {STEPS.map((s, i) => (
+                <motion.div
+                  key={s.t}
+                  initial={{ y: 14, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.16 + i * 0.06 }}
+                  className="w-[148px] shrink-0 snap-start rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3.5"
+                >
+                  <span className="grid h-10 w-10 place-items-center rounded-xl border border-lime/25 bg-lime/10 text-lime">
+                    <Glyph d={s.ico} size={18} />
+                  </span>
+                  <div className="mt-3 text-[13px] font-semibold text-ink">{t(s.t)}</div>
+                  <p className="mt-1 text-[12px] leading-5 text-dim">{t(s.d)}</p>
+                </motion.div>
+              ))}
+            </div>
+          </section>
+
+          <section className="mt-8">
+            <div className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Your referrals")}</div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
+                <div className="fig text-[22px] font-semibold leading-none text-ink">{friends}</div>
+                <div className="mt-1.5 text-[12px] text-dim">{t("Friends joined")}</div>
+              </div>
+              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
+                <div className="fig text-[22px] font-semibold leading-none text-ink">{earnedLabel}</div>
+                <div className="mt-1.5 text-[12px] text-dim">{t("Earned")}</div>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-col items-center rounded-2xl border border-dashed border-white/[0.1] bg-white/[0.02] px-5 py-8 text-center">
+              <span className="grid h-12 w-12 place-items-center rounded-full border border-lime/20 bg-lime/10 text-lime">
+                <Glyph d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" size={20} />
+              </span>
+              <div className="mt-3 text-[14px] font-semibold text-ink">{t("No friends have joined yet")}</div>
+              <p className="mt-1 text-[12.5px] text-dim">{t("Share your link to invite someone.")}</p>
+            </div>
+          </section>
+        </>
+      )}
 
       <Sheet open={shareOpen} onClose={() => setShareOpen(false)} title={t("Share via")}>
         <div className="space-y-1 pb-2">
@@ -324,11 +418,7 @@ export default function InvitePage() {
               <span className="text-[15px] font-medium">{s.label}</span>
             </a>
           ))}
-          <button
-            type="button"
-            onClick={() => { copyLink(); setShareOpen(false); }}
-            className="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-1 text-left text-ink hover:bg-white/[0.04]"
-          >
+          <button type="button" onClick={() => { copyLink(); setShareOpen(false); }} className="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-1 text-left text-ink hover:bg-white/[0.04]">
             <span className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-lime">
               <Glyph d={copied === "link" ? "M5 12.5l4.5 4.5L19 7.5" : "M9 9h10v10H9zM5 15V5h10"} size={16} />
             </span>

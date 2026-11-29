@@ -27,7 +27,7 @@ export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: b
 
 /** The home focal piece, compact: a glass coupon. Main half holds your money, the stub holds your next dividend. */
 export function HeroTicket({ total, openPnl, projected, claimable, assets }: { total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { hide, toggle } = useHidden();
   const w = useWallet();
   const { setVisible } = useWalletModal();
@@ -97,9 +97,9 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
                   <div className="flex items-center gap-2">
                     <Logo symbol={next.a.symbol} size={22} />
                     <span className="text-[14px] font-semibold text-ink">{next.a.ticker}</span>
-                    {next.next.kind === "estimated" && <span className="rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9px] font-bold text-dim">EST.</span>}
+                    {next.next.kind === "estimated" && <span className="rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9px] font-bold text-dim">{t("Est.")}</span>}
                   </div>
-                  <div className="fig text-[22px] font-semibold leading-none text-lime md:text-[28px]">{untilText(next.next.at, now)}</div>
+                  <div className="fig text-[22px] font-semibold leading-none text-lime md:text-[28px]">{untilText(next.next.at, now, lang)}</div>
                 </Link>
               ) : <div className="mt-2 h-8 w-32 animate-pulse rounded-xl bg-white/[0.04]" />}
               {w.connected && (

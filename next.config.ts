@@ -13,6 +13,13 @@ const nextConfig: NextConfig = {
     if (!isServer) config.resolve.fallback = { ...(config.resolve.fallback ?? {}), fs: false };
     return config;
   },
+  async redirects() {
+    return [
+      { source: "/app/referral", destination: "/app/referrals", permanent: true },
+      { source: "/referrals", destination: "/app/referrals", permanent: true },
+      { source: "/invite", destination: "/app/referrals", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

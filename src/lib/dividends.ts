@@ -83,13 +83,18 @@ export function fmtDate(ms: number, withYear = false) {
   return new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric", ...(withYear ? { year: "numeric" } : {}) });
 }
 
-export function untilText(ms: number, now = Date.now()) {
+export function untilText(ms: number, now = Date.now(), lang = "en") {
   const d = ms - now;
-  if (d <= 0) return "now";
+  const locale = lang === "zh" ? "zh-Hans" : lang;
+  if (d <= 0) return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(0, "second");
   const days = Math.floor(d / DAY);
-  const h = Math.floor((d % DAY) / 3_600_000);
-  const min = Math.floor((d % 3_600_000) / 60_000);
-  if (days > 0) return `${days}d ${h}h`;
-  if (h > 0) return `${h}h ${min}m`;
-  return `${min}m`;
+  const hours = Math.floor((d % DAY) / 3_600_000);
+  const minutes = Math.floor((d % 3_600_000) / 60_000);
+  const parts = days > 0 ? { days, hours } : hours > 0 ? { hours, minutes } : { minutes };
+  const DurationFormat = (Intl as typeof Intl & { DurationFormat?: new (l: string, o?: { style?: string }) => { format: (x: object) => string } }).DurationFormat;
+  if (DurationFormat) return new DurationFormat(locale, { style: "short" }).format(parts);
+  const unit = (n: number, u: string) => new Intl.NumberFormat(locale, { style: "unit", unit: u, unitDisplay: "narrow" }).format(n);
+  if (days > 0) return `${unit(days, "day")} ${unit(hours, "hour")}`;
+  if (hours > 0) return `${unit(hours, "hour")} ${unit(minutes, "minute")}`;
+  return unit(minutes, "minute");
 }
