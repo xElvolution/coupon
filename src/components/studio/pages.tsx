@@ -145,29 +145,7 @@ export { StripsPage } from "./quiet/StripsPage";
 
 export { FloorPage } from "./quiet/FloorPage";
 
-export function ProofPage() {
-  const { t } = useI18n();
-  const { data, loading, error } = useStudio();
-  return (
-    <Shell title="Live Proof Board" info={<p>{t("Vault reserves, plus every dividend, exercise, liquidation and Predict settlement we can read, each linked to its Solana transaction.")}</p>}
-      hero={<HeroFigure label="Pool reserves" value={data?.vault.reservesUsdc} hint={data?.perps.poolNav != null && Number.isFinite(data.perps.poolNav) ? <span>{t("Perps pool")} {usd(data.perps.poolNav)}</span> : null} />}>
-      <NeedData loading={loading} error={error} ready={!!data}>
-        {!data?.proofs.length && <EmptyNote>{t("No transactions to list yet")}</EmptyNote>}
-        <div className="card overflow-hidden rounded-2xl">
-          {(data?.proofs ?? []).map((p) => (
-            <a key={p.sig} href={p.href} target="_blank" rel="noreferrer" className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3 last:border-0 hover:bg-white/[0.03]">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[13px] font-medium text-ink">{p.label}</div>
-                <div className="text-[11px] text-faint">{p.ts ? new Date(p.ts).toLocaleString() : ""} · {p.kind}</div>
-              </div>
-              <span className="text-faint">›</span>
-            </a>
-          ))}
-        </div>
-      </NeedData>
-    </Shell>
-  );
-}
+export { ProofPage } from "./quiet/ProofPage";
 
 export { PricingPage } from "./quiet/PricingPage";
 
