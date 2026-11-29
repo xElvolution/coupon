@@ -86,6 +86,7 @@ pub enum PerpError {
     Paused = 108,
     BadOrder = 109,
     UnverifiedPrice = 110,
+    HoursClosed = 111,
 }
 impl From<PerpError> for ProgramError {
     fn from(e: PerpError) -> Self {
@@ -485,6 +486,85 @@ pub fn read_pyth(a: &AccountInfo, feed: &[u8; 32], now: i64, max_age: u32, max_c
 fn now() -> Result<i64, ProgramError> {
     Ok(Clock::get()?.unix_timestamp)
 }
+
+/// True when `symbol` looks like an equity xStock (trailing x), not a crypto ticker.
+pub fn is_equity_symbol(symbol: &[u8; 8]) -> bool {
+    let mut last = 0u8;
+    for &b in symbol {
+        if b != 0 {
+            last = b;
+        }
+    }
+    last == b'x' || last == b'X'
+}
+
+fn days_from_civil(y: i32, m: u32, d: u32) -> i64 {
+    let mut y = y;
+    let m = m as i32;
+    if m <= 2 {
+        y -= 1;
+    }
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = (y - era * 400) as u32;
+    let mp = if m > 2 { m - 3 } else { m + 9 };
+    let doy = (153 * mp as u32 + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era as i64 * 146097 + doe as i64 - 719468
+}
+
+fn unix_ymd_hour(y: i32, m: u32, d: u32, hour: u32) -> i64 {
+    days_from_civil(y, m, d) * 86400 + hour as i64 * 3600
+}
+
+fn weekday_sun0(days: i64) -> i32 {
+    ((days + 4).rem_euclid(7)) as i32
+}
+
+fn nth_weekday(y: i32, m: u32, week: u32, dow: i32) -> u32 {
+    // 1-based day-of-month of the `week`th `dow` (0=Sun) in month m.
+    let first = weekday_sun0(days_from_civil(y, m, 1));
+    let mut day = 1 + (dow - first).rem_euclid(7);
+    day += (week as i32 - 1) * 7;
+    day as u32
+}
+
+fn utc_year(ts: i64) -> i32 {
+    // Enough range for trading years; civil date from Unix days (UTC).
+    let z = ts.div_euclid(86400) + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = (z - era * 146097) as u32;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let mut y = yoe as i32 + era as i32 * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    if m <= 2 {
+        y += 1;
+    }
+    y
+}
+
+/// US DST: 2nd Sunday in March 02:00 EST through 1st Sunday in November 02:00 EDT.
+pub fn is_us_dst(ts: i64) -> bool {
+    let y = utc_year(ts);
+    let start = unix_ymd_hour(y, 3, nth_weekday(y, 3, 2, 0), 7); // 07:00 UTC
+    let end = unix_ymd_hour(y, 11, nth_weekday(y, 11, 1, 0), 6); // 06:00 UTC
+    ts >= start && ts < end
+}
+
+/// US cash session: Mon-Fri 9:30-16:00 America/New_York.
+pub fn us_cash_open(ts: i64) -> bool {
+    let off = if is_us_dst(ts) { -4 * 3600 } else { -5 * 3600 };
+    let local = ts + off;
+    let days = local.div_euclid(86400);
+    let sod = local.rem_euclid(86400);
+    let wd = weekday_sun0(days);
+    if wd == 0 || wd == 6 {
+        return false;
+    }
+    sod >= 9 * 3600 + 30 * 60 && sod < 16 * 3600
+}
+
 fn pda(seeds: &[&[u8]], pid: &Pubkey) -> (Pubkey, u8) {
     Pubkey::find_program_address(seeds, pid)
 }
@@ -919,8 +999,13 @@ fn open<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResul
     let size = r.u64();
     let collateral = r.u64();
     let acceptable = r.u64();
+    // Optional trailing flag: 1 = cap leverage at 5x for the capped-leverage flow.
+    let capped = data.len() >= 1 + 25 && data[25] != 0;
     if side > 1 || size == 0 {
         return Err(E::BadData.into());
+    }
+    if collateral == 0 || (size as u128) > (collateral as u128) * (if capped { 5u8.min(m.max_leverage) } else { m.max_leverage }) as u128 {
+        return Err(PE::Leverage.into());
     }
     let t = now()?;
     let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, cfg.params.max_conf_bps)?;
@@ -1071,7 +1156,13 @@ fn liquidate<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
         return Err(E::ZeroAmount.into());
     }
     let t = now()?;
-    let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, u16::MAX)?;
+    let equity = is_equity_symbol(&m.symbol);
+    if equity && !us_cash_open(t) {
+        return Err(PE::HoursClosed.into());
+    }
+    // Equity liquidations also honor the confidence cap; crypto may still exit on a wide print.
+    let max_conf = if equity { cfg.params.max_conf_bps } else { u16::MAX };
+    let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, max_conf)?;
     m.accrue(t, cfg.params.fund_bps_hour);
     let eq = pos.equity(&m, p.price);
     let maint = (pos.size as i128) * cfg.params.maint_bps as i128 / 10_000;
@@ -1313,5 +1404,56 @@ mod tests {
         m.last_funding_ts = 0;
         m.accrue(3600, 10); // fully long skewed, 10 bps an hour
         assert_eq!(l.funding(&m), -1_000_000); // 0.1% of 1,000 USD
+    }
+}
+
+#[cfg(test)]
+mod hours_tests {
+    use super::*;
+
+    #[test]
+    fn sunday_is_closed() {
+        // 2026-11-29 15:00 America/New_York (Sunday) = 2026-11-29 20:00 UTC
+        assert!(!us_cash_open(1795982400));
+    }
+
+    #[test]
+    fn friday_afternoon_open() {
+        // 2026-11-27 15:00 EST = 2026-11-27 20:00 UTC
+        assert!(us_cash_open(1795809600));
+    }
+
+    #[test]
+    fn friday_after_close() {
+        // 2026-11-27 16:00 EST = 2026-11-27 21:00 UTC
+        assert!(!us_cash_open(1795813200));
+    }
+
+    #[test]
+    fn friday_at_open() {
+        // 2026-11-27 09:30 EST = 2026-11-27 14:30 UTC
+        assert!(us_cash_open(1795789800));
+    }
+
+    #[test]
+    fn friday_before_open() {
+        // 2026-11-27 09:29 EST
+        assert!(!us_cash_open(1795789740));
+    }
+
+    #[test]
+    fn july_weekday_edt() {
+        // 2026-07-15 10:00 EDT = 2026-07-15 14:00 UTC
+        assert!(us_cash_open(1784124000));
+    }
+
+    #[test]
+    fn equity_symbol() {
+        let mut s = [0u8; 8];
+        s[..4].copy_from_slice(b"SPYx");
+        assert!(is_equity_symbol(&s));
+        let mut sol = [0u8; 8];
+        sol[..3].copy_from_slice(b"SOL");
+        assert!(!is_equity_symbol(&sol));
     }
 }

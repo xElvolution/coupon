@@ -40,11 +40,13 @@ export function widenQuote(mid: number, conf: number, side: "buy" | "sell"): num
   return side === "buy" ? mid + conf : Math.max(0, mid - conf);
 }
 
-export function ageLabel(publish: number | null | undefined, nowSec = Math.floor(Date.now() / 1000)): string {
+/** Quiet last-update label. Uses a locale date, never a relative "77d ago" style. */
+export function updatedAt(publish: number | null | undefined, locale = "en"): string {
   if (publish == null) return "";
-  const s = Math.max(0, nowSec - publish);
-  if (s < 60) return `${s}s ago`;
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return `${Math.floor(s / 86400)}d ago`;
+  return new Date(publish * 1000).toLocaleString(locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+/** @deprecated use updatedAt */
+export function ageLabel(publish: number | null | undefined, _nowSec = Math.floor(Date.now() / 1000)): string {
+  return updatedAt(publish, "en");
 }

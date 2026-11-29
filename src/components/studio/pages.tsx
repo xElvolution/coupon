@@ -1,20 +1,24 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { useI18n } from "@/lib/i18n";
-import { useWallet } from "@/lib/wallet";
-import { useWalletModal } from "@/lib/wallet";
+import { useMemo, useState, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { useI18n, localeOf } from "@/lib/i18n";
+import { useWallet, useWalletModal } from "@/lib/wallet";
 import { useTotals } from "@/components/ui/useTotals";
 import { useStudio } from "./useStudio";
 import { StudioHeader, PriceBand, Stat, Card, Cta, EmptyNote, WalletChip, usd, pct } from "./ui";
 import { floorFeePerShare, mixForTarget, parseIncomeIntent, cappedLeverage, haircutValue } from "@/lib/studio/math";
 import { tradingOpen } from "@/lib/studio/band";
 import { useMarkets } from "@/components/useMarkets";
-import type { ReactNode } from "react";
+import { useVault, type TxReceipt } from "@/components/useVault";
+import { PublicKey } from "@solana/web3.js";
+import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
+import { X_DECIMALS } from "@/lib/vault/sdk";
+import { buildAutopilot, buildCopyBuys, buildCappedOpen, buildFloorBuy, buildSplitSell, depOf, livePerp } from "./buildTx";
 
 function Shell({ title, info, children, cta }: { title: string; info: ReactNode; children: ReactNode; cta?: ReactNode }) {
   return (
-    <div className="space-y-3 pb-40">
+    <div className="space-y-3 pb-28">
       <StudioHeader title={title} info={info} />
       {children}
       {cta}
@@ -31,47 +35,89 @@ function NeedData({ loading, error, ready, children }: { loading: boolean; error
   return <>{children}</>;
 }
 
-const PRODUCTS: { href: string; title: string; line: string }[] = [
-  { href: "/app/guard", title: "Weekend Guard", line: "Stock perps pause liquidations when the US market is closed" },
-  { href: "/app/strips", title: "Coupon Strips", line: "Trade dividend coupons by payout date" },
-  { href: "/app/floor", title: "Dividend Floor", line: "Lock a minimum dividend from an onchain USDC vault" },
-  { href: "/app/proof", title: "Live Proof Board", line: "Reserves and every paid event, each with its transaction" },
-  { href: "/app/pricing", title: "Pyth Pricing", line: "Price, confidence band and last update on every ticket" },
-  { href: "/app/autopilot", title: "Income Autopilot", line: "Deposit USDC, pick a monthly income target" },
-  { href: "/app/preipo", title: "Pre-IPO coupons", line: "OpenAI, SpaceX and Anthropic, priced live" },
-  { href: "/app/copy", title: "Copy a Portfolio", line: "Follow a top holder, max loss shown first" },
-  { href: "/app/margin", title: "One Margin", line: "Shares, coupons, perps and Predict in one account" },
-  { href: "/app/strategies", title: "Strategy Blocks", line: "Stack split, sell and hedge into one run" },
-  { href: "/app/copilot", title: "COUPON Copilot", line: "Say a monthly income, see the mix and worst case" },
-  { href: "/app/div-predict", title: "Dividend Predict", line: "Markets that settle against the real payout" },
-  { href: "/app/leverage", title: "Capped Leverage", line: "Up to 5x, max loss equals what you put in" },
-  { href: "/app/leaderboard", title: "Holder Leaderboard", line: "Top earners and accurate predictors, onchain" },
+function receipt(action: TxReceipt["action"], symbol: string, title: string, sig: string, lines: [string, string][] = []): TxReceipt {
+  return { action, symbol, title, lines, sig, at: Date.now() };
+}
+
+const GROUPS: { title: string; items: { href: string; title: string; icon: FlatName }[] }[] = [
+  { title: "Earn", items: [
+    { href: "/app/autopilot", title: "Income Autopilot", icon: "earn" },
+    { href: "/app/floor", title: "Dividend Floor", icon: "lock" },
+    { href: "/app/preipo", title: "Pre-IPO coupons", icon: "gift" },
+    { href: "/app/copilot", title: "COUPON Copilot", icon: "spark" },
+  ] },
+  { title: "Trade", items: [
+    { href: "/app/strips", title: "Coupon Strips", icon: "split" },
+    { href: "/app/strategies", title: "Strategy Blocks", icon: "layers" },
+    { href: "/app/leverage", title: "Capped Leverage", icon: "perps" },
+    { href: "/app/div-predict", title: "Dividend Predict", icon: "predict" },
+  ] },
+  { title: "Safety", items: [
+    { href: "/app/guard", title: "Weekend Guard", icon: "shield" },
+    { href: "/app/pricing", title: "Pyth Pricing", icon: "pulse" },
+    { href: "/app/margin", title: "One Margin", icon: "grid" },
+    { href: "/app/proof", title: "Live Proof Board", icon: "list" },
+  ] },
+  { title: "Social", items: [
+    { href: "/app/copy", title: "Copy a Portfolio", icon: "copy" },
+    { href: "/app/leaderboard", title: "Holder Leaderboard", icon: "trophy" },
+  ] },
 ];
 
 export function ProductsHub() {
   const { t } = useI18n();
   return (
-    <div className="space-y-3 pb-40">
-      <StudioHeader title="Products" info={<p>{t("Tools built on live Pyth prices, the coupon vault, perps and Predict. Every number is read from the chain or the oracle.")}</p>} />
-      <div className="overflow-hidden rounded-2xl border border-white/[0.07]">
-        {PRODUCTS.map((p) => (
-          <Link key={p.href} href={p.href} className="flex min-h-[64px] items-center gap-3 border-b border-white/[0.06] px-4 last:border-0 hover:bg-white/[0.03]">
-            <div className="min-w-0 flex-1">
-              <div className="text-[14px] font-semibold text-ink">{t(p.title)}</div>
-              <div className="truncate text-[12px] text-dim">{t(p.line)}</div>
-            </div>
-            <span className="text-faint">›</span>
-          </Link>
-        ))}
-      </div>
+    <div className="space-y-6 pb-28">
+      <StudioHeader
+        title="Products"
+        info={
+          <>
+            <p>{t("Tools built on live Pyth prices, the coupon vault, perps and Predict. Every number is read from the chain or the oracle.")}</p>
+            {GROUPS.map((g) => (
+              <p key={g.title}>{t(g.title)}: {g.items.map((i) => t(i.title)).join(", ")}</p>
+            ))}
+          </>
+        }
+      />
+      {GROUPS.map((g, gi) => (
+        <section key={g.title}>
+          <div className="mb-2 text-[12px] font-semibold uppercase tracking-[0.14em] text-faint">{t(g.title)}</div>
+          <div className="grid grid-cols-2 gap-2">
+            {g.items.map((p, i) => (
+              <motion.div
+                key={p.href}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: gi * 0.05 + i * 0.04, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Link href={p.href} className="group block">
+                  <motion.div
+                    whileTap={{ scale: 0.97 }}
+                    className="card flex min-h-[108px] flex-col justify-between p-3.5 transition-colors group-hover:border-lime/40"
+                  >
+                    <div className="grid h-10 w-10 place-items-center rounded-2xl bg-lime/15 text-lime shadow-[0_10px_24px_-10px_rgba(200,245,96,0.85)] transition-transform duration-300 group-hover:scale-105">
+                      <FlatIcon name={p.icon} size={22} />
+                    </div>
+                    <div className="mt-3 text-[13px] font-semibold leading-tight text-ink">{t(p.title)}</div>
+                  </motion.div>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+      ))}
     </div>
   );
 }
 
 export function GuardPage() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { data, loading, error } = useStudio();
   const next = data?.nextChange ? new Date(data.nextChange) : null;
+  const when = next
+    ? next.toLocaleString(localeOf(lang), { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    : null;
+  const pool = data?.perps.poolNav;
   return (
     <Shell title="Weekend Guard" info={<><p>{t("While the US cash market is closed, the keeper will not liquidate stock perps. Crypto perps stay open.")}</p><p>{t("A wide Pyth confidence band is a second brake: liquidations already reject a print outside the program cap.")}</p></>}>
       <NeedData loading={loading} error={error} ready={!!data}>
@@ -79,10 +125,10 @@ export function GuardPage() {
           <div className="text-[11px] text-faint">{t("Liquidations")}</div>
           <div className={`mt-1 text-[22px] font-semibold ${data?.guard.allowed ? "text-lime" : "text-ink"}`}>{t(data?.guard.allowed ? "Open" : "Paused")}</div>
           <div className="mt-1 text-[13px] text-dim">{t(data?.sessionLabel ?? "")}</div>
-          {next && <div className="mt-1 text-[12px] text-faint">{t("Next change")} · {next.toLocaleString()}</div>}
+          {when && <div className="mt-1 text-[12px] text-faint">{t("Next change")} · {when}</div>}
         </Card>
-        <div className="grid grid-cols-2 gap-2">
-          <Card><Stat k="Perps pool" v={usd(data?.perps.poolNav)} /></Card>
+        <div className={`grid gap-2 ${pool != null && Number.isFinite(pool) ? "grid-cols-2" : "grid-cols-1"}`}>
+          {pool != null && Number.isFinite(pool) && <Card><Stat k="Perps pool" v={usd(pool)} /></Card>}
           <Card><Stat k="Liquidations on record" v={data?.perps.liquidations ?? 0} /></Card>
         </div>
         <div className="space-y-2">
@@ -104,13 +150,19 @@ export function GuardPage() {
 export function StripsPage() {
   const { t } = useI18n();
   const { data, loading, error } = useStudio();
-  const rows = useMemo(() => [...(data?.markets ?? [])].sort((a, b) => (a.maturity ?? a.nextAt ?? 0) - (b.maturity ?? b.nextAt ?? 0)), [data]);
+  const rows = useMemo(() => {
+    const list = [...(data?.markets ?? [])]
+      .map((m) => ({ m, px: m.poolPrice ?? m.ask ?? m.fair ?? m.bid }))
+      .filter((r) => r.px != null && r.px > 0)
+      .sort((a, b) => (a.m.maturity ?? a.m.nextAt ?? 0) - (b.m.maturity ?? b.m.nextAt ?? 0));
+    return list;
+  }, [data]);
   return (
     <Shell title="Coupon Strips" info={<p>{t("Split-off dividend coupons, sorted by payout date, with the live pool price where a pool exists.")}</p>}>
       <NeedData loading={loading} error={error} ready={!!data}>
         {rows.length === 0 && <EmptyNote>{t("No coupon markets to show")}</EmptyNote>}
-        <div className="overflow-hidden rounded-2xl border border-white/[0.07]">
-          {rows.map((m) => {
+        <div className="card overflow-hidden rounded-2xl">
+          {rows.map(({ m, px }) => {
             const when = m.maturity ? m.maturity * 1000 : m.nextAt;
             return (
               <Link key={m.x} href={`/app/trade?x=${m.x}&side=buy&kind=d`} className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3 last:border-0 hover:bg-white/[0.03]">
@@ -122,7 +174,7 @@ export function StripsPage() {
                   <div className="text-[12px] text-dim">{when ? new Date(when).toLocaleDateString() : t("Date from chain")} · {t("Yield")} {pct(m.yield)}</div>
                 </div>
                 <div className="text-right">
-                  <div className="num text-[14px] font-semibold text-ink">{m.poolPrice != null ? usd(m.poolPrice, 3) : m.ask != null ? usd(m.ask, 3) : "-"}</div>
+                  <div className="num text-[14px] font-semibold text-ink">{usd(px, 3)}</div>
                   <div className="text-[11px] text-faint">{m.hasPool ? t("Pool") : t("Fair")}</div>
                 </div>
               </Link>
@@ -141,13 +193,26 @@ export function FloorPage() {
   const { data: snap } = useMarkets();
   const w = useWallet();
   const { setVisible } = useWalletModal();
+  const v = useVault();
   const [sym, setSym] = useState("SPYx");
   const [floor, setFloor] = useState("0.20");
+  const [shares, setShares] = useState("1");
   const m = snap?.markets.find((x) => x.x === sym);
   const floorN = Number(floor);
+  const sharesN = Number(shares);
   const quote = m && Number.isFinite(floorN) && floorN > 0 ? floorFeePerShare(m, floorN) : null;
+  const total = quote && Number.isFinite(sharesN) && sharesN > 0 ? quote.fee * sharesN : null;
   const reserves = data?.floor.reservesUsdc;
-  const canPay = (reserves ?? 0) > 0 && quote != null && quote.fee > 0;
+  const canPay = (reserves ?? 0) > 0 && total != null && total > 0 && (reserves ?? 0) >= total;
+  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
+  const lock = async () => {
+    if (!w.connected) { setVisible(true); return; }
+    if (!v.vault || !v.owner || !quote || !canPay || !Number.isFinite(sharesN)) return;
+    const usdc = new PublicKey(v.vault.dep.usdcMint);
+    const maturity = (data?.markets.find((x) => x.x === sym)?.maturity) || Math.floor(Date.now() / 1000) + 90 * 86400;
+    const ixs = buildFloorBuy(v.owner, usdc, sym, floorN, sharesN, total ?? quote.fee, maturity);
+    await v.run(t("Lock floor"), ixs, (sig) => receipt("floor", sym, t("Floor locked"), sig, [[t("Fee"), usd(total)], [t("Shares to cover"), String(sharesN)]]));
+  };
   return (
     <Shell title="Dividend Floor" info={<><p>{t("Pay a fee, locked from an onchain USDC vault, to set a minimum dividend per share. If the next payout is below the floor, the vault pays the difference.")}</p><p>{t("The fee is the historical shortfall of that floor, plus a 10% buffer. The vault balance is read from the chain.")}</p></>}>
       <NeedData loading={loading} error={error} ready={!!data}>
@@ -166,16 +231,19 @@ export function FloorPage() {
         </div>
         <label className="mt-4 block text-[11px] text-faint">{t("Floor per share")}</label>
         <input value={floor} onChange={(e) => setFloor(e.target.value)} inputMode="decimal" className="mt-1 h-12 w-full rounded-xl border border-white/[0.08] bg-transparent px-3 num text-[18px] text-ink" />
+        <label className="mt-3 block text-[11px] text-faint">{t("Shares to cover")}</label>
+        <input value={shares} onChange={(e) => setShares(e.target.value)} inputMode="decimal" className="mt-1 h-12 w-full rounded-xl border border-white/[0.08] bg-transparent px-3 num text-[18px] text-ink" />
         {quote && (
           <div className="mt-3 grid grid-cols-2 gap-2">
             <Stat k="Fee per share" v={usd(quote.fee, 4)} lime />
+            <Stat k="Total fee" v={usd(total, 4)} />
             <Stat k="Avg payout" v={usd(quote.expected, 4)} />
           </div>
         )}
-        {quote && quote.samples === 0 && <div className="mt-2 text-[12px] text-dim">{t("No paid history on this name, so the fee uses its trailing yield.")}</div>}
       </Card>
-      <Cta disabled={!canPay && w.connected} onClick={() => { if (!w.connected) setVisible(true); }}>
-        {w.connected ? (canPay ? t("Lock floor") : t("Vault cannot cover this floor")) : t("Connect wallet")}
+      {v.tx.state === "err" && v.tx.error && <EmptyNote>{v.tx.error}</EmptyNote>}
+      <Cta disabled={busy || (w.connected && !canPay)} onClick={lock}>
+        {w.connected ? (busy ? t("Signing") : canPay ? t("Lock floor") : t("Vault cannot cover this floor")) : t("Connect wallet")}
       </Cta>
       </NeedData>
     </Shell>
@@ -189,18 +257,18 @@ export function ProofPage() {
     <Shell title="Live Proof Board" info={<p>{t("Vault reserves, plus every dividend, exercise, liquidation and Predict settlement we can read, each linked to its Solana transaction.")}</p>}>
       <div className="grid grid-cols-2 gap-2">
         <Card><Stat k="Pool reserves" v={usd(data?.vault.reservesUsdc)} lime /></Card>
-        <Card><Stat k="Perps pool" v={usd(data?.perps.poolNav)} /></Card>
+        {data?.perps.poolNav != null && Number.isFinite(data.perps.poolNav) && <Card><Stat k="Perps pool" v={usd(data.perps.poolNav)} /></Card>}
       </div>
       <NeedData loading={loading} error={error} ready={!!data}>
         {!data?.proofs.length && <EmptyNote>{t("No transactions to list yet")}</EmptyNote>}
-        <div className="overflow-hidden rounded-2xl border border-white/[0.07]">
+        <div className="card overflow-hidden rounded-2xl">
           {(data?.proofs ?? []).map((p) => (
             <a key={p.sig} href={p.href} target="_blank" rel="noreferrer" className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3 last:border-0 hover:bg-white/[0.03]">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-medium text-ink">{p.label}</div>
                 <div className="text-[11px] text-faint">{p.ts ? new Date(p.ts).toLocaleString() : ""} · {p.kind}</div>
               </div>
-              <span className="num text-[11px] text-lime">{p.sig.slice(0, 4)}…{p.sig.slice(-4)}</span>
+              <span className="text-faint">›</span>
             </a>
           ))}
         </div>
@@ -212,11 +280,11 @@ export function ProofPage() {
 export function PricingPage() {
   const { t } = useI18n();
   const { data, loading, error } = useStudio();
-  const wide = (data?.markets ?? []).filter((m) => m.status !== "live").length;
+  const wide = (data?.markets ?? []).filter((m) => m.status === "wide" || m.status === "paused").length;
   return (
-    <Shell title="Pyth Pricing" info={<p>{t("Every ticket reads the Pyth price, its confidence band and the last publish time. Trading widens when the band is above 0.5%, and pauses above 1.5% or when the print is stale.")}</p>}>
+    <Shell title="Pyth Pricing" info={<p>{t("Every ticket reads the Pyth price, its confidence band and the last publish time. Trading widens when the band is above 0.5%, and pauses above 1.5% or when the print is too old.")}</p>}>
       <Card>
-        <Stat k="Markets with a wide or stale band" v={wide} lime={wide > 0} />
+        <Stat k="Markets with a wide band" v={wide} lime={wide > 0} />
       </Card>
       <NeedData loading={loading} error={error} ready={!!data}>
         {(data?.markets ?? []).map((m) => (
@@ -233,16 +301,41 @@ export function PricingPage() {
   );
 }
 
+function useRunMix() {
+  const { t } = useI18n();
+  const w = useWallet();
+  const { setVisible } = useWalletModal();
+  const v = useVault();
+  const { data: snap } = useMarkets();
+  const run = async (monthly: number, cap?: number) => {
+    if (!w.connected) { setVisible(true); return; }
+    if (!v.vault || !v.owner || !snap) return;
+    const mix = mixForTarget(monthly, snap.markets, cap);
+    const legs = mix.legs.map((l) => {
+      const px = snap.markets.find((m) => m.x === l.x)?.xPrice;
+      const sharesUi = px && px > 0 ? l.notional / px : 0;
+      const couponUsd = snap.markets.find((m) => m.x === l.x)?.ask ?? snap.markets.find((m) => m.x === l.x)?.fair ?? null;
+      return { x: l.x, sharesUi, couponUsd };
+    });
+    const { ixs, skipped } = buildAutopilot(v.vault, v.owner, legs, v.positions);
+    if (!ixs.length) return "empty";
+    await v.run(t("Start mix"), ixs, (sig) => receipt("autopilot", legs[0]?.x ?? "", t("Mix submitted"), sig, skipped.length ? [[t("Skipped"), skipped.join(", ")]] : []));
+    return "ok";
+  };
+  return { run, v, w, setVisible };
+}
+
 export function AutopilotPage() {
   const { t } = useI18n();
   const { data: snap } = useMarkets();
-  const w = useWallet();
-  const { setVisible } = useWalletModal();
   const [monthly, setMonthly] = useState("200");
   const [budget, setBudget] = useState("");
   const n = Number(monthly);
   const cap = budget ? Number(budget) : undefined;
   const mix = useMemo(() => (snap && Number.isFinite(n) && n > 0 ? mixForTarget(n, snap.markets, cap && Number.isFinite(cap) ? cap : undefined) : null), [snap, n, cap]);
+  const { run, v, w } = useRunMix();
+  const [empty, setEmpty] = useState(false);
+  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
   return (
     <Shell title="Income Autopilot" info={<p>{t("Deposit USDC and pick a monthly income target. The vault mix is built from live trailing yields and coupon prices, then buys, splits and sells the coupons.")}</p>}>
       <Card>
@@ -271,8 +364,9 @@ export function AutopilotPage() {
         </Card>
       )}
       {mix && mix.legs.length === 0 && <EmptyNote>{t("No live yields to build a mix")}</EmptyNote>}
-      <Cta href={w.connected ? "/app/trade?kind=d" : undefined} onClick={() => { if (!w.connected) setVisible(true); }}>
-        {w.connected ? t("Start mix") : t("Connect wallet")}
+      {(empty || v.tx.state === "err") && <EmptyNote>{empty ? t("Need shares to run") : v.tx.error}</EmptyNote>}
+      <Cta disabled={busy || !mix?.legs.length} onClick={async () => { setEmpty(false); const r = await run(n, cap && Number.isFinite(cap) ? cap : undefined); if (r === "empty") setEmpty(true); }}>
+        {w.connected ? (busy ? t("Signing") : t("Start mix")) : t("Connect wallet")}
       </Cta>
     </Shell>
   );
@@ -311,14 +405,30 @@ export function CopyPage() {
   const { data, loading, error } = useStudio();
   const w = useWallet();
   const { setVisible } = useWalletModal();
+  const v = useVault();
   const [pick, setPick] = useState<string | null>(null);
   const h = (data?.holders ?? []).find((x) => x.wallet === pick);
   const maxLoss = h ? h.couponsUsd : 0;
+  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
+  const copy = async () => {
+    if (!w.connected) { setVisible(true); return; }
+    if (!v.vault || !v.owner || !h) return;
+    const legs = h.symbols.flatMap((s) => {
+      const mk = data?.markets.find((x) => x.x === s.x);
+      const cpx = mk?.poolPrice ?? mk?.ask ?? mk?.fair ?? 0;
+      const out: { x: string; usdc: number; side: "d" | "p"; minOut: number }[] = [];
+      if (s.coupons > 0 && cpx > 0) out.push({ x: s.x, usdc: s.coupons * cpx, side: "d", minOut: s.coupons * 0.99 });
+      return out;
+    });
+    const ixs = buildCopyBuys(v.vault, v.owner, legs);
+    if (!ixs.length) return;
+    await v.run(t("Copy mix"), ixs, (sig) => receipt("copy", h.symbols[0]?.x ?? "", t("Copy submitted"), sig, [[t("Max loss"), usd(maxLoss)]]));
+  };
   return (
     <Shell title="Copy a Portfolio" info={<p>{t("Top holders of coupon and share tokens, read from the vault mints. Max loss is the coupon book: coupons can expire at zero if no dividend is paid.")}</p>}>
       <NeedData loading={loading} error={error} ready={!!data}>
         {!(data?.holders.length) && <EmptyNote>{t("No holders to copy yet")}</EmptyNote>}
-        <div className="overflow-hidden rounded-2xl border border-white/[0.07]">
+        <div className="card overflow-hidden rounded-2xl">
           {(data?.holders ?? []).map((row) => (
             <button key={row.wallet} onClick={() => setPick(row.wallet)} className={`flex w-full items-center gap-3 border-b border-white/[0.06] px-4 py-3 text-left last:border-0 ${pick === row.wallet ? "bg-lime/10" : "hover:bg-white/[0.03]"}`}>
               <div className="min-w-0 flex-1">
@@ -343,8 +453,9 @@ export function CopyPage() {
           </div>
         </Card>
       )}
-      <Cta disabled={!h} onClick={() => { if (!w.connected) setVisible(true); }} href={w.connected && h ? "/app/trade?kind=d" : undefined}>
-        {!h ? t("Pick a holder") : w.connected ? t("Copy mix") : t("Connect wallet")}
+      {v.tx.state === "err" && v.tx.error && <EmptyNote>{v.tx.error}</EmptyNote>}
+      <Cta disabled={!h || busy} onClick={copy}>
+        {!h ? t("Pick a holder") : w.connected ? (busy ? t("Signing") : t("Copy mix")) : t("Connect wallet")}
       </Cta>
     </Shell>
   );
@@ -363,13 +474,14 @@ export function MarginPage() {
     haircutValue("coupon", totals.couponValue ?? 0) +
     haircutValue("perp", totals.perpEquity ?? 0) +
     haircutValue("predict", totals.predValue ?? 0);
+  const pool = data?.perps.poolNav;
   return (
     <Shell title="One Margin" info={<p>{t("Shares, coupons, perps equity and Predict positions are valued together. Haircuts: stocks 95%, shares 90%, coupons 70%, Predict 80%.")}</p>}>
       <Card>
         <Stat k="Account equity" v={usd(equity)} lime />
         <div className="mt-3 grid grid-cols-2 gap-3">
           <Stat k="Buying power" v={usd(buying)} />
-          <Stat k="Perps pool" v={usd(data?.perps.poolNav)} />
+          {pool != null && Number.isFinite(pool) && <Stat k="Perps pool" v={usd(pool)} />}
         </div>
       </Card>
       <p className="text-[12px] text-faint">{t("Posting non-USDC as perps margin uses the same account. Max loss on isolated perps stays the collateral you add.")}</p>
@@ -385,8 +497,25 @@ export function StrategiesPage() {
   const { data } = useStudio();
   const w = useWallet();
   const { setVisible } = useWalletModal();
+  const v = useVault();
   const [sym, setSym] = useState("SPYx");
   const m = data?.markets.find((x) => x.x === sym);
+  const hedge = livePerp(sym);
+  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
+  const [need, setNeed] = useState(false);
+  const run = async () => {
+    if (!w.connected) { setVisible(true); return; }
+    if (!v.vault || !v.owner || !m) return;
+    const dep = depOf(v.vault, sym);
+    const held = Number(v.positions[sym]?.x ?? 0n) / 10 ** X_DECIMALS;
+    const use = Math.min(1, held);
+    if (!dep || use <= 0) { setNeed(true); return; }
+    setNeed(false);
+    const couponUsd = m.poolPrice ?? m.bid ?? m.ask ?? m.fair ?? null;
+    const ixs = buildSplitSell(v.vault, v.owner, dep, use, couponUsd);
+    if (!ixs.length) { setNeed(true); return; }
+    await v.run(t("Run strategy"), ixs, (sig) => receipt("strategy", sym, t("Strategy submitted"), sig));
+  };
   return (
     <Shell title="Strategy Blocks" info={<p>{t("Stack a split, a coupon sale and a short perp hedge into one run. Each leg uses the live vault or perps program. You sign once.")}</p>}>
       <Card>
@@ -398,14 +527,15 @@ export function StrategiesPage() {
         </div>
         <ol className="mt-4 space-y-2 text-[13px] text-ink">
           <li>1. {t("Split")} {m?.x ?? ""}</li>
-          <li>2. {t("Sell coupon")} {m?.poolPrice != null ? usd(m.poolPrice, 3) : m?.bid != null ? usd(m.bid, 3) : ""}</li>
-          <li>3. {t("Hedge with a short perp")}</li>
+          <li>2. {t("Sell coupon")} {m?.poolPrice != null ? usd(m.poolPrice, 3) : m?.bid != null && m.bid > 0 ? usd(m.bid, 3) : ""}</li>
+          {hedge ? <li>3. {t("Hedge with a short perp")}</li> : null}
         </ol>
         {m && <div className="mt-3"><PriceBand price={m.price} conf={m.conf} publish={m.publish} status={m.status} /></div>}
         {m && !tradingOpen(m.status) && <div className="mt-2 text-[12px] text-warn">{t("Trading paused until the Pyth band tightens.")}</div>}
       </Card>
-      <Cta href={w.connected ? `/app/split?x=${sym}` : undefined} onClick={() => { if (!w.connected) setVisible(true); }} disabled={w.connected && !!m && !tradingOpen(m.status)}>
-        {w.connected ? t("Run strategy") : t("Connect wallet")}
+      {(need || v.tx.state === "err") && <EmptyNote>{need ? t("Need shares to run") : v.tx.error}</EmptyNote>}
+      <Cta onClick={run} disabled={busy || (w.connected && !!m && !tradingOpen(m.status))}>
+        {w.connected ? (busy ? t("Signing") : t("Run strategy")) : t("Connect wallet")}
       </Cta>
     </Shell>
   );
@@ -414,11 +544,12 @@ export function StrategiesPage() {
 export function CopilotPage() {
   const { t } = useI18n();
   const { data: snap } = useMarkets();
-  const w = useWallet();
-  const { setVisible } = useWalletModal();
   const [q, setQ] = useState("I want $200 a month safely");
   const parsed = parseIncomeIntent(q);
   const mix = snap && parsed ? mixForTarget(parsed.monthly, snap.markets) : null;
+  const { run, v, w } = useRunMix();
+  const [empty, setEmpty] = useState(false);
+  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
   return (
     <Shell title="COUPON Copilot" info={<p>{t("Describe a monthly income. Copilot builds a coupon mix from live yields and shows the worst case before you sign.")}</p>}>
       <Card>
@@ -446,8 +577,9 @@ export function CopilotPage() {
       )}
       {parsed && mix && mix.legs.length === 0 && <EmptyNote>{t("No live yields to build a mix")}</EmptyNote>}
       {!parsed && q.trim() && <EmptyNote>{t("Add a dollar amount, for example $200 a month")}</EmptyNote>}
-      <Cta href={w.connected ? "/app/trade?kind=d" : undefined} onClick={() => { if (!w.connected) setVisible(true); }} disabled={!mix || !mix.legs.length}>
-        {w.connected ? t("Review and sign") : t("Connect wallet")}
+      {(empty || v.tx.state === "err") && <EmptyNote>{empty ? t("Need shares to run") : v.tx.error}</EmptyNote>}
+      <Cta disabled={busy || !mix || !mix.legs.length} onClick={async () => { if (!parsed) return; setEmpty(false); const r = await run(parsed.monthly); if (r === "empty") setEmpty(true); }}>
+        {w.connected ? (busy ? t("Signing") : t("Review and sign")) : t("Connect wallet")}
       </Cta>
     </Shell>
   );
@@ -469,7 +601,7 @@ export function DivPredictPage() {
       <NeedData loading={loading} error={error} ready={!!data}>
         <div className="text-[12px] font-semibold text-faint">{t("Open markets")}</div>
         {live.length === 0 && <EmptyNote>{t("No open dividend markets")}</EmptyNote>}
-        <div className="overflow-hidden rounded-2xl border border-white/[0.07]">
+        <div className="card overflow-hidden rounded-2xl">
           {live.map((m) => (
             <Link key={m.market} href={m.href} className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3 last:border-0 hover:bg-white/[0.03]">
               <div className="min-w-0 flex-1">
@@ -498,17 +630,36 @@ export function LeveragePage() {
   const { data } = useStudio();
   const w = useWallet();
   const { setVisible } = useWalletModal();
-  const [sym, setSym] = useState("SPYx");
+  const v = useVault();
+  const live = data?.perps.markets ?? [];
+  const [sym, setSym] = useState(live[0]?.symbol ?? "SOL");
   const [margin, setMargin] = useState("100");
   const [lev, setLev] = useState(3);
+  const listed = live.length ? live.map((x) => x.symbol) : ["SOL"];
   const m = data?.markets.find((x) => x.x === sym);
+  const liveM = data?.perps.markets.find((x) => x.symbol === sym);
+  const mid = m?.price ?? liveM?.price ?? 0;
+  const conf = m?.conf ?? liveM?.conf ?? null;
+  const pub = m?.publish ?? liveM?.publish ?? null;
+  const status = m?.status ?? (mid > 0 ? "live" : "paused");
   const q = Number.isFinite(Number(margin)) ? cappedLeverage(Number(margin), lev, m?.yield ?? 0) : null;
+  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
+  const [noMarket, setNoMarket] = useState(false);
+  const open = async () => {
+    if (!w.connected) { setVisible(true); return; }
+    if (!v.owner || !q) return;
+    const mid = m?.price ?? 0;
+    const ixs = buildCappedOpen(v.owner, sym, Number(margin), lev, mid, conf);
+    if (!ixs) { setNoMarket(true); return; }
+    setNoMarket(false);
+    await v.run(t("Open position"), ixs, (sig) => receipt("leverage", sym, t("Position opened"), sig, [[t("Max loss"), usd(q.maxLoss)], [t("Exposure"), usd(q.notional)]]));
+  };
   return (
     <Shell title="Capped Leverage" info={<p>{t("One tap, up to 5x. Max loss equals the USDC you post. Coupon income on the same name can refill that margin over time.")}</p>}>
       <Card>
         <div className="flex flex-wrap gap-1.5">
-          {(data?.markets ?? []).map((x) => (
-            <button key={x.x} onClick={() => setSym(x.x)} className={`rounded-full px-3 py-1.5 text-[12px] font-semibold ${sym === x.x ? "bg-lime text-bg" : "bg-white/[0.05] text-dim"}`}>{x.under}</button>
+          {listed.map((x) => (
+            <button key={x} onClick={() => setSym(x)} className={`rounded-full px-3 py-1.5 text-[12px] font-semibold ${sym === x ? "bg-lime text-bg" : "bg-white/[0.05] text-dim"}`}>{x.replace(/x$/, "")}</button>
           ))}
         </div>
         <label className="mt-4 block text-[11px] text-faint">{t("Margin")}</label>
@@ -525,10 +676,11 @@ export function LeveragePage() {
             <Stat k="Months to refill 10%" v={q.monthsToRefill10 != null ? q.monthsToRefill10.toFixed(1) : "-"} />
           </div>
         )}
-        {m && <div className="mt-3"><PriceBand price={m.price} conf={m.conf} publish={m.publish} status={m.status} /></div>}
+        {mid > 0 && <div className="mt-3"><PriceBand price={mid} conf={conf} publish={pub} status={status} /></div>}
       </Card>
-      <Cta href={w.connected ? `/app/perps?m=${sym}` : undefined} onClick={() => { if (!w.connected) setVisible(true); }} disabled={w.connected && !!m && !tradingOpen(m.status)}>
-        {w.connected ? t("Open position") : t("Connect wallet")}
+      {(noMarket || v.tx.state === "err") && <EmptyNote>{noMarket ? t("No live perp for this name") : v.tx.error}</EmptyNote>}
+      <Cta onClick={open} disabled={busy || (w.connected && mid > 0 && !tradingOpen(status))}>
+        {w.connected ? (busy ? t("Signing") : t("Open position")) : t("Connect wallet")}
       </Cta>
     </Shell>
   );
@@ -570,7 +722,7 @@ export function LeaderboardPage() {
       <NeedData loading={loading} error={error} ready={!!data}>
         {tab === "holders" && !(data?.holders.length) && <EmptyNote>{t("No holders to rank yet")}</EmptyNote>}
         {tab === "predictors" && !(data?.predictors.length) && <EmptyNote>{t("No settled Predict trades to rank yet")}</EmptyNote>}
-        <div className="overflow-hidden rounded-2xl border border-white/[0.07]">
+        <div className="card overflow-hidden rounded-2xl">
           {tab === "holders" && (data?.holders ?? []).map((h, i) => (
             <div key={h.wallet} className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3 last:border-0">
               <div className="num w-6 text-[13px] text-faint">{i + 1}</div>

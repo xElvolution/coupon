@@ -1,8 +1,8 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { LANGS, langMeta, t as translate, type Lang, type Theme } from "./messages";
+import { LANGS, langMeta, localeOf, t as translate, type Lang, type Theme } from "./messages";
 
-export { LANGS, langMeta };
+export { LANGS, langMeta, localeOf };
 export type { Lang, Theme };
 
 const LANG_KEY = "coupon.lang";

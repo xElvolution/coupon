@@ -21,7 +21,7 @@ export const ERRORS: Record<number, string> = {
   1: "Wrong account", 2: "Not allowed", 3: "Math overflow", 7: "Amount is zero", 9: "Insufficient balance", 10: "Bad instruction data",
   11: "Price moved past your limit", 14: "Already initialized", 100: "Oracle price is stale", 101: "Oracle confidence too wide", 102: "Above max leverage",
   103: "Open interest cap reached", 104: "Position is healthy", 105: "Trigger price not reached", 106: "Position is liquidatable",
-  107: "Pool liquidity reserved for open positions", 108: "Trading paused", 109: "Invalid order", 110: "Oracle update not fully verified",
+  107: "Pool liquidity reserved for open positions", 108: "Trading paused", 109: "Invalid order", 110: "Oracle update not fully verified", 111: "Stock liquidations are paused while the cash market is closed",
 };
 
 export interface Params { openFeeBps: number; liqFeeBps: number; maintBps: number; maxConfBps: number; maxAge: number; fundBpsHour: number; paused: number }
@@ -76,9 +76,11 @@ export class PerpsClient {
     return this.ix([[user, true, true], [this.config, false, false], [this.auth, false, false], [this.vault, false, true], [this.lpMint, false, true], [usdc, false, false], [userUsdc, false, true], [userLp, false, true], [TOKEN_2022, false, false], ...this.poolKeys(pairs)],
       Buffer.concat([Buffer.from([kind === "deposit" ? IX.DEPOSIT_LP : IX.WITHDRAW_LP]), u64(amount), u64(min)]));
   }
-  open(user: PublicKey, market: PublicKey, price: PublicKey, usdc: PublicKey, userUsdc: PublicKey, side: Side, size: bigint, collateral: bigint, acceptable: bigint) {
+  open(user: PublicKey, market: PublicKey, price: PublicKey, usdc: PublicKey, userUsdc: PublicKey, side: Side, size: bigint, collateral: bigint, acceptable: bigint, capped = false) {
+    const parts = [Buffer.from([IX.OPEN, side]), u64(size), u64(collateral), u64(acceptable)];
+    if (capped) parts.push(Buffer.from([1]));
     return this.ix([[user, true, true], [this.config, false, true], [market, false, true], [price, false, false], [this.position(market, user, side), false, true], [this.auth, false, false], [this.vault, false, true], [usdc, false, false], [userUsdc, false, true], [TOKEN_2022, false, false], [SystemProgram.programId, false, false]],
-      Buffer.concat([Buffer.from([IX.OPEN, side]), u64(size), u64(collateral), u64(acceptable)]));
+      Buffer.concat(parts));
   }
   close(user: PublicKey, market: PublicKey, price: PublicKey, usdc: PublicKey, userUsdc: PublicKey, side: Side, size: bigint, acceptable: bigint) {
     return this.ix([[user, true, true], [this.config, false, true], [market, false, true], [price, false, false], [this.position(market, user, side), false, true], [this.auth, false, false], [this.vault, false, true], [usdc, false, false], [userUsdc, false, true], [TOKEN_2022, false, false]],

@@ -287,6 +287,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "coupon_floor"
+version = "0.1.0"
+dependencies = [
+ "solana-program",
+]
+
+[[package]]
 name = "coupon_market"
 version = "0.1.0"
 dependencies = [

@@ -79,8 +79,8 @@ export interface StudioPayload {
   holders: StudioHolder[];
   predictors: { wallet: string; resolved: number; correct: number; pnl: number }[];
   dividendMarkets: StudioPredict[];
-  floor: { address: string | null; reservesUsdc: number | null; href: string | null };
+  floor: { address: string | null; reservesUsdc: number | null; href: string | null; program: string | null };
   vault: { program: string | null; reservesUsdc: number; markets: number };
-  perps: { live: boolean; poolNav: number | null; liquidations: number; program: string | null };
+  perps: { live: boolean; poolNav: number | null; liquidations: number; program: string | null; markets: { symbol: string; market: string; priceAccount: string; price: number | null; conf: number | null; publish: number | null }[] };
   mixPreview: { monthly: number; result: { legs: MixLeg[]; couponCost: number; notional: number; monthly: number; worstCase: number } };
 }

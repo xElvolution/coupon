@@ -1,0 +1,80 @@
+{
+  "at": "2026-11-29T05:43:36.348Z",
+  "proofs": [
+    {
+      "step": "tester: fee top-up",
+      "sig": "3XGxaSTVXYzCuQGtoBSFamzfEDLBD2vKyyKEfvoUQR7gSucv2ED8KPFnbrJChCr3XweE1F2hm8gT9b25m2cdKQGs",
+      "by": "CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3"
+    },
+    {
+      "step": "uitester: fee top-up",
+      "sig": "Ft72Hzzkd8ZV2UVCd1EGrk44hnuzZTTdpejJmzm7CqZ7Y12XZgcuYMkfehqRbRAgEJaZFQUxqMXLptWKXrBGpUu",
+      "by": "CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3"
+    },
+    {
+      "step": "receiver: fee top-up",
+      "sig": "5DotecZVt7uEC5v49WNvHZGC2XujbSvFqPc7fSDMu6brSRk26KdD3eSWsQi8CzJFsZkJUpwvGurJNZHkuSC9F7LE",
+      "by": "CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3"
+    },
+    {
+      "step": "tester: mint 25 SPYx",
+      "sig": "3ohzSQygsziXWWJGqKFM1r2ZpLkVrbLTzsYv7iEtdFwtYQX7bWbLaDRzyoRhVNmNrmQMhZqYbUbPAPM8u6jFE2oJ",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n"
+    },
+    {
+      "step": "tester: split SPYx",
+      "sig": "5Y4qRsQibkRR2F6qDWcSTKfijYexBcSqZvYTPTbakpkhXstEDds6bgu6Bhad1KriLQkEd6mYS2tYKWoMxzZS3en7",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n"
+    },
+    {
+      "step": "tester: mint 10 AAPLx",
+      "sig": "2wjQc7MSgXC8aYgurjjuKtnmD3kdmLFu78SLVrZLQFd9PCRe6zrfcvg1SC42Lp9VCdoLLVr8swYCyQ3xmxiUFXCM",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n"
+    },
+    {
+      "step": "tester: split AAPLx",
+      "sig": "2gGjpXLcGTTHL6CFQDgT9xJbHhgSG91fnvYAryWm6p8Y4WV7ExkFW38E4NjmbLGS9xd5C1c5x9e9bsFJYx9fmKNw",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n"
+    },
+    {
+      "step": "uitester: mint 15 SPYx",
+      "sig": "45qZqYemXBPn5XtMqoDe3gQvZSEwedMT4s6QuxLgibbND9mgPUzaLbnRizrC8PB1yk45tQ8o2BgP4uAZ77FdXtMi",
+      "by": "2pzaavB9ywBPQZXXAEF7uGLLQ3Nxw6rSfNbBCQgWLKM2"
+    },
+    {
+      "step": "uitester: split SPYx + sell half coupon",
+      "sig": "u2jvo2CboC9qbtTRcJvNsZY63fgxdKDr6vgJip7DptqfWvyaLSBSsmLBq17McMtAUAYdTHKe6FaQpL9c6uvDsGq",
+      "by": "2pzaavB9ywBPQZXXAEF7uGLLQ3Nxw6rSfNbBCQgWLKM2"
+    },
+    {
+      "step": "perps-e2e: mint 40 QQQx",
+      "sig": "SjUsLEYTFUnsTCe5wT75UAvtzSdcPazuq2f5qYbUn5nyZ5KdX7AQ43g155HMozs3FfohkeS7Xt9RW4NBbCQ7WYi",
+      "by": "3W3aZbtL7uQKSPB63C2LnqCGEC3pNrZtBM2EqqByNbD7"
+    },
+    {
+      "step": "perps-e2e: split QQQx",
+      "sig": "5RmRFS5Ys9mZ4gxjKJsNBPobyxu5NpRWdpzEpjnqAsgeCVJVgS2chHYha7ieuUsr4G7EqNTWBtMze68vb8LpXiP7",
+      "by": "3W3aZbtL7uQKSPB63C2LnqCGEC3pNrZtBM2EqqByNbD7"
+    },
+    {
+      "step": "perps-e2e: mint 8 NVDAx",
+      "sig": "vdy6raxATiEHtwVFXNJKoWHGMqah3ffwBAERHfHYcduYL3YEn5fSD2LQQSLEZ2baPU73e5mW1cvVysmYporT1Xa",
+      "by": "3W3aZbtL7uQKSPB63C2LnqCGEC3pNrZtBM2EqqByNbD7"
+    },
+    {
+      "step": "perps-e2e: split NVDAx",
+      "sig": "3ByqZonVFBKD7JMAzmfm2DLPn6XzzJcpYUhMzyVueUJXRnSpjZoLMKoHeytGNChXp4MSPXv1jKedxskRV3Jbiwfe",
+      "by": "3W3aZbtL7uQKSPB63C2LnqCGEC3pNrZtBM2EqqByNbD7"
+    },
+    {
+      "step": "receiver: mint 12 METAx",
+      "sig": "54NFVcrR6a9uauWnVicAvKTpweTtD5UGstVJBa3DK25t3k1kpHnjxmyrmbZYgDQr5dtHdWmFxnk9D5DRifaumATb",
+      "by": "B2zCCHASnx5qF8z3UHeUQXguD4ewDq8rRrepUr2rs3qA"
+    },
+    {
+      "step": "receiver: split METAx",
+      "sig": "5BsFRc5GHvjJjFy6gECNeYPA4dtX7yDShh8zViLwMBCQjqZkV1iQW3CBNKcR8e2HfYPsEQG7E1cK51dUAbEJfZwe",
+      "by": "B2zCCHASnx5qF8z3UHeUQXguD4ewDq8rRrepUr2rs3qA"
+    }
+  ]
+}

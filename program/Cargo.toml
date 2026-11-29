@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/common", "programs/coupon_vault", "programs/coupon_market", "programs/coupon_faucet", "programs/coupon_perps"]
+members = ["crates/common", "programs/coupon_vault", "programs/coupon_market", "programs/coupon_faucet", "programs/coupon_perps", "programs/coupon_floor"]
 
 [workspace.dependencies]
 solana-program = "2.2"
@@ -11,3 +11,6 @@ overflow-checks = true
 lto = "fat"
 codegen-units = 1
 opt-level = 3
+
+[profile.release.package.coupon_floor]
+opt-level = "z"

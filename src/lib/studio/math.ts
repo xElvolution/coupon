@@ -85,8 +85,9 @@ export function floorFeePerShare(m: MarketSnapshot, floorUsd: number): { fee: nu
   const expected = paid.length ? paid.reduce((s, x) => s + x, 0) / paid.length : (info.perYearUsd ?? 0) / Math.max(1, 12 / Math.max((info.cadenceDays ?? 90) / 30, 1));
   const shortfalls = paid.map((x) => Math.max(0, floorUsd - x));
   const avg = shortfalls.length ? shortfalls.reduce((s, x) => s + x, 0) / shortfalls.length : Math.max(0, floorUsd - expected) * 0.5;
-  // 10% loading for vault buffer, still derived from the historical shortfall.
-  const fee = avg * 1.1;
+  // 10% loading for vault buffer, plus a minimum premium so a low-history name is never free.
+  const loaded = avg * 1.1;
+  const fee = Math.max(loaded, 0.01, floorUsd * 0.05);
   return { fee, expected, samples: paid.length };
 }
 

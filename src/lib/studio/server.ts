@@ -1,6 +1,5 @@
 import "server-only";
 import { Connection, PublicKey } from "@solana/web3.js";
-import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import { getSnapshotFast } from "@/lib/cache";
 import { buildSnapshot, fetchJupiter, fetchScaled, cached } from "@/lib/server-data";
 import { dividendInfo } from "@/lib/dividends";
@@ -11,15 +10,17 @@ import { PREIPO } from "./preipo";
 import type { StudioHolder, StudioPayload, StudioPredict, StudioPreIpo, StudioProof } from "./types";
 import { perpsState } from "@/lib/perps/server";
 import { perpsTx, PERPS } from "@/lib/perps/config";
-import { liveMarkets } from "@/lib/predict/activity";
+import { liveMarkets, predictorBoard } from "@/lib/predict/activity";
 import registry from "@/lib/predict/registry.devnet.json";
 import type { MarketSpec } from "@/lib/predict/spec";
 import { DEPLOYMENT, explorerTx, explorerAddr, RPC_URL } from "@/lib/vault/deployment";
 import { getChainMarketsFast } from "@/lib/vault-cache";
-import { TOKEN_2022, USDC_DECIMALS, fromRaw } from "@/lib/vault/sdk";
+import { CouponVault, TOKEN_2022, USDC_DECIMALS, X_DECIMALS, fromRaw } from "@/lib/vault/sdk";
+import { FloorClient } from "@/lib/floor/sdk";
+import { PerpsClient } from "@/lib/perps/sdk";
+import { PERPS_REG } from "@/lib/perps/config";
+import seedWallets from "./seed-wallets.json";
 import type { MarketSnapshot } from "@/lib/types";
-
-const TOKEN_PROGRAM = new PublicKey("TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
 
 function soft<T>(p: Promise<T>, fallback: T, ms = 4000): Promise<T> {
   return Promise.race([
@@ -37,32 +38,79 @@ async function tokenAmount(conn: Connection, ata: PublicKey): Promise<number | n
 async function largestHolders(): Promise<StudioHolder[]> {
   if (!DEPLOYMENT) return [];
   const conn = new Connection(process.env.DEVNET_RPC || RPC_URL, "confirmed");
+  const v = new CouponVault(DEPLOYMENT);
+  const skip = new Set<string>([v.auth.toBase58()]);
+  const seen = new Set<string>();
+  const markets = DEPLOYMENT.markets.filter((m) => {
+    if (m.testOnly || seen.has(m.symbol)) return false;
+    seen.add(m.symbol);
+    return true;
+  });
+  for (const m of markets) {
+    const k = v.keys(m);
+    skip.add(k.pool.toBase58());
+    if (k.pPool) skip.add(k.pPool.toBase58());
+  }
   const by = new Map<string, StudioHolder>();
   const add = (wallet: string, x: string, coupons: number, shares: number) => {
+    if (!wallet || skip.has(wallet) || (coupons <= 0 && shares <= 0)) return;
     const cur = by.get(wallet) ?? { wallet, couponsUsd: 0, sharesUsd: 0, symbols: [] };
     const row = cur.symbols.find((s) => s.x === x);
     if (row) { row.coupons += coupons; row.shares += shares; }
     else cur.symbols.push({ x, coupons, shares });
     by.set(wallet, cur);
   };
-  const markets = DEPLOYMENT.markets.filter((m) => !m.testOnly).slice(0, 4);
-  for (const m of markets) {
-    for (const [mint, kind] of [[m.dMint, "coupon"], [m.pMint, "share"]] as const) {
-      try {
-        const r = await conn.getTokenLargestAccounts(new PublicKey(mint), "confirmed");
-        const addrs = r.value.filter((row) => row.address && row.uiAmount).slice(0, 5);
-        if (!addrs.length) continue;
-        const infos = await conn.getMultipleAccountsInfo(addrs.map((row) => row.address), "confirmed");
-        infos.forEach((info, i) => {
-          if (!info || info.data.length < 64) return;
-          const owner = new PublicKey(info.data.subarray(32, 64)).toBase58();
-          const qty = addrs[i].uiAmount ?? 0;
-          if (kind === "coupon") add(owner, m.symbol, qty, 0);
-          else add(owner, m.symbol, 0, qty);
-        });
-      } catch { /* public RPC may reject some mints */ }
+  const qty = (data: Buffer) => fromRaw(data.readBigUInt64LE(64), X_DECIMALS);
+  const wallets = [...new Set((seedWallets as string[]).filter(Boolean))];
+  const jobs: { ata: PublicKey; wallet: string; x: string; kind: "coupon" | "share" }[] = [];
+  for (const w of wallets) {
+    let owner: PublicKey;
+    try { owner = new PublicKey(w); } catch { continue; }
+    for (const m of markets) {
+      jobs.push({ ata: v.ata(new PublicKey(m.dMint), owner), wallet: w, x: m.symbol, kind: "coupon" });
+      jobs.push({ ata: v.ata(new PublicKey(m.pMint), owner), wallet: w, x: m.symbol, kind: "share" });
     }
   }
+  for (let i = 0; i < jobs.length; i += 80) {
+    const slice = jobs.slice(i, i + 80);
+    try {
+      const infos = await conn.getMultipleAccountsInfo(slice.map((j) => j.ata), "confirmed");
+      infos.forEach((info, n) => {
+        if (!info || info.data.length < 72) return;
+        const j = slice[n];
+        const q = qty(Buffer.from(info.data));
+        if (j.kind === "coupon") add(j.wallet, j.x, q, 0);
+        else add(j.wallet, j.x, 0, q);
+      });
+    } catch { /* public RPC may drop a batch */ }
+  }
+  // Discover any other holders via program accounts when the RPC allows it.
+  const discover = async (mint: string, kind: "coupon" | "share", symbol: string) => {
+    const pk = new PublicKey(mint);
+    const accs = await conn.getProgramAccounts(TOKEN_2022, {
+      commitment: "confirmed",
+      filters: [{ memcmp: { offset: 0, bytes: pk.toBase58() } }],
+      dataSlice: { offset: 0, length: 72 },
+    });
+    for (const a of accs) {
+      if (a.account.data.length < 72) continue;
+      const owner = new PublicKey(a.account.data.subarray(32, 64)).toBase58();
+      const q = qty(Buffer.from(a.account.data));
+      if (kind === "coupon") add(owner, symbol, q, 0);
+      else add(owner, symbol, 0, q);
+    }
+  };
+  try {
+    await Promise.race([
+      (async () => {
+        for (const m of markets.slice(0, 4)) {
+          await discover(m.dMint, "coupon", m.symbol);
+          await discover(m.pMint, "share", m.symbol);
+        }
+      })(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("holders-discover-timeout")), 6000)),
+    ]);
+  } catch { /* known wallets already filled */ }
   return [...by.values()].sort((a, b) => {
     const av = a.symbols.reduce((s, x) => s + x.coupons + x.shares, 0);
     const bv = b.symbols.reduce((s, x) => s + x.coupons + x.shares, 0);
@@ -92,21 +140,22 @@ async function vaultProofs(): Promise<StudioProof[]> {
 }
 
 export async function buildStudio(): Promise<StudioPayload> {
-  const snap = await soft((async () => (await getSnapshotFast(4000)) ?? await buildSnapshot())(), null, 6000);
-  const marketsSnap: MarketSnapshot[] = snap?.markets ?? [];
   const sess = usSession();
   const guard = liquidationAllowed("xstock");
 
-  const [chain, perps, predict, holders, vproofs, prePrices, preScaled] = await Promise.all([
+  const [snap, chain, perps, predict, holders, vproofs, prePrices, preScaled, predRanks] = await Promise.all([
+    soft((async () => (await getSnapshotFast(4000)) ?? await buildSnapshot())(), null, 8000),
     soft(getChainMarketsFast(2500), null, 3000),
-    soft(perpsState(), null, 4000),
-    soft(liveMarkets(4_000), [], 5000),
-    soft(cached("studio-holders", 60_000, largestHolders), [], 5000),
+    soft(perpsState(), null, 8000),
+    soft(liveMarkets(4_000), [], 8000),
+    soft(cached("studio-holders", 60_000, largestHolders), [], 8000),
     soft(cached("studio-vproofs", 30_000, vaultProofs), [], 4000),
     soft(fetchJupiter(PREIPO.map((p) => p.mint)), {} as Record<string, { price: number; at: number }>, 4000),
     soft(fetchScaled(PREIPO.map((p) => p.mint)), {} as Record<string, { multiplier: number }>, 5000),
+    soft(cached("studio-predictors", 60_000, predictorBoard), [], 8000),
   ]);
 
+  const marketsSnap: MarketSnapshot[] = snap?.markets ?? [];
   const markets = marketsSnap.map((m) => {
     const info = dividendInfo(m);
     const conf = m.pythXConf ?? m.xConf ?? null;
@@ -253,21 +302,13 @@ export async function buildStudio(): Promise<StudioPayload> {
 
   let floorAddress: string | null = null;
   let floorBal: number | null = null;
-  if (DEPLOYMENT) {
-    try {
-      const conn = new Connection(process.env.DEVNET_RPC || RPC_URL, "confirmed");
-      const owner = new PublicKey(DEPLOYMENT.admin);
-      const mint = new PublicKey(DEPLOYMENT.usdcMint);
-      let ata = getAssociatedTokenAddressSync(mint, owner, true, TOKEN_2022);
-      let bal = await tokenAmount(conn, ata);
-      if (bal == null) {
-        ata = getAssociatedTokenAddressSync(mint, owner, true, TOKEN_PROGRAM);
-        bal = await tokenAmount(conn, ata);
-      }
-      floorAddress = ata.toBase58();
-      floorBal = bal;
-    } catch { /* leave null */ }
-  }
+  const floorProgram = new FloorClient().programId.toBase58();
+  try {
+    const conn = new Connection(process.env.DEVNET_RPC || RPC_URL, "confirmed");
+    const fl = new FloorClient();
+    floorAddress = fl.vault.toBase58();
+    floorBal = await tokenAmount(conn, fl.vault);
+  } catch { /* leave null */ }
 
   let reservesUsdc = 0;
   if (chain) for (const c of Object.values(chain)) reservesUsdc += fromRaw(c.reserveUsdc, USDC_DECIMALS) + fromRaw(c.reservePUsdc, USDC_DECIMALS);
@@ -298,15 +339,25 @@ export async function buildStudio(): Promise<StudioPayload> {
     preipo,
     proofs: uniq.slice(0, 40),
     holders: pricedHolders,
-    predictors: [...predictorsMap.values()].sort((a, b) => b.correct - a.correct || b.resolved - a.resolved).slice(0, 12),
+    predictors: (predictorsMap.size ? [...predictorsMap.values()] : predRanks).sort((a, b) => b.correct - a.correct || b.resolved - a.resolved).slice(0, 12),
     dividendMarkets,
-    floor: { address: floorAddress, reservesUsdc: floorBal, href: floorAddress ? explorerAddr(floorAddress) : null },
+    floor: { address: floorAddress, reservesUsdc: floorBal, href: floorAddress ? explorerAddr(floorAddress) : null, program: floorProgram },
     vault: { program: DEPLOYMENT?.programs.vault ?? null, reservesUsdc, markets: markets.filter((m) => m.hasPool).length },
     perps: {
-      live: !!perps?.live,
-      poolNav: perps?.pool?.nav ?? null,
+      live: !!perps?.live || PERPS_REG.markets.length > 0,
+      poolNav: perps?.pool?.nav ?? await (async () => {
+        try {
+          const conn = new Connection(process.env.DEVNET_RPC || RPC_URL, "confirmed");
+          const pc = new PerpsClient(PERPS.programId);
+          return await tokenAmount(conn, pc.vault);
+        } catch { return null; }
+      })(),
       liquidations: perps?.trades.filter((t) => t.kind === "liquidation").length ?? 0,
       program: PERPS.programId.toBase58(),
+      markets: PERPS_REG.markets.map((m) => {
+        const live = perps?.markets.find((x) => x.symbol === m.symbol);
+        return { symbol: m.symbol, market: m.market, priceAccount: m.priceAccount, price: live?.price ?? null, conf: live?.conf ?? null, publish: live?.publishTime ?? null };
+      }),
     },
     mixPreview: { monthly: 200, result: mixPreview },
   };

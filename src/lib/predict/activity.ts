@@ -171,3 +171,32 @@ export async function liveMarkets(maxAgeMs = 12_000): Promise<MarketLive[]> {
   });
   return inflight;
 }
+
+/** Rank wallets on resolved markets only, so the leaderboard does not wait on every live book. */
+export async function predictorBoard(): Promise<{ wallet: string; resolved: number; correct: number; pnl: number }[]> {
+  const specs = specsNow().filter((s) => s.resolution?.side);
+  const by = new Map<string, { wallet: string; resolved: number; correct: number; pnl: number }>();
+  for (const s of specs) {
+    const market = new PublicKey(s.market);
+    const yes = deriveYesMint(PM_AMM.programId, market).toBase58();
+    const no = deriveNoMint(PM_AMM.programId, market).toBase58();
+    const trades = await marketTrades(s, yes, no);
+    const net = new Map<string, number>();
+    for (const t of trades) {
+      if (t.kind !== "buy" && t.kind !== "sell") continue;
+      if (!t.wallet || !t.side) continue;
+      const signed = (t.side === "YES" ? 1 : -1) * (t.kind === "buy" ? 1 : -1) * t.shares;
+      net.set(t.wallet, (net.get(t.wallet) ?? 0) + signed);
+    }
+    const yesWon = s.resolution!.side === "yes";
+    for (const [w, pos] of net) {
+      if (pos === 0) continue;
+      const row = by.get(w) ?? { wallet: w, resolved: 0, correct: 0, pnl: 0 };
+      row.resolved += 1;
+      const wasYes = pos > 0;
+      if (yesWon === wasYes) row.correct += 1;
+      by.set(w, row);
+    }
+  }
+  return [...by.values()].sort((a, b) => b.correct - a.correct || b.resolved - a.resolved).slice(0, 12);
+}
