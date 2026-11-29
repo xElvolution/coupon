@@ -400,62 +400,7 @@ export function DivPredictPage() {
   );
 }
 
-export function LeveragePage() {
-  const { t } = useI18n();
-  const { data } = useStudio();
-  const w = useWallet();
-  const { setVisible } = useWalletModal();
-  const v = useVault();
-  const live = data?.perps.markets ?? [];
-  const [sym, setSym] = useState(live[0]?.symbol ?? "SOL");
-  const [margin, setMargin] = useState("100");
-  const [lev, setLev] = useState(3);
-  const listed = live.length ? live.map((x) => x.symbol) : ["SOL"];
-  const m = data?.markets.find((x) => x.x === sym);
-  const liveM = data?.perps.markets.find((x) => x.symbol === sym);
-  const mid = m?.price ?? liveM?.price ?? 0;
-  const conf = m?.conf ?? liveM?.conf ?? null;
-  const pub = m?.publish ?? liveM?.publish ?? null;
-  const status = m?.status ?? (mid > 0 ? "live" : "paused");
-  const q = Number.isFinite(Number(margin)) ? cappedLeverage(Number(margin), lev, m?.yield ?? 0) : null;
-  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
-  const [noMarket, setNoMarket] = useState(false);
-  const open = async () => {
-    if (!w.connected) { setVisible(true); return; }
-    if (!v.owner || !q) return;
-    const mid = m?.price ?? 0;
-    const ixs = buildCappedOpen(v.owner, sym, Number(margin), lev, mid, conf);
-    if (!ixs) { setNoMarket(true); return; }
-    setNoMarket(false);
-    await v.run(t("Open position"), ixs, (sig) => receipt("leverage", sym, t("Position opened"), sig, [[t("Max loss"), usd(q.maxLoss)], [t("Exposure"), usd(q.notional)]]));
-  };
-  return (
-    <Shell title="Capped Leverage" info={<p>{t("One tap, up to 5x. Max loss equals the USDC you post. Coupon income on the same name can refill that margin over time.")}</p>}
-      hero={<HeroFigure label="Exposure" value={q?.notional ?? null} hint={q ? <span>{t("Max loss")} {usd(q.maxLoss)}</span> : null} logos={[sym.replace(/x$/, "")]} />}>
-      <Card>
-        <Pills value={sym} onChange={setSym} items={listed.map((x) => ({ id: x, label: x.replace(/x$/, ""), logo: x.replace(/x$/, "") }))} />
-        <label className="mt-4 block text-[11px] text-faint">{t("Margin")}</label>
-        <input value={margin} onChange={(e) => setMargin(e.target.value)} inputMode="decimal" className="mt-1 h-12 w-full rounded-xl border border-white/[0.08] bg-transparent px-3 num text-[22px] text-ink" />
-        <div className="mt-3 flex gap-1.5">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <motion.button type="button" key={n} whileTap={{ scale: 0.95 }} transition={pressSpring} onClick={() => setLev(n)} className={`h-10 flex-1 rounded-full text-[13px] font-semibold ${lev === n ? "bg-lime text-bg shadow-[0_8px_20px_-8px_rgba(200,245,96,0.85)]" : "bg-white/[0.05] text-dim"}`}>{n}x</motion.button>
-          ))}
-        </div>
-        {q && (
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            <Stat k="Max loss" v={usd(q.maxLoss)} lime />
-            <Stat k="Months to refill 10%" v={q.monthsToRefill10 != null ? q.monthsToRefill10.toFixed(1) : "-"} />
-          </div>
-        )}
-        {mid > 0 && <div className="mt-3"><PriceBand price={mid} conf={conf} publish={pub} status={status} /></div>}
-      </Card>
-      {(noMarket || v.tx.state === "err") && <EmptyNote>{noMarket ? t("No live perp for this name") : v.tx.error}</EmptyNote>}
-      <Cta onClick={open} disabled={busy || (w.connected && mid > 0 && !tradingOpen(status))}>
-        {w.connected ? (busy ? t("Signing") : t("Open position")) : t("Connect wallet")}
-      </Cta>
-    </Shell>
-  );
-}
+export { LeveragePage } from "./quiet/LeveragePage";
 
 export function LeaderboardPage() {
   const { t } = useI18n();
