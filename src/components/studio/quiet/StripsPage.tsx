@@ -13,51 +13,48 @@ type Strip = { m: StudioMarket; px: number; when: number | null };
 
 const DAY = 86_400_000;
 
-/** Signature visual: a payout calendar strip. Each coupon is a dot on the day it pays. */
+/** Signature visual: a payout calendar. One column per month, each coupon sits on the day it pays. */
 function PayoutStrip({ rows, pick, onPick }: { rows: Strip[]; pick: string; onPick: (x: string) => void }) {
   const { t } = useI18n();
   const reduced = useReducedMotion();
   const now = Date.now();
   const dated = rows.filter((r) => r.when != null && r.when > now) as (Strip & { when: number })[];
-  const end = Math.max(now + 90 * DAY, ...dated.map((r) => r.when)) + 7 * DAY;
-  const span = end - now;
-  const months: { at: number; label: string }[] = [];
-  const d = new Date(now); d.setDate(1); d.setHours(0, 0, 0, 0);
-  for (let k = 1; k < 12; k++) {
-    const m = new Date(d.getFullYear(), d.getMonth() + k, 1).getTime();
-    if (m >= end) break;
-    months.push({ at: m, label: new Date(m).toLocaleDateString("en-US", { month: "short" }) });
+  const cols: { key: string; label: string; items: (Strip & { when: number })[] }[] = [];
+  const d0 = new Date(now);
+  const last = dated.length ? new Date(Math.max(...dated.map((r) => r.when))) : d0;
+  const n = Math.min(6, Math.max(3, (last.getFullYear() - d0.getFullYear()) * 12 + last.getMonth() - d0.getMonth() + 1));
+  for (let k = 0; k < n; k++) {
+    const m = new Date(d0.getFullYear(), d0.getMonth() + k, 1);
+    cols.push({
+      key: `${m.getFullYear()}-${m.getMonth()}`,
+      label: m.toLocaleDateString("en-US", { month: "short" }),
+      items: dated.filter((r) => { const w = new Date(r.when); return w.getFullYear() === m.getFullYear() && w.getMonth() === m.getMonth(); }),
+    });
   }
-  const x = (at: number) => `${((at - now) / span) * 100}%`;
   return (
-    <div className="rounded-2xl bg-surface px-4 pb-4 pt-5">
-      <div className="relative h-[92px]">
-        <div className="absolute inset-x-0 top-[46px] h-px bg-line-2" />
-        {months.map((m) => (
-          <div key={m.at} className="absolute top-[40px] -translate-x-1/2 text-center" style={{ left: x(m.at) }}>
-            <div className="mx-auto h-3 w-px bg-line-2" />
-            <div className="mt-[30px] text-[11px] text-faint">{m.label}</div>
+    <div className="rounded-2xl bg-surface p-3">
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
+        {cols.map((c, ci) => (
+          <div key={c.key} className="min-w-0">
+            <div className={`pb-2 text-center text-[12px] ${ci === 0 ? "font-semibold text-ink" : "text-dim"}`}>{c.label}</div>
+            <div className="space-y-1.5">
+              {c.items.length === 0 && <div className="h-11 rounded-xl border border-dashed border-line" />}
+              {c.items.map((r, i) => {
+                const on = r.m.x === pick;
+                return (
+                  <motion.button key={r.m.x} type="button" onClick={() => { haptic(10); onPick(r.m.x); }} aria-pressed={on} aria-label={`${r.m.under} ${fmtDate(r.when)}`}
+                    initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: ci * 0.06 + i * 0.04 }}
+                    className={`flex h-11 w-full flex-col items-center justify-center rounded-xl ${on ? "bg-lime text-bg" : "bg-surface-3 text-ink"}`}>
+                    <span className="text-[12px] font-semibold leading-none">{r.m.under}</span>
+                    <span className={`fig mt-1 text-[11px] leading-none ${on ? "text-bg/70" : "text-dim"}`}>{new Date(r.when).getDate()}</span>
+                  </motion.button>
+                );
+              })}
+            </div>
           </div>
         ))}
-        <div className="absolute left-0 top-[38px] h-4 w-px bg-ink/50" />
-        {dated.map((r, i) => {
-          const on = r.m.x === pick;
-          const up = i % 2 === 0;
-          return (
-            <motion.button key={r.m.x} type="button" onClick={() => { haptic(10); onPick(r.m.x); }} aria-label={`${r.m.under} ${fmtDate(r.when)}`}
-              className={`absolute -translate-x-1/2 flex flex-col items-center ${up ? "top-0" : "top-[40px] flex-col-reverse"}`} style={{ left: x(r.when) }}
-              initial={reduced ? false : { opacity: 0, y: up ? -6 : 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-              <span className={`text-[11px] font-medium ${on ? "text-ink" : "text-dim"}`}>{r.m.under}</span>
-              <span className={`my-1 h-[22px] w-px ${on ? "bg-lime" : "bg-line-2"}`} />
-              <span className={`h-3 w-3 rounded-full ${on ? "bg-lime" : "bg-ink/40"}`} />
-            </motion.button>
-          );
-        })}
       </div>
-      <div className="mt-2 flex justify-between text-[11px] text-faint">
-        <span>{t("Today")}</span>
-        <span>{t("Payout dates")}</span>
-      </div>
+      <div className="mt-3 text-[11px] text-faint">{t("Payout dates, tap one to see it")}</div>
     </div>
   );
 }
