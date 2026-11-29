@@ -41,3 +41,10 @@ export function usSession(now = new Date()): { session: Session; label: string; 
   const label = session === "open" ? "US market open" : session === "pre" ? "US pre-market" : session === "post" ? "US after-hours" : "US market closed";
   return { session, label, nextChange };
 }
+
+/** Stock perps may not be liquidated while the US cash session is closed. Crypto stays open. */
+export function liquidationAllowed(kind: "xstock" | "crypto" | "stock", now = new Date()): { allowed: boolean; label: string; nextChange: number | null } {
+  if (kind === "crypto") return { allowed: true, label: "Crypto trades around the clock", nextChange: null };
+  const s = usSession(now);
+  return { allowed: s.session === "open", label: s.label, nextChange: s.nextChange };
+}

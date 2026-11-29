@@ -14,6 +14,8 @@ import { CandleChart } from "@/components/perps/CandleChart";
 import { TFS, useCandles, type Tf } from "@/components/perps/useCandles";
 import { fmtDate, untilText, type DivInfo } from "@/lib/dividends";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
+import { PriceBand } from "@/components/studio/ui";
+import { priceStatus } from "@/lib/studio/band";
 
 function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
   const now = useNow(30_000);
@@ -95,8 +97,10 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
   const router = useRouter();
   const { assets } = useUniverse();
   const { markets } = usePredictMarkets();
+  const { get } = useMarkets();
   const w = useWatchlist();
   const a = assets.find((x) => x.symbol === symbol);
+  const snap = a ? get(a.symbol) : undefined;
   const [tf, setTf] = useState<Tf>("1h");
   const { rows, source } = useCandles(symbol, tf);
   const [sheet, setSheet] = useState<null | "buy" | "sell" | "spot">(null);
@@ -147,6 +151,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
               <div>
                 <div className="num text-[30px] font-semibold leading-none text-ink">{fmtPrice(a.price)}</div>
                 <div className="mt-1.5 flex items-center gap-3 text-[12px]"><span className={`num ${ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}`}>{fmtPct(ch)} today</span><HoursChip kind={a.kind} /></div>
+                {snap && <PriceBand compact price={snap.pythX ?? snap.xPrice} conf={snap.pythXConf ?? snap.xConf} publish={snap.pythXPublish ?? snap.xPublish} status={priceStatus(snap.pythX ?? snap.xPrice, snap.pythXConf ?? snap.xConf, snap.pythXPublish ?? snap.xPublish, a.kind === "crypto" ? "crypto" : "stock")} />}
               </div>
               <div className="flex gap-1">{TFS.map((t) => <button key={t} onClick={() => setTf(t)} className={`num h-7 rounded-md px-2.5 text-[11px] font-semibold ${tf === t ? "bg-surface-3 text-ink" : "text-dim hover:text-ink"}`}>{t}</button>)}</div>
             </div>

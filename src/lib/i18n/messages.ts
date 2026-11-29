@@ -1,3 +1,4 @@
+import { STUDIO } from "./studio-messages";
 export const LANGS = [
   { id: "en", native: "English", dir: "ltr" as const },
   { id: "fr", native: "Français", dir: "ltr" as const },
@@ -1501,7 +1502,8 @@ export const M: Record<string, Record<string, string>> = {
 
 export function t(lang: Lang, key: string, vars?: Record<string, string | number>) {
   const table = M[lang] ?? {};
-  let s = table[key] ?? key;
+  const extra = STUDIO[lang] ?? {};
+  let s = table[key] ?? extra[key] ?? key;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }

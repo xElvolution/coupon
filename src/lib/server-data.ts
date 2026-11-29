@@ -8,7 +8,7 @@ import type { Bump, MarketSnapshot, SnapshotResponse } from "./types";
 const HERMES = "https://hermes.pyth.network";
 const XSTOCKS = "https://api.xstocks.fi/api/v2/public/assets";
 
-interface PythPrice { price: number; publish: number }
+interface PythPrice { price: number; publish: number; conf: number }
 
 const PUSH_ORACLE = new PublicKey("pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT");
 const shard0 = Buffer.from([0, 0]);
@@ -27,7 +27,13 @@ export async function fetchPyth(ids: string[]): Promise<{ source: PythSource; pr
       if (!r.ok) throw new Error(`hermes ${r.status}`);
       const j = await r.json();
       const out: Record<string, PythPrice> = {};
-      for (const p of j.parsed ?? []) out[p.id] = { price: Number(p.price.price) * 10 ** p.price.expo, publish: p.price.publish_time };
+      for (const p of j.parsed ?? []) {
+        const id = String(p.id || "").replace(/^0x/, "");
+        const expo = p.price.expo;
+        const k = 10 ** expo;
+        out[id] = { price: Number(p.price.price) * k, publish: p.price.publish_time, conf: Number(p.price.conf ?? 0) * k };
+        if (p.id && p.id !== id) out[p.id] = out[id];
+      }
       if (Object.keys(out).length) return { source: "hermes", prices: out };
     } catch {
       /* fall through to the onchain Pyth accounts */
@@ -46,9 +52,11 @@ export async function fetchPyth(ids: string[]): Promise<{ source: PythSource; pr
     o += 32;
     if (feed !== ids[i]) return;
     const price = Number(d.readBigInt64LE(o));
+    const confRaw = Number(d.readBigUInt64LE(o + 8));
     const expo = d.readInt32LE(o + 16);
     const publish = Number(d.readBigInt64LE(o + 20));
-    out[ids[i]] = { price: price * 10 ** expo, publish };
+    const k = 10 ** expo;
+    out[ids[i]] = { price: price * k, publish, conf: confRaw * k };
   });
   return { source: "solana-pyth-receiver", prices: out };
 }
@@ -165,7 +173,7 @@ export async function cached<T>(key: string, ttlMs: number, fn: () => Promise<T>
 
 export async function buildSnapshot(): Promise<SnapshotResponse> {
   const errors: string[] = [];
-  const ids = MARKETS.map((m) => m.xFeed); // equity feeds are not used for pricing
+  const ids = Array.from(new Set(MARKETS.flatMap((m) => [m.xFeed, m.equityFeed])));
   // RPC reads run one after another: public endpoints reject bursts.
   const chainP = (async () => {
     const scaled = await cached("scaled", 60_000, () => fetchScaled(MARKETS.map((m) => m.mint))).catch((e) => { errors.push(String(e)); return {} as Record<string, ScaledConfig>; });
@@ -200,9 +208,9 @@ export async function buildSnapshot(): Promise<SnapshotResponse> {
     const fair = px != null ? px * ty : null;
     return {
       x: m.x, under: m.under, name: m.name, mint: m.mint, hue: m.hue,
-      equity: eq?.price ?? null, equityPublish: eq?.publish ?? null,
-      xPrice: px, xPublish: pxAt, priceSource,
-      pythX: xp?.price ?? null, pythXPublish: xp?.publish ?? null,
+      equity: eq?.price ?? null, equityPublish: eq?.publish ?? null, equityConf: eq?.conf ?? null,
+      xPrice: px, xPublish: pxAt, xConf: pythFresh ? (xp?.conf ?? null) : null, priceSource,
+      pythX: xp?.price ?? null, pythXPublish: xp?.publish ?? null, pythXConf: xp?.conf ?? null,
       multiplier: mult, rawMultiplier: sc?.multiplier ?? null, newMultiplier: sc?.newMultiplier ?? null, newMultiplierEffective: sc?.effective ?? null,
       bumps, bumpsSource,
       trailingYield: ty,

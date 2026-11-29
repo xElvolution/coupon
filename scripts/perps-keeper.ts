@@ -19,6 +19,7 @@ import { CouponVault } from "../src/lib/vault/sdk";
 import { DEPLOYMENT } from "../src/lib/vault/deployment";
 import { keypairSigner, sendPolling } from "../src/lib/predict/send";
 import type { PerpsRegistry } from "../src/lib/perps/config";
+import { liquidationAllowed } from "../src/lib/hours";
 
 const CLUSTER = (process.env.PERPS_CLUSTER || "local") as "local" | "devnet";
 const REG_PATH = `src/lib/perps/registry.${CLUSTER}.json`;
@@ -227,6 +228,9 @@ async function watchOnce() {
     const idx = accrued(m, now, cfg.params.fundBpsHour);
     const eq = p.collateral + pnl(p, px) + funding(p, idx);
     if (eq * 10_000n < p.size * BigInt(cfg.params.maintBps)) {
+      const spec = PERP_SPECS.find((x) => x.symbol === m.symbol);
+      const guard = liquidationAllowed(spec?.kind === "crypto" ? "crypto" : "xstock");
+      if (!guard.allowed) { log("weekend guard", m.symbol, "skip liquidation", guard.label); continue; }
       const ownerUsdc = getAssociatedTokenAddressSync(usdc, p.owner, true, TOKEN_2022);
       try {
         const sig = await send([ensureAta, client.liquidate(keeper.publicKey, keeperUsdc, p, priceAcc.get(m.address.toBase58())!, usdc, ownerUsdc)]);

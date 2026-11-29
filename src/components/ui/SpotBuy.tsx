@@ -12,6 +12,7 @@ import { USDC_MINT, SOL_MINT, type JupQuote } from "@/lib/jupiter";
 import { MAINNET_RPC_URL } from "@/lib/network";
 import { units, usd, pct } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { priceStatus, tradingOpen } from "@/lib/studio/band";
 
 type Side = "buy" | "sell";
 type Mode = "market" | "limit";
@@ -101,7 +102,7 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
   const w = useWallet();
   const { setVisible } = useWalletModal();
   const { assets } = useUniverse();
-  const { get } = useMarkets();
+  const { get, data: marketSnap } = useMarkets();
   const [side, setSide] = useState<Side>(initialSide);
   const [mode, setMode] = useState<Mode>("market");
   const [amt, setAmt] = useState("");
@@ -205,6 +206,9 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
     setAmt(v > 0 ? String(Math.floor(v * 1e6) / 1e6) : "0");
   };
 
+  const mk = get(tok.symbol) ?? marketSnap?.markets.find((x) => x.x === tok.symbol || x.under === tok.symbol);
+  const band = mk ? priceStatus(mk.pythX ?? mk.xPrice, mk.pythXConf ?? mk.xConf, mk.pythXPublish ?? mk.xPublish, /x$/.test(tok.symbol) ? "stock" : "crypto") : "live";
+  const bandOk = tradingOpen(band);
   const connected = !!w.publicKey;
   const short = n > 0 && connected && n > payBal + 1e-9;
   const cta = (() => {
@@ -213,10 +217,11 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
     if (short) return t("Not enough {symbol}", { symbol: pay.symbol });
     if (mode === "limit") return n > 0 && Number(limit) > 0 ? t("Place limit order") : t("Enter a limit price");
     if (qErr) return qErr;
+    if (!bandOk) return t("Trading paused");
     if (n > 0 && !quote) return t("Finding a price…");
     return side === "buy" ? t("Buy {symbol}", { symbol: tok.symbol }) : t("Sell {symbol}", { symbol: tok.symbol });
   })();
-  const canGo = connected && n > 0 && !short && !busy && (mode === "market" ? !!quote : Number(limit) > 0);
+  const canGo = connected && n > 0 && !short && !busy && bandOk && (mode === "market" ? !!quote : Number(limit) > 0);
   const go = !connected ? () => setVisible(true) : mode === "limit" ? goLimit : goMarket;
 
   return (
