@@ -11,6 +11,7 @@ export type MixLeg = {
   monthly: number;
   yield: number;
   nextAt: number | null;
+  cadenceDays: number | null;
 };
 
 /** Cost of $1 of stock's 12-month coupon, from the live ask (or fair). */
@@ -58,6 +59,7 @@ export function mixForTarget(monthlyUsd: number, markets: MarketSnapshot[], capU
     monthly: d.monthly * scale,
     yield: d.r.info.yield,
     nextAt: d.r.info.next?.at ?? null,
+    cadenceDays: d.r.info.cadenceDays,
   }));
   const totalCoupon = legs.reduce((s, l) => s + l.couponCost, 0);
   const totalNotional = legs.reduce((s, l) => s + l.notional, 0);

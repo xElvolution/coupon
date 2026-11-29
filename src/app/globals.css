@@ -272,3 +272,77 @@ html.light .hero-ticket {
   box-shadow: 0 24px 60px -36px rgba(0, 0, 0, 0.14);
 }
 html.light .hero-ticket .holo { mix-blend-mode: multiply; opacity: 0.22; }
+
+/* Income Autopilot only: Lexari-inspired depth (colored object, slab, grain, sheen), lime identity */
+.ap-hero-slab {
+  background: #5a7a12;
+  box-shadow: 0 18px 40px -20px rgba(200, 245, 96, 0.45);
+}
+.ap-hero {
+  background: linear-gradient(165deg, #243816 0%, #121c10 48%, #0b110c 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 40px rgba(200, 245, 96, 0.08);
+}
+.ap-grain::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.14; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='apn'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23apn)'/></svg>");
+}
+.ap-carpet {
+  background-image: radial-gradient(circle at 1px 1px, rgba(200, 245, 96, 0.14) 1px, transparent 1.5px);
+  background-size: 22px 22px; opacity: 0.55;
+}
+.ap-sheen {
+  background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.1) 45%, rgba(200,245,96,.14) 50%, transparent 62%);
+  background-size: 260% 100%;
+  animation: ap-sheen 7s ease-in-out infinite;
+  mix-blend-mode: screen;
+}
+@keyframes ap-sheen { 0%, 100% { background-position: 120% 0; } 50% { background-position: -20% 0; } }
+.ap-cta {
+  box-shadow: 0 5px 0 #7eab2a, 0 18px 40px -16px rgba(200, 245, 96, 0.5) !important;
+}
+.ap-cta:hover { transform: translateY(-2px); box-shadow: 0 7px 0 #7eab2a, 0 20px 44px -16px rgba(200, 245, 96, 0.55) !important; }
+.ap-cta:active { transform: translateY(3px); box-shadow: 0 2px 0 #7eab2a !important; }
+.ap-leg {
+  background:
+    linear-gradient(180deg, rgba(18, 24, 20, 0.92), rgba(10, 13, 16, 0.94)) padding-box,
+    linear-gradient(135deg, rgba(200, 245, 96, 0.6), rgba(200, 245, 96, 0.08) 42%, rgba(255, 255, 255, 0.06) 100%) border-box;
+  border: 1px solid transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 28px rgba(200, 245, 96, 0.07), 0 18px 40px -28px rgba(200, 245, 96, 0.35);
+}
+.ap-risk {
+  background: linear-gradient(180deg, rgba(18, 20, 16, 0.9), rgba(10, 12, 14, 0.94));
+  border: 1px solid rgba(200, 245, 96, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+@keyframes ap-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(200, 245, 96, 0.55); }
+  50% { transform: scale(1.18); box-shadow: 0 0 0 6px rgba(200, 245, 96, 0); }
+}
+.ap-pulse { animation: ap-pulse 1.8s ease-in-out infinite; }
+@keyframes ap-pulse-travel {
+  0% { left: 2%; opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { left: 98%; opacity: 0; }
+}
+.ap-pulse-travel { animation: ap-pulse-travel 4.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ap-pulse, .ap-pulse-travel, .ap-sheen { animation: none !important; }
+}
+html.light .ap-hero-slab { background: #9db84a; }
+html.light .ap-hero {
+  background: linear-gradient(165deg, #d8ee8a, #eef3dc 48%, #f4f7ec);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+html.light .ap-sheen { mix-blend-mode: multiply; opacity: 0.35; }
+html.light .ap-carpet { background-image: radial-gradient(circle at 1px 1px, rgba(18, 24, 16, 0.1) 1px, transparent 1.5px); }
+html.light .ap-leg {
+  background:
+    linear-gradient(180deg, #ffffff, #f5f7f1) padding-box,
+    linear-gradient(135deg, rgba(90, 140, 20, 0.55), rgba(18, 24, 16, 0.08) 42%, rgba(18, 24, 16, 0.06) 100%) border-box;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 14px 32px -20px rgba(0, 0, 0, 0.14);
+}
+html.light .ap-risk {
+  background: linear-gradient(180deg, #ffffff, #f4f6f0);
+  border-color: rgba(90, 140, 20, 0.28);
+}

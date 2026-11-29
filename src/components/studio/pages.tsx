@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { useI18n, localeOf } from "@/lib/i18n";
 import { useWallet, useWalletModal } from "@/lib/wallet";
@@ -17,6 +17,11 @@ import { PublicKey } from "@solana/web3.js";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { X_DECIMALS } from "@/lib/vault/sdk";
 import { buildAutopilot, buildCopyBuys, buildCappedOpen, buildFloorBuy, buildSplitSell, depOf, livePerp } from "./buildTx";
+import { useSparks } from "@/components/ui/kit";
+import {
+  AllocationBar, AutopilotError, AutopilotHero, AutopilotLoading, BudgetField,
+  LegCard, PresetChips, PulseTimeline, RiskCard, ScrollCue, useClockSession,
+} from "./AutopilotVisuals";
 
 function Shell({ title, info, children, cta, hero }: { title: string; info: ReactNode; children: ReactNode; cta?: ReactNode; hero?: ReactNode }) {
   return (
@@ -323,7 +328,7 @@ function useRunMix() {
 
 export function AutopilotPage() {
   const { t } = useI18n();
-  const { data: snap } = useMarkets();
+  const { data: snap, loading, error } = useMarkets();
   const [monthly, setMonthly] = useState("200");
   const [budget, setBudget] = useState("");
   const n = Number(monthly);
@@ -334,6 +339,21 @@ export function AutopilotPage() {
   const busy = v.tx.state === "signing" || v.tx.state === "confirming";
   const presets = [50, 100, 200, 500];
   const disabled = busy || !mix?.legs.length;
+  const sparks = useSparks();
+  const session = useClockSession();
+  const [edge, setEdge] = useState<"loading" | "error" | "connected" | null>(null);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hostname !== "127.0.0.1" && window.location.hostname !== "localhost") return;
+    const q = new URLSearchParams(window.location.search).get("edge");
+    if (q === "loading" || q === "error" || q === "connected") setEdge(q);
+  }, []);
+  const connected = w.connected || edge === "connected";
+  const sparkOf = (leg: { x: string; under: string }) => {
+    const row = sparks[leg.x] ?? sparks[leg.under] ?? sparks[`${leg.under}x`];
+    return row?.closes && row.closes.length >= 2 ? row.closes : undefined;
+  };
+  const priceOf = (x: string) => snap?.markets.find((m) => m.x === x)?.xPrice ?? null;
   return (
     <Shell
       title="Income Autopilot"
@@ -345,118 +365,50 @@ export function AutopilotPage() {
       }
     >
       <div>
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ type: "spring", stiffness: 380, damping: 28 }}>
-          <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">{t("Monthly income")}</div>
-          <label className="mt-2 flex items-baseline gap-1.5 border-b border-line pb-2 transition-colors focus-within:border-lime">
-            <span className="fig text-[28px] font-semibold text-dim">$</span>
-            <input
-              value={monthly}
-              onChange={(e) => setMonthly(e.target.value)}
-              inputMode="decimal"
-              aria-label={t("Monthly income")}
-              className="fig w-full bg-transparent text-[52px] font-semibold leading-none tracking-tight text-ink outline-none sm:text-[56px]"
-            />
-          </label>
-          <div className="mt-2 text-[13px] text-dim">{t("a month")}</div>
-          <div className="mt-4 flex gap-1.5">
-            {presets.map((p) => {
-              const on = monthly === String(p);
-              return (
-                <motion.button
-                  type="button"
-                  key={p}
-                  whileTap={{ scale: 0.95 }}
-                  transition={pressSpring}
-                  onClick={() => setMonthly(String(p))}
-                  className={`h-8 flex-1 rounded-full text-[12px] font-semibold ${on ? "bg-lime text-bg shadow-[0_8px_20px_-8px_rgba(200,245,96,0.85)]" : "border border-line text-dim"}`}
-                >
-                  ${p}
-                </motion.button>
-              );
-            })}
-          </div>
-        </motion.div>
+        {(edge === "loading" || (loading && !snap && edge !== "error")) && <AutopilotLoading />}
+        {(edge === "error" || (!loading && error && !snap)) && <AutopilotError message={error || t("Markets did not respond. Try again in a moment.")} />}
+        {edge !== "loading" && edge !== "error" && (snap || (!loading && !error)) && (
+          <AutopilotHero monthly={Number.isFinite(n) ? n : 0} typed={monthly} onTyped={setMonthly} mix={mix} session={session} />
+        )}
 
-        <div className="mt-7">
-          <div className="flex items-baseline justify-between gap-2">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">{t("USDC budget")}</div>
-            <div className="text-[11px] text-faint">{t("optional")}</div>
-          </div>
-          <label className="mt-2 flex items-baseline gap-1.5 border-b border-line pb-2 transition-colors focus-within:border-lime">
-            <span className="fig text-[18px] text-dim">$</span>
-            <input
-              value={budget}
-              onChange={(e) => setBudget(e.target.value)}
-              inputMode="decimal"
-              aria-label={t("USDC budget")}
-              className="fig w-full bg-transparent text-[22px] font-semibold leading-none tracking-tight text-ink outline-none"
-            />
-          </label>
+        <div className="mt-5">
+          <PresetChips value={monthly} presets={presets} onPick={(p) => setMonthly(String(p))} />
         </div>
 
-        {!snap && <div className="mt-8 text-[13px] text-dim">{t("Loading")}</div>}
-        {mix && mix.legs.length > 0 && (
-          <div className="mt-8">
-            <div className="flex h-1.5 overflow-hidden rounded-full bg-surface-3">
-              {mix.legs.map((l, i) => (
-                <div
-                  key={l.x}
-                  className="h-full bg-lime"
-                  style={{ width: `${Math.max(l.weight, 0) * 100}%`, opacity: Math.max(0.35, 1 - i * 0.11) }}
-                />
-              ))}
-            </div>
-            <div className="mt-2 divide-y divide-[color:var(--color-line)]">
-              {mix.legs.map((l) => (
-                <div key={l.x} className="flex items-center gap-3 py-3">
-                  <Logo symbol={l.under} size={28} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-[14px] font-semibold text-ink">{l.under}</span>
-                      <span className="fig text-[14px] font-semibold text-ink">{usd(l.couponCost)}</span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
-                        <div className="h-full rounded-full bg-lime" style={{ width: `${Math.max(l.weight, 0) * 100}%` }} />
-                      </div>
-                      <span className="fig w-10 shrink-0 text-right text-[11px] text-dim">{pct(l.weight, 0)}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl border border-line">
-              {([
-                ["Coupon cost", usd(mix.couponCost), true],
-                ["Worst case", usd(mix.worstCase), false],
-                ["Est. monthly", usd(mix.monthly), false],
-                ["Stock notional", usd(mix.notional, 0), false],
-              ] as const).map(([k, val, lime]) => (
-                <div key={k} className="border-line px-3.5 py-3 [&:nth-child(odd)]:border-r [&:nth-child(-n+2)]:border-b">
-                  <div className="text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">{t(k)}</div>
-                  <div className={`fig mt-1 text-[16px] font-semibold ${lime ? "text-lime" : "text-ink"}`}>{val}</div>
-                </div>
-              ))}
-            </div>
+        <div className="mt-5">
+          <BudgetField value={budget} onChange={setBudget} suggested={mix && mix.couponCost > 0 ? mix.couponCost : null} />
+        </div>
+
+        {edge !== "loading" && edge !== "error" && mix && mix.legs.length > 0 && <div className="mt-3"><ScrollCue /></div>}
+
+        {edge !== "loading" && edge !== "error" && mix && mix.legs.length > 0 && (
+          <div className="mt-6 space-y-3">
+            <AllocationBar legs={mix.legs} />
+            <PulseTimeline legs={mix.legs} />
+            {mix.legs.map((l, i) => (
+              <LegCard key={l.x} leg={l} price={priceOf(l.x)} spark={sparkOf(l)} index={i} />
+            ))}
+            <RiskCard mix={mix} session={session} />
           </div>
         )}
         {mix && mix.legs.length === 0 && <div className="mt-8"><EmptyNote>{t("No live yields to build a mix")}</EmptyNote></div>}
         {(empty || v.tx.state === "err") && <div className="mt-4"><EmptyNote>{empty ? t("Need shares to run") : v.tx.error}</EmptyNote></div>}
       </div>
 
-      {/* Spacer equals the fixed bar + dock so the fact grid can scroll fully into view. */}
-      <div className="-mb-28 h-[11.5rem] md:mb-0 md:h-6" aria-hidden />
+      {/* Spacer equals the fade + CTA + dock so the last card can scroll fully into view. */}
+      <div className="-mb-28 h-[12.5rem] md:mb-0 md:h-6" aria-hidden />
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:static md:inset-auto md:bottom-auto md:pointer-events-auto">
-        <div className="pointer-events-auto mx-auto max-w-[1440px] border-t border-line bg-bg/95 px-3 pt-3 pb-[calc(7.75rem+env(safe-area-inset-bottom))] backdrop-blur-xl md:border-0 md:bg-transparent md:px-0 md:pt-2 md:pb-0 md:backdrop-blur-none">
+        <div className="pointer-events-none h-16 bg-gradient-to-t from-bg via-bg/80 to-transparent md:hidden" />
+        <div className="pointer-events-auto mx-auto max-w-[1440px] bg-bg px-3 pt-1 pb-[calc(7.75rem+env(safe-area-inset-bottom))] md:bg-transparent md:px-0 md:pt-2 md:pb-0">
           <motion.button
             type="button"
             disabled={disabled}
             whileTap={disabled ? undefined : { scale: 0.95 }}
             transition={pressSpring}
             onClick={async () => { setEmpty(false); const r = await run(n, cap && Number.isFinite(cap) ? cap : undefined); if (r === "empty") setEmpty(true); }}
-            className={`btn btn-lime lime-glow flex h-12 w-full items-center justify-center text-[14px] font-semibold ${disabled ? "pointer-events-none opacity-40" : ""}`}
+            className={`btn btn-lime ap-cta flex h-12 w-full items-center justify-center text-[14px] font-semibold ${disabled ? "pointer-events-none opacity-40" : ""}`}
           >
-            {w.connected ? (busy ? t("Signing") : t("Start mix")) : t("Connect wallet")}
+            {connected ? (busy ? t("Signing") : t("Start mix")) : t("Connect wallet")}
           </motion.button>
         </div>
       </div>

@@ -47,7 +47,7 @@ export function Info({ title, children, className = "", size = 16 }: { title: st
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" aria-label={`About ${title}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }} className={`inline-grid shrink-0 place-items-center rounded-full text-faint transition-colors hover:text-lime ${className}`} style={{ width: size + 8, height: size + 8 }}>
+      <button type="button" aria-label={`About ${title}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }} className={`inline-grid shrink-0 place-items-center rounded-full text-dim transition-colors hover:text-lime ${className}`} style={{ width: Math.max(44, size + 8), height: Math.max(44, size + 8) }}>
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.01" strokeLinecap="round" /></svg>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title}>
