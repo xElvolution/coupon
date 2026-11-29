@@ -14,7 +14,7 @@ function rosette(c: number, R: number, r: number, d: number, steps = 1100) {
   return p;
 }
 
-export function Rosette({ size = 400, color = "currentColor", opacity = 0.06, rings = 4, className = "", spin = false }: { size?: number; color?: string; opacity?: number; rings?: number; className?: string; spin?: boolean }) {
+export function Rosette({ size = 400, color = "currentColor", opacity = 0.06, rings = 4, strokeWidth = 0.6, className = "", spin = false }: { size?: number; color?: string; opacity?: number; rings?: number; strokeWidth?: number; className?: string; spin?: boolean }) {
   const c = 200;
   const paths = Array.from({ length: rings }, (_, i) => {
     const R = 190 - i * 34;
@@ -23,7 +23,7 @@ export function Rosette({ size = 400, color = "currentColor", opacity = 0.06, ri
   return (
     <svg viewBox="0 0 400 400" width={size} height={size} className={`${spin ? "spin-slow" : ""} ${className}`} aria-hidden style={{ opacity }}>
       {paths.map((d, i) => (
-        <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.6} />
+        <path key={i} d={d} fill="none" stroke={color} strokeWidth={strokeWidth} />
       ))}
     </svg>
   );

@@ -81,11 +81,11 @@ async function ticketPng(code: string, shortLink: string) {
   const cx = x + tw - 80, cy = y + 120, cc = 200;
   g.save();
   g.translate(cx - cc, cy - cc);
-  g.fillStyle = "rgba(0,0,0,0.45)";
+  g.fillStyle = "rgba(0,0,0,0.40)";
   g.beginPath(); g.arc(cc, cc, 72, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = "rgba(200,245,96,0.28)";
-  g.lineWidth = 1.2;
-  for (let i = 0; i < 5; i++) {
+  g.strokeStyle = "rgba(200,245,96,0.16)";
+  g.lineWidth = 0.45;
+  for (let i = 0; i < 4; i++) {
     const R = 190 - i * 34;
     const pts = rosettePath(cc, R, Math.round(R / (6 + i * 2)), R * (0.24 + i * 0.03));
     g.beginPath();
@@ -282,8 +282,8 @@ export default function InvitePage() {
       >
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <span className="absolute right-6 top-10 h-32 w-32 rounded-full bg-black/55" />
-          <Rosette size={440} className="absolute -right-28 -top-24 text-lime" opacity={0.32} rings={6} />
-          <div className="absolute inset-x-0 top-0 h-36 bg-[radial-gradient(ellipse_at_80%_0%,rgba(200,245,96,0.16),transparent_70%)]" />
+          <Rosette size={520} className="absolute -right-36 -top-32 text-lime" opacity={0.15} rings={4} strokeWidth={0.4} />
+          <div className="absolute inset-x-0 top-0 h-36 bg-[radial-gradient(ellipse_at_80%_0%,rgba(200,245,96,0.08),transparent_70%)]" />
         </div>
 
         <div className="relative px-5 pb-2 pt-4">
