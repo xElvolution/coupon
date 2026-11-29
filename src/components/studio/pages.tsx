@@ -357,48 +357,7 @@ export { StrategiesPage } from "./quiet/StrategiesPage";
 
 export { CopilotPage } from "./quiet/CopilotPage";
 
-export function DivPredictPage() {
-  const { t } = useI18n();
-  const { data, loading, error } = useStudio();
-  const live = data?.dividendMarkets ?? [];
-  const featured = live.find((m) => !m.resolved && m.yes != null) ?? live.find((m) => m.yes != null);
-  const yesCents = featured?.yes != null ? Math.round(featured.yes * 100) : null;
-  const raises = (data?.markets ?? []).map((m) => ({
-    x: m.x,
-    under: m.under,
-    question: t("Will {symbol} raise its dividend?").replace("{symbol}", m.under),
-    last: m.lastPct,
-    prior: m.priorPct,
-  }));
-  return (
-    <Shell title="Dividend Predict" info={<p>{t("These markets settle against the real Token-2022 multiplier. A raise resolves YES if the next booked payout is larger than the last one.")}</p>}
-      hero={<HeroFigure label="Yes" value={yesCents ?? live.length} kind="int" suffix={yesCents != null ? "¢" : undefined} hint={<span>{live.length} {t("Open markets")}</span>} logos={raises.map((r) => r.x)} />}>
-      <NeedData loading={loading} error={error} ready={!!data}>
-        <div className="text-[12px] font-semibold text-faint">{t("Open markets")}</div>
-        {live.length === 0 && <EmptyNote>{t("No open dividend markets")}</EmptyNote>}
-        <div className="card overflow-hidden rounded-2xl">
-          {live.map((m) => (
-            <Link key={m.market} href={m.href} className="flex items-center gap-3 border-b border-white/[0.06] px-4 py-3 last:border-0 hover:bg-white/[0.03]">
-              <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-medium leading-snug text-ink">{m.question}</div>
-                <div className="text-[11px] text-faint">{m.resolved ? t("Settled") : new Date(m.endTs * 1000).toLocaleDateString()}</div>
-              </div>
-              <div className="num rounded-md bg-lime/15 px-2 py-1 text-[12px] font-semibold text-lime">{m.yes == null ? "-" : `${Math.round(m.yes * 100)}¢`}</div>
-            </Link>
-          ))}
-        </div>
-        <div className="pt-2 text-[12px] font-semibold text-faint">{t("Raise questions")}</div>
-        {raises.map((r) => (
-          <Card key={r.x} className="py-3">
-            <div className="flex items-center gap-2 text-[13px] font-medium text-ink"><Logo symbol={r.under} size={22} />{r.question}</div>
-            <div className="mt-1 text-[12px] text-dim">{t("Last payout")} {r.last != null ? pct(r.last) : "-"} · {t("Prior")} {r.prior != null ? pct(r.prior) : "-"}</div>
-          </Card>
-        ))}
-      </NeedData>
-      <Cta href="/app/predictions">{t("Open Predict")}</Cta>
-    </Shell>
-  );
-}
+export { DivPredictPage } from "./quiet/DivPredictPage";
 
 export { LeveragePage } from "./quiet/LeveragePage";
 
