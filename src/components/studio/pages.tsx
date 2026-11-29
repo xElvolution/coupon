@@ -280,30 +280,7 @@ export { PreIpoPage } from "./quiet/PreIpoPage";
 
 export { CopyPage } from "./quiet/CopyPage";
 
-export function MarginPage() {
-  const { t } = useI18n();
-  const totals = useTotals();
-  const { data } = useStudio();
-  const w = useWallet();
-  const { setVisible } = useWalletModal();
-  const equity = totals.total ?? 0;
-  const buying =
-    haircutValue("usdc", totals.cash ?? 0) +
-    haircutValue("share", totals.vaultHold ?? 0) +
-    haircutValue("coupon", totals.couponValue ?? 0) +
-    haircutValue("perp", totals.perpEquity ?? 0) +
-    haircutValue("predict", totals.predValue ?? 0);
-  const pool = data?.perps.poolNav;
-  return (
-    <Shell title="One Margin" info={<><p>{t("Shares, coupons, perps equity and Predict positions are valued together. Haircuts: stocks 95%, shares 90%, coupons 70%, Predict 80%.")}</p><p>{t("Posting non-USDC as perps margin uses the same account. Max loss on isolated perps stays the collateral you add.")}</p></>}
-      hero={<HeroFigure label="Account equity" value={equity} hint={<span>{t("Buying power")} {usd(buying)}</span>} />}>
-      {pool != null && Number.isFinite(pool) && <Card><Stat k="Perps pool" v={usd(pool)} /></Card>}
-      <Cta href={w.connected ? "/app/perps" : undefined} onClick={() => { if (!w.connected) setVisible(true); }}>
-        {w.connected ? t("Add collateral") : t("Connect wallet")}
-      </Cta>
-    </Shell>
-  );
-}
+export { MarginPage } from "./quiet/MarginPage";
 
 export { StrategiesPage } from "./quiet/StrategiesPage";
 
