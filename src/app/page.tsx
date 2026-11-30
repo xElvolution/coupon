@@ -53,7 +53,7 @@ export default function Home() {
             <span className="shrink-0 whitespace-nowrap rounded-full border border-line-2 px-3 py-1"><span className="micro !text-[10px] !tracking-[0.14em] text-dim">xStocks · Solana</span></span>
             <span className="micro hidden !text-[10px] text-faint sm:inline">Dividend stripping for tokenized equities</span>
           </div>
-          <h1 className="display h1 mt-6 !font-[480]">
+          <h1 className="display h1 mt-6">
             <span className="h-line block overflow-hidden pb-[0.06em]"><span className="block">Sell next year&apos;s</span></span>
             <span className="h-line block overflow-hidden pb-[0.1em]"><span className="block italic text-lime">dividends today.</span></span>
           </h1>

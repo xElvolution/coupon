@@ -96,7 +96,7 @@ export function AmountField({ label, value, onChange, max, suffix }: { label: st
         </button>
       </div>
       <div className="mt-2 flex min-w-0 items-center gap-3">
-        <input inputMode="decimal" size={1} aria-label={label} value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" className="num h-12 min-w-0 flex-1 bg-transparent text-[34px] text-ink outline-none placeholder:text-faint sm:text-4xl" />
+        <input inputMode="decimal" size={1} aria-label={label} value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} placeholder="0.00" className="display tab-num h-12 min-w-0 flex-1 bg-transparent text-[34px] text-ink outline-none placeholder:text-faint sm:text-4xl" />
         <span className="num shrink-0 whitespace-nowrap rounded-full border border-line-2 px-3 py-1.5 text-sm text-ink">{suffix}</span>
       </div>
     </div>

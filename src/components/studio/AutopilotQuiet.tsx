@@ -26,7 +26,7 @@ export function QuietHero({ monthly, typed, onTyped, mix }: { monthly: number; t
       <div className="mt-2 flex items-baseline gap-2">
         {editing || !ok ? (
           <label className="flex items-baseline">
-            <span className="fig text-[56px] font-medium leading-none tracking-[-0.04em] text-ink">$</span>
+            <span className="display tab-num text-[56px] leading-none text-ink">$</span>
             <input
               ref={ref}
               value={typed}
@@ -36,12 +36,12 @@ export function QuietHero({ monthly, typed, onTyped, mix }: { monthly: number; t
               inputMode="decimal"
               placeholder="0"
               aria-label={t("Monthly income")}
-              className="fig w-[4.2ch] bg-transparent text-[56px] font-medium leading-none tracking-[-0.04em] text-ink outline-none placeholder:text-faint"
+              className="display tab-num w-[4.2ch] bg-transparent text-[56px] leading-none text-ink outline-none placeholder:text-faint"
             />
           </label>
         ) : (
           <button type="button" onClick={() => setEditing(true)} aria-label={t("Edit monthly income")} className="min-h-11 text-left">
-            <RollNum value={monthly} className="text-[56px] font-medium tracking-[-0.04em] text-ink" />
+            <RollNum value={monthly} className="display tab-num text-[56px] leading-none text-ink" />
           </button>
         )}
         <span className="text-[20px] font-medium text-dim">/{t("mo")}</span>
@@ -185,7 +185,7 @@ export function QuietMix({ legs, priceOf }: { legs: MixLeg[]; priceOf: (x: strin
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{t("The mix")}</h2>
+        <h2 className="text-[17px] font-bold text-ink">{t("The mix")}</h2>
         <span className="text-[13px] text-dim">{legs.length} {t("stocks")}</span>
       </div>
       <div className="mt-3">
@@ -224,7 +224,7 @@ export function QuietRisks({ mix, session }: { mix: Mix; session: { session: Ses
   const { t } = useI18n();
   return (
     <div>
-      <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{t("Risks")}</h2>
+      <h2 className="text-[17px] font-bold text-ink">{t("Risks")}</h2>
       <div className="mt-2 space-y-2 text-[13px] leading-relaxed text-dim">
         <p>{t("If no dividend is paid this term, every coupon expires at zero and you lose")} <span className="fig font-medium text-ink">{usd(mix.worstCase)}</span>.</p>
         <p>{t("Start mix spends the coupon cost in USDC from your vault and needs shares the vault can split.")}</p>
@@ -254,7 +254,7 @@ export function QuietError({ message }: { message: string }) {
   return (
     <div className="pt-2">
       <div className="text-[15px] text-dim">{t("Monthly income")}</div>
-      <div className="mt-2 text-[28px] font-medium leading-tight tracking-[-0.02em] text-ink">{t("Live yields are unavailable")}</div>
+      <div className="display mt-2 text-[28px] leading-[0.95] text-ink">{t("Live yields are unavailable")}</div>
       <div className="mt-2 text-[15px] text-dim">{message}</div>
     </div>
   );

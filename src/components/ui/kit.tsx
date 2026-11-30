@@ -17,7 +17,7 @@ export function useNow(ms = 1000) {
 
 export function AssetChip({ kind, className = "" }: { kind: AssetKind; className?: string }) {
   return (
-    <span className={`inline-flex h-[15px] items-center rounded-[4px] px-1 text-[8.5px] font-semibold tracking-[0.06em] ${kind === "stock" ? "bg-stock/10 text-stock/80" : "bg-crypto/10 text-crypto/80"} ${className}`}>
+    <span className={`inline-flex h-[15px] items-center rounded-[4px] px-1 micro !text-[8px] ${kind === "stock" ? "bg-stock/10 text-stock/80" : "bg-crypto/10 text-crypto/80"} ${className}`}>
       {kind === "stock" ? "STOCK" : "CRYPTO"}
     </span>
   );

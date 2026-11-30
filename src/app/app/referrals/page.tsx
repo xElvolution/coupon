@@ -95,17 +95,23 @@ async function ticketPng(code: string, shortLink: string) {
   g.restore();
 
   g.fillStyle = LIME;
-  g.font = "700 28px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
+  g.font = "700 28px Figtree, ui-sans-serif, system-ui, sans-serif";
   g.letterSpacing = "8px";
   g.fillText("COUPON", x + 72, y + 110);
   g.letterSpacing = "0px";
 
   g.fillStyle = "#e8ece4";
-  g.font = "600 64px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
+  g.font = "800 64px 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif";
+  g.fontStretch = "semi-condensed";
+  g.letterSpacing = "-2.9px";
   g.fillText("Invite friends.", x + 72, y + 250);
   g.fillStyle = LIME;
-  g.font = "600 56px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
+  g.font = "800 56px 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif";
+  g.fontStretch = "semi-condensed";
+  g.letterSpacing = "-2.5px";
   g.fillText("Earn on every trade.", x + 72, y + 330);
+  g.letterSpacing = "0px";
+  g.fontStretch = "normal";
 
   // lime ticket
   const tx = x + 72, ty = y + 400;
@@ -121,7 +127,7 @@ async function ticketPng(code: string, shortLink: string) {
   g.beginPath(); g.moveTo(tx + 28, ty + 100); g.lineTo(tx + 332, ty + 100); g.stroke();
   g.setLineDash([]);
   g.fillStyle = "#0b0e12";
-  g.font = "700 22px Inter Tight, Inter, ui-sans-serif, system-ui, sans-serif";
+  g.font = "700 22px Figtree, ui-sans-serif, system-ui, sans-serif";
   g.letterSpacing = "6px";
   g.fillText("COUPON", tx + 40, ty + 64);
   g.letterSpacing = "0px";
@@ -244,6 +250,7 @@ export default function InvitePage() {
     if (!code || !shortLink) return;
     setBusy(true);
     try {
+      await document.fonts.load("800 64px 'Bricolage Grotesque'").catch(() => {});
       await document.fonts.ready.catch(() => {});
       const file = await ticketPng(code, shortLink);
       const can = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
@@ -358,7 +365,7 @@ export default function InvitePage() {
           </motion.div>
 
           <section className="mt-8">
-            <div className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("How it works")}</div>
+            <div className="mb-3 micro text-faint">{t("How it works")}</div>
             <div className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1">
               {STEPS.map((s, i) => (
                 <motion.div
@@ -379,7 +386,7 @@ export default function InvitePage() {
           </section>
 
           <section className="mt-8">
-            <div className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-faint">{t("Your referrals")}</div>
+            <div className="mb-3 micro text-faint">{t("Your referrals")}</div>
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
                 <div className="fig text-[22px] font-semibold leading-none text-ink">{friends}</div>

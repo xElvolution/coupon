@@ -66,7 +66,7 @@ export function Fact({ k, v }: { k: string; v: React.ReactNode }) {
 export function Title({ title, sub, info, right }: { title: React.ReactNode; sub?: React.ReactNode; info?: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="relative mb-6 text-center">
-      <h1 className="inline-flex items-center gap-1.5 text-[26px] font-semibold tracking-tight text-ink sm:text-[30px]">{title}{info}</h1>
+      <h1 className="display inline-flex items-center gap-1.5 text-[30px] leading-none text-ink sm:text-[36px]">{title}{info}</h1>
       {sub && <p className="mx-auto mt-1 max-w-md truncate text-[13px] text-dim">{sub}</p>}
       {right && <div className="absolute right-0 top-1 hidden md:block">{right}</div>}
     </div>

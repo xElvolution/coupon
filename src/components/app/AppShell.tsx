@@ -133,7 +133,7 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
           Total balance
           <Glyph d={hide ? "M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.6 9.6 0 0 0 4.4-1" : "M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z"} size={14} />
         </button>
-        <div className="fig mt-1 text-[28px] font-semibold leading-none text-ink">{money(totals.total, hide)}</div>
+        <div className="display tab-num mt-1 text-[30px] leading-none text-ink">{money(totals.total, hide)}</div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {w.connected ? (
             <>

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Inter_Tight, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
 import { getSnapshotFast } from "@/lib/cache";
@@ -8,9 +7,8 @@ import { getChainMarketsFast } from "@/lib/vault-cache";
 // Every page carries the last good market snapshot in its HTML, so numbers show on first paint.
 export const dynamic = "force-dynamic";
 
-const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", axes: ["opsz"], display: "swap" });
-const inter = Inter_Tight({ subsets: ["latin", "latin-ext"], variable: "--font-inter", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+// Self-hosted type (see globals.css). The latin files load first on every page.
+const FONTS = ["bricolage-grotesque-latin-wdth-normal", "figtree-latin-wght-normal", "martian-mono-latin-wght-normal"];
 
 export const metadata: Metadata = {
   title: "COUPON · Sell next year's dividends today",
@@ -24,8 +22,11 @@ const THEME_BOOT = `(function(){try{var t=localStorage.getItem("coupon.theme")||
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [initial, initialMarkets] = await Promise.all([getSnapshotFast(), getChainMarketsFast()]);
   return (
-    <html lang="en" suppressHydrationWarning className={`${fraunces.variable} ${inter.variable} ${mono.variable}`}>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} /></head>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        {FONTS.map((f) => <link key={f} rel="preload" href={`/fonts/${f}.woff2`} as="font" type="font/woff2" crossOrigin="anonymous" />)}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      </head>
       <body className="noise min-h-screen">
         <Providers initial={initial} initialMarkets={initialMarkets}>{children}</Providers>
       </body>

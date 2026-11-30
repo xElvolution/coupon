@@ -207,7 +207,7 @@ export function QHero({ label, figure, unit, sentence, aside }: { label: ReactNo
         {aside}
       </div>
       <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
-        <div className="text-[56px] font-medium leading-none tracking-[-0.04em] text-ink">{figure}</div>
+        <div className="display tab-num text-[56px] leading-none text-ink">{figure}</div>
         {unit && <span className="text-[20px] font-medium text-dim">{unit}</span>}
       </div>
       {sentence && <div className="mt-2 text-[15px] leading-snug text-dim">{sentence}</div>}
@@ -251,7 +251,7 @@ export function QSection({ title, aside, children }: { title?: ReactNode; aside?
     <section>
       {title && (
         <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>
+          <h2 className="text-[17px] font-bold text-ink">{title}</h2>
           {aside && <span className="text-[13px] text-dim">{aside}</span>}
         </div>
       )}
@@ -355,7 +355,7 @@ export function QError({ label, title, message }: { label: string; title: string
   return (
     <div className="pt-2">
       <div className="text-[15px] text-dim">{label}</div>
-      <div className="mt-2 text-[28px] font-medium leading-tight tracking-[-0.02em] text-ink">{title}</div>
+      <div className="display mt-2 text-[28px] leading-[0.95] text-ink">{title}</div>
       <div className="mt-2 text-[15px] text-dim">{message}</div>
     </div>
   );

@@ -275,7 +275,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
         </section>
 
         <div className="mt-8 flex items-center justify-between">
-          <h2 className="text-[16px] font-semibold text-ink">{a.listTitle ?? "Positions"}</h2>
+          <h2 className="text-[17px] font-bold text-ink">{a.listTitle ?? "Positions"}</h2>
           <div className="flex items-center text-dim">
             {onReader && <button onClick={onReader} className="flex h-8 items-center gap-1 rounded-full px-2 text-[12.5px] font-semibold hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>}
             <button aria-label="Help" onClick={() => setHelp(true)} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></svg></button>
@@ -391,7 +391,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
 
       <>
           <section className="mt-8 pb-8">
-<h2 className="text-[16px] font-semibold text-ink">Accounts</h2>
+<h2 className="text-[17px] font-bold text-ink">Accounts</h2>
             <div className="mt-1">
               {accounts.map((a) => (
                 <button key={a.id} onClick={() => setAcct(a.id)} className="flex w-full items-center justify-between py-3 text-left">

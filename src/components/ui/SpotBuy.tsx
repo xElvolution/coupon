@@ -243,7 +243,7 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
 
       <div className="mt-3 flex justify-center gap-6">
         {([["market", "Market"], ["limit", "Limit"]] as const).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setMode(k)} className={`relative pb-1.5 text-[15px] font-semibold ${mode === k ? "text-ink" : "text-faint"}`}>
+          <button key={k} type="button" onClick={() => setMode(k)} className={`relative pb-1.5 text-[15px] font-bold ${mode === k ? "text-ink" : "text-faint"}`}>
             {t(l)}
             {mode === k && <span className="absolute inset-x-0 -bottom-0 h-[2.5px] rounded-full bg-lime" />}
           </button>
@@ -258,7 +258,7 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
       {mode === "limit" && (
         <div className="mt-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
           <div className="text-[12px] text-dim">{t("Limit price (USD)")}</div>
-          <input inputMode="decimal" placeholder={px != null ? usd(px).replace("$", "") : "0.00"} value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))} className="fig mt-1 w-full bg-transparent text-[26px] font-semibold text-ink outline-none placeholder:text-faint" />
+          <input inputMode="decimal" placeholder={px != null ? usd(px).replace("$", "") : "0.00"} value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))} className="display tab-num mt-1 w-full bg-transparent text-[26px] text-ink outline-none placeholder:text-faint" />
         </div>
       )}
 
@@ -267,7 +267,7 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
           <span>{t("Amount")}</span>
           <button type="button" onClick={() => { setUnitPay(!unitPay); setAmt(""); }} className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] font-semibold text-ink">{unitPay ? pay.symbol : rec.symbol}</button>
         </div>
-        <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="fig mt-1 w-full bg-transparent text-[32px] font-semibold leading-none text-ink outline-none placeholder:text-faint" />
+        <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="display tab-num mt-1 w-full bg-transparent text-[32px] leading-none text-ink outline-none placeholder:text-faint" />
         <div className="mt-3 grid grid-cols-4 gap-1.5">
           {CHIPS.map((f) => (
             <button key={f} type="button" onClick={() => setChip(f)} className="h-8 rounded-full border border-white/10 text-[12px] font-semibold text-ink hover:border-lime/50 hover:text-lime">{f === 1 ? "Max" : `${f * 100}%`}</button>
