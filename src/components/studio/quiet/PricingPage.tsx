@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { useI18n, localeOf } from "@/lib/i18n";
 import { tradingOpen, updatedAt } from "@/lib/studio/band";
 import type { StudioMarket } from "@/lib/studio/types";

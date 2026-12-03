@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useMemo } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { useTotals } from "@/components/ui/useTotals";
 import { useNow } from "@/components/ui/kit";

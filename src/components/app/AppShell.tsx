@@ -176,6 +176,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const [account, setAccount] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [deposit, setDeposit] = useState(false);
+  // count in-app page views so Back can fall back to a parent route on a deep link
+  useEffect(() => { const w = window as unknown as { __couponNav?: number }; w.__couponNav = (w.__couponNav ?? 0) + 1; }, [path]);
   useEffect(() => {
     const d = () => setDeposit(true);
     window.addEventListener("coupon:deposit", d);

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { Portal } from "@/components/perps/parts";
 import { useI18n } from "@/lib/i18n";
 import { useWallet, useWalletModal } from "@/lib/wallet";

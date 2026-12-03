@@ -285,6 +285,9 @@ html.light .on-dark {
   --color-down: #ff8e78;
   --color-lime-2: #dcff8a;
   --color-share: #b0b0a8;
+  --color-warn: #f5b544;
+  --color-stock: #7ab8ff;
+  --color-crypto: #5ec8e5;
   color: var(--color-ink);
 }
 html.light .on-dark .text-lime, html.light .on-dark a:hover.text-lime { color: #c8f560; }

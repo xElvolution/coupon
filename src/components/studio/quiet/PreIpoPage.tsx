@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { useI18n } from "@/lib/i18n";
 import { Logo } from "@/components/perps/parts";
 import type { StudioPreIpo } from "@/lib/studio/types";

@@ -1,6 +1,7 @@
 "use client";
 import { useMemo } from "react";
-import { motion, useReducedMotion, useTime, useTransform } from "framer-motion";
+import { motion, useTime, useTransform } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 function gcd(a: number, b: number): number { return b ? gcd(b, a % b) : a; }
 function rosette(c: number, R: number, r: number, d: number, steps = 700) {

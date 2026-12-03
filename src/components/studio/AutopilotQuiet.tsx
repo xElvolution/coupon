@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { useI18n } from "@/lib/i18n";
 import { fmtDate } from "@/lib/dividends";
 import type { Session } from "@/lib/hours";

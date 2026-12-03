@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { Logo } from "@/components/perps/parts";
 import { useI18n } from "@/lib/i18n";
 import { usSession, type Session } from "@/lib/hours";

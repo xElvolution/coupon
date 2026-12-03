@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { useI18n, localeOf } from "@/lib/i18n";
 import { useStudio } from "../useStudio";
 import { usd } from "../ui";

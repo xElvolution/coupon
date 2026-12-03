@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { Logo } from "@/components/perps/parts";
 
 /** Spacing and type tokens taken from the seanaiux / Daily / Finora frames at 390px. */

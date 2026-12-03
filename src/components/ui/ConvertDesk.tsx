@@ -526,7 +526,7 @@ export default function ConvertDesk() {
         <div className="mt-3 flex justify-center">
           <div className="flex gap-1 rounded-full bg-surface-3 p-1">
             {([["d", "Dividend coupon"], ["p", "Price share"]] as const).map(([k, l]) => (
-              <button key={k} onClick={() => setKind(k)} className={`relative h-9 rounded-full px-4 text-[13px] font-semibold ${kind === k ? "text-ink" : "text-dim"}`}>
+              <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)} className={`relative h-9 rounded-full px-4 text-[13px] font-semibold ${kind === k ? "text-ink" : "text-dim"}`}>
                 {kind === k && <motion.span layoutId="cv-kind" className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.08)]" />}
                 <span className="relative">{t(l)}</span>
               </button>

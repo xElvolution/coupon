@@ -137,7 +137,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
   return (
     <div className="pb-20 md:pb-0">
       <div className="flex items-center gap-3">
-        <button onClick={() => router.back()} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-surface text-[17px] text-ink">‹</button>
+        <button onClick={() => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app/markets"))} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-surface text-[17px] text-ink">‹</button>
         <Logo symbol={a.symbol} size={36} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5"><span className="text-[17px] font-semibold text-ink">{a.ticker}</span><AssetChip kind={a.kind} /></div>

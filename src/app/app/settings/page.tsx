@@ -132,7 +132,7 @@ export default function Settings() {
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
       <div className="mx-auto max-w-[640px] px-5 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_auto] items-center">
-          <button aria-label="Back" onClick={() => router.back()} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <button aria-label="Back" onClick={() => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app"))} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
           <div className="text-center text-[17px] font-semibold text-ink">User Center</div>
           <div className="flex items-center text-dim">
             <button aria-label="Theme" onClick={() => setSheet("theme")} className="grid h-9 w-9 place-items-center rounded-full hover:text-ink"><Glyph d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></button>
