@@ -4,6 +4,7 @@ import { MarketsProvider } from "./useMarkets";
 import { VaultProvider } from "./useVault";
 import { TraderProvider } from "./predict/TraderProvider";
 import { I18nProvider } from "@/lib/i18n";
+import { CookieBanner } from "@/components/landing/Features";
 
 
 import type { SnapshotResponse } from "@/lib/types";
@@ -15,7 +16,7 @@ export default function Providers({ children, initial, initialMarkets }: { child
       <WalletProvider>
         <MarketsProvider initial={initial}>
           <VaultProvider initialMarkets={initialMarkets}>
-            <TraderProvider>{children}</TraderProvider>
+            <TraderProvider>{children}<CookieBanner /></TraderProvider>
           </VaultProvider>
         </MarketsProvider>
       </WalletProvider>
