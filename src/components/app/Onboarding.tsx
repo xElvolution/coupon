@@ -1,0 +1,178 @@
+"use client";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion, useTime, useTransform } from "framer-motion";
+import { useUniverse } from "@/components/ui/useUniverse";
+import { upcoming } from "@/components/dividends/parts";
+import { Logo, fmtPx } from "@/components/perps/parts";
+import { Rosette } from "@/components/Guilloche";
+import { useWalletModal } from "@/lib/wallet";
+import FlatIcon from "@/components/v3/FlatIcon";
+
+const KEY = "coupon.onboarded";
+
+const COPY = [
+  { chip: null as null | { icon: "convert" | "calendar" | "perps"; label: string }, h: ["Stocks and crypto,", "in one place."], p: "Hold Apple, the S&P 500 or SOL side by side. One USDC balance pays for all of it." },
+  { chip: { icon: "calendar" as const, label: "Dividends" }, h: ["Get paid", "just for holding."], p: "Many stocks share their profits. COUPON shows every payout date and pays yours in USDC." },
+  { chip: { icon: "convert" as const, label: "Trade" }, h: ["Trade any hour,", "from one balance."], p: "Buy spot, open perps, strip a stock's dividends or predict the next payout. Markets stay open 24/7 on Solana." },
+];
+
+function Float({ i, x, y, rot, w, seed, children }: { i: number; x: string; y: number; rot: number; w: number; seed: number; children: ReactNode }) {
+  const t = useTime();
+  const bob = useTransform(t, (v) => Math.sin(v / 1300 + seed) * 4);
+  return (
+    <motion.div initial={{ opacity: 0, scale: 0.82, y: y + 34, rotate: rot * 2, filter: "blur(8px)" }} animate={{ opacity: 1, scale: 1, y, rotate: rot, filter: "blur(0px)" }}
+      transition={{ type: "spring", stiffness: 170, damping: 18, delay: 0.12 + i * 0.09 }} style={{ position: "absolute", left: x, top: 0, width: w }}>
+      <motion.div style={{ y: bob }} className="rounded-[22px] bg-white p-3.5 shadow-[0_0_0_1px_rgba(18,18,17,0.04),0_22px_40px_-22px_rgba(30,40,10,0.38)]">{children}</motion.div>
+    </motion.div>
+  );
+}
+
+function Blob() {
+  const t = useTime();
+  const br = useTransform(t, (v) => { const a = (k: number) => 50 + Math.sin(v / 1700 + k) * 9; return `${a(0)}% ${100 - a(1)}% ${a(2)}% ${100 - a(3)}% / ${a(4)}% ${a(5)}% ${100 - a(6)}% ${100 - a(7)}%`; });
+  const rot = useTransform(t, (v) => v / 120);
+  return <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className="absolute left-1/2 top-[70px] -ml-[118px] h-[236px] w-[236px] bg-lime" style={{ borderRadius: br, rotate: rot }} />;
+}
+
+function Visual({ n }: { n: number }) {
+  const { assets } = useUniverse();
+  const by = (s: string) => assets.find((a) => a.symbol === s || a.ticker === s);
+  const aapl = by("AAPLx"), sol = by("SOL"), spy = by("SPYx");
+  const ups = useMemo(() => upcoming(assets).slice(0, 2), [assets]);
+  const px = (a?: { price: number | null }) => (a?.price ? `$${fmtPx(a.price)}` : "");
+  const chg = (c?: number | null) => (c == null ? "" : `${c >= 0 ? "+" : "\u2212"}${Math.abs(c * 100).toFixed(2)}%`);
+  if (n === 0) return (
+    <>
+      <Blob />
+      <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 160, damping: 16, delay: 0.1 }}
+        className="absolute left-1/2 top-[132px] -ml-[62px] grid h-[124px] w-[124px] place-items-center overflow-hidden rounded-full bg-[#161615] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.5)]">
+        <Rosette size={190} className="absolute text-lime" opacity={0.45} rings={3} strokeWidth={0.45} spin />
+        <svg className="relative" width="52" height="38" viewBox="0 0 56 40" aria-hidden><path d="M6 2h44a4 4 0 0 1 4 4v8a6 6 0 0 0 0 12v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4v-8a6 6 0 0 0 0-12V6a4 4 0 0 1 4-4z" fill="#c8f560" /><path d="M25 13.2a7.2 7.2 0 1 0 0 13.6" fill="none" stroke="#111" strokeWidth="4.6" strokeLinecap="round" /><path d="M35 9.5v3.6m0 5.4v3.6m0 5.4v3.6" stroke="#111" strokeWidth="3.6" strokeLinecap="round" /></svg>
+      </motion.div>
+      <Float i={0} x="2%" y={22} rot={-7} w={152} seed={0}>
+        <div className="flex items-center gap-2"><Logo symbol="AAPLx" size={28} /><div className="text-[13.5px] font-bold text-ink">Apple</div></div>
+        <div className="num mt-2.5 text-[22px] font-extrabold tracking-[-0.04em] text-ink">{px(aapl) || "AAPLx"}</div>
+        <div className={`num text-[12.5px] font-semibold ${(aapl?.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>{chg(aapl?.change24h)}</div>
+      </Float>
+      <Float i={1} x="52%" y={236} rot={6} w={152} seed={2}>
+        <div className="flex items-center gap-2"><Logo symbol="SOL" size={28} /><div className="text-[13.5px] font-bold text-ink">Solana</div></div>
+        <div className="num mt-2.5 text-[22px] font-extrabold tracking-[-0.04em] text-ink">{px(sol) || "SOL"}</div>
+        <div className={`num text-[12.5px] font-semibold ${(sol?.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>{chg(sol?.change24h)}</div>
+      </Float>
+      <Float i={2} x="58%" y={34} rot={5} w={132} seed={4}>
+        <div className="text-[12.5px] text-dim">One balance</div>
+        <div className="mt-2 flex gap-1">
+          <span className="grid h-[26px] flex-1 place-items-center rounded-full bg-[#161615] text-[12px] font-semibold text-white">Stocks</span>
+          <span className="grid h-[26px] flex-1 place-items-center rounded-full bg-[#f3f2ee] text-[12px] font-semibold text-dim">Crypto</span>
+        </div>
+      </Float>
+    </>
+  );
+  if (n === 1) {
+    const rows = ups.length ? ups.map((u) => ({ sym: u.a.symbol, name: u.a.name, sub: `Next payout ${new Date(u.next.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`, y: `${(u.d.yield * 100).toFixed(2)}% a year` })) : [{ sym: "SPYx", name: spy?.name ?? "S&P 500", sub: "Next payout", y: "" }, { sym: "AAPLx", name: aapl?.name ?? "Apple", sub: "Next payout", y: "" }];
+    return (
+      <>
+        <Blob />
+        <Float i={0} x="6%" y={46} rot={-5} w={248} seed={0}><PayRow r={rows[0]} /></Float>
+        <Float i={1} x="18%" y={136} rot={3} w={248} seed={1.5}><PayRow r={rows[1] ?? rows[0]} /></Float>
+        <Float i={2} x="44%" y={232} rot={-4} w={168} seed={3}>
+          <div className="flex items-center gap-2 text-[13px] font-bold text-ink"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#161615] text-lime"><FlatIcon name="calendar" size={15} /></span>Paid in USDC</div>
+          <div className="mt-1.5 text-[12px] text-dim">Straight to your balance</div>
+        </Float>
+      </>
+    );
+  }
+  return (
+    <>
+      <Blob />
+      <Float i={0} x="6%" y={40} rot={-5} w={178} seed={0}>
+        <div className="flex items-center justify-between"><span className="text-[13.5px] font-bold text-ink">Spot</span><span className="num text-[12px] text-dim">{aapl?.ticker ?? "AAPL"}</span></div>
+        <div className="mt-2 flex gap-1.5"><span className="grid h-8 flex-1 place-items-center rounded-full bg-lime text-[12.5px] font-bold text-[#121a02]">Buy</span><span className="grid h-8 flex-1 place-items-center rounded-full bg-[#f3f2ee] text-[12.5px] font-bold text-dim">Sell</span></div>
+      </Float>
+      <Float i={1} x="46%" y={118} rot={5} w={170} seed={2}>
+        <div className="text-[13.5px] font-bold text-ink">Perps</div>
+        <div className="mt-1 text-[12px] text-dim">Long or short, up to 10x</div>
+      </Float>
+      <Float i={2} x="8%" y={210} rot={-3} w={176} seed={4}>
+        <div className="text-[13.5px] font-bold text-ink">Coupon strips</div>
+        <div className="mt-1 text-[12px] text-dim">Sell next year&apos;s dividends today</div>
+      </Float>
+      <Float i={3} x="50%" y={262} rot={4} w={150} seed={5}>
+        <div className="text-[13.5px] font-bold text-ink">Predict</div>
+        <div className="mt-1 text-[12px] text-dim">Will the payout rise?</div>
+      </Float>
+    </>
+  );
+}
+
+function PayRow({ r }: { r: { sym: string; name: string; sub: string; y: string } }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <Logo symbol={r.sym} size={36} />
+      <div className="min-w-0 flex-1"><div className="truncate text-[13.5px] font-bold text-ink">{r.name}</div><div className="mt-0.5 text-[12px] text-dim">{r.sub}</div></div>
+      <div className="num text-[12.5px] font-bold text-up">{r.y}</div>
+    </div>
+  );
+}
+
+/** Three plain screens shown once before first entry. Swipe, tap Continue, or skip with Log in. */
+export default function Onboarding() {
+  const [open, setOpen] = useState(false);
+  const [n, setN] = useState(0);
+  const dir = useRef(1);
+  const { setVisible } = useWalletModal();
+  useEffect(() => {
+    try { if (!localStorage.getItem(KEY) || new URLSearchParams(location.search).get("onboarding") === "1") setOpen(true); } catch { /* storage blocked */ }
+  }, []);
+  const done = () => { try { localStorage.setItem(KEY, "1"); } catch { /* storage blocked */ } setOpen(false); };
+  const go = (k: number) => { dir.current = k >= n ? 1 : -1; setN(Math.max(0, Math.min(2, k))); };
+  const next = () => (n < 2 ? go(n + 1) : done());
+  const c = COPY[n];
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div key="ob" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, filter: "blur(8px)" }} transition={{ duration: 0.35 }} className="fixed inset-0 z-[200] flex justify-center bg-[#e4e3de]">
+          <div className="relative flex h-full w-full max-w-[440px] flex-col overflow-hidden bg-bg pt-[max(env(safe-area-inset-top),14px)]">
+            <div className="relative flex-1 overflow-hidden">
+              <AnimatePresence mode="popLayout" initial={false} custom={dir.current}>
+                <motion.div key={n} custom={dir.current}
+                  variants={{ enter: (d: number) => ({ x: d * 240, opacity: 0 }), center: { x: 0, opacity: 1 }, exit: (d: number) => ({ x: -d * 240, opacity: 0 }) }}
+                  initial="enter" animate="center" exit="exit" transition={{ x: { type: "spring", stiffness: 240, damping: 30 }, opacity: { duration: 0.28 } }}
+                  drag="x" dragSnapToOrigin dragElastic={0.5} dragConstraints={{ left: 0, right: 0 }} style={{ touchAction: "pan-y" }}
+                  onDragEnd={(_, i) => { const d = i.offset.x + i.velocity.x * 0.2; if (d < -70) go(n + 1); else if (d > 70) go(n - 1); }}
+                  className="absolute inset-0 flex flex-col px-6">
+                  <div className="flex flex-1 items-center"><div className="relative -mx-2 h-[352px] w-full shrink-0"><Visual n={n} /></div></div>
+                  <motion.div initial={{ opacity: 0, y: 16, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ duration: 0.55, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}>
+                    <div className="mt-1 h-8">
+                      {c.chip && <span className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#e7e6e1] pl-2.5 pr-3.5 text-[13.5px] font-semibold text-ink"><FlatIcon name={c.chip.icon} size={15} />{c.chip.label}</span>}
+                    </div>
+                    <h1 className="mt-3.5 text-[36px] font-extrabold leading-[1.02] tracking-[-0.05em] text-ink min-[400px]:text-[40px]">{c.h[0]}<br />{c.h[1]}</h1>
+                    <p className="mt-3.5 max-w-[330px] text-[16px] leading-[1.45] text-dim">{c.p}</p>
+                  </motion.div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+            <div className="px-5 pb-[max(env(safe-area-inset-bottom),22px)]">
+              <div className="mb-5 flex justify-center gap-1.5">
+                {[0, 1, 2].map((k) => (
+                  <motion.button key={k} aria-label={`Step ${k + 1}`} onClick={() => go(k)} animate={{ width: k === n ? 22 : 7, backgroundColor: k === n ? "#161615" : "#cfcec8" }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="h-[7px] rounded-full" />
+                ))}
+              </div>
+              <motion.button whileTap={{ scale: 0.97 }} transition={{ type: "spring", stiffness: 520, damping: 22 }} onClick={next} className="relative flex h-[60px] w-full items-center justify-center rounded-full bg-[#161615] text-[16.5px] font-bold text-white">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span key={n === 2 ? "go" : "next"} initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -18, opacity: 0 }}>{n === 2 ? "Get started" : "Continue"}</motion.span>
+                </AnimatePresence>
+                <span className="absolute right-[7px] top-[7px] grid h-[46px] w-[46px] place-items-center rounded-full bg-white text-[#161615]">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </span>
+              </motion.button>
+              <div className="mt-4 text-center text-[14px] text-dim">
+                Already have an account? <button onClick={() => { done(); setVisible(true); }} className="font-bold text-ink">Log in</button>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

@@ -243,7 +243,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
           <div />
         </div>
 
-        <section className="relative mt-6 overflow-hidden rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
+        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
           <NetGrid />
           <div className="relative">
           <div className="flex items-center justify-end"><Wordmark /></div>
@@ -344,7 +344,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
             </>
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="mt-5 h-16 w-auto" />
+            <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="logo-dark mt-5 h-16 w-auto" /><img src="/coupon-logo-light.png" alt="COUPON" width={200} height={64} className="logo-light mt-5 h-16 w-auto" />
           )}
         </div>
         <div className="relative z-10 w-full">
@@ -357,7 +357,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
 
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
-      <section className="relative overflow-hidden rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
+      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
         <NetGrid />
         <div className="relative">
         <>

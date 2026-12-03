@@ -19,6 +19,7 @@ import { useWallet } from "@/lib/wallet";
 import { useWalletModal } from "@/lib/wallet";
 import { useTotals } from "../ui/useTotals";
 import { useI18n } from "@/lib/i18n";
+import Onboarding from "./Onboarding";
 
 type NavItem = { href: string; label: string; icon: string; match: string[] };
 
@@ -239,7 +240,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <main className="relative z-10 mx-auto max-w-[1440px] px-3 pb-dock pt-4 sm:px-5 md:pt-8">{children}</main>
 
       <nav className="dock-bottom fixed inset-x-4 z-50 mx-auto max-w-[440px] md:hidden" aria-label="Main">
-        <div className="flex h-[66px] items-end justify-around rounded-[26px] border border-white/10 bg-bg px-2 pb-[7px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
+        <div className="dock-pill on-dark flex h-[66px] items-end justify-around rounded-[33px] border border-white/10 bg-bg px-2 pb-[7px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
           {NAV.map((n) => {
             const on = active(n);
             if (n.href === "/app/trade")
@@ -262,6 +263,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
+      <Onboarding />
       <SearchSheet open={search} onClose={() => setSearch(false)} />
       <AccountSheet open={account} onClose={() => setAccount(false)} />
       <DepositSheet open={deposit} onClose={() => setDeposit(false)} />

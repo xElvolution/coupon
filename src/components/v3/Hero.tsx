@@ -10,6 +10,7 @@ import type { Asset } from "@/components/ui/useUniverse";
 import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
 import FlatIcon from "./FlatIcon";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { Eye, Info, money, useHidden } from "./ui";
 import { useI18n } from "@/lib/i18n";
 
@@ -54,7 +55,8 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
   return (
     <div className="relative mx-auto w-full max-w-[760px]">
       <motion.div onPointerMove={onMove} onPointerLeave={() => mx.set(0)} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="relative">
-        <div ref={tk} className="hero-ticket relative overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(150deg,rgba(28,36,26,0.92),rgba(12,16,20,0.94)_45%,rgba(10,13,17,0.96))] shadow-[0_30px_80px_-40px_rgba(200,245,96,0.3)]">
+        <div ref={tk} className="hero-ticket on-dark relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(150deg,rgba(28,36,26,0.92),rgba(12,16,20,0.94)_45%,rgba(10,13,17,0.96))] shadow-[0_30px_80px_-40px_rgba(200,245,96,0.3)]">
+          <NetGrid />
           <div className="holo absolute inset-0 opacity-40 mix-blend-screen" />
           <motion.div className="absolute inset-0" style={{ background: glare }} />
           <div className="sweep absolute inset-0" />

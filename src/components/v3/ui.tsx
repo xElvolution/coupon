@@ -24,7 +24,7 @@ export function Sheet({ open, onClose, title, header, children, wide = false, ta
             transition={{ type: "spring", stiffness: 420, damping: 36 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.35 }} onDragEnd={(_, i) => i.offset.y > 110 && onClose()}
             onClick={(e) => e.stopPropagation()}
-            className={`${opaque ? "border border-white/[0.09] bg-[#0e1217]" : "glass-strong"} relative flex ${tall ? "h-[92svh] max-h-[92svh]" : "max-h-[86svh]"} w-full flex-col overflow-hidden rounded-t-[28px] pt-3 md:rounded-[28px] ${wide ? "md:max-w-[560px]" : "md:max-w-[440px]"}`}
+            className={`${opaque ? "on-dark border border-white/[0.09] bg-[#0e1217]" : "glass-strong"} relative flex ${tall ? "h-[92svh] max-h-[92svh]" : "max-h-[86svh]"} w-full flex-col overflow-hidden rounded-t-[28px] pt-3 md:rounded-[28px] ${wide ? "md:max-w-[560px]" : "md:max-w-[440px]"}`}
           >
             <div className="shrink-0 px-5">
               <div className="mx-auto mb-3 h-[5px] w-12 rounded-full bg-white/35 md:hidden" />
