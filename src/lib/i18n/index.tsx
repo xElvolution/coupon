@@ -53,12 +53,12 @@ const I18nCtx = createContext<Ctx | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
-  const [theme, setThemeState] = useState<Theme>("dark");
-  const [mode, setMode] = useState<"light" | "dark">("dark");
+  const [theme, setThemeState] = useState<Theme>("light");
+  const [mode, setMode] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     let l: Lang = "en";
-    let th: Theme = "dark";
+    let th: Theme = "light";
     try {
       const storedL = localStorage.getItem(LANG_KEY);
       const storedT = localStorage.getItem(THEME_KEY);

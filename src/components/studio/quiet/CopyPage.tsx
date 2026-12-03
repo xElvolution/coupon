@@ -88,7 +88,7 @@ function CopySheet({ leader, open, onClose, typed, onTyped, connected, busy, err
               </div>
               <div className="mt-6 text-[15px] text-dim">{t("You put in")}</div>
               <label className="mt-2 flex items-baseline gap-2">
-                <span className="text-[56px] font-medium leading-none tracking-[-0.04em] text-ink">
+                <span className="display tab-num text-[56px] leading-none text-ink">
                   <span className="fig">$</span>
                   <input value={typed} onChange={(e) => onTyped(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="0" aria-label={t("You put in")}
                     style={{ width: `${Math.max(1, typed.length) * 0.62 + 0.1}em` }} className="fig bg-transparent leading-none tracking-[-0.04em] text-ink outline-none placeholder:text-faint" />

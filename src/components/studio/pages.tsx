@@ -10,7 +10,7 @@ import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { buildAutopilot } from "./buildTx";
-import { QHero, RollNum, receipt, useClockSession } from "./quiet/kit";
+import { receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
 
 function Shell({ title, info, children, cta, hero }: { title: string; info: ReactNode; children: ReactNode; cta?: ReactNode; hero?: ReactNode }) {
@@ -58,7 +58,6 @@ const GROUPS: { title: string; items: { href: string; title: string; icon: FlatN
 
 export function ProductsHub() {
   const { t } = useI18n();
-  const count = GROUPS.reduce((n, g) => n + g.items.length, 0);
   return (
     <div className="space-y-8 pb-28">
       <StudioHeader
@@ -72,10 +71,9 @@ export function ProductsHub() {
           </>
         }
       />
-      <QHero label={t("Tools")} figure={<RollNum value={count} prefix="" decimals={0} />} sentence={t("Live prices, the coupon vault, perps and Predict")} />
       {GROUPS.map((g, gi) => (
         <section key={g.title}>
-          <h2 className="mb-3 text-[17px] font-semibold tracking-[-0.01em] text-ink">{t(g.title)}</h2>
+          <h2 className="mb-3 text-[17px] font-bold text-ink">{t(g.title)}</h2>
           <div className="grid grid-cols-2 gap-2">
             {g.items.map((p, i) => (
               <motion.div

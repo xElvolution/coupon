@@ -19,6 +19,7 @@ import { useWallet } from "@/lib/wallet";
 import { useWalletModal } from "@/lib/wallet";
 import { useTotals } from "../ui/useTotals";
 import { useI18n } from "@/lib/i18n";
+import Onboarding from "./Onboarding";
 
 type NavItem = { href: string; label: string; icon: string; match: string[] };
 
@@ -133,7 +134,7 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
           Total balance
           <Glyph d={hide ? "M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.6 9.6 0 0 0 4.4-1" : "M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6zM12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z"} size={14} />
         </button>
-        <div className="fig mt-1 text-[28px] font-semibold leading-none text-ink">{money(totals.total, hide)}</div>
+        <div className="display tab-num mt-1 text-[30px] leading-none text-ink">{money(totals.total, hide)}</div>
         <div className="mt-4 grid grid-cols-2 gap-2">
           {w.connected ? (
             <>
@@ -239,7 +240,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <main className="relative z-10 mx-auto max-w-[1440px] px-3 pb-dock pt-4 sm:px-5 md:pt-8">{children}</main>
 
       <nav className="dock-bottom fixed inset-x-4 z-50 mx-auto max-w-[440px] md:hidden" aria-label="Main">
-        <div className="flex h-[66px] items-end justify-around rounded-[26px] border border-white/10 bg-bg px-2 pb-[7px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
+        <div className="dock-pill on-dark flex h-[66px] items-end justify-around rounded-[33px] border border-white/10 bg-bg px-2 pb-[7px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
           {NAV.map((n) => {
             const on = active(n);
             if (n.href === "/app/trade")
@@ -262,6 +263,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </nav>
 
+      <Onboarding />
       <SearchSheet open={search} onClose={() => setSearch(false)} />
       <AccountSheet open={account} onClose={() => setAccount(false)} />
       <DepositSheet open={deposit} onClose={() => setDeposit(false)} />

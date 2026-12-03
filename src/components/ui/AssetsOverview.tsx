@@ -243,7 +243,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
           <div />
         </div>
 
-        <section className="relative mt-6 overflow-hidden rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
+        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
           <NetGrid />
           <div className="relative">
           <div className="flex items-center justify-end"><Wordmark /></div>
@@ -275,7 +275,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
         </section>
 
         <div className="mt-8 flex items-center justify-between">
-          <h2 className="text-[16px] font-semibold text-ink">{a.listTitle ?? "Positions"}</h2>
+          <h2 className="text-[17px] font-bold text-ink">{a.listTitle ?? "Positions"}</h2>
           <div className="flex items-center text-dim">
             {onReader && <button onClick={onReader} className="flex h-8 items-center gap-1 rounded-full px-2 text-[12.5px] font-semibold hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>}
             <button aria-label="Help" onClick={() => setHelp(true)} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></svg></button>
@@ -343,8 +343,10 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
               <div className="fig mt-6 text-[30px] font-bold leading-tight text-ink">{hint!.label}</div>
             </>
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="mt-5 h-16 w-auto" />
+            <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="logo-dark mt-5 h-16 w-auto" /><img src="/coupon-logo-light.png" alt="COUPON" width={200} height={64} className="logo-light mt-5 h-16 w-auto" />
+            </>
           )}
         </div>
         <div className="relative z-10 w-full">
@@ -357,7 +359,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
 
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
-      <section className="relative overflow-hidden rounded-[22px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
+      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
         <NetGrid />
         <div className="relative">
         <>
@@ -391,7 +393,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
 
       <>
           <section className="mt-8 pb-8">
-<h2 className="text-[16px] font-semibold text-ink">Accounts</h2>
+<h2 className="text-[17px] font-bold text-ink">Accounts</h2>
             <div className="mt-1">
               {accounts.map((a) => (
                 <button key={a.id} onClick={() => setAcct(a.id)} className="flex w-full items-center justify-between py-3 text-left">

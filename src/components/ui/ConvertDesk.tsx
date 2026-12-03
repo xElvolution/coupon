@@ -488,7 +488,7 @@ export default function ConvertDesk() {
         </div>
         <div className="mt-2 flex items-center gap-3">
           {side === "pay" ? (
-            <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="fig min-w-0 flex-1 bg-transparent text-[34px] font-semibold leading-none text-ink outline-none placeholder:text-faint" />
+            <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="display tab-num min-w-0 flex-1 bg-transparent text-[34px] leading-none text-ink outline-none placeholder:text-faint" />
           ) : (
             <div className={`fig min-w-0 flex-1 truncate text-[34px] font-semibold leading-none ${out > 0 ? "text-ink" : "text-faint"}`}>{showAmt}</div>
           )}
@@ -508,7 +508,7 @@ export default function ConvertDesk() {
         {showLimit ? (
           <div className="flex justify-center gap-6">
             {([["market", "Market"], ["limit", "Limit"]] as const).map(([k, l]) => (
-              <button key={k} onClick={() => setMode(k)} className={`relative pb-1.5 text-[15px] font-semibold ${mode === k ? "text-ink" : "text-faint"}`}>
+              <button key={k} onClick={() => setMode(k)} className={`relative pb-1.5 text-[15px] font-bold ${mode === k ? "text-ink" : "text-faint"}`}>
                 {l}
                 {mode === k && <motion.span layoutId="cv-mode" className="absolute inset-x-0 -bottom-0 h-[2.5px] rounded-full bg-lime" />}
               </button>
@@ -537,7 +537,7 @@ export default function ConvertDesk() {
         {mode === "limit" && (
           <div className="mt-3 rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4">
             <div className="text-[12.5px] text-dim">{t("Limit price (USD)")}</div>
-            <input inputMode="decimal" placeholder="0.00" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))} className="fig mt-1 w-full bg-transparent text-[28px] font-semibold text-ink outline-none placeholder:text-faint" />
+            <input inputMode="decimal" placeholder="0.00" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))} className="display tab-num mt-1 w-full bg-transparent text-[28px] text-ink outline-none placeholder:text-faint" />
             <div className="mt-1 text-[12.5px] text-faint">Order waits on chain until this price is reached.</div>
           </div>
         )}

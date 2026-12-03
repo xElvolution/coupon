@@ -10,6 +10,7 @@ import type { Asset } from "@/components/ui/useUniverse";
 import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
 import FlatIcon from "./FlatIcon";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { Eye, Info, money, useHidden } from "./ui";
 import { useI18n } from "@/lib/i18n";
 
@@ -54,20 +55,21 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
   return (
     <div className="relative mx-auto w-full max-w-[760px]">
       <motion.div onPointerMove={onMove} onPointerLeave={() => mx.set(0)} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="relative">
-        <div ref={tk} className="hero-ticket relative overflow-hidden rounded-[24px] border border-white/10 bg-[linear-gradient(150deg,rgba(28,36,26,0.92),rgba(12,16,20,0.94)_45%,rgba(10,13,17,0.96))] shadow-[0_30px_80px_-40px_rgba(200,245,96,0.3)]">
+        <div ref={tk} className="hero-ticket on-dark relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(150deg,rgba(28,36,26,0.92),rgba(12,16,20,0.94)_45%,rgba(10,13,17,0.96))] shadow-[0_30px_80px_-40px_rgba(200,245,96,0.3)]">
+          <NetGrid />
           <div className="holo absolute inset-0 opacity-40 mix-blend-screen" />
           <motion.div className="absolute inset-0" style={{ background: glare }} />
           <div className="sweep absolute inset-0" />
           <div className="relative flex flex-col md:flex-row">
             {/* main */}
             <div className="flex flex-1 flex-col items-center px-5 pb-3 pt-4 text-center md:py-8">
-              <div className="flex items-center gap-1 text-[12px] font-medium text-dim">
+              <div className="micro flex items-center gap-1 !text-[10px] text-dim">
                 {t("Total assets")}
                 {w.connected && <Eye hide={hide} onClick={toggle} />}
               </div>
               {w.connected ? (
                 <>
-                  <div className="fig mt-0.5 text-[30px] font-semibold leading-none text-ink sm:text-[40px]"><CountUp v={total} hide={hide} /></div>
+                  <div className="display tab-num mt-1 text-[36px] leading-none text-ink sm:text-[44px]"><CountUp v={total} hide={hide} /></div>
                   <div className="mt-1.5 flex items-center gap-2 text-[12px]">
                     <span className="text-faint">{t("Open P&L")}</span>
                     <span className={`fig font-semibold ${openPnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${openPnl >= 0 ? "+" : "-"}$${Math.abs(openPnl).toFixed(2)}`}</span>
@@ -84,7 +86,7 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
             </div>
             {/* stub: the dividend */}
             <div className="flex flex-col items-center px-5 pb-3.5 pt-3 text-center md:w-[300px] md:py-8">
-              <div className="flex items-center gap-1 text-[12px] font-semibold text-lime">
+              <div className="micro flex items-center gap-1.5 !text-[10px] text-lime">
                 <FlatIcon name="calendar" size={15} />
                 {t("Next dividend")}
                 <Info title={t("Dividends")} size={14}>
@@ -99,7 +101,7 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
                     <span className="text-[14px] font-semibold text-ink">{next.a.ticker}</span>
                     {next.next.kind === "estimated" && <span className="rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9px] font-bold text-dim">{t("Est.")}</span>}
                   </div>
-                  <div className="fig text-[22px] font-semibold leading-none text-lime md:text-[28px]">{untilText(next.next.at, now, lang)}</div>
+                  <div className="display tab-num text-[24px] leading-none text-lime md:text-[30px]">{untilText(next.next.at, now, lang)}</div>
                 </Link>
               ) : <div className="mt-2 h-8 w-32 animate-pulse rounded-xl bg-white/[0.04]" />}
               {w.connected && (

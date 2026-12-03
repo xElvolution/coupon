@@ -12,7 +12,7 @@ export function StudioHeader({ title, info }: { title: string; info: ReactNode }
   const { t } = useI18n();
   return (
     <div className="flex items-start justify-between gap-3">
-      <h1 className="text-[22px] font-semibold leading-tight tracking-tight text-ink">{t(title)}</h1>
+      <h1 className="display text-[36px] leading-none text-ink">{t(title)}</h1>
       <Info title={t(title)} size={16}>{info}</Info>
     </div>
   );
@@ -116,8 +116,8 @@ export function HeroFigure({ label, value, kind = "usd", digits = 2, hint, logos
   const ready = value != null && Number.isFinite(value);
   return (
     <div className="glass flex flex-col items-start rounded-[22px] px-5 py-5">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-faint">{t(label)}</div>
-      <div className="fig mt-1.5 text-[40px] font-semibold leading-none tracking-tight text-ink sm:text-[48px]">
+      <div className="micro text-faint">{t(label)}</div>
+      <div className="display tab-num mt-2 text-[40px] leading-none text-ink sm:text-[48px]">
         {!ready ? "-" : kind === "usd" ? <CountUp v={value as number} hide={false} d={digits} /> : <><RollInt v={value as number} />{suffix ?? ""}</>}
       </div>
       {hint ? <div className="mt-2 text-[12px] text-dim">{hint}</div> : null}

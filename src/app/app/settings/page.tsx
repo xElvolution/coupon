@@ -164,12 +164,12 @@ export default function Settings() {
           )}
           {tab === "security" && (
             <>
-              <div className="pb-1 pt-3 text-[12px] font-semibold uppercase tracking-wider text-faint">Login methods</div>
+              <div className="pb-1 pt-3 micro text-faint">Login methods</div>
               {method("google", "Google", acct?.google ? mask(acct.google) : null)}
               {method("email", "Email", acct?.email ? mask(acct.email) : null)}
               {method("twitter", "X", acct?.twitter ? `@${acct.twitter.slice(0, 3)}***` : null)}
               {method("wallet", "Phantom or other wallet", acct?.wallets[0] ? short(acct.wallets[0].address) : null)}
-              <div className="pb-1 pt-5 text-[12px] font-semibold uppercase tracking-wider text-faint">Protection</div>
+              <div className="pb-1 pt-5 micro text-faint">Protection</div>
               <Row label="Export embedded wallet" value={acct?.embedded ? short(acct.embedded) : "No embedded wallet"} onClick={acct?.embedded ? () => acct.exportKey().catch(() => flash("Export was cancelled")) : undefined} />
               <Row label="Anti-phishing code" value={anti ? "•".repeat(Math.min(anti.length, 8)) : "Not set"} onClick={() => { setAntiIn(anti); setSheet("anti"); }} />
               <Row label="Active devices" value="1 device" onClick={() => setSheet("devices")} />
@@ -181,7 +181,7 @@ export default function Settings() {
               <Row label={t("Language")} value={LANGS.find((l) => l.id === lang)?.native ?? "English"} onClick={() => setSheet("lang")} />
               <Row label={t("Theme")} value={t(theme === "light" ? "Light" : theme === "system" ? "System" : "Dark")} onClick={() => setSheet("theme")} />
               <Row label={t("Hide small balances by default")} right={<Toggle on={small} onChange={(v) => { setSmall(v); localStorage.setItem("coupon.hideSmall", v ? "1" : "0"); }} />} />
-              <div className="pb-1 pt-5 text-[12px] font-semibold uppercase tracking-wider text-faint">Notifications</div>
+              <div className="pb-1 pt-5 micro text-faint">Notifications</div>
               {NOTE_KINDS.map(([k, l, sub]) => (
                 <div key={k} className="flex min-h-[60px] items-center gap-3 border-b border-white/[0.06] py-3 last:border-b-0"><span className="flex-1"><span className="block text-[15px] text-ink">{l}</span><span className="block text-[12px] text-faint">{sub}</span></span><Toggle on={notes[k]} onChange={(v) => setNote(k, v)} /></div>
               ))}

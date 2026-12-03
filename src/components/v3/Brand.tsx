@@ -22,7 +22,7 @@ export function Mark({ size = 30, split = 0 }: { size?: number; split?: number }
 }
 
 export function Wordmark({ className = "" }: { className?: string }) {
-  return <span className={`font-[family-name:var(--font-inter)] text-[17px] font-extrabold tracking-[0.22em] text-ink ${className}`}>COUPON</span>;
+  return <span className={`font-sans text-[17px] font-extrabold tracking-[0.22em] text-ink ${className}`}>COUPON</span>;
 }
 
 export function Brand({ href = "/app", compact = false }: { href?: string; compact?: boolean }) {

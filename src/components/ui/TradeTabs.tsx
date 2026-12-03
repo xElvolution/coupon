@@ -20,7 +20,7 @@ export default function TradeTabs({ right }: { right?: React.ReactNode }) {
         {TABS.map(([h, l]) => {
           const on = path === h || path.startsWith(`${h}/`);
           return (
-            <Link key={h} href={h} className={`relative pb-1.5 text-[17px] font-semibold tracking-tight ${on ? "text-ink" : "text-faint hover:text-dim"}`}>
+            <Link key={h} href={h} className={`relative pb-1.5 text-[17px] font-bold ${on ? "text-ink" : "text-faint hover:text-dim"}`}>
               {t(l)}
               {on && <motion.span layoutId="trade-tab" className="absolute inset-x-0 -bottom-0 h-[2.5px] rounded-full bg-lime" />}
             </Link>

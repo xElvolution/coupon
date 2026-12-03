@@ -22,7 +22,7 @@ function Payouts() {
   return (
     <section>
       <div className="mb-3 flex items-center justify-center gap-1">
-        <h2 className="text-[16px] font-semibold text-ink">{t("Next payouts")}</h2>
+        <h2 className="text-[17px] font-bold text-ink">{t("Next payouts")}</h2>
         <Info title={t("Next payouts")}><p>{t("Upcoming dividends for stocks on COUPON. Est. dates follow each stock's usual rhythm.")}</p></Info>
       </div>
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:justify-center sm:px-0">
@@ -33,7 +33,7 @@ function Payouts() {
                 <Logo symbol={u.a.symbol} size={34} />
                 <div className="mt-2 text-[13.5px] font-semibold text-ink">{u.a.ticker}</div>
                 <div className="perf-line my-3 w-full" />
-                <div className="fig text-[17px] font-semibold text-lime">{untilText(u.next.at, now, lang)}</div>
+                <div className="display tab-num text-[20px] leading-none text-lime">{untilText(u.next.at, now, lang)}</div>
                 <div className="mt-1 text-[10.5px] text-faint">{(u.d.yield * 100).toFixed(2)}% {t("/ yr")}{u.next.kind === "estimated" ? ` · ${t("Est.")}` : ""}</div>
               </Link>
             </motion.div>
