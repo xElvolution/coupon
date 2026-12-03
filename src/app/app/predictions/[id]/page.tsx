@@ -364,7 +364,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
                   <div className="mt-1.5 line-clamp-2 text-[13px] text-white/55">{m.spec.question}</div>
                 </div>
                 <div className="relative mt-5 space-y-2.5 rounded-[22px] bg-white/[0.06] p-4 text-[13.5px]">{receipt.lines.map(([k, v]) => <QRow key={k} k={k} v={v} />)}</div>
-                <div className="relative mt-4 text-[12px] text-white/45">Transaction signature</div>
+                <div className="relative mt-4 text-[12px] text-white/60">Transaction signature</div>
                 <a href={solscanTx(receipt.sig)} target="_blank" rel="noreferrer" className="num relative mt-1 block break-all text-[11.5px] text-white/80 underline">{receipt.sig}</a>
                 <button type="button" onClick={() => setReceipt(null)} className="relative mt-5 h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02]">Done</button>
               </motion.div>

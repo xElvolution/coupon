@@ -64,7 +64,7 @@ export default function PredictionsPage() {
                 <span className="text-[14px] text-white/60">Predict volume</span>
                 <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/65">Solana mainnet</span>
               </div>
-              <div className="mt-3 display tab-num text-[48px] leading-none text-white">{markets ? usd(totals.volume, 2) : <span className="text-white/30">$0.00</span>}</div>
+              <div className="mt-3 display tab-num text-[48px] leading-none text-white">{markets ? usd(totals.volume, 2) : <span className="text-white/60">$0.00</span>}</div>
               <div className="num mt-2.5 text-[14px] text-white/55">{totals.traders} traders · {usd(totals.liquidity, 0)} in pools · {totals.trades} trades</div>
             </div>
             {dm.length > 0 && (
@@ -76,7 +76,7 @@ export default function PredictionsPage() {
                 <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-5">
                   {dm.map((m, i) => (
                     <motion.button key={m.spec.market} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} whileTap={{ scale: 0.97 }} onClick={() => router.push(`/app/predictions/${m.spec.market}`)} className="w-[220px] shrink-0 rounded-[20px] bg-white/[0.07] p-3.5 text-left">
-                      <div className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white"><TokenLogo symbol={m.spec.symbol} size={26} /></span><span className="text-[13.5px] font-semibold text-white">{m.spec.symbol.replace(/x$/, "")}</span><span className="ml-auto text-[11px] text-white/45">ends {new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></div>
+                      <div className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white"><TokenLogo symbol={m.spec.symbol} size={26} /></span><span className="text-[13.5px] font-semibold text-white">{m.spec.symbol.replace(/x$/, "")}</span><span className="ml-auto text-[11px] text-white/60">ends {new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></div>
                       <div className="mt-2.5 line-clamp-2 min-h-[34px] text-[12.5px] leading-snug text-white/60">{m.spec.question}</div>
                       <div className="mt-3 flex items-baseline justify-between">
                         <span className="num text-[22px] font-semibold leading-none tracking-[-0.03em] text-lime">{Math.round(m.price * 100)}%</span>

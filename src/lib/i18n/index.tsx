@@ -39,7 +39,7 @@ export function applyTheme(theme: Theme) {
   de.setAttribute("data-theme", mode);
   try { localStorage.setItem(THEME_KEY, theme); } catch {}
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.setAttribute("content", mode === "light" ? "#f3f5ef" : "#07090c");
+  if (m) m.setAttribute("content", mode === "light" ? "#f2f1ed" : "#141413");
 }
 
 type Ctx = {
@@ -55,15 +55,19 @@ const I18nCtx = createContext<Ctx | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
-  const [theme, setThemeState] = useState<Theme>("light");
+  const [theme, setThemeState] = useState<Theme>("system");
   const [mode, setMode] = useState<"light" | "dark">("light");
 
   useEffect(() => {
     let l: Lang = "en";
-    let th: Theme = "light";
+    let th: Theme = "system";
     try {
       const storedL = localStorage.getItem(LANG_KEY);
-      if (!localStorage.getItem(THEME_MIGRATED)) { localStorage.setItem(THEME_KEY, "light"); localStorage.setItem(THEME_MIGRATED, "1"); }
+      if (!localStorage.getItem(THEME_KEY) && !localStorage.getItem(THEME_MIGRATED)) {
+        localStorage.setItem(THEME_KEY, "system");
+      } else if (!localStorage.getItem(THEME_MIGRATED)) {
+        localStorage.setItem(THEME_MIGRATED, "1");
+      }
       const storedT = localStorage.getItem(THEME_KEY);
       if (isLang(storedL)) l = storedL;
       if (isTheme(storedT)) th = storedT;

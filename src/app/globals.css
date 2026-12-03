@@ -10,16 +10,16 @@
 @font-face { font-family: "Martian Mono"; font-style: normal; font-display: swap; font-weight: 100 800; src: url("/fonts/martian-mono-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 
 @theme {
-  --color-bg: #07090c;
-  --color-bg-2: #0a0d11;
-  --color-surface: #0e1217;
-  --color-surface-2: #141920;
-  --color-surface-3: #1a2029;
+  --color-bg: #141413;
+  --color-bg-2: #191918;
+  --color-surface: #1c1c1a;
+  --color-surface-2: #222220;
+  --color-surface-3: #2a2a27;
   --color-line: rgba(214, 228, 220, 0.075);
   --color-line-2: rgba(214, 228, 220, 0.13);
   --color-ink: #e8ece4;
   --color-dim: #8b95a1;
-  --color-faint: #58616d;
+  --color-faint: #96968e;
   --color-up: #2bd9a0;
   --color-down: #ff5a6e;
   --color-warn: #f5b544;
@@ -36,7 +36,7 @@
   --font-weight-semibold: 700;
 }
 
-html { background: var(--color-bg); color: var(--color-ink); scroll-behavior: auto; scroll-padding-top: 5.5rem; }
+html { background: var(--color-bg); color: var(--color-ink); scroll-behavior: auto; scroll-padding-top: 6.25rem; }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--color-lime); color: var(--color-bg); }
 
@@ -81,7 +81,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .btn-lime:hover { transform: translateY(-2px); box-shadow: 0 10px 36px rgba(200, 245, 96, 0.35); background: var(--color-lime-2); }
 .btn-lime .arr { transition: transform 0.25s; }
 .btn-lime:hover .arr { transform: translateX(4px); }
-.btn-line { border: 1px solid var(--color-line-2); color: var(--color-ink); background: rgba(236, 232, 220, 0.02); }
+.btn-line { border: 1px solid rgba(244, 243, 238, 0.22); color: var(--color-ink); background: rgba(255, 255, 255, 0.07); }
 .btn-line:hover { border-color: rgba(200, 245, 96, 0.5); color: var(--color-lime); transform: translateY(-1px); }
 .btn:disabled { opacity: 1; pointer-events: none; background: var(--color-surface-2); color: var(--color-faint); box-shadow: none; border-color: var(--color-line); }
 
@@ -220,7 +220,8 @@ body {
 .ticket { --notch: 14px; -webkit-mask: radial-gradient(circle var(--notch) at 0 var(--cut, 62%), transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--notch) at 100% var(--cut, 62%), transparent 98%, #000) right / 51% 100% no-repeat; mask: radial-gradient(circle var(--notch) at 0 var(--cut, 62%), transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--notch) at 100% var(--cut, 62%), transparent 98%, #000) right / 51% 100% no-repeat; }
 .perf-line { background-image: linear-gradient(90deg, rgba(255,255,255,0.18) 50%, transparent 50%); background-size: 10px 1px; background-repeat: repeat-x; height: 1px; }
 .pt-safe { padding-top: max(16px, env(safe-area-inset-top)); }
-.pb-dock { padding-bottom: calc(180px + env(safe-area-inset-bottom)); }
+.pb-dock { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+.dock-fade { background: linear-gradient(to top, var(--color-bg) 32%, color-mix(in srgb, var(--color-bg) 0%, transparent)); }
 .dock-bottom { bottom: calc(14px + env(safe-area-inset-bottom)); }
 .above-dock { bottom: calc(92px + env(safe-area-inset-bottom)); }
 .display-i { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.045em; font-variation-settings: "wdth" 88; }
@@ -257,15 +258,16 @@ html.light {
   --color-line: rgba(18, 18, 17, 0.07);
   --color-line-2: rgba(18, 18, 17, 0.13);
   --color-ink: #161615;
-  --color-dim: #6c6c67;
-  --color-faint: #8f8f89;
-  --color-up: #2f8a14;
-  --color-down: #d2553f;
+  --color-dim: #5a5a54;
+  --color-faint: #62625c;
+  --color-up: #1b6a08;
+  --color-down: #b03a2e;
   --color-lime: #c8f560;
   --color-lime-2: #b9e84e;
   --color-share: #6c6c67;
-  --color-stock: #3d74c4;
-  --color-crypto: #2b8aa6;
+  --color-stock: #1e4a8a;
+  --color-crypto: #075985;
+  --color-warn: #8A4B08;
 }
 /* Charcoal surfaces keep the dark tokens inside them: the one hero card per screen, the nav pill, dark sheets. */
 html.light .on-dark {
@@ -278,10 +280,11 @@ html.light .on-dark {
   --color-line-2: rgba(255, 255, 255, 0.14);
   --color-ink: #f4f3ee;
   --color-dim: #a4a49d;
-  --color-faint: #76766f;
+  --color-faint: #96968e;
   --color-up: #c8f560;
   --color-down: #ff8e78;
   --color-lime-2: #dcff8a;
+  --color-share: #b0b0a8;
   color: var(--color-ink);
 }
 html.light .on-dark .text-lime, html.light .on-dark a:hover.text-lime { color: #c8f560; }
@@ -484,3 +487,15 @@ html.light .chip-idle { background-color: var(--color-surface-3) !important; }
 html.light .welcome-glow { display: none; }
 html.light .ref-tile { background: #fff !important; border-color: transparent !important; }
 html.light .ref-chip { background: #161615 !important; border-color: transparent !important; color: #fff; }
+
+/* Shared list card: white/surface, inset hairline between rows */
+.list-card .list-row + .list-row { box-shadow: inset 0 1px 0 var(--color-line); }
+html.light .list-card { background: #fff; }
+
+/* Chart MA legend: AA on paper and on charcoal */
+.ma-7 { color: #F5A623; }
+.ma-14 { color: #38BDF8; }
+.ma-28 { color: #c8f560; }
+html.light .ma-7 { color: #8A4B08; }
+html.light .ma-14 { color: #075985; }
+html.light .ma-28 { color: #3F5F12; }

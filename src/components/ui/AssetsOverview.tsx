@@ -10,6 +10,8 @@ import { Info, Sheet } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { HeroCard } from "@/components/ui/HeroCard";
+import { Donut } from "@/components/ui/Donut";
+import { usd } from "@/components/studio/ui";
 
 export type Line = { k: string; sub: string; v: number; href: string; logo?: string; pnl?: number | null; sub2?: string };
 export type Account = { id: string; k: string; sub: string; v: number; day: number | null; avail?: number; inUse?: number; help: string; items: Line[]; onRefresh?: () => void; reader?: boolean; listTitle?: string };
@@ -311,6 +313,45 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
 const Wordmark = () => <span className="text-[11px] font-semibold tracking-[0.2em] text-lime/80">COUPON</span>;
 
 /** Assets: one balance card, then Accounts; History opens from the icon in the card */
+
+const PAPER_RING = ["#C8F560", "#161615", "#8E8E87", "#5B5B56", "#C4C4BE"];
+
+function Allocation({ accounts, hide }: { accounts: Account[]; hide: boolean }) {
+  const segs = accounts.filter((a) => a.v > 0.005).map((a, i) => ({ label: a.k, value: a.v, color: PAPER_RING[i % PAPER_RING.length] }));
+  const sum = segs.reduce((n, s) => n + s.value, 0);
+  if (sum < 0.01) return null;
+  const $ = (n: number) => (hide ? "••••" : usd(n, 0));
+  return (
+    <section className="mt-8">
+      <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Allocation</h2>
+      <div className="mt-3 flex items-center gap-5 rounded-[22px] bg-surface p-4">
+        <div className="relative h-[120px] w-[120px] shrink-0">
+          <Donut size={120} stroke={14} total={sum} segments={segs} track="#ECEBE6" delay={0.1} />
+          <div className="absolute inset-0 grid place-items-center text-center">
+            <div className="fig text-[13px] font-semibold text-ink">{$(sum)}</div>
+          </div>
+        </div>
+        <ul className="min-w-0 flex-1 space-y-2.5">
+          {segs.map((s) => (
+            <li key={s.label}>
+              <div className="flex items-center justify-between gap-2 text-[13px]">
+                <span className="flex min-w-0 items-center gap-2 text-dim">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
+                  <span className="truncate">{s.label}</span>
+                </span>
+                <span className="fig shrink-0 font-semibold text-ink">{$(s.value)}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                <span className="block h-full rounded-full" style={{ width: `${(s.value / sum) * 100}%`, background: s.color }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function AssetsOverview({ address, total, cash, accounts, history }: {
   address: string | null; total: number; cash: number; accounts: Account[]; history: Hist[];
 }) {
@@ -398,6 +439,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
       </section>
 
       <>
+          <Allocation accounts={accounts} hide={hide} />
           <section className="mt-8 pb-8">
 <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Accounts</h2>
             <div className="q-group mt-3 overflow-hidden rounded-[24px] bg-surface">

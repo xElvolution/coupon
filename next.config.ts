@@ -13,6 +13,18 @@ const nextConfig: NextConfig = {
     if (!isServer) config.resolve.fallback = { ...(config.resolve.fallback ?? {}), fs: false };
     return config;
   },
+  async headers() {
+    const html = [
+      { key: "Cache-Control", value: "private, no-cache, no-store, must-revalidate" },
+      { key: "CDN-Cache-Control", value: "no-store" },
+      { key: "Vercel-CDN-Cache-Control", value: "no-store" },
+    ];
+    return [
+      { source: "/", headers: html },
+      { source: "/app/:path*", headers: html },
+      { source: "/legal/:path*", headers: html },
+    ];
+  },
   async redirects() {
     return [
       { source: "/app/referral", destination: "/app/referrals", permanent: true },

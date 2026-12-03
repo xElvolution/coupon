@@ -70,7 +70,7 @@ function ReplayInner() {
         <div className="coupon-hero on-dark relative overflow-hidden rounded-[28px] p-6 sm:p-9">
           <NetGrid size={360} />
           <div className="relative">
-            <div className="text-[13px] text-dim">{b ? `Dividend bump · ${dateUTC(b.at)} · ${new Date(b.at).toISOString().slice(11, 16)} UTC` : "Reading history"}</div>
+            <div className="text-[13px] text-white/70">{b ? `Dividend bump · ${dateUTC(b.at)} · ${new Date(b.at).toISOString().slice(11, 16)} UTC` : "Reading history"}</div>
             <p className="display mt-5 text-[clamp(1.6rem,3.2vw,2.5rem)] leading-[1.15]">
               At this bump, a holder of{" "}
               <label className="relative inline-flex cursor-text items-baseline rounded-[12px] bg-white/10 px-2 before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']">
@@ -79,10 +79,10 @@ function ReplayInner() {
               {x} received <span className="text-lime"><RollingNumber value={extra != null ? units(extra, 8) : "0.00000000"} /></span> {x}.
             </p>
             <p className="mt-4 text-lg text-dim">A d{x} holder would have received exactly that, worth <span className="num text-ink">{usd(extra != null && m?.xPrice ? extra * m.xPrice : null)}</span> at today&apos;s live price.</p>
-            <div className="mt-7 grid grid-cols-3 gap-1.5">
-              <div className="rounded-[16px] bg-white/[0.06] p-3.5"><div className="text-[11.5px] text-dim">Previous</div><div className="num mt-2 text-sm text-ink sm:text-base">{b?.prev.toFixed(12) ?? <Sk />}</div></div>
-              <div className="rounded-[16px] bg-white/[0.06] p-3.5"><div className="text-[11.5px] text-dim">New</div><div className="num mt-2 text-sm text-ink sm:text-base">{b?.next.toFixed(12) ?? <Sk />}</div></div>
-              <div className="rounded-[16px] bg-white/[0.06] p-3.5"><div className="text-[11.5px] text-dim">Step</div><div className="num mt-2 text-sm text-lime sm:text-base">{b ? pct(b.next / b.prev - 1, 4) : <Sk />}</div></div>
+            <div className="mt-7 grid grid-cols-3 gap-2">
+              <div className="min-w-0 rounded-[16px] bg-white/[0.06] p-3"><div className="text-[11px] text-white/70">Previous</div><div className="fig mt-2 break-all text-[11px] leading-snug text-ink sm:text-sm">{b?.prev.toFixed(6) ?? <Sk />}</div></div>
+              <div className="min-w-0 rounded-[16px] bg-white/[0.06] p-3"><div className="text-[11px] text-white/70">New</div><div className="fig mt-2 break-all text-[11px] leading-snug text-ink sm:text-sm">{b?.next.toFixed(6) ?? <Sk />}</div></div>
+              <div className="min-w-0 rounded-[16px] bg-white/[0.06] p-3"><div className="text-[11px] text-white/70">Step</div><div className="fig mt-2 break-all text-[11px] leading-snug text-lime sm:text-sm">{b ? pct(b.next / b.prev - 1, 4) : <Sk />}</div></div>
             </div>
             <div className="num mt-4 text-xs text-faint">extra = {holding} × ({b?.next.toFixed(6) ?? "new"} ÷ {b?.prev.toFixed(6) ?? "previous"} − 1) = {extra != null ? extra.toFixed(8) : <Sk />}</div>
             {b && idx === hist.length - 1 && (

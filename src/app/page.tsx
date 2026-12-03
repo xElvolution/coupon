@@ -96,30 +96,32 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <footer className="relative pt-14 pb-10">
-        <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-3 sm:px-8">
-          <div>
-            <Link href="/" aria-label="COUPON home">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/coupon-wordmark-light.png" alt="COUPON" width={160} height={32} className="h-7 w-auto" />
-            </Link>
-            <p className="mt-4 max-w-xs text-sm text-dim">Principal and dividend split for tokenized stocks on Solana.</p>
-          </div>
-          <div className="text-sm">
-            <div className="text-[12px] font-medium text-faint">Product</div>
-            <div className="mt-3 flex flex-col text-dim sm:gap-2">
-              <Link href="/app/markets" className="py-2.5 hover:text-ink sm:py-0">Markets</Link>
-              <Link href="/app/split" className="py-2.5 hover:text-ink sm:py-0">Split</Link>
-              <Link href="/app/trade" className="py-2.5 hover:text-ink sm:py-0">Trade</Link>
-              <Link href="/app/predictions" className="py-2.5 hover:text-ink sm:py-0">Predict</Link>
+      <footer className="relative pt-8 pb-8">
+        <div className="mx-auto max-w-6xl px-5 sm:px-8">
+          <Link href="/" aria-label="COUPON home" className="inline-flex items-center">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/coupon-wordmark-light.png" alt="COUPON" width={140} height={28} className="logo-light h-6 w-auto" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/coupon-wordmark-dark.png" alt="COUPON" width={140} height={28} className="logo-dark h-6 w-auto" />
+          </Link>
+          <p className="mt-2 text-[13px] text-dim">Trade it, split it, earn on it, predict with it.</p>
+          <div className="mt-5 grid grid-cols-2 gap-x-6 gap-y-1 text-[13px] text-dim">
+            <div>
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Product</div>
+              <div className="flex flex-col">
+                <Link href="/app/markets" className="py-1.5 hover:text-ink">Markets</Link>
+                <Link href="/app/split" className="py-1.5 hover:text-ink">Split</Link>
+                <Link href="/app/trade" className="py-1.5 hover:text-ink">Trade</Link>
+                <Link href="/app/predictions" className="py-1.5 hover:text-ink">Predict</Link>
+              </div>
             </div>
-          </div>
-          <div className="text-sm">
-            <div className="text-[12px] font-medium text-faint">Company</div>
-            <div className="mt-3 flex flex-col text-dim sm:gap-2">
-              <Link href="/legal/terms" className="py-2.5 hover:text-ink sm:py-0">Terms</Link>
-              <Link href="/legal/privacy" className="py-2.5 hover:text-ink sm:py-0">Privacy</Link>
-              <Link href="/legal/risk" className="py-2.5 hover:text-ink sm:py-0">Risk</Link>
+            <div>
+              <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Company</div>
+              <div className="flex flex-col">
+                <Link href="/legal/terms" className="py-1.5 hover:text-ink">Terms</Link>
+                <Link href="/legal/privacy" className="py-1.5 hover:text-ink">Privacy</Link>
+                <Link href="/legal/risk" className="py-1.5 hover:text-ink">Risk</Link>
+              </div>
             </div>
           </div>
         </div>

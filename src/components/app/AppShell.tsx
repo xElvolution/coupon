@@ -239,6 +239,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <main className="relative z-10 mx-auto max-w-[1440px] px-3 pb-dock pt-4 sm:px-5 md:pt-8">{children}</main>
 
+      <div aria-hidden className="dock-fade pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[132px] md:hidden" />
+
       <nav className="dock-bottom fixed inset-x-4 z-50 mx-auto max-w-[440px] md:hidden" aria-label="Main">
         <div className="dock-pill on-dark flex h-[66px] items-end justify-around rounded-[33px] border border-white/10 bg-bg px-2 pb-[7px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
           {NAV.map((n) => {
