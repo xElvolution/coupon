@@ -10,6 +10,7 @@ import { Info, Sheet } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { HeroCard } from "@/components/ui/HeroCard";
+import { ListCard, ListRow, SectionHeader } from "@/components/ui/shell";
 import { Donut } from "@/components/ui/Donut";
 import { usd } from "@/components/studio/ui";
 
@@ -372,10 +373,10 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
   if (!on) {
     const returning = !!hint;
     return (
-      <div className="relative mx-auto flex min-h-[calc(100dvh-190px)] max-w-[640px] flex-col items-center px-6 pb-4 pt-6 text-center">
+      <div className="relative mx-auto flex max-w-[640px] flex-col items-center gap-5 px-5 pb-4 pt-4 text-center">
         {/* warm lime glow at the top of the screen */}
         <div className="welcome-glow pointer-events-none fixed inset-x-0 top-0 -z-0 h-[460px]" style={{ background: "radial-gradient(ellipse 85% 100% at 50% 0%, rgba(200,245,96,0.34) 0%, rgba(150,175,50,0.16) 38%, rgba(10,13,17,0) 72%)" }} />
-        <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center">
+        <div className="relative z-10 w-full">
           <HeroCard className="w-full" pad="px-6 pb-8 pt-7" net="bottom">
           <div className="flex flex-col items-center">
           <div className="text-[14px] font-medium text-white/60">{returning ? "Welcome back" : "Welcome to"}</div>
@@ -396,6 +397,16 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
           </div>
           </HeroCard>
         </div>
+        {!returning && (
+          <div className="relative z-10 w-full text-left">
+            <SectionHeader title="One balance for" />
+            <ListCard>
+              <ListRow href="/app/split" logo="SPYx" title="Stocks and their income" sub="Split a stock into the share and its coupon" hint="›" />
+              <ListRow href="/app/trade" logo="SOL" title="Crypto, around the clock" sub="Buy and sell any time" hint="›" />
+              <ListRow href="/app/predictions" logo="QQQx" title="Predictions" sub="Yes or No on dividends and prices" hint="›" />
+            </ListCard>
+          </div>
+        )}
         <div className="relative z-10 w-full">
           <button onClick={() => (returning ? w.openConnect(hint!.method) : w.openConnect())} className="btn btn-lime h-[56px] w-full rounded-full text-[16px] font-semibold">{returning ? "Quick login" : "Connect wallet"}</button>
           {returning && <button onClick={() => w.openConnect()} className="mt-5 text-[14px] font-medium text-dim hover:text-ink">Use other account</button>}
