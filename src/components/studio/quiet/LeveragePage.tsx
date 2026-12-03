@@ -25,7 +25,7 @@ function Payoff({ margin, lev }: { margin: number; lev: number }) {
   const knee = Math.max(-R, -1 / lev);
   const d = `M0 ${y(bottom).toFixed(1)} L${x(knee).toFixed(1)} ${y(bottom).toFixed(1)} L${W} ${y(top).toFixed(1)}`;
   return (
-    <div className="rounded-2xl bg-surface px-4 pb-3 pt-4">
+    <div className="rounded-[24px] bg-surface px-4 pb-3 pt-4">
       <div className="flex justify-between text-[12px] text-dim">
         <span>{t("Profit")}</span>
         <span className="fig">+{usd(top, 0)} {t("at")} +40%</span>

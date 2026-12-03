@@ -37,7 +37,7 @@ function Tape({ rows }: { rows: StudioProof[] }) {
   const max = Math.max(1, ...counts);
   const fmt = (ms: number) => new Date(ms).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   return (
-    <div className="rounded-2xl bg-surface px-4 pb-3 pt-4">
+    <div className="rounded-[24px] bg-surface px-4 pb-3 pt-4">
       <div className="flex h-16 items-end gap-1">
         {counts.map((c, i) => (
           <div key={i} className="flex h-full flex-1 items-end">

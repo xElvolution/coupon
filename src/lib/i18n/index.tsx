@@ -7,6 +7,8 @@ export type { Lang, Theme };
 
 const LANG_KEY = "coupon.lang";
 const THEME_KEY = "coupon.theme";
+/** One-time move of returning users onto the light design; a dark pick made after this sticks. */
+const THEME_MIGRATED = "coupon.theme.v2";
 
 function isLang(v: string | null): v is Lang {
   return !!v && LANGS.some((l) => l.id === v);
@@ -61,6 +63,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     let th: Theme = "light";
     try {
       const storedL = localStorage.getItem(LANG_KEY);
+      if (!localStorage.getItem(THEME_MIGRATED)) { localStorage.setItem(THEME_KEY, "light"); localStorage.setItem(THEME_MIGRATED, "1"); }
       const storedT = localStorage.getItem(THEME_KEY);
       if (isLang(storedL)) l = storedL;
       if (isTheme(storedT)) th = storedT;

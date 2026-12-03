@@ -39,16 +39,16 @@ export function QuickActions() {
             <motion.span
               whileTap={{ scale: 0.95 }}
               transition={SPRING}
-              className="relative grid h-14 w-14 place-items-center rounded-full border border-line bg-surface text-lime shadow-[0_10px_24px_-16px_rgba(200,245,96,0.9)]"
+              className="qa-chip relative grid h-14 w-14 place-items-center rounded-[20px] border border-line bg-surface text-lime"
             >
               <FlatIcon name={it.icon} size={22} />
               {it.badge && (
-                <span className="absolute -end-1 -top-1 rounded-full bg-lime px-1.5 py-px text-[8px] font-bold leading-tight text-bg">
+                <span className="absolute -end-1.5 -top-1.5 rounded-full bg-lime px-1.5 py-px text-[9px] font-semibold leading-tight text-[#121a02] ring-2 ring-bg">
                   {t(it.badge)}
                 </span>
               )}
             </motion.span>
-            <span className="mt-1.5 max-w-full truncate text-center text-[11px] font-medium leading-tight text-ink">
+            <span className="mt-2 max-w-full truncate text-center text-[12px] font-medium leading-tight text-ink">
               {t(it.title)}
             </span>
           </Link>

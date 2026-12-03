@@ -33,7 +33,7 @@ function PayoutStrip({ rows, pick, onPick }: { rows: Strip[]; pick: string; onPi
     });
   }
   return (
-    <div className="rounded-2xl bg-surface p-3">
+    <div className="rounded-[24px] bg-surface p-3">
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${cols.length}, minmax(0, 1fr))` }}>
         {cols.map((c, ci) => (
           <div key={c.key} className="min-w-0">
@@ -45,7 +45,7 @@ function PayoutStrip({ rows, pick, onPick }: { rows: Strip[]; pick: string; onPi
                 return (
                   <motion.button key={r.m.x} type="button" onClick={() => { haptic(10); onPick(r.m.x); }} aria-pressed={on} aria-label={`${r.m.under} ${fmtDate(r.when)}`}
                     initial={reduced ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: ci * 0.06 + i * 0.04 }}
-                    className={`flex h-11 w-full flex-col items-center justify-center rounded-xl ${on ? "bg-lime text-bg" : "bg-surface-3 text-ink"}`}>
+                    className={`flex h-11 w-full flex-col items-center justify-center rounded-xl ${on ? "bg-ink text-bg" : "bg-surface-3 text-ink"}`}>
                     <span className="text-[12px] font-semibold leading-none">{r.m.under}</span>
                     <span className={`fig mt-1 text-[11px] leading-none ${on ? "text-bg/70" : "text-dim"}`}>{new Date(r.when).getDate()}</span>
                   </motion.button>

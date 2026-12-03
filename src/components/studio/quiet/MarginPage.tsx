@@ -24,7 +24,7 @@ function Haircuts({ values }: { values: Record<Kind, number> | null }) {
   const reduced = useReducedMotion();
   const max = values ? Math.max(1, ...KINDS.map((k) => values[k.kind])) : 1;
   return (
-    <div className="space-y-3 rounded-2xl bg-surface px-4 py-4">
+    <div className="space-y-3 rounded-[24px] bg-surface px-4 py-4">
       {KINDS.map((k, i) => {
         const cut = HAIRCUT[k.kind] ?? 0;
         const full = values ? values[k.kind] / max : 1;

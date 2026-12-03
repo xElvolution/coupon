@@ -70,7 +70,7 @@ function SplitInner() {
       <TradeTabs />
       <div className="-mt-1 mb-4 flex items-center justify-center gap-1 text-[13px] text-dim">One stock, two parts<Info title="How split works" size={15}><p>Split one stock into a price share that follows the stock and a dividend coupon that collects its dividends for 12 months.</p><p>Keep one, sell the other, or put them back together any time.</p></Info></div>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
-        <div className="card min-w-0 p-4 sm:p-7">
+        <div className="card min-w-0 rounded-[28px] p-4 sm:p-7">
           <div className="flex items-center justify-center gap-2">
             <Seg options={[["split", "Split"], ["redeem", "Recombine"]]} value={mode} onChange={setMode} />
             
@@ -80,16 +80,16 @@ function SplitInner() {
             <AmountField label={mode === "split" ? `Deposit ${x}` : `Return p${x} + d${x}`} value={amt} onChange={setAmt} max={max} suffix={mode === "split" ? x : `p+d`} />
           </div>
           <div className="my-2.5 flex justify-center sm:my-4">
-            <motion.div animate={{ rotate: mode === "split" ? 0 : 180 }} className="flex h-8 w-8 items-center justify-center rounded-full border border-line-2 bg-surface-2 text-xs text-lime sm:h-10 sm:w-10 sm:text-base">↓</motion.div>
+            <motion.div animate={{ rotate: mode === "split" ? 0 : 180 }} className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-3 text-xs text-ink sm:h-10 sm:w-10 sm:text-base">↓</motion.div>
           </div>
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
             {mode === "split" ? (
               <>
-                <div className="min-w-0 rounded-2xl border border-line-2 bg-surface-2 p-3 sm:p-4"><div className="micro !text-[9px] text-share">Share token</div><div className="num mt-1 truncate text-xl sm:mt-2 sm:text-2xl">{units(minted, 4)}</div><div className="num mt-0.5 text-xs text-dim sm:text-sm">p{x}</div></div>
-                <div className="min-w-0 rounded-2xl border border-lime/35 bg-lime/[0.06] p-3 sm:p-4"><div className="micro !text-[9px] text-lime">Dividend token</div><div className="num mt-1 truncate text-xl text-lime sm:mt-2 sm:text-2xl">{units(minted, 4)}</div><div className="num mt-0.5 text-xs text-dim sm:text-sm">d{x}</div></div>
+                <div className="min-w-0 rounded-[20px] bg-surface-2 p-3.5 sm:p-4"><div className="text-[12.5px] text-dim">Share token</div><div className="num mt-1 truncate text-xl sm:mt-2 sm:text-2xl">{units(minted, 4)}</div><div className="num mt-0.5 text-xs text-dim sm:text-sm">p{x}</div></div>
+                <div className="min-w-0 rounded-[20px] bg-surface-2 p-3.5 sm:p-4"><div className="text-[12.5px] text-dim">Dividend token</div><div className="num mt-1 truncate text-xl text-ink sm:mt-2 sm:text-2xl">{units(minted, 4)}</div><div className="num mt-0.5 text-xs text-dim sm:text-sm">d{x}</div></div>
               </>
             ) : (
-              <div className="col-span-2 rounded-2xl border border-line-2 bg-surface-2 p-3 sm:p-4"><div className="micro !text-[9px] text-dim">You receive</div><div className="num mt-1 text-xl sm:mt-2 sm:text-2xl">{units(back, 6)} {x}</div></div>
+              <div className="col-span-2 rounded-[20px] bg-surface-2 p-3.5 sm:p-4"><div className="text-[12.5px] text-dim">You receive</div><div className="num mt-1 text-xl sm:mt-2 sm:text-2xl">{units(back, 6)} {x}</div></div>
             )}
           </div>
           <div className="mt-3.5 divide-y divide-line border-t border-line sm:mt-5">
@@ -106,20 +106,20 @@ function SplitInner() {
           <div className="card relative min-w-0 overflow-hidden p-4 sm:p-7">
             <Rosette size={420} spin className="pointer-events-none absolute -right-28 -top-28 text-lime" opacity={0.07} />
             <div className="flex items-center justify-between gap-3">
-              <div className="micro !text-[9px] text-dim">Your {x}</div>
+              <div className="text-[14px] font-semibold text-ink">Your {x}</div>
               <button onClick={openDeposit} className="-my-2 inline-flex h-9 items-center text-xs text-lime hover:underline">Deposit →</button>
             </div>
             <div className="mt-3.5 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-3">
               {[[x, pos.x, "text-ink"], [`p${x}`, pos.p, "text-share"], [`d${x}`, pos.d, "text-lime"]].map(([k, val, c]) => (
-                <div key={k as string} className="min-w-0 rounded-2xl border border-line bg-bg/60 p-3 sm:p-4">
+                <div key={k as string} className="min-w-0 rounded-[18px] bg-surface-2 p-3 sm:p-4">
                   <div className="num truncate text-xs text-dim">{k as string}</div>
                   <motion.div key={String(val)} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`num mt-1.5 truncate text-lg sm:mt-2 sm:text-xl ${c}`}>{v.owner ? units(fromRaw(val as bigint, X_DECIMALS), 2) : "0.00"}</motion.div>
                 </div>
               ))}
             </div>
-            <div className="mt-3.5 flex flex-col gap-2.5 rounded-2xl border border-lime/25 bg-lime/[0.05] p-3.5 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+            <div className="mt-3.5 flex flex-col gap-2.5 rounded-[20px] bg-surface-2 p-3.5 sm:mt-5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
               <div className="min-w-0">
-                <div className="micro !text-[9px] text-lime">Dividends ready to collect</div>
+                <div className="text-[12.5px] text-dim">Dividends ready to collect</div>
                 <div className="num mt-1 text-lg text-ink sm:text-xl">{v.owner ? `${units(claimable, 8)} ${x}` : `0.0000 ${x}`}</div>
                 <div className="mt-0.5 text-xs text-dim">{pos.snap ? "Since your last claim" : "Starts counting at your first split"}</div>
               </div>
@@ -127,9 +127,9 @@ function SplitInner() {
             </div>
           </div>
           <div className="card min-w-0 p-4 sm:p-7">
-            <div className="micro !text-[9px] text-dim">How d{x} gets paid</div>
+            <div className="text-[13px] text-dim">How d{x} gets paid</div>
             <div className="mt-2 flex items-center gap-1 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays, coupon holders get it.<Info title="How payouts work" size={15}><p>The stock pays its dividend as a little more stock per token. COUPON sees that onchain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p></Info></div>
-            <div className="mt-3.5 flex items-center justify-between rounded-xl border border-line bg-bg/60 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
+            <div className="mt-3.5 flex items-center justify-between rounded-[16px] bg-surface-2 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
           </div>
         </div>
       </div>

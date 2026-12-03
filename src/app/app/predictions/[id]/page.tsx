@@ -8,7 +8,9 @@ import { createPortal } from "react-dom";
 import { PublicKey } from "@solana/web3.js";
 import { mapAnchorError, type SwapDirection } from "@pm-amm/sdk";
 import { TokenDot } from "@/components/app/ui";
-import { Rosette } from "@/components/Guilloche";
+import { HeroCard } from "@/components/ui/HeroCard";
+import { NetGrid } from "@/components/ui/NetGrid";
+import { ReceiptTick } from "@/components/ui/ReceiptTick";
 import { STOCK_THEMES } from "@/components/app/MarketArtwork";
 import { usePredictMarkets, type MarketLive } from "@/components/predict/usePredictMarkets";
 import { useTrader } from "@/components/predict/TraderProvider";
@@ -158,21 +160,21 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
       ) : (
         <>
           <div className="flex items-center justify-between">
-            <div className="flex rounded-full border border-line-2 bg-bg p-0.5">
+            <div className="flex rounded-full bg-surface-3 p-1">
               {(["Buy", "Sell"] as Action[]).map((a) => (
-                <button key={a} type="button" onClick={() => { setAction(a); setAmount(a === "Buy" ? "10" : String(Math.floor((side === "YES" ? yesBal : noBal) * 100) / 100 || "")); }} className={`rounded-full px-4 py-1.5 text-xs font-semibold ${action === a ? "bg-surface-2 text-ink" : "text-dim"}`}>{a}</button>
+                <button key={a} type="button" onClick={() => { setAction(a); setAmount(a === "Buy" ? "10" : String(Math.floor((side === "YES" ? yesBal : noBal) * 100) / 100 || "")); }} className={`h-9 rounded-full px-5 text-[14px] font-medium transition-colors ${action === a ? "bg-ink text-bg" : "text-dim"}`}>{a}</button>
               ))}
             </div>
-            <span className="micro !text-[9px] text-dim">Market · pm-AMM</span>
+            <span className="text-[12px] text-dim">Market · pm-AMM</span>
           </div>
           <div className="grid grid-cols-2 gap-2">
             {(["YES", "NO"] as Side[]).map((s) => {
               const p = s === "YES" ? price : 1 - price;
               const on = side === s;
               return (
-                <button key={s} type="button" onClick={() => setSide(s)} className={`flex items-center justify-between rounded-xl border px-3 py-2.5 text-left transition-all ${on ? (s === "YES" ? "border-up bg-up text-[#0A0B0D]" : "border-down bg-down text-white") : "border-line-2 bg-bg text-ink"}`}>
-                  <span><span className="block text-xs font-bold">{action} {s}</span><span className={`text-[10px] ${on ? "opacity-80" : "text-dim"}`}>{(s === "YES" ? yesBal : noBal) > 0 ? `${(s === "YES" ? yesBal : noBal).toFixed(2)} held` : "Pays 1 USDC"}</span></span>
-                  <span className="num text-base font-extrabold">{cents(p)}</span>
+                <button key={s} type="button" onClick={() => setSide(s)} className={`flex items-center justify-between rounded-[18px] px-4 py-3 text-left transition-all ${on ? (s === "YES" ? "bg-up text-white" : "bg-down text-white") : "bg-surface-3 text-ink"}`}>
+                  <span><span className="block text-[14px] font-semibold">{action} {s}</span><span className={`text-[10px] ${on ? "opacity-80" : "text-dim"}`}>{(s === "YES" ? yesBal : noBal) > 0 ? `${(s === "YES" ? yesBal : noBal).toFixed(2)} held` : "Pays 1 USDC"}</span></span>
+                  <span className="num text-[18px] font-semibold">{cents(p)}</span>
                 </button>
               );
             })}
@@ -181,17 +183,19 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
             <span>{action === "Buy" ? "Available" : `${side} held`}</span>
             <span className="num text-ink">{maxIn.toLocaleString("en-US", { maximumFractionDigits: 2 })} {action === "Buy" ? "USDC" : side}</span>
           </div>
-          <div className="flex items-center rounded-xl border border-line-2 bg-bg px-3 py-2.5 focus-within:border-lime/60">
-            <span className="text-xs text-dim">Amount</span>
-            <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} className="num ml-auto w-28 bg-transparent text-right text-lg font-semibold text-ink outline-none" />
-            <span className="ml-2 rounded-md border border-line-2 px-1.5 py-0.5 text-[10px] text-dim">{action === "Buy" ? "USDC" : side}</span>
+          <div className="flex flex-col items-center py-2">
+            <span className="text-[13px] text-dim">Amount</span>
+            <div className="mt-1 flex items-baseline justify-center gap-2">
+              <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Amount" style={{ width: `${Math.max(1, amount.length) * 0.6 + 0.2}em` }} className="num bg-transparent text-center text-[52px] font-semibold leading-none tracking-[-0.045em] text-ink outline-none" />
+              <span className="text-[17px] font-medium text-dim">{action === "Buy" ? "USDC" : side}</span>
+            </div>
           </div>
           <div className="grid grid-cols-4 gap-1.5">
             {(action === "Buy" ? [5, 10, 25, 100] : [0.25, 0.5, 0.75, 1]).map((v) => (
-              <button key={v} type="button" onClick={() => setAmount(action === "Buy" ? String(v) : String(Math.floor(maxIn * v * 100) / 100))} className="rounded-lg border border-line-2 bg-bg py-1.5 text-[11px] text-dim hover:border-lime/50 hover:text-ink">{action === "Buy" ? `$${v}` : v === 1 ? "Max" : `${v * 100}%`}</button>
+              <button key={v} type="button" onClick={() => setAmount(action === "Buy" ? String(v) : String(Math.floor(maxIn * v * 100) / 100))} className="h-10 rounded-full bg-surface-3 text-[14px] font-medium text-ink transition-transform active:scale-95">{action === "Buy" ? `$${v}` : v === 1 ? "Max" : `${v * 100}%`}</button>
             ))}
           </div>
-          <div className="space-y-1.5 rounded-xl border border-line bg-surface-2/40 p-3 text-[11px]">
+          <div className="space-y-2 rounded-[20px] bg-surface-2 p-4 text-[13px]">
             <QRow k={action === "Buy" ? "Shares out" : "USDC out"} v={quote ? `${out.toFixed(2)} ${action === "Buy" ? side : "USDC"}` : "…"} strong />
             <QRow k="Avg price" v={quote ? cents(avg) : "…"} />
             <QRow k={`${side} price after`} v={after != null ? cents(Math.min(Math.max(after, 0), 1)) : "…"} />
@@ -201,20 +205,20 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
               <span className="text-dim">Slippage</span>
               <div className="flex gap-1">
                 {[50, 100, 300].map((b) => (
-                  <button key={b} type="button" onClick={() => setSlip(b)} className={`num rounded-md px-1.5 py-0.5 text-[10px] ${slip === b ? "bg-lime text-bg" : "border border-line-2 text-dim"}`}>{b / 100}%</button>
+                  <button key={b} type="button" onClick={() => setSlip(b)} className={`num rounded-full px-2.5 py-1 text-[12px] ${slip === b ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{b / 100}%</button>
                 ))}
               </div>
             </div>
           </div>
-          {err && <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-[11px] text-rose-300">{err}</div>}
+          {err && <div className="rounded-[16px] bg-down/10 px-3.5 py-2.5 text-[13px] text-down">{err}</div>}
           {t.usdc < 1 && action === "Buy" ? (
-            <button type="button" disabled={t.status === "funding"} onClick={async () => { const r = await t.fund(); if (!r.ok) setErr(r.msg); }} className="h-12 w-full rounded-xl bg-lime text-sm font-bold text-bg disabled:opacity-60">{t.status === "funding" ? "Funding your wallet…" : "Get assets"}</button>
+            <button type="button" disabled={t.status === "funding"} onClick={async () => { const r = await t.fund(); if (!r.ok) setErr(r.msg); }} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02] disabled:opacity-60">{t.status === "funding" ? "Funding your wallet…" : "Get assets"}</button>
           ) : (
-            <button type="button" disabled={!quote || insufficient || !!busy || !t.client || amt <= 0} onClick={submitTrade} className={`h-12 w-full rounded-xl text-sm font-bold transition-all disabled:opacity-50 ${side === "YES" ? "bg-up text-[#0A0B0D]" : "bg-down text-white"}`}>
+            <button type="button" disabled={!quote || insufficient || !!busy || !t.client || amt <= 0} onClick={submitTrade} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02] transition-all active:scale-[0.98] disabled:opacity-50">
               {busy ? `Signing ${busy}…` : insufficient ? "Not enough balance" : `${action} ${side} · ${amt.toFixed(2)} ${action === "Buy" ? "USDC" : side}`}
             </button>
           )}
-          <div className="text-center text-[10px] text-faint">
+          <div className="text-center text-[12px] text-faint">
             {t.mode === "wallet" ? "Signs with your connected wallet." : "Signs instantly in this browser."}
           </div>
         </>
@@ -226,9 +230,9 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
 
   return (
     <div className="space-y-4 pb-32 sm:space-y-5 lg:pb-16">
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-line-2 bg-surface px-3 py-2.5 sm:px-4">
+      <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
-          <Link href="/app/predictions" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line-2 bg-bg text-xs text-dim transition-colors hover:border-lime/40 hover:text-lime" aria-label="Back to Predictions">←</Link>
+          <Link href="/app/predictions" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface text-[15px] text-ink transition-transform active:scale-95" aria-label="Back to Predictions">←</Link>
           <TokenDot m={{ x: m.spec.symbol, under: m.spec.symbol, hue: theme.primary }} size={30} />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -238,39 +242,39 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
             <div className="truncate text-[11px] text-dim">{st === "live" ? `Ends ${endLabel(m.endTs)} · ${endsIn(m.endTs)} left` : st === "awaiting" ? `Ended ${endLabel(m.endTs)} · settling` : `Settled ${m.winner?.toUpperCase()}`}</div>
           </div>
         </div>
-        <a href={solscanAddr(m.spec.market)} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-up/30 bg-up/10 px-2.5 py-1 text-[11px] font-semibold text-up">
+        <a href={solscanAddr(m.spec.market)} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-[12px] font-medium text-ink">
           <span className="live-dot h-1.5 w-1.5 rounded-full bg-up" /> pm-AMM pool ↗
         </a>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[1.44fr_0.86fr] lg:items-start">
         <div className="space-y-4">
-          <div className="card relative overflow-hidden border-line-2 p-4 sm:p-6">
-            <Rosette size={320} spin className="pointer-events-none absolute -right-28 -top-28 text-lime" opacity={0.05} />
-            <h1 className="display text-xl leading-[1.15] text-ink sm:text-3xl">{m.spec.question}</h1>
-            <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2 border-y border-line/80 py-2.5">
+          <HeroCard pad="p-5 sm:p-6">
+            <h1 className="text-[19px] font-semibold leading-[1.25] tracking-[-0.02em] text-white sm:text-[26px]">{m.spec.question}</h1>
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
               <div className="flex items-baseline gap-2">
-                <span className="num text-2xl font-extrabold text-up sm:text-3xl">{pctStr(price)} chance</span>
-                <span className="num rounded-md bg-up/15 px-1.5 py-0.5 text-xs font-semibold text-up">{m.trades.filter((x) => x.price != null).length} fills</span>
+                <span className="num text-[52px] font-semibold leading-none tracking-[-0.045em] text-lime">{pctStr(price)}</span>
+                <span className="text-[15px] text-white/55">chance</span>
+                <span className="num rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-medium text-white/70">{m.trades.filter((x) => x.price != null).length} fills</span>
               </div>
-              <div className="flex items-center gap-3 text-xs">
-                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-up" /><span className="num font-semibold text-ink">Yes {cents(price)}</span></span>
+              <div className="flex items-center gap-3 text-[12.5px]">
+                <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-lime" /><span className="num font-semibold text-ink">Yes {cents(price)}</span></span>
                 <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-down" /><span className="num font-semibold text-ink">No {cents(1 - price)}</span></span>
               </div>
             </div>
             <div className="mt-3"><ProbChart pts={path} /></div>
-            <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-line pt-2.5 text-[11px] sm:grid-cols-4 sm:text-xs">
+            <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4 sm:text-xs">
               <Stat k="Volume" v={usd(m.volume, 2)} />
               <Stat k="Pool value" v={usd(m.poolValue, 2)} />
               <Stat k="Traders" v={String(m.traders)} />
               <Stat k={m.spec.kind === "price" ? `${m.spec.symbol} · ${srcLabel(live?.priceSource)}` : "Multiplier now"} v={m.spec.kind === "price" ? (live?.xPrice ? usd(live.xPrice) : "…") : live?.multiplier ? live.multiplier.toFixed(6) : "…"} />
             </div>
-          </div>
+          </HeroCard>
 
-          <div className="card overflow-hidden border-line-2">
-            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto border-b border-line bg-surface-2/50 px-3 py-2 sm:px-4">
+          <div className="overflow-hidden rounded-[24px] bg-surface">
+            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 pb-1 pt-3 sm:px-4">
               {([["trades", `Trades (${m.trades.filter((x) => x.price != null).length})`], ["depth", "Depth"], ["liquidity", "Liquidity"], ["rules", "Rules & settlement"], ["mine", "My position"]] as [Tab, string][]).map(([k, l]) => (
-                <button key={k} type="button" onClick={() => setTab(k)} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium sm:text-xs ${tab === k ? "bg-lime text-bg" : "text-dim hover:text-ink"}`}>{l}</button>
+                <button key={k} type="button" onClick={() => setTab(k)} className={`h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{l}</button>
               ))}
             </div>
             <div className="p-3 sm:p-4">
@@ -292,7 +296,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
                       {lp && lp.shares > 0 && <button type="button" disabled={!!busy} onClick={() => run("Claim LP residuals", () => t.client!.send.claimLpResiduals(pda), (sig) => ({ title: "LP residuals claimed", lines: [], sig }))} className="h-9 rounded-lg border border-line-2 px-3 font-semibold text-ink disabled:opacity-50">Claim LP shares</button>}
                     </div>
                   )}
-                  {err && <div className="text-rose-300">{err}</div>}
+                  {err && <div className="text-down">{err}</div>}
                 </div>
               )}
               {tab === "rules" && <Rules m={m} />}
@@ -314,19 +318,19 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
         </div>
 
         <div className="hidden lg:sticky lg:top-20 lg:block">
-          <div className="card overflow-hidden border-line-2 p-5">{ticket(false)}</div>
+          <div className="overflow-hidden rounded-[28px] bg-surface p-5">{ticket(false)}</div>
         </div>
       </div>
 
       {st === "live" && (
         <Portal>
           <div className="fixed inset-x-0 above-dock z-30 px-3 lg:hidden">
-            <div className="flex items-center gap-2 rounded-2xl border border-line-2 bg-[#11131A]/95 p-2 shadow-[0_-12px_36px_rgba(0,0,0,0.85)] backdrop-blur-md">
-              <button type="button" onClick={() => { setSide("YES"); setAction("Buy"); setSheet(true); }} className="flex h-11 flex-1 items-center justify-between rounded-xl bg-up px-3.5 font-bold text-[#0A0B0D]">
-                <span className="text-xs uppercase tracking-wide">Buy YES</span><span className="num text-sm font-extrabold">{cents(price)}</span>
+            <div className="flex items-center gap-2 rounded-full bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(22,22,20,0.35)] ring-1 ring-line">
+              <button type="button" onClick={() => { setSide("YES"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-lime px-4 font-semibold text-[#121a02]">
+                <span className="text-[14px]">Buy Yes</span><span className="num text-[15px] font-semibold">{cents(price)}</span>
               </button>
-              <button type="button" onClick={() => { setSide("NO"); setAction("Buy"); setSheet(true); }} className="flex h-11 flex-1 items-center justify-between rounded-xl bg-down px-3.5 font-bold text-white">
-                <span className="text-xs uppercase tracking-wide">Buy NO</span><span className="num text-sm font-extrabold">{cents(1 - price)}</span>
+              <button type="button" onClick={() => { setSide("NO"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-[#161615] px-4 font-semibold text-white">
+                <span className="text-[14px]">Buy No</span><span className="num text-[15px] font-semibold">{cents(1 - price)}</span>
               </button>
             </div>
           </div>
@@ -336,10 +340,10 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
       <Portal>
         <AnimatePresence>
           {sheet && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4" onClick={() => setSheet(false)}>
-              <motion.div initial={{ y: "100%", opacity: 0.5 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "100%", opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-[24px] border border-line-2 bg-[#11131A] p-4 pb-7 shadow-2xl sm:rounded-[24px] sm:p-5">
-                <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-2 sm:hidden" />
-                <div className="mb-2 line-clamp-2 text-sm font-semibold text-ink">{m.spec.question}</div>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(22,22,20,0.34)] p-2 backdrop-blur-[6px] sm:items-center sm:p-4" onClick={() => setSheet(false)}>
+              <motion.div initial={{ y: "100%", opacity: 0.5 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "100%", opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[40px] bg-surface p-5 pb-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]">
+                <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line-2 sm:hidden" />
+                <div className="mb-3 line-clamp-2 text-center text-[15px] font-semibold text-ink">{m.spec.question}</div>
                 {ticket(true)}
               </motion.div>
             </motion.div>
@@ -350,19 +354,19 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
       <Portal>
         <AnimatePresence>
           {receipt && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-bg/75 p-4 backdrop-blur-md" onClick={() => setReceipt(null)}>
-              <motion.div initial={{ scale: 0.94, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }} onClick={(e) => e.stopPropagation()} className="w-full max-w-md overflow-hidden rounded-[20px] border border-line-2 bg-surface p-5">
-                <div className="flex items-center justify-between">
-                  <span className="micro text-lime">Confirmed</span>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-lime font-bold text-bg">✓</span>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(22,22,20,0.4)] p-3 backdrop-blur-md" onClick={() => setReceipt(null)}>
+              <motion.div initial={{ scale: 0.94, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }} onClick={(e) => e.stopPropagation()} className="coupon-hero on-dark relative w-full max-w-md overflow-hidden rounded-[36px] p-6 text-white">
+                <NetGrid size={360} place="bottom" />
+                <div className="relative flex flex-col items-center pt-2 text-center">
+                  <ReceiptTick />
+                  <span className="mt-4 text-[13px] text-white/55">Confirmed on Solana</span>
+                  <div className="mt-1.5 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-white">{receipt.title}</div>
+                  <div className="mt-1.5 line-clamp-2 text-[13px] text-white/55">{m.spec.question}</div>
                 </div>
-                <div className="display mt-2 text-2xl text-ink">{receipt.title}</div>
-                <div className="mt-1 text-xs text-dim">{m.spec.question}</div>
-                <div className="mt-3 space-y-1.5 text-xs">{receipt.lines.map(([k, v]) => <QRow key={k} k={k} v={v} />)}</div>
-                <div className="relative my-4 flex items-center"><div className="perf-h h-1.5 w-full bg-surface-2/60" /></div>
-                <div className="micro !text-[9px] text-faint">Transaction signature</div>
-                <a href={solscanTx(receipt.sig)} target="_blank" rel="noreferrer" className="num mt-1 block break-all text-[11px] text-lime underline">{receipt.sig}</a>
-                <button type="button" onClick={() => setReceipt(null)} className="mt-4 h-10 w-full rounded-xl border border-line-2 text-sm font-semibold text-ink">Done</button>
+                <div className="relative mt-5 space-y-2.5 rounded-[22px] bg-white/[0.06] p-4 text-[13.5px]">{receipt.lines.map(([k, v]) => <QRow key={k} k={k} v={v} />)}</div>
+                <div className="relative mt-4 text-[12px] text-white/45">Transaction signature</div>
+                <a href={solscanTx(receipt.sig)} target="_blank" rel="noreferrer" className="num relative mt-1 block break-all text-[11.5px] text-white/80 underline">{receipt.sig}</a>
+                <button type="button" onClick={() => setReceipt(null)} className="relative mt-5 h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02]">Done</button>
               </motion.div>
             </motion.div>
           )}
@@ -376,16 +380,16 @@ function QRow({ k, v, strong, accent }: { k: string; v: React.ReactNode; strong?
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-dim">{k}</span>
-      <span className={`num text-right ${accent ? "text-lime" : "text-ink"} ${strong ? "font-semibold" : ""}`}>{v}</span>
+      <span className={`num text-right ${accent ? "text-up" : "text-ink"} ${strong ? "font-semibold" : ""}`}>{v}</span>
     </div>
   );
 }
 
 function Stat({ k, v }: { k: string; v: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface-2/40 px-2.5 py-2">
-      <div className="micro !text-[8px] text-dim">{k}</div>
-      <div className="num mt-0.5 truncate text-xs font-semibold text-ink">{v}</div>
+    <div className="rounded-[16px] bg-surface-2 px-3 py-2.5">
+      <div className="truncate text-[11.5px] text-dim">{k}</div>
+      <div className="num mt-0.5 truncate text-[14px] font-semibold text-ink">{v}</div>
     </div>
   );
 }
@@ -404,7 +408,7 @@ function SettlePanel({ m, yesBal, noBal, busy, onClaim }: { m: MarketLive; yesBa
           <QRow k="Settle tx" v={<a className="text-lime underline" href={solscanTx(r.sig)} target="_blank" rel="noreferrer">{short(r.sig, 6, 6)}</a>} />
         </div>
       )}
-      {m.resolved && win > 0 && <button type="button" disabled={!!busy} onClick={onClaim} className="h-12 w-full rounded-xl bg-lime text-sm font-bold text-bg disabled:opacity-60">{busy ? "Claiming…" : `Claim ${win.toFixed(2)} USDC`}</button>}
+      {m.resolved && win > 0 && <button type="button" disabled={!!busy} onClick={onClaim} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02] disabled:opacity-60">{busy ? "Claiming…" : `Claim ${win.toFixed(2)} USDC`}</button>}
       {m.resolved && win === 0 && <div className="text-dim">No winning shares in this wallet.</div>}
     </div>
   );
@@ -506,7 +510,7 @@ function ProbChart({ pts }: { pts: { t: number; p: number }[] }) {
     <div className="relative">
       <div className="mb-1 flex items-center justify-between text-[11px] text-dim">
         <span className="num">{h ? new Date(h.t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : ""}</span>
-        <span className="num text-up">YES {h ? cents(h.p) : ""}</span>
+        <span className="num text-lime">Yes {h ? cents(h.p) : ""}</span>
       </div>
       <svg ref={ref} viewBox={`0 0 ${W} ${H}`} className="h-[180px] w-full sm:h-[220px]" preserveAspectRatio="none"
         onMouseLeave={() => setHover(null)}
@@ -519,12 +523,12 @@ function ProbChart({ pts }: { pts: { t: number; p: number }[] }) {
           setHover(idx);
         }}>
         <defs>
-          <linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#2BD9A0" stopOpacity="0.35" /><stop offset="100%" stopColor="#2BD9A0" stopOpacity="0" /></linearGradient>
+          <linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#C8F560" stopOpacity="0.28" /><stop offset="100%" stopColor="#C8F560" stopOpacity="0" /></linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={P} x2={W - P} y1={Y(g)} y2={Y(g)} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />)}
         <path d={area} fill="url(#pg)" />
-        <path d={d} fill="none" stroke="#2BD9A0" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
-        {h && <circle cx={X(h.t)} cy={Y(h.p)} r="4" fill="#2BD9A0" />}
+        <path d={d} fill="none" stroke="#C8F560" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
+        {h && <circle cx={X(h.t)} cy={Y(h.p)} r="4" fill="#C8F560" />}
       </svg>
       <div className="mt-1 flex justify-between text-[10px] text-faint"><span>Seed</span><span>Each step is a real fill</span><span>Now</span></div>
     </div>
@@ -533,7 +537,7 @@ function ProbChart({ pts }: { pts: { t: number; p: number }[] }) {
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="card h-[420px] animate-pulse bg-surface-2/40" />}>
+    <Suspense fallback={<div className="h-[420px] animate-pulse rounded-[28px] bg-surface-3" />}>
       <Detail />
     </Suspense>
   );

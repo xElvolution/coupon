@@ -112,7 +112,7 @@ export function CopilotPage() {
             sentence={ready && mix ? <>{t("Costs")} {usd(mix.couponCost)} {t("in coupons")} · {t("Est.")} {usd(mix.monthly)}/{t("mo")}</> : t("Tell Copilot what you want to earn")}
           />
           <div>
-            <label className="block rounded-2xl bg-surface px-4 py-3">
+            <label className="block rounded-[24px] bg-surface px-4 py-3">
               <span className="text-[13px] text-dim">{t("Ask Copilot")}</span>
               <textarea value={q} onChange={(e) => setQ(e.target.value)} rows={2} aria-label={t("Ask Copilot")}
                 className="mt-1 block w-full resize-none bg-transparent text-[17px] leading-snug text-ink outline-none placeholder:text-faint" placeholder={t("I want $200 a month")} />

@@ -8,6 +8,8 @@ import type { Session } from "@/lib/hours";
 import type { MixLeg } from "@/lib/studio/math";
 import { pressSpring, usd, pct } from "./ui";
 import { Coin, RollNum, blendYield, haptic, monthBuckets, nextPayout } from "./quiet/kit";
+import { HeroCard } from "@/components/ui/HeroCard";
+import { Donut, RING_COLORS } from "@/components/ui/Donut";
 
 type Mix = { legs: MixLeg[]; couponCost: number; notional: number; monthly: number; worstCase: number };
 
@@ -20,38 +22,66 @@ export function QuietHero({ monthly, typed, onTyped, mix }: { monthly: number; t
   const ok = Number.isFinite(monthly) && monthly > 0;
   const legs = mix?.legs ?? [];
   const yld = legs.length ? blendYield(legs) : 0;
+  const ring = legs.filter((l) => l.monthly > 0).slice(0, RING_COLORS.length);
+  const ringTotal = ring.reduce((x, l) => x + l.monthly, 0);
   return (
-    <div className="pt-2">
-      <div className="text-[15px] text-dim">{t("Monthly income")}</div>
-      <div className="mt-2 flex items-baseline gap-2">
-        {editing || !ok ? (
-          <label className="flex items-baseline">
-            <span className="display tab-num text-[56px] leading-none text-ink">$</span>
-            <input
-              ref={ref}
-              value={typed}
-              onChange={(e) => onTyped(e.target.value.replace(/[^0-9.]/g, ""))}
-              onFocus={() => setEditing(true)}
-              onBlur={() => setEditing(false)}
-              inputMode="decimal"
-              placeholder="0"
-              aria-label={t("Monthly income")}
-              className="display tab-num w-[4.2ch] bg-transparent text-[56px] leading-none text-ink outline-none placeholder:text-faint"
-            />
-          </label>
-        ) : (
-          <button type="button" onClick={() => setEditing(true)} aria-label={t("Edit monthly income")} className="min-h-11 text-left">
-            <RollNum value={monthly} className="display tab-num text-[56px] leading-none text-ink" />
-          </button>
+    <HeroCard>
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] text-white/60">{t("Monthly income")}</div>
+          <div className="mt-3 flex items-baseline gap-1.5">
+            {editing || !ok ? (
+              <label className="flex items-baseline">
+                <span className="display tab-num text-[48px] leading-none text-white">$</span>
+                <input
+                  ref={ref}
+                  value={typed}
+                  onChange={(e) => onTyped(e.target.value.replace(/[^0-9.]/g, ""))}
+                  onFocus={() => setEditing(true)}
+                  onBlur={() => setEditing(false)}
+                  inputMode="decimal"
+                  placeholder="0"
+                  aria-label={t("Monthly income")}
+                  className="display tab-num w-[3.6ch] bg-transparent text-[48px] leading-none text-white outline-none placeholder:text-white/30"
+                />
+              </label>
+            ) : (
+              <button type="button" onClick={() => setEditing(true)} aria-label={t("Edit monthly income")} className="min-h-11 text-left">
+                <RollNum value={monthly} className="display tab-num text-[48px] leading-none text-white" />
+              </button>
+            )}
+            <span className="text-[17px] font-medium text-white/50">/{t("mo")}</span>
+          </div>
+          <div className="mt-2.5 text-[14px] leading-snug text-white/55">
+            {mix && legs.length > 0
+              ? <>{usd(mix.couponCost, 0)} {t("in coupons")}</>
+              : t("Tap the number to set a target")}
+          </div>
+        </div>
+        {ring.length > 0 && (
+          <div className="relative h-[108px] w-[108px] shrink-0">
+            <Donut size={108} stroke={11} total={ringTotal} segments={ring.map((l, i) => ({ value: l.monthly, color: RING_COLORS[i] }))} delay={0.3} />
+            <div className="absolute inset-0 grid place-items-center text-center">
+              <div>
+                <div className="fig text-[19px] font-semibold leading-none text-white">{pct(yld, 2)}</div>
+                <div className="mt-1 text-[11px] text-white/50">{t("yield")}</div>
+              </div>
+            </div>
+          </div>
         )}
-        <span className="text-[20px] font-medium text-dim">/{t("mo")}</span>
       </div>
-      <div className="mt-2 text-[15px] leading-snug text-dim">
-        {mix && legs.length > 0
-          ? <>{usd(mix.couponCost, 0)} {t("in coupons")} · {pct(yld, 2)} {t("blended yield")}</>
-          : t("Tap the number to set a target")}
-      </div>
-    </div>
+      {ring.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-x-3.5 gap-y-1.5">
+          {ring.map((l, i) => (
+            <div key={l.x} className="flex items-center gap-1.5 text-[13px] text-white/60">
+              <span className="h-2 w-2 rounded-full" style={{ background: RING_COLORS[i] }} />
+              {l.under}
+              <span className="fig text-white">{usd(l.monthly, 0)}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </HeroCard>
   );
 }
 
@@ -126,7 +156,7 @@ export function QuietPresets({ value, presets, onPick }: { value: string; preset
             aria-pressed={on}
             className="flex h-11 flex-1 items-center justify-center"
           >
-            <span className={`fig flex h-9 items-center rounded-full px-4 text-[14px] font-medium transition-colors ${on ? "bg-surface-3 text-ink" : "text-dim"}`}>${p}</span>
+            <span className={`fig flex h-9 items-center rounded-full px-4 text-[14px] font-medium transition-colors ${on ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>${p}</span>
           </motion.button>
         );
       })}
@@ -135,7 +165,7 @@ export function QuietPresets({ value, presets, onPick }: { value: string; preset
 }
 
 function Group({ children }: { children: ReactNode }) {
-  return <div className="overflow-hidden rounded-2xl bg-surface">{children}</div>;
+  return <div className="overflow-hidden rounded-[24px] bg-surface">{children}</div>;
 }
 
 function Fact({ k, v, sub }: { k: string; v: ReactNode; sub?: string }) {
@@ -185,7 +215,7 @@ export function QuietMix({ legs, priceOf }: { legs: MixLeg[]; priceOf: (x: strin
   return (
     <div>
       <div className="flex items-baseline justify-between">
-        <h2 className="text-[17px] font-bold text-ink">{t("The mix")}</h2>
+        <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("The mix")}</h2>
         <span className="text-[13px] text-dim">{legs.length} {t("stocks")}</span>
       </div>
       <div className="mt-3">
@@ -224,7 +254,7 @@ export function QuietRisks({ mix, session }: { mix: Mix; session: { session: Ses
   const { t } = useI18n();
   return (
     <div>
-      <h2 className="text-[17px] font-bold text-ink">{t("Risks")}</h2>
+      <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("Risks")}</h2>
       <div className="mt-2 space-y-2 text-[13px] leading-relaxed text-dim">
         <p>{t("If no dividend is paid this term, every coupon expires at zero and you lose")} <span className="fig font-medium text-ink">{usd(mix.worstCase)}</span>.</p>
         <p>{t("Start mix spends the coupon cost in USDC from your vault and needs shares the vault can split.")}</p>
@@ -243,8 +273,8 @@ export function QuietLoading() {
         <div className="mt-3 h-14 w-44 animate-pulse rounded-lg bg-surface-3" />
         <div className="mt-3 h-4 w-60 animate-pulse rounded bg-surface-2" />
       </div>
-      <div className="h-[132px] animate-pulse rounded-2xl bg-surface" />
-      <div className="h-[220px] animate-pulse rounded-2xl bg-surface" />
+      <div className="h-[132px] animate-pulse rounded-[24px] bg-surface" />
+      <div className="h-[220px] animate-pulse rounded-[24px] bg-surface" />
     </div>
   );
 }

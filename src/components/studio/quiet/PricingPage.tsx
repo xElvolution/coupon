@@ -18,7 +18,7 @@ function BandBars({ rows, pick, onPick }: { rows: StudioMarket[]; pick: string; 
   const reduced = useReducedMotion();
   const at = (b: number) => `${Math.min(100, (b / MAX) * 100)}%`;
   return (
-    <div className="rounded-2xl bg-surface px-4 pb-3 pt-4">
+    <div className="rounded-[24px] bg-surface px-4 pb-3 pt-4">
       <div className="relative">
         <div className="pointer-events-none absolute inset-y-0 border-l border-dashed border-warn/60" style={{ left: at(0.005) }} />
         <div className="pointer-events-none absolute inset-y-0 border-l border-dashed border-down/60" style={{ left: at(0.015) }} />

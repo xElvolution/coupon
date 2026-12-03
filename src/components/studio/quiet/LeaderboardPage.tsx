@@ -14,7 +14,7 @@ function RankBars({ rows, mine }: { rows: { wallet: string; v: number }[]; mine?
   const reduced = useReducedMotion();
   const top = Math.max(1, ...rows.map((r) => r.v));
   return (
-    <div className="space-y-3 rounded-2xl bg-surface px-4 py-4">
+    <div className="space-y-3 rounded-[24px] bg-surface px-4 py-4">
       {rows.slice(0, 5).map((r, i) => {
         const on = i === 0 || r.wallet === mine;
         return (

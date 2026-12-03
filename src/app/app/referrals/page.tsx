@@ -177,8 +177,8 @@ function TicketVisual() {
           className="relative h-[118px] w-[168px] overflow-hidden rounded-[18px] bg-lime shadow-[0_22px_40px_-18px_rgba(200,245,96,0.7)]"
           style={{ transform: "rotateX(14deg)" }}
         >
-          <span className="absolute -left-3 top-[52px] h-6 w-6 rounded-full bg-[#0c100e]" />
-          <span className="absolute -right-3 top-[52px] h-6 w-6 rounded-full bg-[#0c100e]" />
+          <span className="absolute -left-3 top-[52px] h-6 w-6 rounded-full bg-[#181817]" />
+          <span className="absolute -right-3 top-[52px] h-6 w-6 rounded-full bg-[#181817]" />
           <span className="absolute inset-x-5 top-[64px] border-t border-dashed border-bg/30" />
           <div className="px-5 pt-4">
             <div className="text-[10px] font-bold tracking-[0.22em] text-bg">COUPON</div>
@@ -285,7 +285,7 @@ export default function InvitePage() {
         initial={{ y: 18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 32 }}
-        className="relative overflow-hidden rounded-[28px] border border-lime/25 bg-[#0c100e] shadow-[0_24px_60px_-32px_rgba(200,245,96,0.4)]"
+        className="coupon-hero on-dark relative overflow-hidden rounded-[28px]"
       >
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <span className="absolute right-6 top-10 h-32 w-32 rounded-full bg-black/55" />
@@ -327,7 +327,7 @@ export default function InvitePage() {
           whileTap={{ scale: 0.97 }}
           type="button"
           onClick={() => setVisible(true)}
-          className="btn btn-lime mt-5 h-12 w-full text-[15px]"
+          className="btn btn-lime mt-5 h-[52px] w-full rounded-full text-[15.5px]"
         >
           {t("Connect to get your link")}
         </motion.button>
@@ -359,13 +359,13 @@ export default function InvitePage() {
                 </AnimatePresence>
               </motion.button>
             </div>
-            <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={share} className="btn btn-lime mt-3 h-12 w-full text-[15px]">
+            <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={share} className="btn btn-lime mt-3 h-[52px] w-full rounded-full text-[15.5px]">
               {t("Share")}
             </motion.button>
           </motion.div>
 
           <section className="mt-8">
-            <div className="mb-3 micro text-faint">{t("How it works")}</div>
+            <div className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("How it works")}</div>
             <div className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1">
               {STEPS.map((s, i) => (
                 <motion.div
@@ -373,9 +373,9 @@ export default function InvitePage() {
                   initial={{ y: 14, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ delay: 0.16 + i * 0.06 }}
-                  className="w-[148px] shrink-0 snap-start rounded-2xl border border-white/[0.08] bg-white/[0.04] p-3.5"
+                  className="ref-tile w-[148px] shrink-0 snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
                 >
-                  <span className="grid h-10 w-10 place-items-center rounded-xl border border-lime/25 bg-lime/10 text-lime">
+                  <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-lime/25 bg-lime/10 text-lime">
                     <Glyph d={s.ico} size={18} />
                   </span>
                   <div className="mt-3 text-[13px] font-semibold text-ink">{t(s.t)}</div>
@@ -386,18 +386,18 @@ export default function InvitePage() {
           </section>
 
           <section className="mt-8">
-            <div className="mb-3 micro text-faint">{t("Your referrals")}</div>
+            <div className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("Your referrals")}</div>
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
-                <div className="fig text-[22px] font-semibold leading-none text-ink">{friends}</div>
+              <div className="ref-tile rounded-[24px] border border-white/[0.07] bg-white/[0.03] px-4 py-4">
+                <div className="fig text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink">{friends}</div>
                 <div className="mt-1.5 text-[12px] text-dim">{t("Friends joined")}</div>
               </div>
-              <div className="rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3.5">
-                <div className="fig text-[22px] font-semibold leading-none text-ink">{earnedLabel}</div>
+              <div className="ref-tile rounded-[24px] border border-white/[0.07] bg-white/[0.03] px-4 py-4">
+                <div className="fig text-[28px] font-semibold leading-none tracking-[-0.03em] text-ink">{earnedLabel}</div>
                 <div className="mt-1.5 text-[12px] text-dim">{t("Earned")}</div>
               </div>
             </div>
-            <div className="mt-3 flex flex-col items-center rounded-2xl border border-dashed border-white/[0.1] bg-white/[0.02] px-5 py-8 text-center">
+            <div className="ref-tile mt-3 flex flex-col items-center rounded-[24px] border border-dashed border-white/[0.1] bg-white/[0.02] px-5 py-8 text-center">
               <span className="grid h-12 w-12 place-items-center rounded-full border border-lime/20 bg-lime/10 text-lime">
                 <Glyph d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" size={20} />
               </span>

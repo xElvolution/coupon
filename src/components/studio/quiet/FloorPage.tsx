@@ -41,7 +41,7 @@ function FloorChart({ payouts, floor }: { payouts: Payout[]; floor: number }) {
   const reduced = useReducedMotion();
   const top = Math.max(floor, ...payouts.map((p) => p.perShare), 0.01) * 1.25;
   const fy = Math.min(1, floor / top) * 100;
-  if (!payouts.length) return <div className="rounded-2xl bg-surface px-4 py-6 text-[13px] text-dim">{t("No past payouts on record for this stock")}</div>;
+  if (!payouts.length) return <div className="rounded-[24px] bg-surface px-4 py-6 text-[13px] text-dim">{t("No past payouts on record for this stock")}</div>;
   return (
     <div>
       <div className="flex items-baseline justify-between">

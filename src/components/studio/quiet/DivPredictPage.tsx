@@ -18,7 +18,7 @@ function SplitBar({ m }: { m: StudioPredict }) {
   const has = yes != null;
   const y = has ? Math.round(yes * 100) : 50;
   return (
-    <div className="rounded-2xl bg-surface px-4 py-4">
+    <div className="rounded-[24px] bg-surface px-4 py-4">
       <div className="text-[15px] font-semibold leading-snug text-ink">{m.question}</div>
       <div className="mt-4 flex h-3 w-full gap-1 overflow-hidden rounded-full">
         {has ? (

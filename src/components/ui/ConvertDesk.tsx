@@ -7,6 +7,7 @@ import { Connection, VersionedTransaction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import { Info, Sheet } from "@/components/v3/ui";
 import { Logo } from "@/components/perps/parts";
+import { NetGrid } from "@/components/ui/NetGrid";
 import TradeTabs from "@/components/ui/TradeTabs";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import { useMarkets } from "@/components/useMarkets";
@@ -478,23 +479,30 @@ export default function ConvertDesk() {
     const val = side === "pay" ? payVal : outVal;
     const bal = balOf(tok);
     return (
-      <div className="rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4 focus-within:border-lime/40">
-        <div className="flex items-center justify-between text-[12.5px] text-dim">
+      <div className={side === "pay" ? "coupon-hero on-dark relative overflow-hidden rounded-[28px] p-5 pb-6" : "relative rounded-[24px] bg-surface p-5"}>
+        {side === "pay" && <NetGrid size={280} />}
+        <div className="relative flex items-center justify-between text-[14px] text-dim">
           <span>{side === "pay" ? t("You pay") : t("You get")}</span>
-          <span className="flex items-center gap-2">
-            <span className="fig">{t("Balance")} {prettyBal(bal)}</span>
-            {side === "pay" && connected && bal > 0 && <button type="button" onClick={() => setAmt(String(Math.floor(bal * 1e6) / 1e6))} className="font-semibold text-lime">{t("Max")}</button>}
-          </span>
+          <span className="fig text-[13px]">{t("Balance")} {prettyBal(bal)}</span>
         </div>
-        <div className="mt-2 flex items-center gap-3">
+        <div className="relative mt-3 flex items-center gap-3">
           {side === "pay" ? (
-            <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="display tab-num min-w-0 flex-1 bg-transparent text-[34px] leading-none text-ink outline-none placeholder:text-faint" />
+            <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} aria-label={t("You pay")} className="display tab-num min-w-0 flex-1 bg-transparent text-[44px] leading-none text-ink outline-none placeholder:text-faint" />
           ) : (
-            <div className={`fig min-w-0 flex-1 truncate text-[34px] font-semibold leading-none ${out > 0 ? "text-ink" : "text-faint"}`}>{showAmt}</div>
+            <div className={`display tab-num min-w-0 flex-1 truncate text-[36px] leading-none ${out > 0 ? "text-ink" : "text-faint"}`}>{showAmt}</div>
           )}
           <Pill t={tok} onClick={() => openPick(side)} />
         </div>
-        <div className="fig mt-2 text-[12.5px] text-faint">{val != null ? usd(val) : ""}</div>
+        <div className="relative mt-2 flex items-center justify-between gap-2">
+          <span className="fig text-[13px] text-faint">{val != null ? usd(val) : ""}</span>
+          {side === "pay" && connected && bal > 0 && (
+            <span className="flex gap-1.5">
+              {([[0.25, "25%"], [0.5, "50%"], [1, t("Max")]] as const).map(([f, l]) => (
+                <button key={String(f)} type="button" onClick={() => setAmt(String(Math.floor(bal * f * 1e6) / 1e6))} className="h-8 rounded-full bg-white/10 px-3 text-[12.5px] font-semibold text-ink active:scale-95">{l}</button>
+              ))}
+            </span>
+          )}
+        </div>
       </div>
     );
   };
@@ -506,20 +514,20 @@ export default function ConvertDesk() {
       <TradeTabs />
       <div className="mx-auto max-w-[480px]">
         {showLimit ? (
-          <div className="flex justify-center gap-6">
+          <div className="flex justify-center gap-1.5">
             {([["market", "Market"], ["limit", "Limit"]] as const).map(([k, l]) => (
-              <button key={k} onClick={() => setMode(k)} className={`relative pb-1.5 text-[15px] font-bold ${mode === k ? "text-ink" : "text-faint"}`}>
-                {l}
-                {mode === k && <motion.span layoutId="cv-mode" className="absolute inset-x-0 -bottom-0 h-[2.5px] rounded-full bg-lime" />}
+              <button key={k} onClick={() => setMode(k)} className={`relative h-9 rounded-full px-4 text-[14px] font-semibold transition-colors ${mode === k ? "text-bg" : "bg-surface-3 text-dim"}`}>
+                {mode === k && <motion.span layoutId="cv-mode" className="absolute inset-0 rounded-full bg-ink" />}
+                <span className="relative">{l}</span>
               </button>
             ))}
           </div>
         ) : null}
         <div className="mt-3 flex justify-center">
-          <div className="flex gap-1 rounded-full border border-white/[0.08] p-0.5">
+          <div className="flex gap-1 rounded-full bg-surface-3 p-1">
             {([["d", "Dividend coupon"], ["p", "Price share"]] as const).map(([k, l]) => (
-              <button key={k} onClick={() => setKind(k)} className={`relative h-8 rounded-full px-3.5 text-[12px] font-semibold ${kind === k ? "text-bg" : "text-dim"}`}>
-                {kind === k && <motion.span layoutId="cv-kind" className="absolute inset-0 rounded-full bg-lime" />}
+              <button key={k} onClick={() => setKind(k)} className={`relative h-9 rounded-full px-4 text-[13px] font-semibold ${kind === k ? "text-ink" : "text-dim"}`}>
+                {kind === k && <motion.span layoutId="cv-kind" className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.08)]" />}
                 <span className="relative">{t(l)}</span>
               </button>
             ))}
@@ -528,15 +536,15 @@ export default function ConvertDesk() {
 
         <div className="relative mt-4 space-y-1.5">
           <Box side="pay" />
-          <motion.button type="button" whileTap={{ rotate: 180, scale: 0.9 }} onClick={flip} aria-label="Switch direction" className="absolute left-1/2 top-1/2 z-10 grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-xl border-4 border-bg bg-surface-3 text-ink hover:text-lime">
+          <motion.button type="button" whileTap={{ rotate: 180, scale: 0.9 }} onClick={flip} aria-label="Switch direction" className="absolute left-1/2 top-1/2 z-10 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-bg bg-surface text-ink">
             <Glyph d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
           </motion.button>
           <Box side="get" />
         </div>
 
         {mode === "limit" && (
-          <div className="mt-3 rounded-[22px] border border-white/[0.08] bg-white/[0.03] p-4">
-            <div className="text-[12.5px] text-dim">{t("Limit price (USD)")}</div>
+          <div className="mt-3 rounded-[24px] bg-surface p-5">
+            <div className="text-[13px] text-dim">{t("Limit price (USD)")}</div>
             <input inputMode="decimal" placeholder="0.00" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))} className="display tab-num mt-1 w-full bg-transparent text-[28px] text-ink outline-none placeholder:text-faint" />
             <div className="mt-1 text-[12.5px] text-faint">Order waits on chain until this price is reached.</div>
           </div>
@@ -551,18 +559,18 @@ export default function ConvertDesk() {
           {vaultRoute && mode === "market" ? (
             <ActionButton label={cta} connectLabel="Connect wallet" disabled={!canGo} onClick={goVault} />
           ) : !connected ? (
-            <button type="button" onClick={() => setVisible(true)} className="btn btn-lime h-[52px] w-full text-[15px]">{t("Connect wallet")}</button>
+            <button type="button" onClick={() => setVisible(true)} className="btn btn-lime h-[56px] w-full rounded-full text-[16px]">{t("Connect wallet")}</button>
           ) : (
-            <button type="button" disabled={!canGo} onClick={mode === "limit" ? goLimit : goJup} className="btn btn-lime h-[52px] w-full text-[15px] disabled:opacity-50">{busy ? "Waiting for wallet…" : cta}</button>
+            <button type="button" disabled={!canGo} onClick={mode === "limit" ? goLimit : goJup} className="btn btn-lime h-[56px] w-full rounded-full text-[16px] disabled:opacity-50">{busy ? "Waiting for wallet…" : cta}</button>
           )}
         </div>
         {note && <div className="mt-2 text-center text-[13px] text-lime">{note}</div>}
 
-        <details className="group mt-3 rounded-xl border border-white/[0.08] px-3 py-2 text-[12px]">
+        <details className="group mt-3 rounded-[20px] bg-surface px-4 py-3 text-[13px]">
           <summary className="cursor-pointer list-none text-dim marker:hidden">{t("Settings")} <span className="float-right transition-transform group-open:rotate-180">⌄</span></summary>
           <div className="mt-2 flex items-center justify-between gap-3">
             <span className="text-dim">{t("Slippage tolerance")}</span>
-            <span className="flex gap-1">{SLIPS.map((s) => <button key={s} onClick={() => setSlip(s)} className={`fig h-7 rounded-full border px-2.5 text-[11px] ${slip === s ? "border-lime text-lime" : "border-white/[0.1] text-dim"}`}>{pct(s, 1)}</button>)}</span>
+            <span className="flex gap-1">{SLIPS.map((s) => <button key={s} onClick={() => setSlip(s)} className={`fig h-7 rounded-full border px-2.5 text-[11px] ${slip === s ? "border-ink bg-ink text-bg" : "border-transparent bg-surface-3 text-dim"}`}>{pct(s, 1)}</button>)}</span>
           </div>
           {vaultRoute && <div className="mt-1.5 flex justify-between text-dim"><span>{t("Trading fee")}</span><span className="fig">{pct(FEE_BPS / 10_000, 2)}</span></div>}
         </details>
@@ -573,7 +581,7 @@ export default function ConvertDesk() {
             {orders.length === 0 ? (
               <p className="mt-2 text-[13px] text-dim">No open orders. Spot share and crypto limits appear here after you place one.</p>
             ) : orders.map((o, i) => (
-              <div key={o.order ?? i} className="mt-2 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.08] px-3 py-3">
+              <div key={o.order ?? i} className="mt-2 flex items-center justify-between gap-3 rounded-[20px] bg-surface px-4 py-3">
                 <div className="min-w-0">
                   <div className="truncate text-[13.5px] font-semibold text-ink">Sell {o.inputMint.slice(0, 4)}… for {o.outputMint.slice(0, 4)}…</div>
                   <div className="fig mt-0.5 text-[12px] text-dim">{o.makingAmount} → {o.takingAmount}</div>

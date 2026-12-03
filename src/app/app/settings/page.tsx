@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -140,18 +141,19 @@ export default function Settings() {
         </div>
 
         {tip && (
-          <div className="mt-4 flex items-start gap-3 rounded-2xl border border-lime/25 bg-lime/[0.07] p-4">
-            <span className="mt-0.5 text-lime"><FlatIcon name="shield" size={20} /></span>
-            <div className="flex-1"><div className="text-[14px] font-semibold text-ink">COUPON Protect</div><div className="mt-0.5 text-[12.5px] leading-5 text-dim">COUPON will never ask for your seed phrase or private key. Check the address before you sign.</div></div>
-            <button aria-label="Dismiss" onClick={() => { setTip(false); localStorage.setItem("coupon.tip.closed", "1"); }} className="text-faint hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+          <div className="coupon-hero on-dark relative mt-4 flex items-start gap-3 overflow-hidden rounded-[28px] p-5">
+            <NetGrid size={240} />
+            <span className="relative mt-0.5 text-lime"><FlatIcon name="shield" size={20} /></span>
+            <div className="relative flex-1"><div className="text-[15px] font-semibold text-ink">COUPON Protect</div><div className="mt-0.5 text-[12.5px] leading-5 text-dim">COUPON will never ask for your seed phrase or private key. Check the address before you sign.</div></div>
+            <button aria-label="Dismiss" onClick={() => { setTip(false); localStorage.setItem("coupon.tip.closed", "1"); }} className="relative text-faint hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           </div>
         )}
 
-        <div className="no-scrollbar mt-4 flex gap-6 overflow-x-auto border-b border-white/[0.08]">
-          {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`relative shrink-0 pb-3 text-[15px] ${tab === k ? "font-semibold text-ink" : "text-dim"}`}>{t(l)}{tab === k && <span className="absolute inset-x-0 -bottom-px h-[3px] rounded-full bg-lime" />}</button>)}
+        <div className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto">
+          {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
         </div>
 
-        <div className="mt-2">
+        <div className="mt-4 rounded-[24px] bg-surface px-4">
           {tab === "info" && (
             <>
               <Row label="Profile picture" onClick={() => file.current?.click()} right={<span className="flex items-center gap-2 text-faint">{me.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={me.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-lime text-[15px] font-bold text-bg">{(me.nick || addr || "C").slice(0, 1).toUpperCase()}</span>}<Chev /></span>} />

@@ -16,7 +16,7 @@ import { Coin, QChips, QCta, QError, QFact, QGroup, QHero, QLoading, QPage, QRis
 function Stepper({ steps }: { steps: { title: string; sub: string; on: boolean }[] }) {
   const reduced = useReducedMotion();
   return (
-    <ol className="rounded-2xl bg-surface px-4 py-2">
+    <ol className="rounded-[24px] bg-surface px-4 py-2">
       {steps.map((s, i) => (
         <motion.li key={s.title} className="relative flex gap-4 py-3" initial={reduced ? false : { opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.08 }}>
           {i < steps.length - 1 && <span className="absolute left-[15px] top-[44px] h-[calc(100%-32px)] w-px bg-line-2" aria-hidden />}

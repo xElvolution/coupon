@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -31,23 +32,24 @@ function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
     );
   const max = Math.max(...d.events.map((e) => e.pct), 1e-9);
   return (
-    <div className="stub div-glow overflow-hidden rounded-2xl border border-lime/25">
-      <div className="p-4">
+    <div className="coupon-hero on-dark relative overflow-hidden rounded-[28px]">
+      <NetGrid />
+      <div className="relative p-5">
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-lime"><CouponGlyph size={13} /> Earn dividends</span>
-          <span className="num text-[11px] text-dim">{(d.yield * 100).toFixed(2)}% a year</span>
+          <span className="flex items-center gap-1.5 text-[14px] text-dim"><CouponGlyph size={13} className="text-lime" /> Earn dividends</span>
+          <span className="num rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] text-ink">{(d.yield * 100).toFixed(2)}% a year</span>
         </div>
         {d.next ? (
           <>
-            <div className="mt-2 text-[24px] font-bold leading-tight text-ink sm:text-[28px]">Next payout in <span className="text-lime">{untilText(d.next.at, now)}</span></div>
+            <div className="mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[34px]">Next payout in <span className="text-lime">{untilText(d.next.at, now)}</span></div>
             <div className="mt-1 text-[12.5px] text-dim">Around {fmtDate(d.next.at, true)} · {d.next.kind === "scheduled" ? "scheduled on chain" : `estimate, ${ticker} usually pays every ${d.cadenceDays} days`}</div>
           </>
         ) : <div className="mt-2 text-[20px] font-semibold text-ink">Pays dividends</div>}
 
-        <div className="mt-4 grid grid-cols-3 gap-3 border-t border-dashed border-line-2 pt-3">
-          <div><div className="lbl">Last payout</div><div className="num mt-1 text-[15px] font-semibold text-ink">{d.last?.perShare ? `$${d.last.perShare.toFixed(2)}` : "·"}</div><div className="text-[10.5px] text-faint">{d.last ? fmtDate(d.last.at) : ""} per share</div></div>
-          <div><div className="lbl">Per year</div><div className="num mt-1 text-[15px] font-semibold text-lime">{d.perYearUsd ? `$${d.perYearUsd.toFixed(2)}` : "·"}</div><div className="text-[10.5px] text-faint">per share, last 12m</div></div>
-          <div><div className="lbl">How often</div><div className="num mt-1 text-[15px] font-semibold text-ink">{d.cadenceDays ? (d.cadenceDays < 45 ? "Monthly" : d.cadenceDays < 120 ? "Quarterly" : "Yearly") : "·"}</div><div className="text-[10.5px] text-faint">{d.events.length} payouts on chain</div></div>
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Last payout</div><div className="num mt-1 text-[15px] font-semibold text-ink">{d.last?.perShare ? `$${d.last.perShare.toFixed(2)}` : "·"}</div><div className="text-[10.5px] text-faint">{d.last ? fmtDate(d.last.at) : ""} per share</div></div>
+          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Per year</div><div className="num mt-1 text-[15px] font-semibold text-lime">{d.perYearUsd ? `$${d.perYearUsd.toFixed(2)}` : "·"}</div><div className="text-[10.5px] text-faint">per share, last 12m</div></div>
+          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">How often</div><div className="num mt-1 text-[15px] font-semibold text-ink">{d.cadenceDays ? (d.cadenceDays < 45 ? "Monthly" : d.cadenceDays < 120 ? "Quarterly" : "Yearly") : "·"}</div><div className="text-[10.5px] text-faint">{d.events.length} payouts on chain</div></div>
         </div>
 
         <div className="mt-4">
@@ -66,12 +68,12 @@ function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
           </div>
         </div>
       </div>
-      <div className="border-t border-line bg-bg/40 px-4 py-3">
+      <div className="relative border-t border-white/[0.07] bg-white/[0.03] px-5 py-4">
         <div className="text-[12px] font-semibold text-ink">Ways to collect it on COUPON</div>
         <div className="mt-2 grid gap-1.5 text-[12.5px]">
-          <Link href={`/app/trade?x=${d.x}&side=buy&kind=d`} className="flex items-center justify-between rounded-lg border border-line-2 px-3 py-2 hover:border-lime/40"><span><span className="text-ink">Dividend coupon</span> <span className="text-dim">· every payout for 12 months, without buying the stock</span></span><span className="text-lime">›</span></Link>
-          <Link href={`/app/split?x=${d.x}`} className="flex items-center justify-between rounded-lg border border-line-2 px-3 py-2 hover:border-lime/40"><span><span className="text-ink">Split</span> <span className="text-dim">· keep the dividends, sell the price part</span></span><span className="text-lime">›</span></Link>
-          <Link href={`/app/perps?m=${d.x}`} className="flex items-center justify-between rounded-lg border border-line-2 px-3 py-2 hover:border-lime/40"><span><span className="text-ink">Long perp</span> <span className="text-dim">· longs get each payout, opening soon</span></span><span className="text-lime">›</span></Link>
+          <Link href={`/app/trade?x=${d.x}&side=buy&kind=d`} className="flex items-center justify-between rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span><span className="text-ink">Dividend coupon</span> <span className="text-dim">· every payout for 12 months, without buying the stock</span></span><span className="text-lime">›</span></Link>
+          <Link href={`/app/split?x=${d.x}`} className="flex items-center justify-between rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span><span className="text-ink">Split</span> <span className="text-dim">· keep the dividends, sell the price part</span></span><span className="text-lime">›</span></Link>
+          <Link href={`/app/perps?m=${d.x}`} className="flex items-center justify-between rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span><span className="text-ink">Long perp</span> <span className="text-dim">· longs get each payout, opening soon</span></span><span className="text-lime">›</span></Link>
         </div>
         <button onClick={() => setTech((x) => !x)} className="mt-3 text-[11px] text-dim hover:text-ink">{tech ? "Hide" : "Show"} technical details</button>
         <AnimatePresence>
@@ -114,19 +116,19 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
   const openSpot = (side: "buy" | "sell", from: "buy" | "sell" | null = null) => { setSpotSide(side); setSpotFrom(from); setSheet("spot"); };
   const actions = stock ? (
     <div className="grid grid-cols-2 gap-2">
-      <button onClick={() => setSheet("buy")} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg active:scale-[0.98]">{t("Buy")}</button>
-      <button onClick={() => setSheet("sell")} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white active:scale-[0.98]">{t("Sell")}</button>
+      <button onClick={() => setSheet("buy")} className="h-14 rounded-full bg-lime text-[16px] font-semibold text-[#121a02] active:scale-[0.98]">{t("Buy")}</button>
+      <button onClick={() => setSheet("sell")} className="h-14 rounded-full bg-[#161615] text-[16px] font-semibold text-white active:scale-[0.98]">{t("Sell")}</button>
     </div>
   ) : (
     <div className="space-y-2">
       <div className="grid grid-cols-2 gap-2">
-        <button onClick={() => openSpot("buy")} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg active:scale-[0.98]">{t("Buy")}</button>
-        <button onClick={() => openSpot("sell")} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white active:scale-[0.98]">{t("Sell")}</button>
+        <button onClick={() => openSpot("buy")} className="h-14 rounded-full bg-lime text-[16px] font-semibold text-[#121a02] active:scale-[0.98]">{t("Buy")}</button>
+        <button onClick={() => openSpot("sell")} className="h-14 rounded-full bg-[#161615] text-[16px] font-semibold text-white active:scale-[0.98]">{t("Sell")}</button>
       </div>
       {a.perpLive && (
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => router.push(`/app/perps?m=${a.symbol}`)} className="h-10 rounded-xl border border-line-2 text-[13px] font-semibold text-ink">{t("Long")}</button>
-          <button onClick={() => router.push(`/app/perps?m=${a.symbol}`)} className="h-10 rounded-xl border border-line-2 text-[13px] font-semibold text-ink">{t("Short")}</button>
+          <button onClick={() => router.push(`/app/perps?m=${a.symbol}`)} className="h-11 rounded-full bg-surface-3 text-[14px] font-semibold text-ink">{t("Long")}</button>
+          <button onClick={() => router.push(`/app/perps?m=${a.symbol}`)} className="h-11 rounded-full bg-surface-3 text-[14px] font-semibold text-ink">{t("Short")}</button>
         </div>
       )}
     </div>
@@ -135,7 +137,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
   return (
     <div className="pb-20 md:pb-0">
       <div className="flex items-center gap-3">
-        <button onClick={() => router.back()} aria-label="Back" className="grid h-9 w-9 place-items-center rounded-full border border-line-2 text-dim hover:text-ink">‹</button>
+        <button onClick={() => router.back()} aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full bg-surface text-[17px] text-ink">‹</button>
         <Logo symbol={a.symbol} size={36} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5"><span className="text-[17px] font-semibold text-ink">{a.ticker}</span><AssetChip kind={a.kind} /></div>
@@ -149,7 +151,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
           <div className="panel overflow-hidden">
             <div className="flex flex-wrap items-end justify-between gap-2 px-4 pt-3">
               <div>
-                <div className="num text-[30px] font-semibold leading-none text-ink">{fmtPrice(a.price)}</div>
+                <div className="display tab-num text-[44px] leading-none text-ink">{fmtPrice(a.price)}</div>
                 <div className="mt-1.5 flex items-center gap-3 text-[12px]"><span className={`num ${ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}`}>{fmtPct(ch)} today</span><HoursChip kind={a.kind} /></div>
                 {snap && <PriceBand compact price={snap.pythX ?? snap.xPrice} conf={snap.pythXConf ?? snap.xConf} publish={snap.pythXPublish ?? snap.xPublish} status={priceStatus(snap.pythX ?? snap.xPrice, snap.pythXConf ?? snap.xConf, snap.pythXPublish ?? snap.xPublish, a.kind === "crypto" ? "crypto" : "stock")} />}
               </div>

@@ -1,6 +1,7 @@
 "use client";
 import { Info } from "@/components/v3/ui";
 import Link from "next/link";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useUniverse } from "@/components/ui/useUniverse";
@@ -47,14 +48,17 @@ export default function DividendsPage() {
 
   return (
     <div className="space-y-3">
-      <div className="stub div-glow overflow-hidden rounded-2xl border border-lime/25 p-5">
-        <div className="flex items-center gap-1.5 text-[12px] font-semibold text-lime"><CouponGlyph size={13} /> DIVIDENDS</div>
-        <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-tight text-ink sm:text-[34px]">{up[0] ? <>Next payout in <span className="text-lime">{untilText(up[0].next.at, now)}</span> from {up[0].a.ticker}</> : "Get paid when your stocks pay"}</h1>
+      <div className="coupon-hero on-dark relative overflow-hidden rounded-[28px] p-5">
+        <NetGrid />
+        <div className="relative">
+        <div className="flex items-center gap-1.5 text-[14px] text-dim"><CouponGlyph size={13} className="text-lime" /> Dividends</div>
+        <h1 className="mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[38px]">{up[0] ? <>Next payout in <span className="text-lime">{untilText(up[0].next.at, now)}</span> from {up[0].a.ticker}</> : "Get paid when your stocks pay"}</h1>
         <div className="mt-1.5 flex items-center gap-1 text-[13px] text-dim">Every dividend, past and next<Info title="Dividends" size={15}><p>Every stock on COUPON that pays a dividend, when it paid, and when it is likely to pay next.</p><p>Collect them by holding a dividend coupon, splitting a stock, or going long a stock perp.</p></Info></div>
-        <div className="mt-4 grid max-w-xl grid-cols-3 gap-3 border-t border-dashed border-line-2 pt-3">
-          <div><div className="lbl">Stocks paying</div><div className="num mt-1 text-[20px] font-semibold text-ink">{payers.length}</div></div>
-          <div><div className="lbl">Average yield</div><div className="num mt-1 text-[20px] font-semibold text-lime">{(avg * 100).toFixed(2)}%</div></div>
-          <div><div className="lbl">Payouts, last 12m</div><div className="num mt-1 text-[20px] font-semibold text-ink">{lastYear}</div></div>
+        <div className="mt-5 grid max-w-xl grid-cols-3 gap-2">
+          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Stocks paying</div><div className="num mt-1 text-[20px] font-semibold text-ink">{payers.length}</div></div>
+          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Average yield</div><div className="num mt-1 text-[20px] font-semibold text-lime">{(avg * 100).toFixed(2)}%</div></div>
+          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Payouts, 12m</div><div className="num mt-1 text-[20px] font-semibold text-ink">{lastYear}</div></div>
+        </div>
         </div>
       </div>
 
@@ -63,9 +67,9 @@ export default function DividendsPage() {
           <div className="panel-h">
             <span className="text-[14px] font-semibold text-ink">{month.toLocaleDateString("en-US", { month: "long", year: "numeric" })}</span>
             <span className="flex items-center gap-1">
-              <button onClick={() => setOffset(offset - 1)} className="h-7 w-7 rounded-md border border-line-2 text-dim hover:text-ink">‹</button>
-              <button onClick={() => setOffset(0)} className="h-7 rounded-md border border-line-2 px-2 text-[11px] text-dim hover:text-ink">Today</button>
-              <button onClick={() => setOffset(offset + 1)} className="h-7 w-7 rounded-md border border-line-2 text-dim hover:text-ink">›</button>
+              <button onClick={() => setOffset(offset - 1)} className="h-8 w-8 rounded-full bg-surface-3 text-ink">‹</button>
+              <button onClick={() => setOffset(0)} className="h-8 rounded-full bg-ink px-3 text-[12px] font-semibold text-bg">Today</button>
+              <button onClick={() => setOffset(offset + 1)} className="h-8 w-8 rounded-full bg-surface-3 text-ink">›</button>
             </span>
           </div>
           <div className="grid grid-cols-7 border-b border-line text-center text-[10.5px] text-faint">{["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="py-1.5">{d}</div>)}</div>
@@ -113,7 +117,7 @@ export default function DividendsPage() {
               {divMkts.slice(0, 6).map((m) => (
                 <Link key={m.spec.market} href={`/app/predictions/${m.spec.market}`} className="flex items-center justify-between gap-3 border-b border-line px-3 py-2.5 last:border-0 hover:bg-surface-2/60">
                   <span className="flex min-w-0 items-center gap-2"><Logo symbol={m.spec.symbol} size={22} /><span className="truncate text-[12.5px] text-ink">{m.spec.question}</span></span>
-                  {m.resolved ? <span className="shrink-0 text-[11px] text-dim">Settled {m.winner?.toUpperCase()}</span> : <span className="num shrink-0 rounded-md bg-up/12 px-2 py-1 text-[12px] font-semibold text-up">Yes {Math.round(m.price * 100)}¢</span>}
+                  {m.resolved ? <span className="shrink-0 text-[11px] text-dim">Settled {m.winner?.toUpperCase()}</span> : <span className="num shrink-0 rounded-full bg-up/12 px-2.5 py-1 text-[12px] font-semibold text-up">Yes {Math.round(m.price * 100)}¢</span>}
                 </Link>
               ))}
             </div>
@@ -125,7 +129,7 @@ export default function DividendsPage() {
         <div className="panel-h"><span className="text-[13px] font-semibold text-ink">Recent payouts</span><Src>On chain history, Solana mainnet</Src></div>
         {events.filter((e) => e.kind === "paid").slice(-12).reverse().map((e) => (
           <Link key={e.symbol + e.at} href={`/app/asset/${e.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-line px-3 py-2.5 last:border-0 hover:bg-surface-2/60">
-            <span className="flex items-center gap-2.5"><Logo symbol={e.symbol} size={26} /><span className="text-[13px] font-semibold text-ink">{e.ticker}</span></span>
+            <span className="flex items-center gap-2.5"><Logo symbol={e.symbol} size={36} /><span className="text-[15px] font-semibold text-ink">{e.ticker}</span></span>
             <span className="num text-[12px] text-dim">{fmtDate(e.at, true)}</span>
             <span className="num w-[110px] text-right text-[12.5px] text-lime">{e.usd ? `≈ $${e.usd.toFixed(2)}/share` : "·"}</span>
           </Link>

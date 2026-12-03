@@ -30,7 +30,7 @@ function HoldingsLine({ spark, change }: { spark?: number[]; change: number | nu
   const { t } = useI18n();
   const reduced = useReducedMotion();
   if (!spark || spark.length < 2 || change == null) {
-    return <div className="flex h-[150px] items-center justify-center rounded-2xl bg-surface text-[13px] text-dim">{t("Price history is loading")}</div>;
+    return <div className="flex h-[150px] items-center justify-center rounded-[24px] bg-surface text-[13px] text-dim">{t("Price history is loading")}</div>;
   }
   const W = 358, H = 130;
   const min = Math.min(...spark), max = Math.max(...spark), rng = max - min || 1;
