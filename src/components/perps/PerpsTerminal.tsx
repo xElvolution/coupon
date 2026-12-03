@@ -1,4 +1,5 @@
 "use client";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { Info } from "@/components/v3/ui";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -69,7 +70,7 @@ export default function PerpsTerminal() {
     <div className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
         <div className="flex gap-0.5">
-          {TFS.map((t) => <button key={t} onClick={() => setTf(t)} className={`num h-7 rounded-md px-2.5 text-[11px] font-semibold ${tf === t ? "bg-surface-3 text-ink" : "text-dim hover:text-ink"}`}>{t}</button>)}
+          {TFS.map((t) => <button key={t} onClick={() => setTf(t)} className={`num h-8 rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
         </div>
         <span className="hidden text-[10px] text-faint sm:inline">Spot candles · MA 7 / 14 / 28 · marks use Pyth</span>
       </div>
@@ -78,7 +79,7 @@ export default function PerpsTerminal() {
   );
 
   const pairButton = (
-    <button onClick={() => setPicker(true)} className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1 hover:bg-surface-2">
+    <button onClick={() => setPicker(true)} className="group relative flex items-center gap-2.5 rounded-xl px-1.5 py-1 hover:bg-surface-2">
       <Logo symbol={symbol} size={32} />
       <div className="text-left">
         <div className="flex items-center gap-1.5">
@@ -95,10 +96,11 @@ export default function PerpsTerminal() {
     return (
       <div className="space-y-3 pb-24 lg:pb-0">
         <TradeTabs />
-        <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 p-2.5">
+        <div className="coupon-hero on-dark relative flex flex-wrap items-center gap-x-6 gap-y-3 overflow-hidden rounded-[28px] p-4">
+          <NetGrid size={260} />
           {pairButton}
-          <div><div className="num text-[22px] font-semibold leading-none text-ink">{fmtPx(asset?.price ?? null)}</div><div className="mt-1 text-[11px] text-dim">Spot price · <HoursChip kind="stock" compact /></div></div>
-          <span className="rounded-full border border-warn/30 bg-warn/10 px-2.5 py-1 text-[11px] text-warn">Opening soon</span>
+          <div className="relative"><div className="display tab-num text-[38px] leading-none text-ink">{fmtPx(asset?.price ?? null)}</div><div className="mt-1 text-[11px] text-dim">Spot price · <HoursChip kind="stock" compact /></div></div>
+          <span className="relative rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-ink">Opening soon</span>
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
           {chart}
@@ -141,13 +143,14 @@ export default function PerpsTerminal() {
     <div className="space-y-2.5 pb-28 lg:pb-0">
       <TradeTabs />
       {/* ticker bar */}
-      <div className="panel flex flex-wrap items-center gap-x-6 gap-y-2 px-2 py-2">
+      <div className="coupon-hero on-dark relative flex flex-wrap items-center gap-x-6 gap-y-3 overflow-hidden rounded-[28px] p-4">
+        <NetGrid size={260} />
         {pairButton}
-        <div className="min-w-[110px]">
-          <motion.div key={m.price.toFixed(3)} initial={{ opacity: 0.5, y: up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} className={`num text-[22px] font-semibold leading-none ${up ? "text-up" : "text-down"}`}>{fmtPx(m.price)}</motion.div>
+        <div className="relative min-w-[110px]">
+          <motion.div key={m.price.toFixed(3)} initial={{ opacity: 0.5, y: up ? 3 : -3 }} animate={{ opacity: 1, y: 0 }} className={`display tab-num text-[38px] leading-none ${up ? "text-ink" : "text-ink"}`}>{fmtPx(m.price)}</motion.div>
           <div className={`num mt-1 text-[11px] ${up ? "text-up" : "text-down"}`}>{m.change24h == null ? "·" : `${signed(m.change24h)}%`} <span className="text-faint">24h</span></div>
         </div>
-        <div className="no-scrollbar flex min-w-0 flex-1 gap-6 overflow-x-auto text-[11px]">
+        <div className="no-scrollbar relative flex min-w-0 flex-1 gap-6 overflow-x-auto text-[11.5px]">
           <Stat k="Mark · Pyth" v={<span className="inline-flex items-center gap-1"><span className={`h-1.5 w-1.5 rounded-full ${ageS <= (s.params?.maxAge ?? 60) ? "bg-up live-dot" : "bg-down"}`} />{fmtPx(m.price)} <span className="text-faint">±{fmtPx(m.conf)}</span></span>} />
           <Stat k="Funding / countdown" v={<><span className={m.fundingLongHour >= 0 ? "text-up" : "text-down"}>{signed(m.fundingLongHour * 100, 4)}%</span><span className="text-faint"> · </span><span className="text-ink">{String(Math.floor(fundIn / 60000)).padStart(2, "0")}:{String(Math.floor((fundIn % 60000) / 1000)).padStart(2, "0")}</span></>} />
           <Stat k="Next dividend" v={stock && asset?.div?.next ? <span className="text-lime">{untilText(asset.div.next.at, now)}{asset.div.next.kind === "estimated" ? " est." : ""}</span> : <span className="text-faint">{stock ? "·" : "None, crypto"}</span>} />
@@ -178,9 +181,9 @@ export default function PerpsTerminal() {
       </div>
 
       {/* mobile: sticky Long / Short above the nav, ticket in a bottom sheet */}
-      <div className="fixed inset-x-0 above-dock z-30 grid grid-cols-2 gap-2 border-t border-line bg-bg/95 p-2.5 backdrop-blur-md lg:hidden">
-        <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(0)} className="h-12 rounded-xl bg-up text-[15px] font-bold text-bg">Long</motion.button>
-        <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(1)} className="h-12 rounded-xl bg-down text-[15px] font-bold text-white">Short</motion.button>
+      <div className="fixed inset-x-3 above-dock z-30 grid grid-cols-2 gap-1.5 rounded-full bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(22,22,20,0.35)] ring-1 ring-line lg:hidden">
+        <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(0)} className="h-12 rounded-full bg-lime text-[15px] font-semibold text-[#121a02]">Long</motion.button>
+        <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(1)} className="h-12 rounded-full bg-[#161615] text-[15px] font-semibold text-white">Short</motion.button>
       </div>
       <BottomSheet open={sheet !== null} onClose={() => setSheet(null)}>
         <div className="mb-3 flex items-center gap-2"><Logo symbol={m.symbol} size={22} /><span className="num text-sm font-bold text-ink">{m.underlying}-PERP</span><span className="num ml-auto text-sm text-ink">{fmtPx(m.price)}</span></div>
@@ -257,7 +260,7 @@ function DividendFunding({ m, asset, now }: { m: PerpMarketLive | null; asset: A
   const carry = stock && d?.payer ? d.yield : 0;
   const net = fundL != null ? carry + fundL : null;
   return (
-    <div className={`overflow-hidden rounded-[14px] border ${stock ? "stub div-glow border-lime/25" : "border-line bg-surface"}`}>
+    <div className="overflow-hidden rounded-[24px] bg-surface">
       <div className="flex items-center justify-between px-3 pt-3">
         <span className={`flex items-center gap-1.5 text-[12.5px] font-semibold ${stock ? "text-lime" : "text-ink"}`}>{stock && <CouponGlyph size={13} />}{stock ? "Dividends + funding" : "Funding"}</span>
         <span className="text-[10.5px] text-faint">per year, long side</span>
@@ -366,9 +369,9 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
 
   return (
     <div className="space-y-2.5">
-      <div className="grid grid-cols-2 rounded-full border border-line-2 bg-bg p-0.5">
-        <button onClick={() => setSide(0)} className={`h-8 rounded-full text-xs font-bold transition-all ${long ? "bg-up text-[#0A0B0D]" : "text-dim hover:text-ink"}`}>Long</button>
-        <button onClick={() => setSide(1)} className={`h-8 rounded-full text-xs font-bold transition-all ${!long ? "bg-down text-white" : "text-dim hover:text-ink"}`}>Short</button>
+      <div className="grid grid-cols-2 rounded-full bg-surface-3 p-1">
+        <button onClick={() => setSide(0)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${long ? "bg-up text-white" : "text-dim hover:text-ink"}`}>Long</button>
+        <button onClick={() => setSide(1)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${!long ? "bg-down text-white" : "text-dim hover:text-ink"}`}>Short</button>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <div className="flex rounded-lg border border-line-2 p-0.5 text-[11px] font-semibold">

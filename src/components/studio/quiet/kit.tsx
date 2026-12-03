@@ -9,6 +9,7 @@ import { usSession, type Session } from "@/lib/hours";
 import type { MixLeg } from "@/lib/studio/math";
 import type { TxReceipt } from "@/components/useVault";
 import { StudioHeader, pressSpring } from "../ui";
+import { HeroCard } from "@/components/ui/HeroCard";
 
 /* ---------- small utilities shared by every product page ---------- */
 
@@ -185,7 +186,7 @@ export function QPage({ title, info, children, cta }: { title: string; info: Rea
 }
 
 export function QCta({ children, onClick, href, disabled, note }: { children: ReactNode; onClick?: () => void; href?: string; disabled?: boolean; note?: ReactNode }) {
-  const cls = `flex h-[52px] w-full items-center justify-center rounded-full bg-lime text-[16px] font-semibold text-bg ${disabled ? "pointer-events-none opacity-40" : ""}`;
+  const cls = `flex h-[56px] w-full items-center justify-center rounded-full bg-lime text-[16px] font-semibold text-[#121a02] ${disabled ? "pointer-events-none opacity-40" : ""}`;
   return (
     <>
       {note && <div className="mb-2 text-center text-[12px] text-dim">{note}</div>}
@@ -198,20 +199,21 @@ export function QCta({ children, onClick, href, disabled, note }: { children: Re
   );
 }
 
-/** Hero: no container. Label, one big plain figure, one sentence. */
-export function QHero({ label, figure, unit, sentence, aside }: { label: ReactNode; figure: ReactNode; unit?: ReactNode; sentence?: ReactNode; aside?: ReactNode }) {
+/** Hero: the charcoal card with the animated net, a label, one big tabular figure and one line. */
+export function QHero({ label, figure, unit, sentence, aside, children }: { label: ReactNode; figure: ReactNode; unit?: ReactNode; sentence?: ReactNode; aside?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="pt-2">
+    <HeroCard>
       <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 text-[15px] text-dim">{label}</div>
+        <div className="min-w-0 text-[14px] text-white/60">{label}</div>
         {aside}
       </div>
-      <div className="mt-2 flex flex-wrap items-baseline gap-x-2">
-        <div className="display tab-num text-[56px] leading-none text-ink">{figure}</div>
-        {unit && <span className="text-[20px] font-medium text-dim">{unit}</span>}
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
+        <div className="display tab-num text-[52px] leading-none text-white">{figure}</div>
+        {unit && <span className="text-[18px] font-medium text-white/50">{unit}</span>}
       </div>
-      {sentence && <div className="mt-2 text-[15px] leading-snug text-dim">{sentence}</div>}
-    </div>
+      {sentence && <div className="mt-2.5 text-[14px] leading-snug text-white/55">{sentence}</div>}
+      {children}
+    </HeroCard>
   );
 }
 
@@ -251,7 +253,7 @@ export function QSection({ title, aside, children }: { title?: ReactNode; aside?
     <section>
       {title && (
         <div className="mb-3 flex items-baseline justify-between gap-3">
-          <h2 className="text-[17px] font-bold text-ink">{title}</h2>
+          <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{title}</h2>
           {aside && <span className="text-[13px] text-dim">{aside}</span>}
         </div>
       )}
@@ -261,7 +263,7 @@ export function QSection({ title, aside, children }: { title?: ReactNode; aside?
 }
 
 export function QGroup({ children }: { children: ReactNode }) {
-  return <div className="overflow-hidden rounded-2xl bg-surface">{children}</div>;
+  return <div className="q-group overflow-hidden rounded-[24px] bg-surface">{children}</div>;
 }
 
 export function QRow({ left, title, sub, value, valueSub, href, external, onClick, active }: {
@@ -282,7 +284,7 @@ export function QRow({ left, title, sub, value, valueSub, href, external, onClic
       )}
     </>
   );
-  const cls = `flex min-h-[64px] w-full items-center gap-3 border-b border-line px-4 py-3 text-left last:border-0 ${active ? "bg-surface-2" : ""} ${href || onClick ? "transition-colors active:bg-surface-2" : ""}`;
+  const cls = `q-row flex min-h-[64px] w-full items-center gap-3 px-4 py-3 text-left ${active ? "bg-surface-2" : ""} ${href || onClick ? "transition-colors active:bg-surface-2" : ""}`;
   if (href && external) return <a href={href} target="_blank" rel="noreferrer" className={cls}>{body}</a>;
   if (href) return <Link href={href} className={cls}>{body}</Link>;
   if (onClick) return <button type="button" onClick={onClick} aria-pressed={active} className={cls}>{body}</button>;
@@ -317,7 +319,7 @@ export function QChips<T extends string | number>({ value, items, onPick, scroll
             aria-pressed={on}
             className={`flex h-11 items-center justify-center ${scroll ? "shrink-0" : "flex-1"}`}
           >
-            <span className={`fig flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[14px] font-medium transition-colors ${on ? "bg-surface-3 text-ink" : "text-dim"}`}>
+            <span className={`fig flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-[14px] font-medium transition-colors ${on ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>
               {it.icon}
               {it.label}
             </span>
@@ -345,8 +347,8 @@ export function QLoading({ label }: { label: string }) {
         <div className="mt-3 h-14 w-44 animate-pulse rounded-lg bg-surface-3" />
         <div className="mt-3 h-4 w-60 animate-pulse rounded bg-surface-2" />
       </div>
-      <div className="h-[132px] animate-pulse rounded-2xl bg-surface" />
-      <div className="h-[200px] animate-pulse rounded-2xl bg-surface" />
+      <div className="h-[132px] animate-pulse rounded-[28px] bg-surface-3" />
+      <div className="h-[200px] animate-pulse rounded-[24px] bg-surface" />
     </div>
   );
 }
@@ -363,7 +365,7 @@ export function QError({ label, title, message }: { label: string; title: string
 
 export function QEmpty({ title, message }: { title: string; message: string }) {
   return (
-    <div className="rounded-2xl bg-surface px-4 py-6">
+    <div className="rounded-[24px] bg-surface px-4 py-6">
       <div className="text-[15px] font-semibold text-ink">{title}</div>
       <div className="mt-1 text-[13px] text-dim">{message}</div>
     </div>

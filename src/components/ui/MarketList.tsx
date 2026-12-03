@@ -19,7 +19,7 @@ export function PctPill({ v, solid = false }: { v: number | null; solid?: boolea
   const up = (v ?? 0) >= 0;
   if (v == null) return null;
   return (
-    <span className={`num fig inline-flex min-w-[62px] justify-center rounded-md px-1.5 py-[3px] text-[12px] font-semibold ${solid ? (up ? "bg-up text-bg" : "bg-down text-white") : up ? "bg-up/12 text-up" : "bg-down/12 text-down"}`}>{fmtPct(v)}</span>
+    <span className={`num fig inline-flex min-w-[62px] justify-center rounded-full px-2 py-[3px] text-[12px] font-semibold ${solid ? (up ? "bg-up text-bg" : "bg-down text-white") : up ? "bg-up/12 text-up" : "bg-down/12 text-down"}`}>{fmtPct(v)}</span>
   );
 }
 
@@ -28,17 +28,17 @@ export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; s
   const next = a.div?.next;
   return (
     <motion.div layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: Math.min(i, 12) * 0.02 }}>
-      <Link href={assetHref(a)} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-2 py-2.5 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.6fr)_120px_120px_minmax(0,1fr)_110px_32px] md:px-3">
+      <Link href={assetHref(a)} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.6fr)_120px_120px_minmax(0,1fr)_110px_32px] md:px-3">
         <span className="flex min-w-0 items-center gap-3">
-          <Logo symbol={a.symbol} size={32} />
+          <Logo symbol={a.symbol} size={40} />
           <span className="min-w-0">
-            <span className="flex items-center gap-1.5"><span className="text-[14px] font-semibold leading-5 text-ink">{a.ticker}</span><AssetChip kind={a.kind} /></span>
-            <span className="block truncate text-[12px] leading-4 text-faint">{a.name}</span>
+            <span className="flex items-center gap-1.5"><span className="text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{a.ticker}</span><AssetChip kind={a.kind} /></span>
+            <span className="block mt-0.5 truncate text-[13px] leading-4 text-dim">{a.name}</span>
           </span>
         </span>
         <span className="hidden justify-self-end md:block"><Spark data={a.spark} w={72} h={24} /></span>
         <span className="fig whitespace-nowrap text-right md:hidden">
-          <span className="block text-[14px] font-medium leading-5 text-ink">{fmtPrice(a.price)}</span>
+          <span className="block text-[15px] font-medium leading-5 text-ink">{fmtPrice(a.price)}</span>
           {a.change24h != null && <span className={`block text-[12px] leading-4 ${a.change24h >= 0 ? "text-up" : "text-down"}`}>{fmtPct(a.change24h)}</span>}
         </span>
         <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(a.price)}</span>

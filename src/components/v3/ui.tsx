@@ -24,10 +24,10 @@ export function Sheet({ open, onClose, title, header, children, wide = false, ta
             transition={{ type: "spring", stiffness: 420, damping: 36 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.35 }} onDragEnd={(_, i) => i.offset.y > 110 && onClose()}
             onClick={(e) => e.stopPropagation()}
-            className={`${opaque ? "on-dark border border-white/[0.09] bg-[#0e1217]" : "glass-strong"} relative flex ${tall ? "h-[92svh] max-h-[92svh]" : "max-h-[86svh]"} w-full flex-col overflow-hidden rounded-t-[28px] pt-3 md:rounded-[28px] ${wide ? "md:max-w-[560px]" : "md:max-w-[440px]"}`}
+            className={`${opaque ? "sheet-opaque" : "glass-strong"} coupon-sheet relative flex ${tall ? "h-[92svh] max-h-[92svh]" : "max-h-[86svh]"} w-full flex-col overflow-hidden rounded-t-[28px] pt-3 md:rounded-[32px] ${wide ? "md:max-w-[560px]" : "md:max-w-[440px]"}`}
           >
             <div className="shrink-0 px-5">
-              <div className="mx-auto mb-3 h-[5px] w-12 rounded-full bg-white/35 md:hidden" />
+              <div className="sheet-grip mx-auto mb-3 h-[5px] w-12 rounded-full bg-white/35 md:hidden" />
               {title && <div className="mb-4 text-center text-[15px] font-semibold text-ink">{title}</div>}
               {header}
             </div>
@@ -52,7 +52,7 @@ export function Info({ title, children, className = "", size = 16 }: { title: st
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title}>
         <div className="space-y-3 text-[13.5px] leading-relaxed text-dim">{children}</div>
-        <button onClick={() => setOpen(false)} className="mt-5 h-11 w-full rounded-2xl bg-white/[0.06] text-[13px] font-semibold text-ink hover:bg-white/10">Got it</button>
+        <button onClick={() => setOpen(false)} className="mt-5 h-12 w-full rounded-full bg-surface-3 text-[14px] font-semibold text-ink">Got it</button>
       </Sheet>
     </>
   );
@@ -77,10 +77,10 @@ export function Title({ title, sub, info, right }: { title: React.ReactNode; sub
 export function Segment<T extends string>({ value, onChange, items, id, size = "md", className = "" }: { value: T; onChange: (v: T) => void; items: readonly (readonly [T, React.ReactNode])[]; id: string; size?: "sm" | "md"; className?: string }) {
   return (
     <div className={`flex justify-center ${className}`}>
-      <div className="glass no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full p-1">
+      <div className="seg-track glass no-scrollbar inline-flex max-w-full gap-0.5 overflow-x-auto rounded-full p-1">
         {items.map(([k, l]) => (
           <button key={k} onClick={() => onChange(k)} className={`relative shrink-0 whitespace-nowrap rounded-full ${size === "sm" ? "h-8 px-3.5 text-[12px]" : "h-9 px-4 text-[13px]"} font-semibold transition-colors ${value === k ? "text-bg" : "text-dim hover:text-ink"}`}>
-            {value === k && <motion.span layoutId={`seg3-${id}`} className="absolute inset-0 rounded-full bg-lime shadow-[0_6px_20px_-6px_rgba(200, 245, 96,0.6)]" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+            {value === k && <motion.span layoutId={`seg3-${id}`} className="seg-thumb absolute inset-0 rounded-full bg-lime" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
             <span className="relative">{l}</span>
           </button>
         ))}
@@ -127,7 +127,7 @@ export const money = (n: number | null | undefined, hide = false, d = 2) => (hid
 export const pctS = (n: number | null | undefined, d = 2) => (n == null ? "" : `${n >= 0 ? "+" : ""}${(n * 100).toFixed(d)}%`);
 
 export function Card({ children, className = "", ...rest }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={`rounded-[22px] border border-white/[0.07] bg-white/[0.025] ${className}`} {...rest}>{children}</div>;
+  return <div className={`card-v3 rounded-[24px] border border-white/[0.07] bg-white/[0.025] ${className}`} {...rest}>{children}</div>;
 }
 
 export function Empty({ children }: { children: React.ReactNode }) {

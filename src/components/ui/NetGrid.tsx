@@ -1,13 +1,55 @@
-import { Rosette } from "@/components/Guilloche";
+"use client";
+import { useMemo } from "react";
+import { motion, useReducedMotion, useTime, useTransform } from "framer-motion";
 
-/** COUPON's curved mesh: hairline hypotrochoid strokes around a dark circle, as on the old Referrals hero. */
-export function NetGrid({ className = "" }: { className?: string }) {
+function gcd(a: number, b: number): number { return b ? gcd(b, a % b) : a; }
+function rosette(c: number, R: number, r: number, d: number, steps = 700) {
+  let p = "";
+  const k = (R - r) / r;
+  const turns = r / gcd(Math.round(R), Math.round(r));
+  const total = Math.PI * 2 * turns;
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * total;
+    const x = c + (R - r) * Math.cos(t) + d * Math.cos(k * t);
+    const y = c + (R - r) * Math.sin(t) - d * Math.sin(k * t);
+    p += `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
+  }
+  return p;
+}
+
+/** COUPON's mesh: hairline hypotrochoid curves around a dark core. Two counter-rotating layers and a slow breath. */
+export function Mesh({ size = 320, opacity = 0.16, color = "#C8F560", core = 0.42, className = "", style }: { size?: number; opacity?: number; color?: string; core?: number; className?: string; style?: React.CSSProperties }) {
+  const outer = useMemo(() => [0, 1, 2].map((i) => { const R = 190 - i * 34; return rosette(200, R, Math.round(R / (6 + i * 2)), R * (0.24 + i * 0.03)); }), []);
+  const inner = useMemo(() => [0, 1].map((i) => { const R = 150 - i * 30; return rosette(200, R, Math.round(R / (5 + i * 3)), R * (0.3 + i * 0.04)); }), []);
+  const reduce = useReducedMotion();
+  const t = useTime();
+  const rotA = useTransform(t, (v) => (reduce ? 0 : (v / 1000) * 5));
+  const rotB = useTransform(t, (v) => (reduce ? 0 : -(v / 1000) * 3.2));
+  const breathe = useTransform(t, (v) => (reduce ? 1 : 1 + Math.sin(v / 1400) * 0.025));
+  return (
+    <div aria-hidden className={`pointer-events-none absolute ${className}`} style={{ width: size, height: size, ...style }}>
+      <motion.svg viewBox="0 0 400 400" width={size} height={size} className="absolute inset-0" style={{ rotate: rotA, scale: breathe, opacity }}>
+        {outer.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.55} />)}
+      </motion.svg>
+      <motion.svg viewBox="0 0 400 400" width={size} height={size} className="absolute inset-0" style={{ rotate: rotB, opacity: opacity * 0.7 }}>
+        {inner.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.45} />)}
+      </motion.svg>
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size * core, height: size * core, background: "radial-gradient(circle at 50% 50%, #0E0E0D 55%, rgba(14,14,13,0) 72%)" }} />
+    </div>
+  );
+}
+
+/** Fine dot texture that fades out across a charcoal card. */
+export function DotGrid({ opacity = 0.05 }: { opacity?: number }) {
+  return <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: "radial-gradient(rgba(255,255,255,1) .7px, transparent .8px)", backgroundSize: "9px 9px", opacity, maskImage: "linear-gradient(200deg, #000 10%, transparent 70%)", WebkitMaskImage: "linear-gradient(200deg, #000 10%, transparent 70%)" }} />;
+}
+
+/** The animated net that sits in the corner of every charcoal hero. */
+export function NetGrid({ className = "", size = 320, place = "corner" }: { className?: string; size?: number; place?: "corner" | "bottom" }) {
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-      <div className="absolute -right-16 -top-20">
-        <span className="absolute left-1/2 top-1/2 h-[7.5rem] w-[7.5rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/40" />
-        <Rosette size={320} className="text-lime" opacity={0.15} rings={4} strokeWidth={0.45} spin />
-      </div>
+      <DotGrid />
+      <Mesh size={size} opacity={0.17} style={place === "corner" ? { right: -size * 0.42, top: -size * 0.4 } : { right: -size * 0.45, bottom: -size * 0.5 }} />
     </div>
   );
 }

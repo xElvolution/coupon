@@ -9,6 +9,7 @@ import { mixForTarget } from "@/lib/studio/math";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
+import { HeroCard } from "@/components/ui/HeroCard";
 import { buildAutopilot } from "./buildTx";
 import { receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
@@ -59,7 +60,7 @@ const GROUPS: { title: string; items: { href: string; title: string; icon: FlatN
 export function ProductsHub() {
   const { t } = useI18n();
   return (
-    <div className="space-y-8 pb-28">
+    <div className="space-y-6 pb-28">
       <StudioHeader
         title="Products"
         info={
@@ -71,9 +72,22 @@ export function ProductsHub() {
           </>
         }
       />
+      <HeroCard>
+        <div className="text-[14px] text-white/60">{t("Live on Solana mainnet")}</div>
+        <div className="mt-3 flex items-baseline gap-2">
+          <span className="display tab-num text-[52px] leading-none text-white">{GROUPS.reduce((a, g) => a + g.items.length, 0)}</span>
+          <span className="text-[18px] font-medium text-white/50">{t("products")}</span>
+        </div>
+        <div className="mt-2.5 text-[14px] leading-snug text-white/55">{t("Priced by Pyth, settled by the coupon vault.")}</div>
+        <motion.div whileTap={{ scale: 0.96 }} transition={pressSpring} className="mt-5">
+          <Link href="/app/autopilot" className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-lime text-[15.5px] font-semibold text-[#121a02]">
+            {t("Start with Income Autopilot")}
+          </Link>
+        </motion.div>
+      </HeroCard>
       {GROUPS.map((g, gi) => (
         <section key={g.title}>
-          <h2 className="mb-3 text-[17px] font-bold text-ink">{t(g.title)}</h2>
+          <h2 className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t(g.title)}</h2>
           <div className="grid grid-cols-2 gap-2">
             {g.items.map((p, i) => (
               <motion.div
@@ -86,12 +100,15 @@ export function ProductsHub() {
                   <motion.div
                     whileTap={{ scale: 0.96 }}
                     transition={pressSpring}
-                    className="flex min-h-[108px] flex-col justify-between rounded-2xl bg-surface p-3.5 transition-colors group-hover:bg-surface-2"
+                    className="product-tile flex min-h-[116px] flex-col justify-between rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2"
                   >
-                    <div className="grid h-10 w-10 place-items-center rounded-full bg-surface-3 text-ink">
-                      <FlatIcon name={p.icon} size={20} />
+                    <div className="flex items-start justify-between">
+                      <div className="product-chip grid h-11 w-11 place-items-center rounded-[14px] bg-[#161615] text-white">
+                        <FlatIcon name={p.icon} size={20} />
+                      </div>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-1 text-faint" aria-hidden><path d="M7 17 17 7M8 7h9v9" /></svg>
                     </div>
-                    <div className="mt-3 text-[14px] font-semibold leading-tight text-ink">{t(p.title)}</div>
+                    <div className="mt-4 text-[15px] font-semibold leading-tight tracking-[-0.015em] text-ink">{t(p.title)}</div>
                   </motion.div>
                 </Link>
               </motion.div>

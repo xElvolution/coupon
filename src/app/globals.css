@@ -3,6 +3,7 @@
 /* Type: Bricolage Grotesque for display, Figtree for text, Martian Mono for labels. Self-hosted, OFL (public/fonts/OFL.txt). */
 @font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%; src: url("/fonts/bricolage-grotesque-latin-ext-wdth-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @font-face { font-family: "Bricolage Grotesque"; font-style: normal; font-display: swap; font-weight: 200 800; font-stretch: 75% 100%; src: url("/fonts/bricolage-grotesque-latin-wdth-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Geist"; font-style: normal; font-display: swap; font-weight: 100 900; src: url("/fonts/geist-variable.woff2") format("woff2"); }
 @font-face { font-family: "Figtree"; font-style: normal; font-display: swap; font-weight: 300 900; src: url("/fonts/figtree-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @font-face { font-family: "Figtree"; font-style: normal; font-display: swap; font-weight: 300 900; src: url("/fonts/figtree-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "Martian Mono"; font-style: normal; font-display: swap; font-weight: 100 800; src: url("/fonts/martian-mono-latin-ext-wght-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
@@ -426,7 +427,7 @@ html.light .hero-ticket, html.light .hero-slab {
 }
 html.light .hero-ticket .holo { opacity: 0.08; mix-blend-mode: screen; }
 html.light .hero-slab .net-grid, html.light .hero-ticket .net-grid { background-image: none; }
-html.light .perf-line { background-image: linear-gradient(90deg, rgba(255,255,255,0.22) 50%, transparent 50%); }
+html.light .on-dark .perf-line { background-image: linear-gradient(90deg, rgba(255,255,255,0.22) 50%, transparent 50%); }
 
 /* floating dark pill nav */
 html.light .dock-pill { background: #161615; border-color: rgba(0, 0, 0, 0.4); box-shadow: 0 1px 0 rgba(255,255,255,0.07) inset, 0 18px 36px -14px rgba(0, 0, 0, 0.5); }
@@ -446,3 +447,40 @@ html.light .logo-dark { display: none; }
 /* no lime glows on paper */
 html.light [class*="rgba(200,245,96"], html.light [class*="rgba(200,_245,_96"] { --tw-shadow: 0 0 #0000 !important; box-shadow: none !important; }
 html.light .hero-slab svg.spin-slow, html.light .hero-ticket svg.spin-slow { opacity: 0.2 !important; }
+
+/* charcoal hero surface, shared by every screen's lead card */
+.coupon-hero {
+  background: radial-gradient(120% 90% at 100% 0%, rgba(200, 245, 96, 0.16), rgba(200, 245, 96, 0) 46%), linear-gradient(180deg, #1b1b1a, #141413);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 0 0 1px rgba(0, 0, 0, 0.5), 0 18px 40px -18px rgba(20, 24, 8, 0.55), 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+/* plain list rows: inset hairline between rows, none after the last */
+.q-row { position: relative; }
+.q-row + .q-row::before, .q-row:not(:first-child)::before { content: ""; position: absolute; top: 0; right: 16px; left: 16px; height: 1px; background: var(--color-line); }
+
+/* Geist type scale on paper: one family, tight tracking on display sizes, tabular numbers */
+html.light { --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif; --font-display: "Geist", ui-sans-serif, system-ui, sans-serif; }
+html.light body { letter-spacing: -0.006em; }
+html.light .display, html.light .display-i { font-weight: 640; letter-spacing: -0.045em; line-height: 0.98; font-variation-settings: normal; }
+html.light .micro { font-family: var(--font-sans); font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+html.light .num, html.light .fig, html.light .tab-num { font-variant-numeric: tabular-nums; }
+/* sheets: dark panel on the dark theme, a white sheet inset 8px with 40px corners on paper */
+.sheet-opaque { background: #0e1217; border: 1px solid rgba(255, 255, 255, 0.09); }
+html.light .sheet-opaque, html.light .coupon-sheet.glass-strong { background: #fff; border: 0; }
+@media (max-width: 767px) { html.light .coupon-sheet { margin: 0 8px 8px; border-radius: 40px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.35); } }
+html.light .coupon-sheet .sheet-grip { background: rgba(22, 22, 21, 0.14); }
+/* segmented controls: grey track, black thumb with paper text */
+html.light .seg-track { background: var(--color-surface-3); border: 0; }
+html.light .seg-thumb { background: #161615; }
+html.light .seg-track .text-bg { color: #f4f3ee; }
+html.light .card-v3 { background: #fff !important; border-color: transparent !important; }
+/* quick actions on paper: white tiles, ink icons */
+html.light .qa-chip { background: #fff; border-color: transparent; color: var(--color-ink); }
+/* asset lists: one white card, inset hairlines between rows */
+.asset-card > * + * .asset-row { position: relative; }
+html.light .asset-card > * + * .asset-row::before { content: ""; position: absolute; top: 0; left: 64px; right: 12px; height: 1px; background: var(--color-line); }
+html.light .asset-row:hover { background: transparent; }
+html.light .panel { border-color: transparent; border-radius: 24px; }
+html.light .chip-idle { background-color: var(--color-surface-3) !important; }
+html.light .welcome-glow { display: none; }
+html.light .ref-tile { background: #fff !important; border-color: transparent !important; }
+html.light .ref-chip { background: #161615 !important; border-color: transparent !important; color: #fff; }

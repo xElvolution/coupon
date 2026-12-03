@@ -24,7 +24,7 @@ function WeekBand() {
   const H = 132;
   const days = ["M", "T", "W", "T", "F", "S", "S"];
   return (
-    <div className="rounded-2xl bg-surface px-4 pb-3 pt-4">
+    <div className="rounded-[24px] bg-surface px-4 pb-3 pt-4">
       <div className="flex gap-2">
         {days.map((d, i) => {
           const weekday = i < 5;

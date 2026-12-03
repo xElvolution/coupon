@@ -9,6 +9,7 @@ import { Logo } from "@/components/perps/parts";
 import { Info, Sheet } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { NetGrid } from "@/components/ui/NetGrid";
+import { HeroCard } from "@/components/ui/HeroCard";
 
 export type Line = { k: string; sub: string; v: number; href: string; logo?: string; pnl?: number | null; sub2?: string };
 export type Account = { id: string; k: string; sub: string; v: number; day: number | null; avail?: number; inUse?: number; help: string; items: Line[]; onRefresh?: () => void; reader?: boolean; listTitle?: string };
@@ -248,7 +249,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
           <div className="relative">
           <div className="flex items-center justify-end"><Wordmark /></div>
         <button onClick={flip} className="flex items-center gap-1.5 text-[12.5px] text-dim">Total <EyeIco hide={hide} /></button>
-        <div className="fig mt-1.5 text-[30px] font-semibold leading-none text-ink">{$(a.v)}</div>
+        <div className="display tab-num mt-3 text-[44px] leading-none text-ink">{$(a.v)}</div>
         <div className="mt-1.5 text-[12px] text-faint">{a.sub}</div>
         {a.day != null && (
           <div className="mt-4 flex items-center justify-between text-[13px]">
@@ -275,7 +276,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
         </section>
 
         <div className="mt-8 flex items-center justify-between">
-          <h2 className="text-[17px] font-bold text-ink">{a.listTitle ?? "Positions"}</h2>
+          <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{a.listTitle ?? "Positions"}</h2>
           <div className="flex items-center text-dim">
             {onReader && <button onClick={onReader} className="flex h-8 items-center gap-1 rounded-full px-2 text-[12.5px] font-semibold hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" /></svg>Reader</button>}
             <button aria-label="Help" onClick={() => setHelp(true)} className="grid h-8 w-8 place-items-center rounded-full hover:text-ink"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></svg></button>
@@ -286,13 +287,13 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
         </div>
         {q != null && <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="mt-2 h-9 w-full rounded-full bg-white/[0.06] px-4 text-[13px] text-ink outline-none placeholder:text-faint" />}
         <label className="mt-2 flex items-center gap-2 text-[12.5px] text-dim"><input type="checkbox" checked={small} onChange={(e) => setSmall(e.target.checked)} className="h-3.5 w-3.5 accent-[#C8F560]" />Hide small balances</label>
-        <div className="mt-1">
+        <div className="q-group mt-3 overflow-hidden rounded-[24px] bg-surface">
           {items.length === 0 ? <EmptyArt title={q ? "No matches" : "Nothing above $1"} line={q ? "Try another name or symbol." : "Turn off Hide small balances to see every asset."} /> : items.map((l) => (
-            <Link key={l.k + l.sub} href={l.href} className="flex items-center gap-3 py-3">
-              <Logo symbol={l.logo ?? l.k} size={34} />
-              <span className="min-w-0 flex-1"><span className="block truncate text-[14.5px] font-semibold text-ink">{l.k}</span><span className="block truncate text-[12px] text-faint">{l.sub}</span></span>
+            <Link key={l.k + l.sub} href={l.href} className="q-row flex items-center gap-3 px-4 py-3">
+              <Logo symbol={l.logo ?? l.k} size={40} />
+              <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold tracking-[-0.015em] text-ink">{l.k}</span><span className="mt-0.5 block truncate text-[13px] text-dim">{l.sub}</span></span>
               <span className="text-right">
-                <span className="fig block text-[14.5px] font-medium text-ink">{$(l.v)}</span>
+                <span className="fig block text-[15px] font-medium text-ink">{$(l.v)}</span>
                 {l.pnl != null ? <span className={`fig block text-[12px] ${l.pnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${l.pnl >= 0 ? "+" : "-"}$${Math.abs(l.pnl).toFixed(2)}`}</span> : l.sub2 && <span className="fig block text-[12px] text-faint">{hide ? "••••" : l.sub2}</span>}
               </span>
             </Link>
@@ -332,25 +333,30 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
     return (
       <div className="relative mx-auto flex min-h-[calc(100dvh-190px)] max-w-[640px] flex-col items-center px-6 pb-4 pt-6 text-center">
         {/* warm lime glow at the top of the screen */}
-        <div className="pointer-events-none fixed inset-x-0 top-0 -z-0 h-[460px]" style={{ background: "radial-gradient(ellipse 85% 100% at 50% 0%, rgba(200,245,96,0.34) 0%, rgba(150,175,50,0.16) 38%, rgba(10,13,17,0) 72%)" }} />
+        <div className="welcome-glow pointer-events-none fixed inset-x-0 top-0 -z-0 h-[460px]" style={{ background: "radial-gradient(ellipse 85% 100% at 50% 0%, rgba(200,245,96,0.34) 0%, rgba(150,175,50,0.16) 38%, rgba(10,13,17,0) 72%)" }} />
         <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center">
-          <div className="text-[13px] font-medium tracking-wide text-dim">{returning ? "Welcome back" : "Welcome to"}</div>
+          <HeroCard className="w-full" pad="px-6 pb-8 pt-7" net="bottom">
+          <div className="flex flex-col items-center">
+          <div className="text-[14px] font-medium text-white/60">{returning ? "Welcome back" : "Welcome to"}</div>
           {returning ? (
             <>
               <span className="mt-6 grid h-[104px] w-[104px] place-items-center rounded-full border border-white/25 shadow-[0_18px_50px_-18px_rgba(200,245,96,0.5)]" style={{ background: "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.75), rgba(190,200,170,0.38) 38%, rgba(60,70,50,0.55) 72%, rgba(20,24,18,0.9) 100%)" }}>
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="rgba(10,13,17,0.55)" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="8.5" r="3.6" fill="rgba(255,255,255,0.35)" /><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6" fill="rgba(255,255,255,0.25)" /></svg>
               </span>
-              <div className="fig mt-6 text-[30px] font-bold leading-tight text-ink">{hint!.label}</div>
+              <div className="fig mt-6 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-white">{hint!.label}</div>
             </>
           ) : (
             <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="logo-dark mt-5 h-16 w-auto" /><img src="/coupon-logo-light.png" alt="COUPON" width={200} height={64} className="logo-light mt-5 h-16 w-auto" />
+            <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="mt-4 h-[84px] w-auto" />
             </>
           )}
+          <div className="mt-4 max-w-[260px] text-[14px] leading-snug text-white/55">Stocks, crypto and dividends from one USDC balance on Solana.</div>
+          </div>
+          </HeroCard>
         </div>
         <div className="relative z-10 w-full">
-          <button onClick={() => (returning ? w.openConnect(hint!.method) : w.openConnect())} className="btn btn-lime h-[54px] w-full rounded-full text-[16px] font-semibold">{returning ? "Quick login" : "Connect wallet"}</button>
+          <button onClick={() => (returning ? w.openConnect(hint!.method) : w.openConnect())} className="btn btn-lime h-[56px] w-full rounded-full text-[16px] font-semibold">{returning ? "Quick login" : "Connect wallet"}</button>
           {returning && <button onClick={() => w.openConnect()} className="mt-5 text-[14px] font-medium text-dim hover:text-ink">Use other account</button>}
         </div>
       </div>
@@ -364,7 +370,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
         <div className="relative">
         <>
             <div className="flex items-center justify-between">
-              <button onClick={flip} className="flex items-center gap-1.5 text-[12.5px] text-dim">
+              <button onClick={flip} className="flex items-center gap-1.5 text-[14px] text-dim">
               Total balance
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">{hide ? <path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18a9.6 9.6 0 0 0 4.4-1" /> : <><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z" /><circle cx="12" cy="12" r="2.6" /></>}</svg>
               </button>
@@ -375,8 +381,8 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
               </button>
               </div>
             </div>
-            <div className="fig mt-2 text-[32px] font-semibold leading-none text-ink">{$(total)}</div>
-            <div className="fig mt-2 text-[12.5px] text-dim">Cash {$(cash)}</div>
+            <div className="display tab-num mt-3 text-[48px] leading-none text-ink">{$(total)}</div>
+            <div className="fig mt-2.5 text-[14px] text-dim">Cash {$(cash)}</div>
           </>
         <div className="mt-5 flex justify-between">
           {ACTS.map((a) => {
@@ -393,10 +399,10 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
 
       <>
           <section className="mt-8 pb-8">
-<h2 className="text-[17px] font-bold text-ink">Accounts</h2>
-            <div className="mt-1">
+<h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Accounts</h2>
+            <div className="q-group mt-3 overflow-hidden rounded-[24px] bg-surface">
               {accounts.map((a) => (
-                <button key={a.id} onClick={() => setAcct(a.id)} className="flex w-full items-center justify-between py-3 text-left">
+                <button key={a.id} onClick={() => setAcct(a.id)} className="q-row flex w-full items-center justify-between px-4 py-3.5 text-left">
                   <span><span className="block text-[14px] text-dim">{a.k}</span><span className="fig mt-0.5 block text-[17px] font-semibold text-ink">{$(a.v)}</span><span className="block text-[12px] text-faint">{a.sub}</span></span>
                   <span className="text-faint"><Chev /></span>
                 </button>

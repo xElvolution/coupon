@@ -8,7 +8,7 @@ import { getChainMarketsFast } from "@/lib/vault-cache";
 export const dynamic = "force-dynamic";
 
 // Self-hosted type (see globals.css). The latin files load first on every page.
-const FONTS = ["bricolage-grotesque-latin-wdth-normal", "figtree-latin-wght-normal", "martian-mono-latin-wght-normal"];
+const FONTS = ["geist-variable", "bricolage-grotesque-latin-wdth-normal", "figtree-latin-wght-normal", "martian-mono-latin-wght-normal"];
 
 export const metadata: Metadata = {
   title: "COUPON · Sell next year's dividends today",
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f2f1ed" };
-const THEME_BOOT = `(function(){try{var t=localStorage.getItem("coupon.theme")||"light";var mode=t==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;var d=document.documentElement;if(mode==="light")d.classList.add("light");else d.classList.remove("light");d.setAttribute("data-theme",mode);var lang=localStorage.getItem("coupon.lang")||"en";d.lang=lang;d.dir=lang==="ar"?"rtl":"ltr";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",mode==="light"?"#f3f5ef":"#07090c");}catch(e){}})();`;
+const THEME_BOOT = `(function(){try{if(!localStorage.getItem("coupon.theme.v2")){localStorage.setItem("coupon.theme","light");localStorage.setItem("coupon.theme.v2","1");}var t=localStorage.getItem("coupon.theme")||"light";var mode=t==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;var d=document.documentElement;if(mode==="light")d.classList.add("light");else d.classList.remove("light");d.setAttribute("data-theme",mode);var lang=localStorage.getItem("coupon.lang")||"en";d.lang=lang;d.dir=lang==="ar"?"rtl":"ltr";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",mode==="light"?"#f2f1ed":"#07090c");}catch(e){}})();`;
 
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

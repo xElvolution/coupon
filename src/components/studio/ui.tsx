@@ -12,7 +12,7 @@ export function StudioHeader({ title, info }: { title: string; info: ReactNode }
   const { t } = useI18n();
   return (
     <div className="flex items-start justify-between gap-3">
-      <h1 className="display text-[36px] leading-none text-ink">{t(title)}</h1>
+      <h1 className="display text-[32px] leading-none text-ink">{t(title)}</h1>
       <Info title={t(title)} size={16}>{info}</Info>
     </div>
   );

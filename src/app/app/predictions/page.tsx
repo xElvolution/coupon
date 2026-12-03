@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Logo as TokenLogo } from "@/components/perps/parts";
 import { MarketArtwork } from "@/components/app/MarketArtwork";
+import { HeroCard } from "@/components/ui/HeroCard";
 import { usePredictMarkets, type MarketLive } from "@/components/predict/usePredictMarkets";
 import { cents, endLabel, endsIn, pctStr, probPath, statusOf } from "@/components/predict/format";
 import { useMarkets } from "@/components/useMarkets";
@@ -56,60 +57,78 @@ export default function PredictionsPage() {
     <div className="space-y-3">
       {(() => {
         const dm = (markets ?? []).filter((m) => m.spec.kind === "dividend" && !m.resolved).sort((x, y) => x.endTs - y.endTs);
-        if (!dm.length) return null;
         return (
-          <div className="stub div-glow overflow-hidden rounded-2xl border border-lime/25 p-3.5">
-            <div className="mb-2.5 flex items-center justify-between px-0.5">
-              <span className="text-[13px] font-semibold text-lime">Dividend markets · will it pay by the date?</span>
-              <button onClick={() => setCat("Dividends")} className="text-[11px] text-dim hover:text-lime">See all ›</button>
+          <HeroCard pad="p-0">
+            <div className="px-5 pt-5">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[14px] text-white/60">Predict volume</span>
+                <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/65">Solana mainnet</span>
+              </div>
+              <div className="mt-3 display tab-num text-[48px] leading-none text-white">{markets ? usd(totals.volume, 2) : <span className="text-white/30">$0.00</span>}</div>
+              <div className="num mt-2.5 text-[14px] text-white/55">{totals.traders} traders · {usd(totals.liquidity, 0)} in pools · {totals.trades} trades</div>
             </div>
-            <div className="no-scrollbar flex gap-2.5 overflow-x-auto">
-              {dm.map((m, i) => (
-                <motion.button key={m.spec.market} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} onClick={() => router.push(`/app/predictions/${m.spec.market}`)} className="w-[230px] shrink-0 rounded-xl border border-line-2 bg-bg/60 p-3 text-left hover:border-lime/40">
-                  <div className="flex items-center gap-2"><TokenLogo symbol={m.spec.symbol} size={22} /><span className="text-[12.5px] font-semibold text-ink">{m.spec.symbol.replace(/x$/, "")}</span><span className="ml-auto text-[10.5px] text-faint">ends {new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></div>
-                  <div className="mt-2 line-clamp-2 min-h-[34px] text-[12px] text-dim">{m.spec.question}</div>
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-down/30"><motion.div initial={{ width: 0 }} animate={{ width: `${m.price * 100}%` }} className="h-full rounded-full bg-up" /></div>
-                  <div className="num mt-1.5 flex justify-between text-[11.5px]"><span className="text-up">Yes {Math.round(m.price * 100)}¢</span><span className="text-down">No {Math.round((1 - m.price) * 100)}¢</span></div>
-                </motion.button>
-              ))}
-            </div>
-          </div>
+            {dm.length > 0 && (
+              <div className="mt-5 pb-4">
+                <div className="mb-2.5 flex items-center justify-between px-5">
+                  <span className="text-[13px] font-medium text-white/80">Dividend markets</span>
+                  <button onClick={() => setCat("Dividends")} className="rounded-full bg-white/10 px-3 py-1 text-[12px] text-white/70">See all</button>
+                </div>
+                <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-5">
+                  {dm.map((m, i) => (
+                    <motion.button key={m.spec.market} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} whileTap={{ scale: 0.97 }} onClick={() => router.push(`/app/predictions/${m.spec.market}`)} className="w-[220px] shrink-0 rounded-[20px] bg-white/[0.07] p-3.5 text-left">
+                      <div className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white"><TokenLogo symbol={m.spec.symbol} size={26} /></span><span className="text-[13.5px] font-semibold text-white">{m.spec.symbol.replace(/x$/, "")}</span><span className="ml-auto text-[11px] text-white/45">ends {new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></div>
+                      <div className="mt-2.5 line-clamp-2 min-h-[34px] text-[12.5px] leading-snug text-white/60">{m.spec.question}</div>
+                      <div className="mt-3 flex items-baseline justify-between">
+                        <span className="num text-[22px] font-semibold leading-none tracking-[-0.03em] text-lime">{Math.round(m.price * 100)}%</span>
+                        <span className="num text-[11.5px] text-white/50">Yes {Math.round(m.price * 100)}¢ · No {Math.round((1 - m.price) * 100)}¢</span>
+                      </div>
+                      <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><motion.div initial={{ width: 0 }} animate={{ width: `${m.price * 100}%` }} className="h-full rounded-full bg-lime" /></div>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {dm.length === 0 && <div className="h-5" />}
+          </HeroCard>
         );
       })()}
 
-
-      <div className="flex flex-col gap-2.5 rounded-2xl border border-line-2 bg-surface p-2.5 sm:flex-row sm:items-center sm:justify-between sm:p-3.5">
-        <div className="no-scrollbar flex items-center gap-1 overflow-x-auto pb-0.5 sm:gap-1.5 sm:pb-0">
+      <div className="space-y-2.5 pt-1">
+        <div className="no-scrollbar -mx-3 flex items-center gap-1.5 overflow-x-auto px-3">
           {CATS.map((c) => {
             const active = cat === c;
             return (
-              <button key={c} type="button" onClick={() => setCat(c)} className={`relative shrink-0 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors sm:px-3.5 sm:py-2 sm:text-xs ${active ? "text-bg" : "text-dim hover:text-ink"}`}>
-                {active && <motion.span layoutId="pred-cat-pill" className="absolute inset-0 rounded-full bg-lime" transition={{ type: "spring", stiffness: 450, damping: 32 }} />}
+              <motion.button key={c} type="button" whileTap={{ scale: 0.95 }} onClick={() => setCat(c)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${active ? "text-bg" : "bg-surface-3 text-dim"}`}>
+                {active && <motion.span layoutId="pred-cat-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 450, damping: 32 }} />}
                 <span className="relative">{c}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <div className="relative min-w-[180px] sm:min-w-[200px]">
-            <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search xStock or question..." className="h-9 w-full rounded-full border border-line-2 bg-bg px-3.5 pr-8 text-xs text-ink outline-none transition-colors placeholder:text-faint focus:border-lime/60" />
-            {query && <button type="button" onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-dim hover:text-ink">✕</button>}
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-faint" aria-hidden><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search xStock or question" className="h-11 w-full rounded-full bg-surface pl-10 pr-9 text-[14px] text-ink outline-none placeholder:text-faint" />
+            {query && <button type="button" onClick={() => setQuery("")} aria-label="Clear" className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-dim hover:text-ink">✕</button>}
           </div>
-          <div className="flex items-center justify-between gap-1 rounded-full border border-line-2 bg-bg p-1 sm:justify-start">
-            {([["ending", "Ending"], ["volume", "Volume"], ["liquidity", "Liquidity"], ["newest", "Newest"]] as [SortKey, string][]).map(([k, label]) => (
-              <button key={k} type="button" onClick={() => setSortBy(k)} className={`flex-1 rounded-full px-2.5 py-1 text-[11px] transition-colors sm:flex-none ${sortBy === k ? "bg-surface-2 font-semibold text-lime" : "text-dim hover:text-ink"}`}>{label}</button>
-            ))}
-          </div>
+        </div>
+        <div className="flex items-center gap-1 rounded-full bg-surface-3 p-1">
+          {([["ending", "Ending"], ["volume", "Volume"], ["liquidity", "Liquidity"], ["newest", "Newest"]] as [SortKey, string][]).map(([k, label]) => (
+            <button key={k} type="button" onClick={() => setSortBy(k)} className={`relative h-9 flex-1 rounded-full text-[13px] font-medium transition-colors ${sortBy === k ? "text-ink" : "text-dim"}`}>
+              {sortBy === k && <motion.span layoutId="pred-sort-pill" className="absolute inset-0 rounded-full bg-surface" transition={{ type: "spring", stiffness: 450, damping: 32 }} />}
+              <span className="relative">{label}</span>
+            </button>
+          ))}
         </div>
       </div>
 
-      {error && !markets && <div className="card p-5 text-sm text-rose-300">Could not load markets. Retrying.</div>}
+      {error && !markets && <div className="rounded-[24px] bg-surface p-5 text-sm text-down">Could not load markets. Retrying.</div>}
       {!markets && !error && (
         <div className="grid grid-cols-1 gap-3.5 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => <div key={i} className="card h-[380px] animate-pulse bg-surface-2/40" />)}
+          {[0, 1, 2].map((i) => <div key={i} className="h-[380px] animate-pulse rounded-[24px] bg-surface" />)}
         </div>
       )}
-      {markets && list.length === 0 && <div className="card p-6 text-sm text-dim">No markets in this view yet.</div>}
+      {markets && list.length === 0 && <div className="rounded-[24px] bg-surface p-6 text-sm text-dim">No markets in this view yet.</div>}
 
       <div className="grid grid-cols-1 gap-3.5 sm:gap-5 md:grid-cols-2 xl:grid-cols-3">
         {list.map((m, idx) => (
@@ -135,61 +154,62 @@ function Card({ m, idx, onOpen, live, holding }: { m: MarketLive; idx: number; o
   return (
     <motion.div role="button" tabIndex={0} onClick={() => onOpen()} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpen())}
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.03, duration: 0.25 }}
-      className="card group flex cursor-pointer flex-col justify-between overflow-hidden border-line-2 transition-all duration-300 hover:-translate-y-1 hover:border-lime/45 hover:shadow-[0_24px_60px_-24px_rgba(200, 245, 96,0.18)]">
+      whileTap={{ scale: 0.985 }}
+      className="group flex cursor-pointer flex-col justify-between overflow-hidden rounded-[26px] bg-surface p-1.5 transition-colors">
       <div>
-        <div className="overflow-hidden border-b border-line">
-          <div className="transition-transform duration-500 group-hover:scale-[1.02]">
-            <MarketArtwork symbol={m.spec.symbol} category={m.spec.kind === "price" ? "Price · Pyth" : "Dividend · Multiplier"} probability={Math.round(yes * 100)} change24h={`${delta >= 0 ? "+" : ""}${delta} pts`} endDate={st === "live" ? `Ends ${endLabel(m.endTs)}` : st === "awaiting" ? "Awaiting settlement" : `Settled ${m.winner?.toUpperCase()}`} points={pts} height="h-28 sm:h-34" />
+        <div className="overflow-hidden rounded-[21px]">
+          <div>
+            <MarketArtwork symbol={m.spec.symbol} category={m.spec.kind === "price" ? "Price · Pyth" : "Dividend · Multiplier"} probability={Math.round(yes * 100)} change24h={`${delta >= 0 ? "+" : ""}${delta} pts`} endDate={st === "live" ? `Ends ${endLabel(m.endTs)}` : st === "awaiting" ? "Awaiting settlement" : `Settled ${m.winner?.toUpperCase()}`} points={pts} height="h-[150px]" />
           </div>
         </div>
-        <div className="p-3.5 pb-3 sm:p-5 sm:pb-4">
-          <h3 className="display text-[16px] leading-[1.2] text-ink transition-colors group-hover:text-lime sm:text-[19px]">{m.spec.question}</h3>
-          <div className="mt-2.5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
-            <div className="bg-surface px-2.5 py-1.5 sm:px-3 sm:py-2">
-              <div className="micro !text-[8px] text-dim">{metric.k}</div>
-              <div className="num mt-0.5 truncate text-[11px] font-semibold text-ink sm:text-xs">{metric.v}</div>
+        <div className="px-3 pb-2 pt-3.5 sm:px-4">
+          <h3 className="text-[17px] font-semibold leading-[1.25] tracking-[-0.02em] text-ink">{m.spec.question}</h3>
+          <div className="mt-3 grid grid-cols-2 gap-1.5">
+            <div className="rounded-[14px] bg-surface-2 px-3 py-2">
+              <div className="truncate text-[11.5px] text-dim">{metric.k}</div>
+              <div className="num mt-0.5 truncate text-[14px] font-semibold text-ink">{metric.v}</div>
             </div>
-            <div className="bg-surface px-2.5 py-1.5 sm:px-3 sm:py-2">
-              <div className="micro !text-[8px] text-dim">YES if</div>
-              <div className="num mt-0.5 truncate text-[11px] font-semibold text-lime sm:text-xs">{metric.t}</div>
+            <div className="rounded-[14px] bg-surface-2 px-3 py-2">
+              <div className="text-[11.5px] text-dim">Yes if</div>
+              <div className="num mt-0.5 truncate text-[14px] font-semibold text-ink">{metric.t}</div>
             </div>
           </div>
-          <div className="mt-2.5">
-            <div className="flex items-center justify-between text-[11px]">
-              <span className="num font-semibold text-lime">Yes {pctStr(yes)}</span>
-              <span className="num font-semibold text-rose-400">No {pctStr(no)}</span>
+          <div className="mt-3">
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="num font-semibold text-up">Yes {pctStr(yes)}</span>
+              <span className="num font-semibold text-down">No {pctStr(no)}</span>
             </div>
-            <div className="mt-1 flex h-1.5 w-full overflow-hidden rounded-full bg-surface-2">
-              <div className="h-full rounded-l-full bg-lime transition-all duration-500" style={{ width: `${yes * 100}%` }} />
-              <div className="h-full rounded-r-full bg-rose-500/80 transition-all duration-500" style={{ width: `${no * 100}%` }} />
+            <div className="mt-1.5 flex h-1.5 w-full gap-0.5 overflow-hidden rounded-full">
+              <div className="h-full rounded-full bg-up transition-all duration-500" style={{ width: `${yes * 100}%` }} />
+              <div className="h-full rounded-full bg-down/70 transition-all duration-500" style={{ width: `${no * 100}%` }} />
             </div>
           </div>
         </div>
       </div>
       <div>
         <div className="relative flex items-center">
-          <span className="-ml-2 h-4 w-4 shrink-0 rounded-full border border-line-2 bg-bg" />
-          <div className="perf-h h-1.5 w-full bg-surface-2/60" />
-          <span className="-mr-2 h-4 w-4 shrink-0 rounded-full border border-line-2 bg-bg" />
+          <span className="-ml-3.5 h-4 w-4 shrink-0 rounded-full bg-bg" />
+          <div className="mx-1 h-px w-full border-t border-dashed border-line-2" />
+          <span className="-mr-3.5 h-4 w-4 shrink-0 rounded-full bg-bg" />
         </div>
-        <div className="bg-surface-2/30 px-3.5 pb-3 pt-2.5 sm:px-5 sm:pb-4 sm:pt-3">
+        <div className="px-1.5 pb-1.5 pt-2.5">
           {st === "live" ? (
             <div className="grid grid-cols-2 gap-2">
-              <button type="button" onClick={(e) => { e.stopPropagation(); onOpen("YES"); }} className="flex h-9 items-center justify-between rounded-xl border border-lime/40 bg-lime/12 px-3 text-xs font-semibold text-lime transition-all hover:bg-lime hover:text-bg sm:h-10">
-                <span>Yes</span><span className="num text-xs font-bold sm:text-sm">{cents(yes)}</span>
+              <button type="button" onClick={(e) => { e.stopPropagation(); onOpen("YES"); }} className="flex h-12 items-center justify-between rounded-full bg-ink px-4 text-[14px] font-semibold text-bg transition-transform active:scale-[0.97]">
+                <span>Yes</span><span className="num text-[14px] font-semibold">{cents(yes)}</span>
               </button>
-              <button type="button" onClick={(e) => { e.stopPropagation(); onOpen("NO"); }} className="flex h-9 items-center justify-between rounded-xl border border-rose-500/35 bg-rose-500/12 px-3 text-xs font-semibold text-rose-300 transition-all hover:bg-rose-500 hover:text-white sm:h-10">
-                <span>No</span><span className="num text-xs font-bold sm:text-sm">{cents(no)}</span>
+              <button type="button" onClick={(e) => { e.stopPropagation(); onOpen("NO"); }} className="flex h-12 items-center justify-between rounded-full bg-surface-3 px-4 text-[14px] font-semibold text-ink transition-transform active:scale-[0.97]">
+                <span>No</span><span className="num text-[14px] font-semibold">{cents(no)}</span>
               </button>
             </div>
           ) : (
-            <div className="flex h-9 items-center justify-center rounded-xl border border-line-2 text-xs font-semibold text-dim sm:h-10">
+            <div className="flex h-12 items-center justify-center rounded-full bg-surface-3 text-[13px] font-semibold text-dim">
               {st === "resolved" ? `Settled ${m.winner?.toUpperCase()}${holding > 0 ? " · claim your shares" : ""}` : "Ended · the Coupon Resolver is settling it"}
             </div>
           )}
-          <div className="mt-2 flex items-center justify-between text-[10px] text-dim sm:text-[11px]">
+          <div className="mt-2.5 flex items-center justify-between px-2 pb-1 text-[11.5px] text-dim">
             <span className="num">{usd(m.volume, 2)} Vol · {usd(m.poolValue, 0)} Pool · {m.traders} traders</span>
-            <span className="num text-share">{st === "live" ? endsIn(m.endTs) : endLabel(m.endTs)}</span>
+            <span className="num text-ink">{st === "live" ? endsIn(m.endTs) : endLabel(m.endTs)}</span>
           </div>
         </div>
       </div>

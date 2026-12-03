@@ -22,19 +22,19 @@ function Payouts() {
   return (
     <section>
       <div className="mb-3 flex items-center justify-center gap-1">
-        <h2 className="text-[17px] font-bold text-ink">{t("Next payouts")}</h2>
+        <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("Next payouts")}</h2>
         <Info title={t("Next payouts")}><p>{t("Upcoming dividends for stocks on COUPON. Est. dates follow each stock's usual rhythm.")}</p></Info>
       </div>
       <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:justify-center sm:px-0">
         {(up.length ? up : Array.from({ length: 4 }, () => null)).map((u, i) =>
           u ? (
             <motion.div key={u.a.symbol} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className="snap-center">
-              <Link href={`/app/asset/${u.a.symbol}`} className="glass flex w-[138px] shrink-0 flex-col items-center rounded-[22px] px-3 pb-4 pt-4 text-center transition-transform hover:-translate-y-1">
+              <Link href={`/app/asset/${u.a.symbol}`} className="glass flex w-[138px] shrink-0 flex-col items-center rounded-[24px] px-3 pb-4 pt-4 text-center transition-transform hover:-translate-y-1">
                 <Logo symbol={u.a.symbol} size={34} />
                 <div className="mt-2 text-[13.5px] font-semibold text-ink">{u.a.ticker}</div>
                 <div className="perf-line my-3 w-full" />
-                <div className="display tab-num text-[20px] leading-none text-lime">{untilText(u.next.at, now, lang)}</div>
-                <div className="mt-1 text-[10.5px] text-faint">{(u.d.yield * 100).toFixed(2)}% {t("/ yr")}{u.next.kind === "estimated" ? ` · ${t("Est.")}` : ""}</div>
+                <div className="display tab-num text-[22px] leading-none text-ink">{untilText(u.next.at, now, lang)}</div>
+                <div className="mt-1.5 text-[12px] text-dim">{(u.d.yield * 100).toFixed(2)}% {t("/ yr")}{u.next.kind === "estimated" ? ` · ${t("Est.")}` : ""}</div>
               </Link>
             </motion.div>
           ) : <div key={i} className="glass h-[172px] w-[138px] shrink-0 animate-pulse rounded-[22px]" />,
@@ -72,7 +72,7 @@ export default function Home() {
       <section className="mx-auto max-w-[760px]">
         <Segment id="home-f" value={f} onChange={setF} items={[["all", t("All")], ["dividends", t("Dividends")], ["gainers", t("Gainers")], ["losers", t("Losers")], ["watch", t("Watchlist")]] as const} className="mb-4" />
         <AssetList rows={rows} right={f === "dividends" ? "yield" : "change"} empty={f === "watch" ? t("Star an asset to watch it") : t("Nothing yet")} />
-        <div className="mt-4 text-center"><Link href="/app/markets" className="glass inline-flex h-10 items-center rounded-full px-5 text-[13px] font-semibold text-ink hover:text-lime">{t("All markets")}</Link></div>
+        <div className="mt-4 text-center"><Link href="/app/markets" className="inline-flex h-11 items-center rounded-full bg-ink px-6 text-[14px] font-semibold text-bg">{t("All markets")}</Link></div>
       </section>
     </div>
   );

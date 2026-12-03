@@ -1,4 +1,5 @@
 "use client";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { Info } from "@/components/v3/ui";
 import Sk from "@/components/Sk";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -7,7 +8,6 @@ import { motion } from "framer-motion";
 import { useMarkets } from "@/components/useMarkets";
 import { PageHead, TickerChips } from "@/components/app/ui";
 import RollingNumber from "@/components/RollingNumber";
-import { Rosette } from "@/components/Guilloche";
 import { units, usd, dateUTC, short, pct } from "@/lib/format";
 import type { Bump } from "@/lib/types";
 import { getJSON } from "@/lib/api";
@@ -67,22 +67,22 @@ function ReplayInner() {
       <div className="mt-6"><TickerChips page markets={paying} value={x} onChange={setX} /></div>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[1.25fr_1fr]">
-        <div className="card relative overflow-hidden p-7 sm:p-9">
-          <Rosette size={520} spin className="pointer-events-none absolute -right-40 -top-40 text-lime" opacity={0.07} rings={5} />
+        <div className="coupon-hero on-dark relative overflow-hidden rounded-[28px] p-6 sm:p-9">
+          <NetGrid size={360} />
           <div className="relative">
-            <div className="micro !text-[9px] text-dim">{b ? `Dividend bump · ${dateUTC(b.at)} · ${new Date(b.at).toISOString().slice(11, 16)} UTC` : "Reading history"}</div>
+            <div className="text-[13px] text-dim">{b ? `Dividend bump · ${dateUTC(b.at)} · ${new Date(b.at).toISOString().slice(11, 16)} UTC` : "Reading history"}</div>
             <p className="display mt-5 text-[clamp(1.6rem,3.2vw,2.5rem)] leading-[1.15]">
               At this bump, a holder of{" "}
-              <label className="relative inline-flex cursor-text items-baseline rounded-lg border border-line-2 bg-bg px-2 before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']">
+              <label className="relative inline-flex cursor-text items-baseline rounded-[12px] bg-white/10 px-2 before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']">
                 <input aria-label="Units held" inputMode="decimal" value={holding} onChange={(e) => setHolding(Math.max(0, Math.min(1e7, Number(e.target.value.replace(/[^0-9.]/g, "")) || 0)))} className="num h-[1.4em] w-[4.2ch] bg-transparent text-center text-lime outline-none" />
               </label>{" "}
               {x} received <span className="text-lime"><RollingNumber value={extra != null ? units(extra, 8) : "0.00000000"} /></span> {x}.
             </p>
             <p className="mt-4 text-lg text-dim">A d{x} holder would have received exactly that, worth <span className="num text-ink">{usd(extra != null && m?.xPrice ? extra * m.xPrice : null)}</span> at today&apos;s live price.</p>
-            <div className="mt-8 grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-line bg-line">
-              <div className="bg-surface p-4"><div className="micro !text-[9px] text-dim">Previous</div><div className="num mt-2 text-sm text-ink sm:text-base">{b?.prev.toFixed(12) ?? <Sk />}</div></div>
-              <div className="bg-surface p-4"><div className="micro !text-[9px] text-dim">New</div><div className="num mt-2 text-sm text-ink sm:text-base">{b?.next.toFixed(12) ?? <Sk />}</div></div>
-              <div className="bg-surface p-4"><div className="micro !text-[9px] text-lime">Step</div><div className="num mt-2 text-sm text-lime sm:text-base">{b ? pct(b.next / b.prev - 1, 4) : <Sk />}</div></div>
+            <div className="mt-7 grid grid-cols-3 gap-1.5">
+              <div className="rounded-[16px] bg-white/[0.06] p-3.5"><div className="text-[11.5px] text-dim">Previous</div><div className="num mt-2 text-sm text-ink sm:text-base">{b?.prev.toFixed(12) ?? <Sk />}</div></div>
+              <div className="rounded-[16px] bg-white/[0.06] p-3.5"><div className="text-[11.5px] text-dim">New</div><div className="num mt-2 text-sm text-ink sm:text-base">{b?.next.toFixed(12) ?? <Sk />}</div></div>
+              <div className="rounded-[16px] bg-white/[0.06] p-3.5"><div className="text-[11.5px] text-dim">Step</div><div className="num mt-2 text-sm text-lime sm:text-base">{b ? pct(b.next / b.prev - 1, 4) : <Sk />}</div></div>
             </div>
             <div className="num mt-4 text-xs text-faint">extra = {holding} × ({b?.next.toFixed(6) ?? "new"} ÷ {b?.prev.toFixed(6) ?? "previous"} − 1) = {extra != null ? extra.toFixed(8) : <Sk />}</div>
             {b && idx === hist.length - 1 && (
@@ -94,7 +94,7 @@ function ReplayInner() {
           </div>
         </div>
 
-        <div className="card p-6 sm:p-7">
+        <div className="card rounded-[24px] p-5 sm:p-7">
           <div className="flex items-center justify-between">
             <div className="display text-2xl">Every {x} bump</div>
             <span className="micro !text-[9px] text-faint">{hist.length} total</span>
@@ -119,7 +119,7 @@ function ReplayInner() {
         </div>
       </div>
 
-      <div className="card mt-5 overflow-hidden">
+      <div className="card mt-5 overflow-hidden rounded-[24px]">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
           <div>
             <div className="display text-2xl">Live mint account</div>

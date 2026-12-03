@@ -235,17 +235,17 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-1 rounded-full bg-white/[0.05] p-0.5">
+      <div className="seg-track grid grid-cols-2 gap-1 rounded-full bg-white/[0.05] p-1">
         {(["buy", "sell"] as const).map((s) => (
-          <button key={s} type="button" onClick={() => setSide(s)} className={`h-9 rounded-full text-[14px] font-semibold ${side === s ? (s === "buy" ? "bg-lime text-bg" : "bg-down text-white") : "text-dim"}`}>{t(s === "buy" ? "Buy" : "Sell")}</button>
+          <button key={s} type="button" onClick={() => setSide(s)} className={`h-10 rounded-full text-[14px] font-semibold transition-colors ${side === s ? "bg-ink text-bg" : "text-dim"}`}>{t(s === "buy" ? "Buy" : "Sell")}</button>
         ))}
       </div>
 
-      <div className="mt-3 flex justify-center gap-6">
+      <div className="mt-3 flex justify-center gap-1.5">
         {([["market", "Market"], ["limit", "Limit"]] as const).map(([k, l]) => (
-          <button key={k} type="button" onClick={() => setMode(k)} className={`relative pb-1.5 text-[15px] font-bold ${mode === k ? "text-ink" : "text-faint"}`}>
+          <button key={k} type="button" onClick={() => setMode(k)} className={`relative h-8 rounded-full px-3.5 text-[13px] font-semibold ${mode === k ? "bg-surface-3 text-ink" : "text-dim"}`}>
             {t(l)}
-            {mode === k && <span className="absolute inset-x-0 -bottom-0 h-[2.5px] rounded-full bg-lime" />}
+            
           </button>
         ))}
       </div>
@@ -256,26 +256,26 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
       </div>
 
       {mode === "limit" && (
-        <div className="mt-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
-          <div className="text-[12px] text-dim">{t("Limit price (USD)")}</div>
+        <div className="mt-3 rounded-[20px] bg-surface-2 p-4">
+          <div className="text-[12.5px] text-dim">{t("Limit price (USD)")}</div>
           <input inputMode="decimal" placeholder={px != null ? usd(px).replace("$", "") : "0.00"} value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))} className="display tab-num mt-1 w-full bg-transparent text-[26px] text-ink outline-none placeholder:text-faint" />
         </div>
       )}
 
-      <div className="mt-3 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
-        <div className="flex items-center justify-between text-[12px] text-dim">
+      <div className="mt-4 text-center">
+        <div className="flex items-center justify-center gap-2 text-[13px] text-dim">
           <span>{t("Amount")}</span>
-          <button type="button" onClick={() => { setUnitPay(!unitPay); setAmt(""); }} className="rounded-full border border-white/10 px-2 py-0.5 text-[11px] font-semibold text-ink">{unitPay ? pay.symbol : rec.symbol}</button>
+          <button type="button" onClick={() => { setUnitPay(!unitPay); setAmt(""); }} className="rounded-full bg-surface-3 px-2.5 py-1 text-[12px] font-semibold text-ink">{unitPay ? pay.symbol : rec.symbol}</button>
         </div>
-        <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="display tab-num mt-1 w-full bg-transparent text-[32px] leading-none text-ink outline-none placeholder:text-faint" />
-        <div className="mt-3 grid grid-cols-4 gap-1.5">
+        <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} aria-label={t("Amount")} className="display tab-num mt-2 w-full bg-transparent text-center text-[56px] leading-none text-ink outline-none placeholder:text-faint" />
+        <div className="mt-4 grid grid-cols-4 gap-1.5">
           {CHIPS.map((f) => (
-            <button key={f} type="button" onClick={() => setChip(f)} className="h-8 rounded-full border border-white/10 text-[12px] font-semibold text-ink hover:border-lime/50 hover:text-lime">{f === 1 ? "Max" : `${f * 100}%`}</button>
+            <button key={f} type="button" onClick={() => setChip(f)} className="h-10 rounded-full bg-surface-3 text-[14px] font-semibold text-ink transition-transform active:scale-95">{f === 1 ? "Max" : `${f * 100}%`}</button>
           ))}
         </div>
       </div>
 
-      <div className="mt-3 space-y-1 px-0.5 text-[12.5px]">
+      <div className="mt-4 space-y-1.5 rounded-[20px] bg-surface-2 p-4 text-[13px]">
         {mode === "market" && n > 0 && (
           <div className="flex justify-between gap-3"><span className="text-dim">{t("Est. receive")}</span>
             {quoting && received <= 0 ? (
@@ -293,12 +293,12 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
         )}
         <div className="flex items-center justify-between">
           <span className="text-dim">{t("Slippage")}</span>
-          <span className="flex gap-1">{SLIPS.map((s) => <button key={s} type="button" onClick={() => setSlip(s)} className={`fig h-6 rounded-full border px-2 text-[11px] ${slip === s ? "border-lime text-lime" : "border-white/10 text-dim"}`}>{pct(s, 1)}</button>)}</span>
+          <span className="flex gap-1">{SLIPS.map((s) => <button key={s} type="button" onClick={() => setSlip(s)} className={`fig h-6 rounded-full border px-2 text-[11px] ${slip === s ? "border-ink bg-ink text-bg" : "border-transparent bg-surface-3 text-dim"}`}>{pct(s, 1)}</button>)}</span>
         </div>
         {qErr && mode === "market" && <div className="text-down">{qErr}</div>}
       </div>
 
-      <button type="button" disabled={connected ? !canGo : false} onClick={go} className={`btn mt-4 h-[52px] w-full text-[15px] disabled:opacity-50 ${side === "sell" && connected && canGo ? "bg-down text-white" : "btn-lime"}`}>{busy ? t("Waiting for wallet…") : cta}</button>
+      <button type="button" disabled={connected ? !canGo : false} onClick={go} className={`btn mt-4 h-[56px] w-full rounded-full text-[16px] disabled:opacity-50 ${side === "sell" && connected && canGo ? "bg-[#161615] text-white" : "btn-lime"}`}>{busy ? t("Waiting for wallet…") : cta}</button>
       {note && <div className="mt-2 text-center text-[13px] text-lime">{note}</div>}
     </div>
   );

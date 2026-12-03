@@ -11,6 +11,7 @@ import { PERP_SPECS } from "@/lib/perps/markets";
 import { untilText } from "@/lib/dividends";
 import { Info } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
+import { HeroCard } from "@/components/ui/HeroCard";
 import { isMeme } from "@/lib/crypto-list";
 
 type Tier = "spot" | "perps" | "stocks";
@@ -45,15 +46,15 @@ function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chi
         const ch = live?.change24h != null ? live.change24h / 100 : a?.change24h ?? null;
         return (
           <motion.div key={s.symbol} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
-            <Link href={`/app/perps?m=${s.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-2 py-2.5 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.5fr)_110px_100px_minmax(0,1fr)_110px_110px] md:px-3">
+            <Link href={`/app/perps?m=${s.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.5fr)_110px_100px_minmax(0,1fr)_110px_110px] md:px-3">
               <span className="flex min-w-0 items-center gap-3">
-                <Logo symbol={s.symbol} size={32} />
+                <Logo symbol={s.symbol} size={40} />
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5"><span className="text-[14px] font-semibold leading-5 text-ink">{s.underlying}-PERP</span><span className="rounded-[4px] bg-white/[0.06] px-1 text-[8.5px] font-semibold text-dim">{s.maxLeverage}x</span></span>
-                  <span className="block truncate text-[12px] leading-4 text-faint">{s.name}</span>
+                  <span className="flex items-center gap-1.5"><span className="text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{s.underlying}-PERP</span><span className="rounded-[4px] bg-white/[0.06] px-1 text-[8.5px] font-semibold text-dim">{s.maxLeverage}x</span></span>
+                  <span className="block mt-0.5 truncate text-[13px] leading-4 text-dim">{s.name}</span>
                 </span>
               </span>
-              <span className="fig whitespace-nowrap text-right md:hidden"><span className="block text-[14px] font-medium leading-5 text-ink">{fmtPrice(price)}</span><span className="flex items-center justify-end gap-1.5 text-[11.5px] leading-4"><span className={ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}>{ch == null ? "" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</span><span className="text-faint">{live ? `${(live.fundingLongHour * 100).toFixed(3)}% · OI ${fmtCompact(live.longOi + live.shortOi)}` : "Opening soon"}</span></span></span>
+              <span className="fig whitespace-nowrap text-right md:hidden"><span className="block text-[15px] font-medium leading-5 text-ink">{fmtPrice(price)}</span><span className="flex items-center justify-end gap-1.5 text-[11.5px] leading-4"><span className={ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}>{ch == null ? "" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</span><span className="text-faint">{live ? `${(live.fundingLongHour * 100).toFixed(3)}% · OI ${fmtCompact(live.longOi + live.shortOi)}` : "Opening soon"}</span></span></span>
               <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(price)}</span>
               <span className="hidden justify-self-end md:block"><PctPill v={ch} /></span>
               <span className="hidden text-[11.5px] md:block">{a?.div?.payer ? <span className="flex items-center gap-2"><DivChip yieldPct={a.div.yield} /><span className="text-dim">longs collect</span></span> : <span className="text-faint">{s.kind === "crypto" ? "None (crypto)" : "No dividend"}</span>}</span>
@@ -76,10 +77,10 @@ function StockDividendRows({ rows }: { rows: Asset[] }) {
       </div>
       {rows.map((a, i) => (
         <motion.div key={a.symbol} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
-          <Link href={`/app/asset/${a.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-2 py-2.5 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.4fr)_110px_100px_100px_minmax(0,1fr)_minmax(0,1fr)] md:px-3">
+          <Link href={`/app/asset/${a.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.4fr)_110px_100px_100px_minmax(0,1fr)_minmax(0,1fr)] md:px-3">
             <span className="flex min-w-0 items-center gap-3">
-              <Logo symbol={a.symbol} size={32} />
-              <span className="min-w-0"><span className="block text-[14px] font-semibold leading-5 text-ink">{a.ticker}</span><span className="block truncate text-[12px] leading-4 text-faint">{a.name}</span></span>
+              <Logo symbol={a.symbol} size={40} />
+              <span className="min-w-0"><span className="block text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{a.ticker}</span><span className="block mt-0.5 truncate text-[13px] leading-4 text-dim">{a.name}</span></span>
             </span>
             <span className="text-right md:hidden">{a.div?.payer ? <><DivChip yieldPct={a.div.yield} />{a.div.next && <span className="mt-1 block text-[11px] text-dim">next in {untilText(a.div.next.at)}</span>}</> : <span className="text-[11.5px] text-faint">No dividend</span>}</span>
             <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(a.price)}</span>
@@ -106,18 +107,28 @@ function MarketsInner() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <div className="flex items-center gap-3"><HoursChip kind="stock" /><HoursChip kind="crypto" /></div>
+      <HeroCard>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[14px] text-white/60">Average dividend yield</span>
+          <span className="flex items-center gap-3"><HoursChip kind="stock" compact /><HoursChip kind="crypto" compact /></span>
         </div>
-        <Link href="/app/dividends" className="hidden items-center gap-2 rounded-full border border-lime/30 bg-lime/10 px-3 py-1.5 text-[12px] text-lime sm:inline-flex">{payers.length} stocks pay dividends · avg {(avgYield * 100).toFixed(2)}% a year ›</Link>
-      </div>
+        <div className="mt-3 flex items-baseline gap-2">
+          {payers.length ? (
+            <><span className="display tab-num text-[52px] leading-none text-white">{(avgYield * 100).toFixed(2)}</span>
+            <span className="text-[20px] font-medium text-white/50">% a year</span></>
+          ) : <span className="block h-[52px] w-44 animate-pulse rounded-2xl bg-white/[0.08]" />}
+        </div>
+        <div className="mt-2.5 text-[14px] text-white/55">{payers.length ? `${payers.length} stocks pay dividends · ${assets.length} markets live` : "Reading dividend history"}</div>
+        <motion.div whileTap={{ scale: 0.97 }} className="mt-5">
+          <Link href="/app/dividends" className="flex h-[50px] items-center justify-center rounded-full bg-lime text-[15.5px] font-semibold text-[#121a02]">See payout calendar</Link>
+        </motion.div>
+      </HeroCard>
 
-      <div className="panel overflow-hidden">
+      <div className="panel market-panel overflow-hidden">
         <Tabs id="mk-tier" value={tier} onChange={(v) => { setTier(v); if (v !== "spot" && chip === "memes") setChip("all"); }} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"]] as const} />
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 py-3">
           {PILLS.filter(([k]) => (tier === "spot" || k !== "memes") && (tier !== "stocks" || (k !== "stocks" && k !== "crypto" && k !== "memes"))).map(([k, l]) => (
-            <button key={k} onClick={() => setChip(k)} className={`h-8 shrink-0 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${chip === k ? "bg-ink text-bg" : "bg-white/[0.06] text-dim hover:text-ink"}`}>{l}</button>
+            <button key={k} onClick={() => setChip(k)} className={`h-9 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition-colors ${chip === k ? "bg-ink text-bg" : "chip-idle bg-white/[0.06] text-dim hover:text-ink"}`}>{l}</button>
           ))}
         </div>
         {tier === "spot" && <AssetTable rows={rows.filter((a) => a.price != null)} empty="Nothing matches this filter right now." />}
