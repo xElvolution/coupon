@@ -11,7 +11,7 @@ import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { HeroCard } from "@/components/ui/HeroCard";
 import { buildAutopilot } from "./buildTx";
-import { receipt, useClockSession } from "./quiet/kit";
+import { blendYield, receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
 
 function Shell({ title, info, children, cta, hero }: { title: string; info: ReactNode; children: ReactNode; cta?: ReactNode; hero?: ReactNode }) {
@@ -59,6 +59,14 @@ const GROUPS: { title: string; items: { href: string; title: string; icon: FlatN
 
 export function ProductsHub() {
   const { t } = useI18n();
+  const { data: snap } = useMarkets();
+  const yld = useMemo(() => {
+    if (!snap?.markets.length) return null;
+    const mix = mixForTarget(1, snap.markets);
+    if (!mix.legs.length) return null;
+    const v = blendYield(mix.legs);
+    return Number.isFinite(v) && v > 0 ? v : null;
+  }, [snap]);
   return (
     <div className="space-y-6 pb-28">
       <StudioHeader
@@ -73,12 +81,18 @@ export function ProductsHub() {
         }
       />
       <HeroCard>
-        <div className="text-[14px] text-white/60">{t("Live on Solana mainnet")}</div>
-        <div className="mt-3 flex items-baseline gap-2">
-          <span className="display tab-num text-[52px] leading-none text-white">{GROUPS.reduce((a, g) => a + g.items.length, 0)}</span>
-          <span className="text-[18px] font-medium text-white/50">{t("products")}</span>
-        </div>
-        <div className="mt-2.5 text-[14px] leading-snug text-white/55">{t("Priced by Pyth, settled by the coupon vault.")}</div>
+        {yld != null ? (
+          <>
+            <div className="text-[14px] text-white/60">{t("Income Autopilot")}</div>
+            <div className="mt-3 flex items-baseline gap-2">
+              <span className="display tab-num text-[52px] leading-none text-white">{(yld * 100).toFixed(2)}</span>
+              <span className="text-[20px] font-medium text-white/50">% {t("a year")}</span>
+            </div>
+            <div className="mt-2.5 text-[14px] leading-snug text-white/55">{t("Blend of live trailing yields.")}</div>
+          </>
+        ) : (
+          <div className="display text-[32px] leading-[1.05] tracking-[-0.04em] text-white">{t("Income Autopilot")}</div>
+        )}
         <motion.div whileTap={{ scale: 0.96 }} transition={pressSpring} className="mt-5">
           <Link href="/app/autopilot" className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-lime text-[15.5px] font-semibold text-[#121a02]">
             {t("Start with Income Autopilot")}
