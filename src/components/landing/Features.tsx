@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { Logo } from "@/components/perps/parts";
 import { fmtPrice } from "@/components/ui/MarketList";
@@ -257,26 +257,35 @@ export function SiteFooterLinks() {
 export function CookieBanner() {
   const [show, setShow] = useState(false);
   useEffect(() => { setShow(!localStorage.getItem("coupon.cookie")); }, []);
-  if (!show) return null;
-  const set = (v: string) => { localStorage.setItem("coupon.cookie", v); setShow(false); };
+  const choose = (v: string) => {
+    localStorage.setItem("coupon.cookie", v);
+    setShow(false);
+  };
   return (
-    <motion.div
-      initial={{ y: 24, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ delay: 0.4, duration: 0.45, ease }}
-      role="dialog"
-      aria-label="Cookie preferences"
-      className="coupon-sheet fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[560px] rounded-[28px] border border-line bg-white p-5 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]"
-    >
-      <div className="text-[16px] font-semibold tracking-[-0.02em] text-[#161615]">We use a few cookies</div>
-      <p className="mt-1.5 text-[14px] leading-5 text-[#3f3f3b]">
-        Essential ones keep you signed in. Optional ones remember your choices. No ads.{" "}
-        <Link href="/legal/cookies" className="font-semibold text-[#161615] underline decoration-[#161615]/30 underline-offset-2">Learn more</Link>
-      </p>
-      <div className="mt-4 flex gap-2.5">
-        <button onClick={() => set("essential")} className="h-12 flex-1 rounded-full bg-[#ecebe6] text-[14px] font-semibold text-[#161615]">Essential only</button>
-        <button onClick={() => set("all")} className="h-12 flex-1 rounded-full bg-lime text-[14px] font-semibold text-[#121a02]">Accept all</button>
-      </div>
-    </motion.div>
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          key="cookie-banner"
+          role="dialog"
+          aria-label="Cookie preferences"
+          initial={{ y: 40, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: 32, opacity: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
+          transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.9, delay: 0.25 }}
+          className="on-dark fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[560px] rounded-[28px] p-5"
+          style={{ background: "#161615", border: "1px solid rgba(255,255,255,0.10)", boxShadow: "0 30px 80px -20px rgba(0,0,0,0.8)" }}
+        >
+          <div className="text-[16px] font-semibold tracking-[-0.02em]" style={{ color: "rgba(255,255,255,0.92)" }}>We use a few cookies</div>
+          <p className="mt-1.5 text-[14px] leading-5" style={{ color: "rgba(255,255,255,0.72)" }}>
+            Essential ones keep you signed in. Optional ones remember your choices. No ads.{" "}
+            <Link href="/legal/cookies" className="font-semibold underline underline-offset-2" style={{ color: "#c8f560", textDecorationColor: "#c8f560" }}>Learn more</Link>
+          </p>
+          <div className="mt-4 flex gap-2.5">
+            <button type="button" onClick={() => choose("essential")} className="h-12 flex-1 rounded-full text-[14px] font-semibold" style={{ background: "#ffffff", color: "#161615" }}>Essential only</button>
+            <button type="button" onClick={() => choose("all")} className="h-12 flex-1 rounded-full text-[14px] font-semibold" style={{ background: "#c8f560", color: "#121a02" }}>Accept all</button>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

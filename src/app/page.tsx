@@ -7,7 +7,7 @@ import SiteNav from "@/components/landing/SiteNav";
 import TearCard from "@/components/TearCard";
 import WhoBuys from "@/components/landing/WhoBuys";
 import Faq from "@/components/landing/Faq";
-import { CookieBanner, FeatureGrid, LiveMarkets, SiteFooterLinks } from "@/components/landing/Features";
+import { FeatureGrid, LiveMarkets, SiteFooterLinks } from "@/components/landing/Features";
 import Reveal from "@/components/landing/Reveal";
 import { HeroCard } from "@/components/ui/HeroCard";
 import MagneticLink from "@/components/landing/MagneticLink";
@@ -125,7 +125,6 @@ export default function Home() {
         </div>
         <SiteFooterLinks />
       </footer>
-      <CookieBanner />
     </main>
   );
 }
