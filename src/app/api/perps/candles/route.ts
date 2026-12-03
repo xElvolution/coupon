@@ -15,6 +15,17 @@ const WATCH: Record<string, { symbol: string; mint: string }> = {
 const pools = new Map<string, string>();
 const cache = new Map<string, { at: number; v: unknown }>();
 
+/** GeckoTerminal allows about 30 calls a minute: one retry after a short pause on a throttle */
+async function gecko(url: string) {
+  for (let i = 0; i < 2; i++) {
+    const r = await fetch(url, { headers: { accept: "application/json" } });
+    if (r.status === 429 && i === 0) { await new Promise((res) => setTimeout(res, 1500)); continue; }
+    if (!r.ok) throw new Error(`GeckoTerminal ${r.status}`);
+    return r.json();
+  }
+  throw new Error("GeckoTerminal throttled");
+}
+
 export async function GET(req: NextRequest) {
   const sym = req.nextUrl.searchParams.get("symbol") ?? "";
   const tf = req.nextUrl.searchParams.get("tf") ?? "1h";
@@ -27,20 +38,19 @@ export async function GET(req: NextRequest) {
   try {
     let pool = pools.get(spec.mint);
     if (!pool) {
-      const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${spec.mint}/pools?page=1&sort=h24_volume_usd_desc`, { headers: { accept: "application/json" } });
-      const j = (await r.json()) as { data: { attributes: { address: string } }[] };
+      const j = (await gecko(`https://api.geckoterminal.com/api/v2/networks/solana/tokens/${spec.mint}/pools?page=1&sort=h24_volume_usd_desc`)) as { data: { attributes: { address: string } }[] };
       pool = j.data[0]?.attributes.address;
       if (!pool) throw new Error("no pool");
       pools.set(spec.mint, pool);
     }
-    const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pool}/ohlcv/${t.unit}?aggregate=${t.agg}&limit=120&token=${spec.mint}&currency=usd`, { headers: { accept: "application/json" } });
-    const j = (await r.json()) as { data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } };
+    const j = (await gecko(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${pool}/ohlcv/${t.unit}?aggregate=${t.agg}&limit=120&token=${spec.mint}&currency=usd`)) as { data: { attributes: { ohlcv_list: [number, number, number, number, number, number][] } } };
     const rows = [...j.data.attributes.ohlcv_list].reverse();
     const v = { symbol: spec.symbol, tf, pool, source: "GeckoTerminal", candles: rows.map(([ts, o, h, l, c, vol]) => ({ ts, open: o, high: h, low: l, close: c, volume: vol })) };
     cache.set(ck, { at: Date.now(), v });
     return NextResponse.json(v);
   } catch (e) {
     if (hit) return NextResponse.json(hit.v);
-    return NextResponse.json({ error: String(e).slice(0, 160) }, { status: 502 });
+    // the chart shows its own "no candles right now" state; an empty list is not a server fault
+    return NextResponse.json({ symbol: spec.symbol, tf, source: "GeckoTerminal", candles: [], error: String(e).slice(0, 160) }, { headers: { "Cache-Control": "no-store" } });
   }
 }
