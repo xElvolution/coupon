@@ -70,7 +70,7 @@ export default function PerpsTerminal() {
     <div className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
         <div className="flex gap-0.5">
-          {TFS.map((t) => <button key={t} onClick={() => setTf(t)} className={`num h-8 rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
+          {TFS.map((t) => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} className={`num h-8 rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
         </div>
         <span className="hidden text-[10px] text-faint sm:inline">Spot candles · MA 7 / 14 / 28 · marks use Pyth</span>
       </div>

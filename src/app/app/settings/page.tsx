@@ -149,8 +149,8 @@ export default function Settings() {
           </div>
         )}
 
-        <div className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto">
-          {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
+        <div role="tablist" className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto">
+          {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
         </div>
 
         <div className="mt-4 rounded-[24px] bg-surface px-4">

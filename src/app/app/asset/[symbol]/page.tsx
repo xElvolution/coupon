@@ -155,7 +155,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
                 <div className="mt-1.5 flex items-center gap-3 text-[12px]"><span className={`num ${ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}`}>{fmtPct(ch)} today</span><HoursChip kind={a.kind} /></div>
                 {snap && <PriceBand compact price={snap.pythX ?? snap.xPrice} conf={snap.pythXConf ?? snap.xConf} publish={snap.pythXPublish ?? snap.xPublish} status={priceStatus(snap.pythX ?? snap.xPrice, snap.pythXConf ?? snap.xConf, snap.pythXPublish ?? snap.xPublish, a.kind === "crypto" ? "crypto" : "stock")} />}
               </div>
-              <div className="flex gap-1">{TFS.map((t) => <button key={t} onClick={() => setTf(t)} className={`num h-7 rounded-md px-2.5 text-[11px] font-semibold ${tf === t ? "bg-surface-3 text-ink" : "text-dim hover:text-ink"}`}>{t}</button>)}</div>
+              <div className="flex gap-1">{TFS.map((t) => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} className={`num h-7 rounded-md px-2.5 text-[11px] font-semibold ${tf === t ? "bg-surface-3 text-ink" : "text-dim hover:text-ink"}`}>{t}</button>)}</div>
             </div>
             <div className="mt-2">{rows && rows.length > 1 ? <CandleChart candles={rows} symbol={a.symbol} source={source} /> : <div className="flex h-[300px] items-center justify-center text-xs text-dim">{rows ? "No chart data right now" : "Loading chart…"}</div>}</div>
             <div className="px-4 pb-3"><Src>Price: {a.priceSource}. {stock ? "The stock market has hours; the token trades on chain around the clock." : "Crypto trades 24/7."}</Src></div>
