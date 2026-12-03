@@ -97,7 +97,7 @@ export function FeatureGrid() {
         <div className={card}>
           <HeroCard className="h-full" pad="p-5">
             <div className="text-[13px] font-medium text-white/55">Stocks</div>
-            <div className="display mt-2 text-[36px] leading-none text-white">{stocks[0]?.price != null ? fmtPrice(stocks[0].price) : "—"}</div>
+            <div className="display mt-2 text-[36px] leading-none text-white">{stocks[0]?.price != null ? fmtPrice(stocks[0].price) : "-"}</div>
             <div className="mt-1 text-[13px] text-white/50">{stocks[0] ? `${stocks[0].symbol.replace(/x$/, "")} · live` : "Reading prices"}</div>
             <div className="mt-5 divide-y divide-white/10">
               {stocks.length ? stocks.map((a) => <MiniRow key={a.symbol} sym={a.symbol} name={a.name} price={a.price} ch={a.change24h} />) : [0, 1, 2].map((k) => <div key={k} className="my-2 h-10 animate-pulse rounded-xl bg-white/10" />)}
@@ -108,7 +108,7 @@ export function FeatureGrid() {
         <div className={card}>
           <HeroCard className="h-full" pad="p-5">
             <div className="text-[13px] font-medium text-white/55">Crypto · 24/7</div>
-            <div className="display mt-2 text-[36px] leading-none text-white">{coins[0]?.price != null ? fmtPrice(coins[0].price) : "—"}</div>
+            <div className="display mt-2 text-[36px] leading-none text-white">{coins[0]?.price != null ? fmtPrice(coins[0].price) : "-"}</div>
             <div className="mt-1 text-[13px] text-white/50">{coins[0] ? `${coins[0].symbol} · live` : "Reading prices"}</div>
             <div className="mt-5 divide-y divide-white/10">
               {coins.length ? coins.map((a) => <MiniRow key={a.symbol} sym={a.symbol} name={a.name} price={a.price} ch={a.change24h} />) : [0, 1, 2].map((k) => <div key={k} className="my-2 h-10 animate-pulse rounded-xl bg-white/10" />)}
@@ -126,7 +126,7 @@ export function FeatureGrid() {
               {perp && <Logo symbol={perp.symbol} size={28} />}
               <div className="text-[15px] font-semibold text-white">{perp ? `${perp.symbol}-PERP` : "Perps"}</div>
             </div>
-            <div className="display mt-3 text-[44px] leading-none text-white">{perp?.price != null ? fmtPrice(perp.price) : "—"}</div>
+            <div className="display mt-3 text-[44px] leading-none text-white">{perp?.price != null ? fmtPrice(perp.price) : "-"}</div>
             <div className={`mt-2 fig text-[14px] ${ (perp?.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>{pct(perp?.change24h) || "Live funding in the app"}</div>
             <div className="mt-auto absolute inset-x-5 bottom-5 grid grid-cols-2 gap-2">
               <span className="grid h-11 place-items-center rounded-full bg-lime text-[13.5px] font-semibold text-[#121a02]">Long</span>
@@ -212,7 +212,7 @@ export function LiveMarkets() {
                 <div className="display mt-3 text-[48px] leading-none text-white">{fmtPrice(active.price!)}</div>
               </div>
               <div className={`pb-1 text-right fig text-[16px] font-semibold ${(active.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>
-                {pct(active.change24h) || "—"}
+                {pct(active.change24h) || "-"}
                 <div className="mt-1 text-[11px] font-medium text-white/45">24h</div>
               </div>
             </button>
