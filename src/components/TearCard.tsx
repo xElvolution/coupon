@@ -1,12 +1,11 @@
 "use client";
 import { TOKEN_LOGOS } from "@/lib/token-logos";
-import Sk from "@/components/Sk";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import { Rosette, WaveBand } from "./Guilloche";
 import { useMarkets } from "./useMarkets";
-import { usd, short } from "@/lib/format";
+import { usd, pct } from "@/lib/format";
 
 gsap.registerPlugin(useGSAP);
 
@@ -86,23 +85,23 @@ export default function TearCard() {
       <div className="tc-wrap relative flex flex-col md:flex-row">
         {/* share half */}
         <div className="tc-share relative z-10 md:w-[58%]">
-          <div className="tc-share-in relative h-full overflow-hidden rounded-t-[18px] border border-line-2 bg-[linear-gradient(160deg,#1a1d22,#111317)] p-2 md:rounded-l-[18px] md:rounded-tr-none">
+          <div className="tc-share-in on-dark relative h-full overflow-hidden rounded-t-[18px] border border-white/10 bg-[linear-gradient(160deg,#1a1d22,#111317)] p-2 md:rounded-l-[18px] md:rounded-tr-none">
             <div className="relative h-full rounded-[12px] border border-share/25 px-5 pb-5 pt-4">
               <WaveBand className="pointer-events-none absolute inset-x-0 top-0 h-9 w-full text-share" opacity={0.18} />
               <Rosette size={260} className="pointer-events-none absolute -right-20 -top-10 text-share" opacity={0.12} rings={4} />
               <div className="relative flex items-center justify-between">
-                <span className="flex items-center gap-2">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={TOKEN_LOGOS.SPYx} alt="SPYx" width={20} height={20} className="inline-block rounded-full" style={{ width: 20, height: 20 }} /><span className="micro text-share">Tokenized equity</span></span>
-                <span className="num text-[10px] text-faint">{spy ? short(spy.mint, 4, 4) : "XsoC…DF2W"}</span>
+                <span className="flex items-center gap-2">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={TOKEN_LOGOS.SPYx} alt="SPYx" width={20} height={20} className="inline-block rounded-full" style={{ width: 20, height: 20 }} /><span className="micro text-share">Tokenized stock</span></span>
+                <span className="num text-[10px] text-white/45">Live</span>
               </div>
               <div className="relative mt-5 h-[64px] sm:h-[78px]">
                 <div className={`display absolute inset-0 text-[60px] leading-none transition-all duration-700 sm:text-[76px] ${torn ? "translate-y-2 opacity-0" : "opacity-100"}`}>SPYx</div>
                 <div className={`display absolute inset-0 text-[60px] leading-none text-share transition-all duration-700 sm:text-[76px] ${torn ? "opacity-100" : "-translate-y-2 opacity-0"}`}>pSPYx</div>
               </div>
-              <div className="relative mt-1 text-sm text-dim">{torn ? "Share token. Keeps the base units." : "SP500 xStock · 100.0000 units"}</div>
+              <div className="relative mt-1 text-sm text-dim">{torn ? "The share you keep." : "S&P 500 · 100 shares"}</div>
               <div className="relative mt-5 grid grid-cols-2 gap-3 border-t border-dashed border-line-2 pt-4">
                 <div>
-                  <div className="micro !text-[9px] text-faint">Multiplier</div>
-                  <div className="num mt-1 text-sm text-ink">{spy?.multiplier?.toFixed(6) ?? <Sk />}</div>
+                  <div className="micro !text-[9px] text-faint">Yield, 12m</div>
+                  <div className="num mt-1 text-sm text-ink">{pct(spy?.trailingYield, 3)}</div>
                 </div>
                 <div>
                   <div className="micro !text-[9px] text-faint">SPYx price</div>
@@ -122,7 +121,7 @@ export default function TearCard() {
 
         {/* coupon half */}
         <div className="tc-coupon relative md:w-[42%]">
-          <div className={`tc-coupon-in relative h-full overflow-hidden rounded-b-[18px] border border-lime/30 bg-[linear-gradient(160deg,#151a10,#0e1013)] p-3 transition-shadow duration-700 md:rounded-r-[18px] md:rounded-bl-none ${torn ? "shadow-[0_0_60px_-10px_rgba(200, 245, 96,.35)]" : ""}`}>
+          <div className={`tc-coupon-in on-dark relative h-full overflow-hidden rounded-b-[18px] border border-lime/30 bg-[linear-gradient(160deg,#151a10,#0e1013)] p-3 transition-shadow duration-700 md:rounded-r-[18px] md:rounded-bl-none ${torn ? "shadow-[0_0_60px_-10px_rgba(200, 245, 96,.35)]" : ""}`}>
             <Rosette size={340} spin className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-lime" opacity={0.1} rings={5} />
             <div className="relative flex items-center justify-between px-1">
               <span className="micro text-lime">dSPYx</span>
@@ -133,7 +132,7 @@ export default function TearCard() {
                 <Stub key={i} label={mo.label} year={mo.year} div={bumpMonths.has(mo.m)} active={i === active} className="h-[44px] md:h-[46px]" />
               ))}
             </div>
-            <div className="relative mt-2 flex items-center justify-end gap-1.5 whitespace-nowrap px-1 text-[9px] text-faint"><span className="h-1.5 w-1.5 rounded-full bg-lime" /><span className="num">bumped last year</span></div>
+            <div className="relative mt-2 flex items-center justify-end gap-1.5 whitespace-nowrap px-1 text-[9px] text-white/45"><span className="h-1.5 w-1.5 rounded-full bg-lime" /><span>Paid last year</span></div>
             <div className="relative mt-2 flex items-end justify-between px-1">
               <div>
                 <div className="micro !text-[9px] text-dim">Cash today</div>
