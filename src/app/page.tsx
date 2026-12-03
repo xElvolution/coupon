@@ -1,22 +1,16 @@
 "use client";
 import { TOKEN_LOGOS } from "@/lib/token-logos";
-import Sk from "@/components/Sk";
 import { useRef } from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import SiteNav from "@/components/landing/SiteNav";
 import TearCard from "@/components/TearCard";
-import ProofStrip from "@/components/landing/ProofStrip";
-import HoldSplitSell from "@/components/landing/HoldSplitSell";
-import Calculator from "@/components/landing/Calculator";
-import ChainProof from "@/components/landing/ChainProof";
 import WhoBuys from "@/components/landing/WhoBuys";
 import Faq from "@/components/landing/Faq";
-import { CookieBanner, FeatureGrid, HowItWorks, LiveMarkets, Security, SiteFooterLinks } from "@/components/landing/Features";
+import { CookieBanner, FeatureGrid, LiveMarkets, SiteFooterLinks } from "@/components/landing/Features";
 import Reveal from "@/components/landing/Reveal";
+import { HeroCard } from "@/components/ui/HeroCard";
 import MagneticLink from "@/components/landing/MagneticLink";
-import { Rosette } from "@/components/Guilloche";
-import { Mark } from "@/components/Logo";
 import { useMarkets } from "@/components/useMarkets";
 import { usd, pct } from "@/lib/format";
 import Link from "next/link";
@@ -32,10 +26,10 @@ export default function Home() {
     () => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
-      tl.from(".h-line > span", { yPercent: 110, duration: 1, stagger: 0.08 })
-        .from(".h-sub", { y: 24, opacity: 0, duration: 0.9, ease: "power3.out" }, 0.35)
-        .from(".h-cta", { y: 24, opacity: 0, duration: 0.9, ease: "power3.out" }, 0.5)
-        .from(".h-meta", { opacity: 0, duration: 1 }, 0.9);
+      tl.from(".h-line > span", { yPercent: 110, duration: 0.55, stagger: 0.07 })
+        .from(".h-sub", { y: 16, opacity: 0, duration: 0.5, ease: "power3.out" }, 0.2)
+        .from(".h-cta", { y: 16, opacity: 0, duration: 0.5, ease: "power3.out" }, 0.3)
+        .from(".h-meta", { opacity: 0, duration: 0.5 }, 0.4);
     },
     { scope: hero },
   );
@@ -44,33 +38,39 @@ export default function Home() {
     <main className="overflow-x-clip">
       <SiteNav />
 
-      {/* HERO */}
-      <section ref={hero} className="relative min-h-[100svh] pt-[92px]">
-        <div className="graph pointer-events-none absolute inset-0" />
-        <Rosette size={1100} spin className="pointer-events-none absolute hidden md:block -right-[380px] -top-[300px] text-lime" opacity={0.05} rings={6} />
+      <section ref={hero} className="relative pt-24 sm:pt-28">
+        <div className="graph pointer-events-none absolute inset-0 opacity-70" />
         <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
-          <div className="h-meta flex items-center gap-3">
-            <span className="shrink-0 whitespace-nowrap rounded-full border border-line-2 px-3 py-1"><span className="micro !text-[10px] !tracking-[0.14em] text-dim">xStocks · Solana</span></span>
-            <span className="micro hidden !text-[10px] text-faint sm:inline">Dividend stripping for tokenized equities</span>
+          <div className="h-meta">
+            <span className="inline-flex rounded-full bg-surface-3 px-3 py-1 text-[11px] font-medium text-dim">Tokenized stocks · Solana</span>
           </div>
-          <h1 className="display h1 mt-6">
+          <h1 className="display mt-5 text-[clamp(2.6rem,11vw,6.2rem)] leading-[0.95] tracking-[-0.05em]">
             <span className="h-line block overflow-hidden pb-[0.06em]"><span className="block">Sell next year&apos;s</span></span>
-            <span className="h-line block overflow-hidden pb-[0.1em]"><span className="block italic text-lime">dividends today.</span></span>
+            <span className="h-line block overflow-hidden pb-[0.08em]"><span className="block text-ink">dividends today.</span></span>
           </h1>
 
-          <div className="mt-8 grid items-center gap-12 pb-16 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10">
+          <div className="mt-7 grid items-start gap-10 pb-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-10">
             <div>
               <p className="h-sub max-w-md text-[17px] leading-relaxed text-dim">
-                COUPON tears your SPYx into a share token and a 12 month dividend coupon. Keep the stock. Sell the income for cash today, or buy someone else&apos;s below fair value.
+                Split a stock into the share you keep and a 12 month dividend coupon. Sell the income for cash today, or buy someone else&apos;s below fair value.
               </p>
-              <div className="h-cta mt-8 flex max-w-[24rem] flex-col gap-3 sm:max-w-none sm:flex-row">
+              <div className="h-cta mt-7 flex max-w-[24rem] flex-col gap-3 sm:max-w-none sm:flex-row">
                 <MagneticLink href="/app/split" className="btn btn-lime h-[52px] px-7 text-[15px]">Split my SPYx <span className="arr">→</span></MagneticLink>
-                <a href="#trade" className="btn btn-line h-[52px] px-6 text-[15px]">See how coupons pay</a>
+                <a href="#sides" className="btn btn-line h-[52px] px-6 text-[15px]">Flip the coupon</a>
               </div>
-              <div className="h-meta mt-10 grid max-w-md grid-cols-3 gap-4 border-t border-line pt-5">
-                <div><div className="num text-lg text-ink">{usd(spy?.xPrice)}</div><div className="micro mt-1 flex items-center gap-1.5 !text-[9px] text-faint">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={TOKEN_LOGOS.SPYx} alt="SPYx" width={14} height={14} className="inline-block rounded-full" style={{ width: 14, height: 14 }} />SPYx · live</div></div>
-                <div><div className="num text-lg text-lime">{pct(spy?.trailingYield, 3)}</div><div className="micro mt-1 !text-[9px] text-faint">Yield 12m</div></div>
-                <div><div className="num text-lg text-ink">{spy?.multiplier?.toFixed(5) ?? <Sk />}</div><div className="micro mt-1 !text-[9px] text-faint">Multiplier</div></div>
+              <div className="h-meta mt-8 grid max-w-md grid-cols-2 gap-4 border-t border-line pt-5">
+                <div>
+                  <div className="num text-[22px] text-ink">{usd(spy?.xPrice)}</div>
+                  <div className="mt-1 flex items-center gap-1.5 text-[11px] text-faint">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={TOKEN_LOGOS.SPYx} alt="" width={14} height={14} className="rounded-full" />
+                    SPYx · live
+                  </div>
+                </div>
+                <div>
+                  <div className="num text-[22px] text-ink">{pct(spy?.trailingYield, 3)}</div>
+                  <div className="mt-1 text-[11px] text-faint">Yield, last 12 months</div>
+                </div>
               </div>
             </div>
             <TearCard />
@@ -78,80 +78,52 @@ export default function Home() {
         </div>
       </section>
 
-      <ProofStrip />
       <FeatureGrid />
-      <LiveMarkets />
-      <div id="trade"><HoldSplitSell /></div>
-      <div id="price"><Calculator /></div>
-      <ChainProof />
       <WhoBuys />
-      <HowItWorks />
-      <Security />
-
-      {/* trust row */}
-      <section className="border-y border-line">
-        <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px bg-line md:grid-cols-5">
-          {[
-            ["Solana", "Settlement layer"],
-            ["xStocks by Backed", "SPYx, AAPLx and more"],
-            ["Pyth + Jupiter", "Oracle and live prices"],
-            ["Token-2022", "Scaled UI multiplier"],
-            ["coupon_vault", "Program live on Solana"],
-          ].map(([a, b]) => (
-            <div key={a} className="bg-bg px-5 py-7">
-              <div className="micro !text-[10px] text-ink">{a}</div>
-              <div className="mt-1.5 text-xs text-faint">{b}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
+      <LiveMarkets />
       <Faq />
 
-      {/* closing */}
-      <section className="mx-auto max-w-6xl px-6 pb-10">
+      <section className="mx-auto max-w-6xl px-5 pb-8 sm:px-8">
         <Reveal>
-          <div className="card relative overflow-hidden px-8 py-20 text-center sm:py-28">
-            <Rosette size={760} spin className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-lime" opacity={0.07} rings={6} />
-            <div className="relative">
-              <h2 className="display mx-auto max-w-4xl text-[clamp(2.6rem,6.5vw,5.6rem)] leading-[0.95]">Your next four dividends, <em className="text-lime">in hand today.</em></h2>
-              <p className="mx-auto mt-6 max-w-lg text-dim">Sign in with Google, email, X or Phantom. Trade stocks and crypto, split SPYx and price the coupon against live prices.</p>
-              <div className="mx-auto mt-10 flex max-w-[24rem] flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
-                <MagneticLink href="/app/split" className="btn btn-lime h-[52px] px-7 text-[15px]">Split my SPYx <span className="arr">→</span></MagneticLink>
-                <Link href="/app/markets" className="btn btn-line h-[52px] px-6 text-[15px]">Browse markets</Link>
-              </div>
+          <HeroCard className="px-6 py-16 text-center sm:px-10 sm:py-20" pad="p-0">
+            <h2 className="display mx-auto max-w-3xl text-[clamp(2.1rem,8vw,4.4rem)] leading-[0.98] text-white">Your next four dividends, <em className="text-lime">in hand today.</em></h2>
+            <p className="mx-auto mt-5 max-w-md text-[16px] leading-relaxed text-white/65">Sign in with Google, email, X or Phantom. Trade stocks and crypto, split a stock and sell the income.</p>
+            <div className="mx-auto mt-8 flex max-w-[24rem] flex-col justify-center gap-3 sm:max-w-none sm:flex-row">
+              <MagneticLink href="/app/split" className="btn btn-lime h-[52px] px-7 text-[15px]">Split my SPYx <span className="arr">→</span></MagneticLink>
+              <Link href="/app/markets" className="inline-flex h-[52px] items-center justify-center rounded-full bg-white px-6 text-[15px] font-semibold text-[#161615]">Browse markets</Link>
             </div>
-          </div>
+          </HeroCard>
         </Reveal>
       </section>
 
-      <footer className="relative overflow-hidden pt-16">
-        <div className="mx-auto grid max-w-6xl gap-10 px-6 sm:grid-cols-3">
+      <footer className="relative pt-14 pb-10">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 sm:grid-cols-3 sm:px-8">
           <div>
-            <div className="flex items-center gap-2.5"><Mark /><span className="display text-xl">Coupon</span></div>
-            <p className="mt-4 max-w-xs text-sm text-dim">Principal and dividend split for xStocks on Solana.</p>
+            <Link href="/" aria-label="COUPON home">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/coupon-wordmark-light.png" alt="COUPON" width={160} height={32} className="h-7 w-auto" />
+            </Link>
+            <p className="mt-4 max-w-xs text-sm text-dim">Principal and dividend split for tokenized stocks on Solana.</p>
           </div>
           <div className="text-sm">
-            <div className="micro !text-[10px] text-faint">Product</div>
-            <div className="mt-3 flex flex-col text-dim sm:mt-4 sm:gap-2">
-              <Link href="/app/markets" className="py-3 hover:text-ink sm:py-0">Markets</Link>
-              <Link href="/app/split" className="py-3 hover:text-ink sm:py-0">Split</Link>
-              <Link href="/app/trade" className="py-3 hover:text-ink sm:py-0">Trade dividends</Link>
-              <Link href="/app/replay" className="py-3 hover:text-ink sm:py-0">Replay</Link>
+            <div className="text-[12px] font-medium text-faint">Product</div>
+            <div className="mt-3 flex flex-col text-dim sm:gap-2">
+              <Link href="/app/markets" className="py-2.5 hover:text-ink sm:py-0">Markets</Link>
+              <Link href="/app/split" className="py-2.5 hover:text-ink sm:py-0">Split</Link>
+              <Link href="/app/trade" className="py-2.5 hover:text-ink sm:py-0">Trade</Link>
+              <Link href="/app/predictions" className="py-2.5 hover:text-ink sm:py-0">Predict</Link>
             </div>
           </div>
           <div className="text-sm">
-            <div className="micro !text-[10px] text-faint">Data</div>
-            <div className="mt-3 flex flex-col text-dim sm:mt-4 sm:gap-2">
-              <a href="/api/markets" className="py-3 hover:text-ink sm:py-0">Markets API</a>
-              <a href="/api/chain?x=SPYx" className="py-3 hover:text-ink sm:py-0">SPYx chain read</a>
-              <a href="https://solscan.io/token/XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W" target="_blank" rel="noreferrer" className="py-3 hover:text-ink sm:py-0">SPYx on Solscan</a>
+            <div className="text-[12px] font-medium text-faint">Company</div>
+            <div className="mt-3 flex flex-col text-dim sm:gap-2">
+              <Link href="/legal/terms" className="py-2.5 hover:text-ink sm:py-0">Terms</Link>
+              <Link href="/legal/privacy" className="py-2.5 hover:text-ink sm:py-0">Privacy</Link>
+              <Link href="/legal/risk" className="py-2.5 hover:text-ink sm:py-0">Risk</Link>
             </div>
           </div>
         </div>
         <SiteFooterLinks />
-        <div className="micro mx-auto mt-8 max-w-6xl px-6 !text-[10px] text-faint">Prices live on Solana, Pyth reference · Multipliers on Solana mainnet</div>
-        <div aria-hidden className="display pointer-events-none mt-6 select-none text-center text-[clamp(6rem,24vw,22rem)] leading-[0.8]" style={{ marginBottom: "-0.14em", background: "linear-gradient(180deg, rgba(200, 245, 96,.16), transparent 85%)", WebkitBackgroundClip: "text", color: "transparent" }}>COUPON</div>
       </footer>
       <CookieBanner />
     </main>

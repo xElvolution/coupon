@@ -36,7 +36,7 @@
   --font-weight-semibold: 700;
 }
 
-html { background: var(--color-bg); color: var(--color-ink); scroll-behavior: auto; }
+html { background: var(--color-bg); color: var(--color-ink); scroll-behavior: auto; scroll-padding-top: 5.5rem; }
 body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 ::selection { background: var(--color-lime); color: var(--color-bg); }
 
