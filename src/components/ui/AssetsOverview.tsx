@@ -343,8 +343,10 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
               <div className="fig mt-6 text-[30px] font-bold leading-tight text-ink">{hint!.label}</div>
             </>
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element
+            <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="logo-dark mt-5 h-16 w-auto" /><img src="/coupon-logo-light.png" alt="COUPON" width={200} height={64} className="logo-light mt-5 h-16 w-auto" />
+            </>
           )}
         </div>
         <div className="relative z-10 w-full">
