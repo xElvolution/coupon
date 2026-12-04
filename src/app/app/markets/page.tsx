@@ -57,7 +57,7 @@ function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chi
               <span className="fig whitespace-nowrap text-right md:hidden"><span className="block text-[15px] font-medium leading-5 text-ink">{fmtPrice(price)}</span><span className="flex items-center justify-end gap-1.5 text-[11.5px] leading-4"><span className={ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}>{ch == null ? "" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</span><span className="text-faint">{live ? `${(live.fundingLongHour * 100).toFixed(3)}% · OI ${fmtCompact(live.longOi + live.shortOi)}` : "Opening soon"}</span></span></span>
               <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(price)}</span>
               <span className="hidden justify-self-end md:block"><PctPill v={ch} /></span>
-              <span className="hidden text-[11.5px] md:block">{a?.div?.payer ? <span className="flex items-center gap-2"><DivChip yieldPct={a.div.yield} /><span className="text-dim">longs collect</span></span> : <span className="text-faint">{s.kind === "crypto" ? "None (crypto)" : "No dividend"}</span>}</span>
+              <span className="hidden text-[11.5px] md:block">{a?.div?.payer ? <span className="flex items-center gap-2"><DivChip yieldPct={a.div.yield} /><span className="text-dim">longs collect</span></span> : <span className="text-faint">None</span>}</span>
               <span className="num hidden text-right text-[12px] md:block">{live ? <span className={live.fundingLongHour >= 0 ? "text-up" : "text-down"}>{(live.fundingLongHour * 100).toFixed(3)}%</span> : <span className="text-faint">None</span>}</span>
               <span className="hidden text-right text-[11.5px] md:block">{live ? <span className="text-up">Live · OI {fmtCompact(live.longOi + live.shortOi)}</span> : <span className="text-faint">Opening soon</span>}</span>
             </Link>
@@ -82,7 +82,7 @@ function StockDividendRows({ rows }: { rows: Asset[] }) {
               <Logo symbol={a.symbol} size={40} />
               <span className="min-w-0"><span className="block text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{a.ticker}</span><span className="block mt-0.5 truncate text-[13px] leading-4 text-dim">{a.name}</span></span>
             </span>
-            <span className="text-right md:hidden">{a.div?.payer ? <><DivChip yieldPct={a.div.yield} />{a.div.next && <span className="mt-1 block text-[11px] text-dim">next in {untilText(a.div.next.at)}</span>}</> : <span className="text-[11.5px] text-faint">No dividend</span>}</span>
+            <span className="text-right md:hidden">{a.div?.payer ? <><DivChip yieldPct={a.div.yield} />{a.div.next && <span className="mt-1 block text-[11px] text-dim">next in {untilText(a.div.next.at)}</span>}</> : <span className="text-[11.5px] text-faint">None</span>}</span>
             <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(a.price)}</span>
             <span className="hidden justify-self-end md:block"><PctPill v={a.change24h} /></span>
             <span className="num hidden text-right text-[13px] md:block">{a.div?.payer ? <span className="text-lime">{(a.div.yield * 100).toFixed(2)}%</span> : <span className="text-faint">None</span>}</span>

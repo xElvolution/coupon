@@ -13,6 +13,7 @@ export interface Asset {
   kind: AssetKind;
   price: number | null;
   change24h: number | null; // fraction
+  change7d: number | null; // fraction, first-to-last of the 7d series
   spark: number[] | undefined;
   volume24h: number | null;
   marketCap: number | null;
@@ -53,18 +54,19 @@ export function useUniverse() {
     const live = new Set((perps?.markets ?? []).map((m) => m.symbol));
     const stocks: Asset[] = (data?.markets ?? []).map((m) => ({
       symbol: m.x, ticker: m.under, name: m.name, kind: "stock",
-      price: m.xPrice, change24h: sparks[m.x]?.change24h ?? null, spark: sparks[m.x]?.closes,
+      price: m.xPrice, change24h: sparks[m.x]?.change24h ?? null, change7d: sparks[m.x]?.change7d ?? null, spark: sparks[m.x]?.closes,
       volume24h: sparks[m.x]?.volume24h ?? null, marketCap: sparks[m.x]?.marketCap ?? null,
       div: dividendInfo(m), perpLive: live.has(m.x),
       priceSource: m.priceSource === "jupiter" ? "Jupiter (mainnet)" : "Pyth",
     }));
     const sol = perps?.markets.find((m) => m.symbol === "SOL");
     const crypto: Asset[] = ([
-      { symbol: "SOL", ticker: "SOL", name: "Solana", kind: "crypto", price: sol?.price ?? sparks.SOL?.last ?? null, change24h: sol?.change24h != null ? sol.change24h / 100 : sparks.SOL?.change24h ?? null, spark: sparks.SOL?.closes, volume24h: sparks.SOL?.volume24h ?? null, marketCap: sparks.SOL?.marketCap ?? null, div: null, perpLive: !!sol, priceSource: sol ? "Pyth (devnet push feed)" : "GeckoTerminal" },
-      { symbol: "BTC", ticker: "BTC", name: "Bitcoin", kind: "crypto", price: pyth.BTC?.price ?? sparks.BTC?.last ?? null, change24h: sparks.BTC?.change24h ?? null, spark: sparks.BTC?.closes, volume24h: sparks.BTC?.volume24h ?? null, marketCap: sparks.BTC?.marketCap ?? null, div: null, perpLive: false, priceSource: pyth.BTC ? "Pyth BTC/USD" : "GeckoTerminal cbBTC pool" },
-      { symbol: "ETH", ticker: "ETH", name: "Ethereum", kind: "crypto", price: pyth.ETH?.price ?? sparks.ETH?.last ?? null, change24h: sparks.ETH?.change24h ?? null, spark: sparks.ETH?.closes, volume24h: sparks.ETH?.volume24h ?? null, marketCap: sparks.ETH?.marketCap ?? null, div: null, perpLive: false, priceSource: pyth.ETH ? "Pyth ETH/USD" : "GeckoTerminal WETH pool" },
+      { symbol: "SOL", ticker: "SOL", name: "Solana", kind: "crypto", price: sol?.price ?? sparks.SOL?.last ?? null, change24h: sol?.change24h != null ? sol.change24h / 100 : sparks.SOL?.change24h ?? null, change7d: sparks.SOL?.change7d ?? null, spark: sparks.SOL?.closes, volume24h: sparks.SOL?.volume24h ?? null, marketCap: sparks.SOL?.marketCap ?? null, div: null, perpLive: !!sol, priceSource: sol ? "Pyth (devnet push feed)" : "GeckoTerminal" },
+      { symbol: "BTC", ticker: "BTC", name: "Bitcoin", kind: "crypto", price: pyth.BTC?.price ?? sparks.BTC?.last ?? null, change24h: sparks.BTC?.change24h ?? null, change7d: sparks.BTC?.change7d ?? null, spark: sparks.BTC?.closes, volume24h: sparks.BTC?.volume24h ?? null, marketCap: sparks.BTC?.marketCap ?? null, div: null, perpLive: false, priceSource: pyth.BTC ? "Pyth BTC/USD" : "GeckoTerminal cbBTC pool" },
+      { symbol: "ETH", ticker: "ETH", name: "Ethereum", kind: "crypto", price: pyth.ETH?.price ?? sparks.ETH?.last ?? null, change24h: sparks.ETH?.change24h ?? null, change7d: sparks.ETH?.change7d ?? null, spark: sparks.ETH?.closes, volume24h: sparks.ETH?.volume24h ?? null, marketCap: sparks.ETH?.marketCap ?? null, div: null, perpLive: false, priceSource: pyth.ETH ? "Pyth ETH/USD" : "GeckoTerminal WETH pool" },
       ...CRYPTO.filter((c) => cf.coins[c.symbol]).map((c) => ({
         symbol: c.symbol, ticker: c.symbol, name: c.name, kind: "crypto", price: cf.coins[c.symbol].price, change24h: cf.coins[c.symbol].change24h,
+        change7d: sparks[c.symbol]?.change7d ?? null,
         spark: (sparks[c.symbol]?.closes?.length ?? 0) >= 2 ? sparks[c.symbol].closes : undefined,
         volume24h: sparks[c.symbol]?.volume24h ?? null, marketCap: sparks[c.symbol]?.marketCap ?? null, div: null, perpLive: false, priceSource: "Jupiter",
       })),
