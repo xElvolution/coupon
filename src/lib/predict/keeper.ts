@@ -115,7 +115,7 @@ async function dexSpot(symbol: string): Promise<number | null> {
     /* fall through to the last onchain trade */
   }
   const p = await dexSettlement(def.mint, Math.floor(Date.now() / 1000)).catch(() => null);
-  return p?.price ?? null;
+  return p && "point" in p ? p.point.price : null;
 }
 
 export async function tick(o: KeeperOpts): Promise<KeeperReport> {
@@ -136,7 +136,7 @@ export async function tick(o: KeeperOpts): Promise<KeeperReport> {
     let memo: ResolveMemo | null = null;
     if (spec.kind === "price") {
       const def = MARKETS.find((m) => m.x === spec.symbol)!;
-      const a = await priceSettlement(spec.feedId!, def.mint, endTs, { now, pyth: pythPoint, dex: dexSettlement });
+      const a = await priceSettlement(spec.feedId!, def.mint, endTs, spec.strike!, { now, pyth: pythPoint, dex: dexSettlement });
       if (!a.ok) { rep.waiting.push({ market: spec.market, question: spec.question, reason: a.reason, retryAt: a.retryAt }); log(`wait ${spec.marketId} ${spec.question} ${a.reason}`); continue; }
       memo = { side: sideFor(a.point.price, spec.strike!), source: a.point.source, value: a.point.price, observedAt: a.point.observedAt, ref: a.point.ref };
     } else {

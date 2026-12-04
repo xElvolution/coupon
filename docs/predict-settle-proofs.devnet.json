@@ -180,5 +180,42 @@
       "sig": "4sbUf7iyLvWZsNTqpjFa1gaH6Nd6J7Kb2EEYzGYreeNXAZpoRzD5qBi81vokin9xNNNZMdoz91u89jx9ThV6RWLP"
     },
     "note": "hidden test market (registry hidden: true); winner paid 1 mUSDC per winning share, loser burned shares for 0"
+  },
+  "twapRecheck": {
+    "at": "2026-12-04",
+    "rule": "30 min TWAP, pools >= $150k reserves, >= 2 pools within 2%, >= 10 traded minutes, last trade <= 10 min before end, >= 1% from strike",
+    "results": [
+      {
+        "symbol": "SPYx",
+        "endTs": 1795813200,
+        "strike": 700,
+        "twap": 733.8777755502861,
+        "side": "yes",
+        "ref": "twap 30m byreal:27x6aSxcAm6SoazoxmmTtFg6fWMQuNmdKJmHagq1DUZy=733.7933(21m) raydium-clmm:4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw=733.9622(26m)"
+      },
+      {
+        "symbol": "NVDAx",
+        "endTs": 1795640400,
+        "strike": 130,
+        "twap": 148.3507030293125,
+        "side": "yes",
+        "ref": "twap 30m raydium-clmm:49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6=148.3756(28m) orca:6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo=148.3507(30m) byreal:GjLusGo2z3mnXPmebhhNt9ocMDJgfdxrDFctVF8Ev3Kg=148.3113(25m)"
+      },
+      {
+        "symbol": "AAPLx",
+        "endTs": 1795726800,
+        "strike": 350,
+        "refused": "only 0 deep pool(s) with enough recent trades for a 30 min TWAP (need 2)"
+      },
+      {
+        "symbol": "TSLAx",
+        "endTs": 1795554000,
+        "strike": 350,
+        "twap": 384.0979801776019,
+        "side": "yes",
+        "ref": "twap 30m raydium-clmm:8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF=384.2685(18m) raydium-clmm:HHQUnUbmWLrYzkscDY1C3deEFbGtiGBGoHjpANogmvum=383.1089(11m) byreal:6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs=384.0980(13m)"
+      }
+    ],
+    "note": "first settlement used the last 1 minute close (replaced after security review); SPYx, NVDAx, TSLAx give the same outcome under the TWAP rule; AAPLx would have waited for Pyth"
   }
 }

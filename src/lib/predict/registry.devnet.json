@@ -125,7 +125,7 @@
     "kind": "price",
     "symbol": "MSFTx",
     "question": "MSFTx above $500 at Dec 4 21:00 UTC?",
-    "rules": "Resolves YES if the Pyth MSFTx/USD price with the first publish time at or after Dec 4 21:00 UTC is above $500. Pyth feed bb723a70af731ab56b9a650eb7e8ac22b7bc07ea77f8670bd1fa9a37bf6df3f5. If Pyth has no print within 15 min of the end, it settles on the last xStock trade on Solana mainnet at or before the end (median of its two deepest USDC pools, no older than 30 min). Settled by the Coupon Resolver; the price, its time and source are written onchain in the resolve transaction memo.",
+    "rules": "Resolves YES if the Pyth MSFTx/USD price with the first publish time at or after Dec 4 21:00 UTC is above $500. Pyth feed bb723a70af731ab56b9a650eb7e8ac22b7bc07ea77f8670bd1fa9a37bf6df3f5. If Pyth has no print within 15 min of the end, it settles on the 30 min TWAP ending at the end time across at least two xStock USDC pools on Solana mainnet with $150k+ reserves each, pools within 2% of each other and the TWAP at least 1% from the strike; otherwise it waits for Pyth. Settled by the Coupon Resolver; the price, its time and source are written onchain in the resolve transaction memo.",
     "endTs": 1796418000,
     "createdAt": "2026-11-22T05:29:53.939Z",
     "createSig": "4dQRemcHG8ecUwPw7Z7Dh9FfUGSx7Y6nbgyf4qV8quS79q6CGpWXgRDoXU2pTWi7hCWmbdQwy94k7H7vpbCVhGqm",

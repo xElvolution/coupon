@@ -53,6 +53,6 @@ export function dividendQuestion(symbol: string, endTs: number) {
 
 export function rulesFor(s: Pick<MarketSpec, "kind" | "symbol" | "strike" | "endTs" | "feedId" | "baseMultiplier" | "mint">) {
   if (s.kind === "price")
-    return `Resolves YES if the Pyth ${s.symbol}/USD price with the first publish time at or after ${fmtEnd(s.endTs)} is above $${s.strike}. Pyth feed ${s.feedId}. If Pyth has no print within 15 min of the end, it settles on the last xStock trade on Solana mainnet at or before the end (median of its two deepest USDC pools, no older than 30 min). Settled by the Coupon Resolver; the price, its time and source are written onchain in the resolve transaction memo.`;
+    return `Resolves YES if the Pyth ${s.symbol}/USD price with the first publish time at or after ${fmtEnd(s.endTs)} is above $${s.strike}. Pyth feed ${s.feedId}. If Pyth has no print within 15 min of the end, it settles on the 30 min TWAP ending at the end time across at least two xStock USDC pools on Solana mainnet with $150k+ reserves each, pools within 2% of each other and the TWAP at least 1% from the strike; otherwise it waits for Pyth. Settled by the Coupon Resolver; the price, its time and source are written onchain in the resolve transaction memo.`;
   return `Resolves YES if the effective Token-2022 ScaledUiAmount multiplier of the ${s.symbol} mint on Solana mainnet (${s.mint}) is above ${s.baseMultiplier} at ${fmtEnd(s.endTs)}. Backed raises the multiplier on every dividend, so YES means a dividend was paid into the token.`;
 }

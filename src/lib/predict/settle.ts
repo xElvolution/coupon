@@ -2,14 +2,25 @@
  * Settlement policy for Coupon prediction markets. Pure and isomorphic: the keeper, the API routes,
  * the UI and the tests all share these rules, so "what state is this market in" has one answer.
  *
- * Price markets settle on the first Pyth print at or after the end time. The xStock Pyth push accounts
- * on Solana mainnet stopped updating and Hermes now needs an API key, so a Pyth print can be missing
- * forever. After PYTH_GRACE_S without one, the keeper falls back to the last real onchain trade price
- * of the xStock (mainnet USDC pools, 1 minute candles) at or before the end, no older than DEX_WINDOW_S.
- * If neither exists the market stays unresolved and the watchdog raises an alert. Nothing is ever made up.
+ * Price markets settle on the first Pyth print at or after the end time. Pyth always wins when it exists.
+ * The xStock Pyth push accounts on Solana mainnet stopped updating and Hermes now needs an API key, so a
+ * print can be missing. Only then, after PYTH_GRACE_S, the keeper may use a manipulation resistant fallback:
+ * a 30 minute time weighted average price ending at the end time, computed per pool from 1 minute candles,
+ * over at least MIN_POOLS deep USDC pools (each at least MIN_POOL_USD of reserves), each with at least
+ * MIN_TRADED_MIN traded minutes and a last trade no older than MAX_STALE_S, pools agreeing within
+ * MAX_POOL_SPREAD, and the result at least MIN_FALLBACK_MARGIN away from the strike. Anything less and the
+ * market stays unresolved and the watchdog alerts. Nothing is ever made up.
  */
 export const PYTH_GRACE_S = 15 * 60;
-export const DEX_WINDOW_S = 30 * 60;
+/** TWAP window, ending at the market end */
+export const TWAP_S = 30 * 60;
+export const MIN_POOL_USD = 150_000;
+export const MIN_POOLS = 2;
+export const MIN_TRADED_MIN = 10;
+export const MAX_STALE_S = 10 * 60;
+export const MAX_POOL_SPREAD = 0.02;
+/** a fallback price this close to the strike is too close to call without Pyth */
+export const MIN_FALLBACK_MARGIN = 0.01;
 /** watchdog: an ended market still unresolved after this long is an alert */
 export const WATCHDOG_S = 30 * 60;
 /** how often the keeper ticks (box loop); the UI uses it for the ETA */
@@ -25,23 +36,79 @@ export interface PricePoint {
   ref: string;
 }
 
+export type FallbackResult = { point: PricePoint } | { reason: string };
+
 export interface PriceDeps {
   now: number;
   pyth: (feedId: string, endTs: number) => Promise<PricePoint | null>;
-  dex: (mint: string, endTs: number) => Promise<PricePoint | null>;
+  /** manipulation resistant fallback (pool TWAP); see twapFallback */
+  dex: (mint: string, endTs: number) => Promise<FallbackResult | null>;
 }
 
 export type SettleAttempt = { ok: true; point: PricePoint } | { ok: false; reason: string; retryAt: number };
 
 /** Find the settlement price for a price market that ended at `endTs`, or say why not yet. */
-export async function priceSettlement(feedId: string, mint: string, endTs: number, d: PriceDeps): Promise<SettleAttempt> {
+export async function priceSettlement(feedId: string, mint: string, endTs: number, strike: number, d: PriceDeps): Promise<SettleAttempt> {
   if (d.now < endTs) return { ok: false, reason: "market has not ended", retryAt: endTs };
   const p = await d.pyth(feedId, endTs).catch(() => null);
   if (p && p.observedAt >= endTs) return { ok: true, point: p };
   if (d.now - endTs < PYTH_GRACE_S) return { ok: false, reason: "waiting for the Pyth print at the end time", retryAt: endTs + PYTH_GRACE_S };
-  const x = await d.dex(mint, endTs).catch(() => null);
-  if (x && x.observedAt <= endTs && endTs - x.observedAt <= DEX_WINDOW_S && Number.isFinite(x.price) && x.price > 0) return { ok: true, point: x };
-  return { ok: false, reason: "no Pyth print and no onchain xStock trade within 30 min of the end", retryAt: d.now + TICK_S };
+  const x = await d.dex(mint, endTs).catch((e) => ({ reason: `fallback unavailable: ${String(e).slice(0, 80)}` }));
+  const retryAt = d.now + TICK_S;
+  if (!x) return { ok: false, reason: "no Pyth print and no fallback price", retryAt };
+  if ("reason" in x) return { ok: false, reason: `no Pyth print; ${x.reason}`, retryAt };
+  const v = x.point;
+  if (!Number.isFinite(v.price) || v.price <= 0 || v.observedAt > endTs) return { ok: false, reason: "no Pyth print; fallback price invalid", retryAt };
+  if (Math.abs(v.price - strike) / strike < MIN_FALLBACK_MARGIN) return { ok: false, reason: "no Pyth print; the TWAP is within 1% of the strike, too close to call without Pyth", retryAt };
+  return { ok: true, point: v };
+}
+
+type Candle = [number, number, number, number, number, number];
+
+export interface PoolTwap { pool: string; twap: number; traded: number; lastTs: number }
+
+/**
+ * Time weighted average over the TWAP_S minutes before `endTs` from 1 minute candles [ts, o, h, l, c, v].
+ * Each minute carries the last close at or before it (a candle that opened before the window seeds it).
+ * Candles at or after the end are ignored.
+ */
+export function twapBefore(candles: Candle[], endTs: number): { twap: number; traded: number; lastTs: number } | null {
+  const start = endTs - TWAP_S;
+  const cs = candles.filter((c) => c[0] < endTs && c[4] > 0).sort((a, b) => a[0] - b[0]);
+  const inWin = cs.filter((c) => c[0] >= start);
+  if (!inWin.length) return null;
+  const seed = [...cs].reverse().find((c) => c[0] < start);
+  let px = seed ? seed[4] : inWin[0][1] > 0 ? inWin[0][1] : inWin[0][4];
+  let i = 0, sum = 0;
+  for (let t = start; t < endTs; t += 60) {
+    while (i < inWin.length && inWin[i][0] <= t) px = inWin[i++][4];
+    sum += px;
+  }
+  return { twap: sum / (TWAP_S / 60), traded: inWin.length, lastTs: inWin[inWin.length - 1][0] + 60 };
+}
+
+/** Combine pools into one fallback price, or refuse with the reason. */
+export function twapFallback(pools: { pool: string; reserveUsd: number; candles: Candle[] }[], endTs: number): FallbackResult {
+  const deep = pools.filter((p) => p.reserveUsd >= MIN_POOL_USD);
+  const ok: PoolTwap[] = [];
+  for (const p of deep) {
+    const t = twapBefore(p.candles, endTs);
+    if (!t || t.traded < MIN_TRADED_MIN || endTs - t.lastTs > MAX_STALE_S) continue;
+    ok.push({ pool: p.pool, ...t });
+  }
+  if (ok.length < MIN_POOLS) return { reason: `only ${ok.length} deep pool(s) with enough recent trades for a ${TWAP_S / 60} min TWAP (need ${MIN_POOLS})` };
+  const vals = ok.map((o) => o.twap);
+  const mid = median(vals);
+  const spread = (Math.max(...vals) - Math.min(...vals)) / mid;
+  if (spread > MAX_POOL_SPREAD) return { reason: `pool TWAPs disagree by ${(spread * 100).toFixed(1)}%` };
+  return {
+    point: {
+      price: mid,
+      observedAt: endTs,
+      source: "xstock-twap-mainnet",
+      ref: `twap ${TWAP_S / 60}m ` + ok.map((o) => `${o.pool}=${o.twap.toFixed(4)}(${o.traded}m)`).join(" "),
+    },
+  };
 }
 
 export const sideFor = (price: number, strike: number): "yes" | "no" => (price > strike ? "yes" : "no");
@@ -51,14 +118,6 @@ export function median(xs: number[]): number {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
-/** From [ts, o, h, l, c, v] minute candles, the close of the last candle that started before `endTs`, within the window. */
-export function lastCloseBefore(candles: [number, number, number, number, number, number][], endTs: number): { price: number; ts: number } | null {
-  const ok = candles.filter((c) => c[0] < endTs && endTs - c[0] <= DEX_WINDOW_S && c[4] > 0).sort((a, b) => b[0] - a[0]);
-  if (!ok.length) return null;
-  // the minute candle starting at t closes at t+60; never report a time past the end
-  return { price: ok[0][4], ts: Math.min(ok[0][0] + 60, endTs) };
 }
 
 export type Phase = "live" | "closing" | "resolving" | "delayed" | "settled" | "claimed";
@@ -96,7 +155,7 @@ export function phaseOf(m: PhaseInput, now: number, opts: { claimed?: boolean } 
   const since = -left;
   const nextTick = TICK_S - (now % TICK_S) || TICK_S;
   if (since < WATCHDOG_S) {
-    const why = m.kind === "price" ? (since < PYTH_GRACE_S ? "Reading the Pyth print at the end time" : "Reading the onchain xStock price at the end time") : "Reading the xStock multiplier on mainnet";
+    const why = m.kind === "price" ? (since < PYTH_GRACE_S ? "Reading the Pyth print at the end time" : "Checking the 30 min xStock TWAP across deep pools") : "Reading the xStock multiplier on mainnet";
     return { phase: "resolving", label: "Resolving", detail: `${why}, result in ${mins(nextTick)}`, eta: nextTick };
   }
   return { phase: "delayed", label: "Result delayed", detail: `No valid price yet, the resolver retries in ${mins(nextTick)}`, eta: nextTick };

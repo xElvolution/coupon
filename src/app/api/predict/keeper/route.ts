@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { secretEquals } from "@/lib/predict/secret";
 import { Connection, Keypair } from "@solana/web3.js";
 import { tick } from "@/lib/predict/keeper";
 import { PM_AMM } from "@/lib/predict/config";
@@ -15,7 +16,7 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret) return NextResponse.json({ error: "CRON_SECRET is not set" }, { status: 503 });
-  if (req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  if (!secretEquals(req.headers.get("authorization"), `Bearer ${secret}`)) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   const dry = new URL(req.url).searchParams.get("dry") === "1";
   let signer: Keypair | null = null;
   const raw = process.env.COUPON_RESOLVER_KEY;

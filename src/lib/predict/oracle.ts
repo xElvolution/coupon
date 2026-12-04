@@ -120,8 +120,8 @@ export async function readMultiplier(mint: string, at = Math.floor(Date.now() / 
   return { mint, multiplier, newMultiplier, effectiveTs, effective: at >= effectiveTs ? newMultiplier : multiplier, slot: res.context.slot };
 }
 
-// ---- settlement fallback: real onchain xStock trades on Solana mainnet ----
-import { lastCloseBefore, median, type PricePoint } from "./settle";
+// ---- settlement fallback: 30 min TWAP of real xStock trades in deep mainnet USDC pools ----
+import { MIN_POOL_USD, twapFallback, type FallbackResult, type PricePoint } from "./settle";
 
 const GT = "https://api.geckoterminal.com/api/v2/networks/solana";
 type Candle = [number, number, number, number, number, number];
@@ -136,35 +136,29 @@ async function gt<T>(url: string): Promise<T> {
   throw new Error("geckoterminal rate limited");
 }
 
-/** The two deepest USDC quoted pools of an xStock on mainnet. */
-export async function xStockUsdcPools(mint: string): Promise<{ address: string; dex: string }[]> {
-  const j = await gt<{ data: { attributes: { address: string; name: string; reserve_in_usd: string }; relationships: { dex: { data: { id: string } }; quote_token: { data: { id: string } }; base_token: { data: { id: string } } } }[] }>(
+/** The three deepest USDC quoted pools of an xStock on mainnet with at least MIN_POOL_USD of reserves. */
+export async function xStockUsdcPools(mint: string): Promise<{ address: string; dex: string; reserveUsd: number }[]> {
+  const j = await gt<{ data: { attributes: { address: string; reserve_in_usd: string }; relationships: { dex: { data: { id: string } }; quote_token: { data: { id: string } }; base_token: { data: { id: string } } } }[] }>(
     `${GT}/tokens/${mint}/pools?page=1&sort=h24_volume_usd_desc`,
   );
   const USDC = "solana_EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
   return j.data
-    .filter((p) => (p.relationships.quote_token.data.id === USDC || p.relationships.base_token.data.id === USDC) && Number(p.attributes.reserve_in_usd) > 5_000)
-    .sort((a, b) => Number(b.attributes.reserve_in_usd) - Number(a.attributes.reserve_in_usd))
-    .slice(0, 2)
-    .map((p) => ({ address: p.attributes.address, dex: p.relationships.dex.data.id }));
+    .filter((p) => p.relationships.quote_token.data.id === USDC || p.relationships.base_token.data.id === USDC)
+    .map((p) => ({ address: p.attributes.address, dex: p.relationships.dex.data.id, reserveUsd: Number(p.attributes.reserve_in_usd) }))
+    .filter((p) => p.reserveUsd >= MIN_POOL_USD)
+    .sort((a, b) => b.reserveUsd - a.reserveUsd)
+    .slice(0, 3);
 }
 
-/** Last traded USD price of the xStock at or before `endTs` (1 minute candles), median across its USDC pools. */
-export async function dexSettlement(mint: string, endTs: number): Promise<PricePoint | null> {
+/** Fallback settlement price: 30 min TWAP ending at `endTs` across deep USDC pools, or why not. */
+export async function dexSettlement(mint: string, endTs: number): Promise<FallbackResult> {
   const pools = await xStockUsdcPools(mint);
-  const hits: { price: number; ts: number; pool: string }[] = [];
+  const rows: { pool: string; reserveUsd: number; candles: Candle[] }[] = [];
   for (const p of pools) {
-    const j = await gt<{ data: { attributes: { ohlcv_list: Candle[] } } }>(`${GT}/pools/${p.address}/ohlcv/minute?aggregate=1&limit=60&before_timestamp=${endTs}&token=${mint}&currency=usd`);
-    const c = lastCloseBefore(j.data.attributes.ohlcv_list, endTs);
-    if (c) hits.push({ ...c, pool: `${p.dex}:${p.address}` });
+    const j = await gt<{ data: { attributes: { ohlcv_list: Candle[] } } }>(`${GT}/pools/${p.address}/ohlcv/minute?aggregate=1&limit=90&before_timestamp=${endTs}&token=${mint}&currency=usd`);
+    rows.push({ pool: `${p.dex}:${p.address}`, reserveUsd: p.reserveUsd, candles: j.data.attributes.ohlcv_list });
   }
-  if (!hits.length) return null;
-  return {
-    price: median(hits.map((h) => h.price)),
-    observedAt: Math.min(...hits.map((h) => h.ts)),
-    source: "xstock-dex-mainnet",
-    ref: hits.map((h) => `${h.pool}@${h.ts}=${h.price.toFixed(4)}`).join(" "),
-  };
+  return twapFallback(rows, endTs);
 }
 
 /** Pyth print as a settlement point (first publish at or after the end). */

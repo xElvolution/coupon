@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
-  DEX_WINDOW_S, PYTH_GRACE_S, WATCHDOG_S, CLOSING_SOON_S, ROLLOVER,
-  decodeMemo, encodeMemo, lastCloseBefore, nextDailyEnd, nextWeeklyEnd, overdue, parseQuestion, phaseOf, planRollover, priceSettlement, sideFor, strikeFor,
+  PYTH_GRACE_S, WATCHDOG_S, CLOSING_SOON_S, ROLLOVER, TWAP_S, MIN_POOL_USD,
+  decodeMemo, encodeMemo, twapBefore, twapFallback, nextDailyEnd, nextWeeklyEnd, overdue, parseQuestion, phaseOf, planRollover, priceSettlement, sideFor, strikeFor,
   type PricePoint,
 } from "../src/lib/predict/settle";
 import { priceQuestion } from "../src/lib/predict/spec";
+import { secretEquals } from "../src/lib/predict/secret";
 
 const END = 1795813200; // SPYx above $700 at Nov 27 21:00 UTC
 const FEED = "2817b78438c769357182c04346fddaad1178c82f4048828fe0997c3c64624e14";
@@ -12,54 +13,98 @@ const MINT = "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W";
 /** what mainnet returned for this feed: the push account last published on Nov 11, before the end */
 const stalePyth = async (): Promise<PricePoint | null> => ({ price: 755.7, observedAt: 1794388350, source: "pyth-push-account", ref: "push" });
 const noPyth = async () => null;
-const dexAt = (observedAt: number, price = 735.35) => async (): Promise<PricePoint | null> => ({ price, observedAt, source: "xstock-dex-mainnet", ref: "raydium-clmm:pool" });
+const twapAt = (price = 735.35) => async () => ({ point: { price, observedAt: END, source: "xstock-twap-mainnet", ref: "twap" } as PricePoint });
+type C = [number, number, number, number, number, number];
+/** one candle per minute over the window at `px`, optionally ending `gapMin` minutes before the end */
+const minutes = (px: number, opts: { every?: number; gapMin?: number; spikeAt?: number; spike?: number } = {}): C[] => {
+  const out: C[] = [];
+  for (let t = END - TWAP_S - 300; t < END - (opts.gapMin ?? 0) * 60; t += 60 * (opts.every ?? 1)) out.push([t, px, px, px, t === opts.spikeAt ? opts.spike! : px, 1000]);
+  return out;
+};
+const deep = (pool: string, candles: C[], reserveUsd = 250_000) => ({ pool, reserveUsd, candles });
 
 describe("settlement (regression: markets stuck on Settling)", () => {
   test("a stale Pyth push account no longer blocks settlement forever", async () => {
     // before the fix the resolver only accepted Pyth and waited forever for a print that never came
-    const r = await priceSettlement(FEED, MINT, END, { now: END + 7 * 86400, pyth: stalePyth, dex: dexAt(END - 180) });
+    const r = await priceSettlement(FEED, MINT, END, 700, { now: END + 7 * 86400, pyth: stalePyth, dex: twapAt() });
     expect(r.ok).toBe(true);
     if (r.ok) {
-      expect(r.point.source).toBe("xstock-dex-mainnet");
+      expect(r.point.source).toBe("xstock-twap-mainnet");
       expect(sideFor(r.point.price, 700)).toBe("yes");
     }
   });
 
   test("a fresh Pyth print at or after the end always wins", async () => {
-    const r = await priceSettlement(FEED, MINT, END, { now: END + 60, pyth: async () => ({ price: 701, observedAt: END + 1, source: "pyth-hermes", ref: "h" }), dex: dexAt(END - 60, 699) });
+    const r = await priceSettlement(FEED, MINT, END, 700, { now: END + 3600, pyth: async () => ({ price: 701, observedAt: END + 1, source: "pyth-hermes", ref: "h" }), dex: twapAt(699) });
     expect(r.ok && r.point.source).toBe("pyth-hermes");
   });
 
   test("inside the grace window it waits for Pyth instead of falling back", async () => {
-    const r = await priceSettlement(FEED, MINT, END, { now: END + 60, pyth: noPyth, dex: dexAt(END - 60) });
+    const r = await priceSettlement(FEED, MINT, END, 700, { now: END + 60, pyth: noPyth, dex: twapAt() });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.retryAt).toBe(END + PYTH_GRACE_S);
   });
 
-  test("never settles on a made up or out of window price", async () => {
-    const tooOld = await priceSettlement(FEED, MINT, END, { now: END + 3600, pyth: noPyth, dex: dexAt(END - DEX_WINDOW_S - 1) });
-    expect(tooOld.ok).toBe(false);
-    const afterEnd = await priceSettlement(FEED, MINT, END, { now: END + 3600, pyth: noPyth, dex: dexAt(END + 30) });
-    expect(afterEnd.ok).toBe(false);
-    const none = await priceSettlement(FEED, MINT, END, { now: END + 3600, pyth: noPyth, dex: noPyth });
-    expect(none.ok).toBe(false);
-    const broken = await priceSettlement(FEED, MINT, END, { now: END + 3600, pyth: async () => { throw new Error("401"); }, dex: async () => { throw new Error("429"); } });
-    expect(broken.ok).toBe(false);
+  test("never settles on a missing, refused or broken fallback", async () => {
+    const opts = { now: END + 3600, pyth: noPyth };
+    expect((await priceSettlement(FEED, MINT, END, 700, { ...opts, dex: noPyth })).ok).toBe(false);
+    expect((await priceSettlement(FEED, MINT, END, 700, { ...opts, dex: async () => ({ reason: "thin" }) })).ok).toBe(false);
+    expect((await priceSettlement(FEED, MINT, END, 700, { now: END + 3600, pyth: async () => { throw new Error("401"); }, dex: async () => { throw new Error("429"); } })).ok).toBe(false);
+    const future = async () => ({ point: { price: 800, observedAt: END + 30, source: "x", ref: "" } });
+    expect((await priceSettlement(FEED, MINT, END, 700, { ...opts, dex: future })).ok).toBe(false);
+  });
+
+  test("a fallback price within 1% of the strike waits for Pyth", async () => {
+    const r = await priceSettlement(FEED, MINT, END, 735, { now: END + 3600, pyth: noPyth, dex: twapAt(738) });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.reason).toContain("too close");
   });
 
   test("not before the end", async () => {
-    expect((await priceSettlement(FEED, MINT, END, { now: END - 1, pyth: noPyth, dex: dexAt(END - 60) })).ok).toBe(false);
+    expect((await priceSettlement(FEED, MINT, END, 700, { now: END - 1, pyth: noPyth, dex: twapAt() })).ok).toBe(false);
   });
+});
 
-  test("candles: last close that started before the end, inside the window", () => {
-    const c: [number, number, number, number, number, number][] = [
-      [END - DEX_WINDOW_S - 60, 1, 1, 1, 650, 1],
-      [END - 240, 1, 1, 1, 733.4, 1],
-      [END - 60, 1, 1, 1, 735.2, 1],
-      [END, 1, 1, 1, 999, 1],
-    ];
-    expect(lastCloseBefore(c, END)).toEqual({ price: 735.2, ts: END });
-    expect(lastCloseBefore([[END - DEX_WINDOW_S - 60, 1, 1, 1, 650, 1]], END)).toBeNull();
+describe("TWAP fallback resists manipulation (security fix)", () => {
+  test("a one minute spike at the end barely moves a 30 min TWAP", () => {
+    const t = twapBefore(minutes(735, { spikeAt: END - 60, spike: 2000 }), END)!;
+    // 29 minutes at 735 and one at 2000 average to 777, versus 2000 with the old last close rule
+    expect(t.twap).toBeCloseTo((735 * 29 + 2000) / 30, 6);
+    expect(t.traded).toBe(30);
+  });
+  test("ignores candles at or after the end and carries prices over quiet minutes", () => {
+    const c: C[] = [[END - TWAP_S - 120, 700, 700, 700, 700, 1], [END - 600, 710, 710, 710, 710, 1], [END, 9999, 9999, 9999, 9999, 1]];
+    const t = twapBefore(c, END)!;
+    expect(t.twap).toBeCloseTo((700 * 20 + 710 * 10) / 30, 6);
+    expect(t.traded).toBe(1);
+  });
+  test("a manipulated thin pool is ignored and one deep pool alone is not enough", () => {
+    const thin = { pool: "thin", reserveUsd: 5_000, candles: minutes(5000) };
+    const r = twapFallback([deep("a", minutes(735)), thin], END);
+    expect("reason" in r).toBe(true);
+  });
+  test("two deep pools that agree settle on their median TWAP", () => {
+    const r = twapFallback([deep("a", minutes(735)), deep("b", minutes(737)), { pool: "thin", reserveUsd: MIN_POOL_USD - 1, candles: minutes(9000) }], END);
+    expect("point" in r && r.point.price).toBeCloseTo(736, 6);
+    expect("point" in r && r.point.observedAt).toBe(END);
+  });
+  test("pools that disagree by more than 2% are refused", () => {
+    const r = twapFallback([deep("a", minutes(735)), deep("b", minutes(780))], END);
+    expect("reason" in r && r.reason).toContain("disagree");
+  });
+  test("stale or sparse pools are refused", () => {
+    expect("reason" in twapFallback([deep("a", minutes(735, { gapMin: 15 })), deep("b", minutes(735, { gapMin: 15 }))], END)).toBe(true);
+    expect("reason" in twapFallback([deep("a", minutes(735, { every: 5 })), deep("b", minutes(735, { every: 5 }))], END)).toBe(true);
+  });
+});
+
+describe("cron secret", () => {
+  test("constant time compare accepts only the exact secret", () => {
+    expect(secretEquals("Bearer s3cret", "Bearer s3cret")).toBe(true);
+    expect(secretEquals("Bearer s3cre", "Bearer s3cret")).toBe(false);
+    expect(secretEquals("", "Bearer s3cret")).toBe(false);
+    expect(secretEquals(null, "Bearer s3cret")).toBe(false);
+    expect(secretEquals("x", "")).toBe(false);
   });
 });
 

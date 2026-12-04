@@ -20,14 +20,14 @@ export function SettlePanel({ m, me, yesBal, noBal, busy, onClaim }: { m: Market
   const r = m.spec.resolution;
   const ph = phaseFor(m, me);
   const claim = claimOf(m, me);
-  const SRC: Record<string, string> = { "pyth-hermes": "Pyth (Hermes)", "pyth-push-account": "Pyth push account", "xstock-dex-mainnet": "xStock trades on Solana mainnet", "xstock-multiplier": "xStock multiplier (Token-2022)" };
+  const SRC: Record<string, string> = { "pyth-hermes": "Pyth (Hermes)", "pyth-push-account": "Pyth push account", "xstock-dex-mainnet": "Last xStock trade on Solana mainnet", "xstock-twap-mainnet": "30 min TWAP, deep xStock pools on mainnet", "xstock-multiplier": "xStock multiplier (Token-2022)" };
   return (
     <div className="space-y-3 text-xs" data-phase={ph.phase}>
       <div className="display text-xl text-ink">{ph.phase === "resolving" ? "Resolving" : ph.phase === "delayed" ? "Result delayed" : ph.phase === "claimed" ? `Settled ${m.winner?.toUpperCase()} · Claimed` : `Settled ${m.winner?.toUpperCase()}`}</div>
       {!m.resolved && (
         <div className="space-y-1.5 rounded-xl border border-line bg-surface-2/40 p-3">
           <p className="text-ink">{ph.detail}.</p>
-          <p className="text-dim">Trading closed {endLabel(m.endTs)}. The Coupon Resolver settles it from {m.spec.kind === "price" ? "the first Pyth print at or after the end, or if Pyth has no print within 15 min, the last xStock trade on Solana mainnet before the end" : "the xStock multiplier on mainnet"}. Your shares stay safe and claimable.</p>
+          <p className="text-dim">Trading closed {endLabel(m.endTs)}. The Coupon Resolver settles it from {m.spec.kind === "price" ? "the first Pyth print at or after the end, or if Pyth has no print within 15 min, a 30 min TWAP across deep xStock pools on Solana mainnet (never within 1% of the strike)" : "the xStock multiplier on mainnet"}. Your shares stay safe and claimable.</p>
         </div>
       )}
       {r && (

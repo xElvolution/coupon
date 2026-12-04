@@ -59,20 +59,37 @@ For a price market that ended at `T`:
 1. **Pyth first.** The first Pyth print with publish time at or after `T` (Hermes when `PYTH_API_KEY` is
    set, or the mainnet push account if it published within 120 s of `T`). If one exists it always wins.
 2. **Grace.** For 15 min after `T` the keeper only retries Pyth.
-3. **Fallback, never a fake.** After 15 min without Pyth, the keeper uses the last real xStock trade on
-   Solana mainnet at or before `T`: the close of the last 1 minute candle that started before `T` in each
-   of the two deepest USDC pools (GeckoTerminal OHLCV over Raydium, Orca, Byreal pools), median across
-   pools. It must be no older than 30 min before `T`. Nothing after `T` is ever used.
+3. **Fallback, manipulation resistant, never a fake.** Only when Pyth has nothing, the keeper may settle on
+   a **30 min TWAP ending at `T`** of real xStock trades on Solana mainnet:
+   - only USDC pools with at least **$150k of reserves** (the three deepest are read), never thin pools;
+   - per pool, a time weighted average of 1 minute closes over the 30 minutes before `T` (quiet minutes
+     carry the last price; nothing at or after `T` is used);
+   - each pool needs at least **10 traded minutes** in the window and a last trade **no older than 10 min**
+     before `T`;
+   - at least **two** pools must qualify and agree **within 2%**; the result is their median;
+   - the TWAP must be at least **1% away from the strike**. Closer than that, it waits for Pyth.
+   Moving a 30 min TWAP across two $150k+ pools means holding the price off market for half an hour in
+   both pools, which is far more costly than any devnet market payout. A one minute spike moves it by
+   1/30 of the spike, and the 1% strike margin and the 2% agreement check catch what is left.
 4. **Otherwise wait and alert.** If neither exists the market stays unresolved, the keeper retries every
-   5 min and the watchdog raises an alert after 30 min. It never settles on a guess.
+   5 min and the watchdog raises an alert after 30 min (UI: "Result delayed"). It never settles on a
+   guess. The real cure for this case is a Pyth API key (`PYTH_API_KEY`), which gives Hermes signed prints
+   at any past timestamp.
+
+Security review note: the first version of this fix used the last 1 minute close in pools with as little
+as $5k of reserves. That was movable by a trader and was replaced by the rule above before merge. The four
+stuck markets were settled with that first rule on Dec 4; rechecked with the TWAP rule (Dec 4, from the
+same pools): SPYx TWAP $733.88 (YES), NVDAx $148.35 (YES), TSLAx $384.10 (YES), the same outcomes. AAPLx
+(Nov 26, US Thanksgiving, thin trading) would not qualify under the new rule (no pool had 10 traded
+minutes), so today it would have waited for Pyth; its settlement at $358.14 against a $350 strike stands
+onchain and is disclosed here.
 
 The side is `YES` when the settlement price is above the strike. Every resolve transaction carries a Memo
 instruction (`coupon-resolve:{side, source, value, observedAt, ref}`) signed by the resolver, so the price,
 its time and the exact pools are public onchain. The app reads that memo, so settlement data shows up even
 for markets that are not in the JSON registry.
 
-The four stuck markets settled 5 to 15 percent above their strikes, so the outcome does not depend on the
-choice of source. Their original rule text named Pyth only; no Pyth print at the end time exists, and the
+The four stuck markets settled 2 to 15 percent above their strikes. Their original rule text named Pyth only; no Pyth print at the end time exists, and the
 memo records the fallback source openly. The live MSFTx market and every new market carry the full rule.
 
 Dividend markets are unchanged: the effective ScaledUiAmount multiplier of the real xStock mint on
@@ -90,6 +107,8 @@ One idempotent `tick`:
 3. **Rollover** (below).
 4. **Watchdog**: any market more than 30 min past its end and unresolved is an `ALERT OVERDUE` line, as is
    resolver SOL under 0.05 or mUSDC under one seed (40).
+
+The Vercel route compares `CRON_SECRET` in constant time (`src/lib/predict/secret.ts`).
 
 Runners:
 
@@ -119,7 +138,7 @@ Runners:
 |---|---|---|
 | Live | more than 1 h to the end | "ends Dec 11" |
 | Closing soon | last hour | "closing soon", "Trading closes in about N min" |
-| Resolving | ended, under 30 min | reason ("Reading the Pyth print at the end time", then "Reading the onchain xStock price") and "result in about N min" (next 5 min keeper tick) |
+| Resolving | ended, under 30 min | reason ("Reading the Pyth print at the end time", then "Checking the 30 min xStock TWAP across deep pools") and "result in about N min" (next 5 min keeper tick) |
 | Result delayed | ended, over 30 min, still unresolved | "No valid price yet, the resolver retries in about N min" (and the watchdog has alerted) |
 | Settled | resolved | outcome, source, price vs strike, settle tx; winners get **Claim N USDC**; losers see "Your N shares did not win this one" |
 | Claimed | this wallet has a `ClaimWinnings` tx on the market | "Claimed N USDC" with the receipt link |
