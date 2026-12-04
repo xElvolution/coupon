@@ -19,10 +19,12 @@ const MEDAL = {
   3: { ring: "linear-gradient(145deg,#f0c29a,#b8733f 55%,#6e3d19)", ink: "#2e1606", h: 62 },
 } as const;
 
+const MID = { 1: "#c9a227", 2: "#b4bac2", 3: "#b8733f" } as const;
+
 function Trophy({ place }: { place: 1 | 2 | 3 }) {
   const m = MEDAL[place];
   return (
-    <span className="relative grid h-7 w-7 place-items-center rounded-full text-[12px] font-extrabold" style={{ background: m.ring, color: m.ink, boxShadow: "0 4px 10px -4px rgba(0,0,0,0.6)" }} aria-label={`Rank ${place}`}>
+    <span className="relative grid h-7 w-7 place-items-center rounded-full text-[12px] font-extrabold" style={{ backgroundImage: m.ring, backgroundColor: MID[place], color: m.ink, boxShadow: "0 4px 10px -4px rgba(0,0,0,0.6)" }} aria-label={`Rank ${place}`}>
       {place}
     </span>
   );

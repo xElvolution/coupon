@@ -1,4 +1,5 @@
 "use client";
+import { CouponGlyph } from "@/components/ui/kit";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useWallet, useWalletModal } from "@/lib/wallet";
@@ -186,7 +187,7 @@ function TicketVisual() {
           </div>
           <div className="absolute inset-x-5 bottom-3 flex items-end justify-between">
             <span className="fig text-[11px] font-semibold text-bg/70">REF</span>
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-bg text-[11px] font-bold text-lime">C</span>
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-bg text-lime" aria-hidden><CouponGlyph size={14} /></span>
           </div>
         </div>
       </motion.div>
