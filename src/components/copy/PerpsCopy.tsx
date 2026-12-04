@@ -57,25 +57,43 @@ function Curve({ data, h = 34 }: { data: number[]; h?: number }) {
 }
 
 function LeaderCard({ l, rank, idx, onOpen, mocking }: { l: LeaderStats; rank: number; idx: number; onOpen: () => void; mocking: boolean }) {
-  const up = l.pnl30 >= 0;
+  const mdd = l.maxDrawdown30 == null ? "-" : `${(l.maxDrawdown30 * 100).toFixed(1)}%`;
+  const win = l.winRate30 == null ? "-" : `${Math.round(l.winRate30 * 100)}%`;
   return (
     <motion.button type="button" onClick={onOpen} aria-label={`${walletLabel(l.wallet)} trader`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(idx * 0.03, 0.3), duration: 0.25 }} whileTap={{ scale: 0.97 }}
-      className="pm-card flex h-full min-w-0 flex-col rounded-[20px] p-3.5 text-left">
-      <div className="flex min-w-0 items-center gap-2">
-        <WalletAvatar addr={l.wallet} size={28} />
-        <div className="min-w-0 flex-1"><div className="pm-t truncate text-[13.5px] font-semibold">{walletLabel(l.wallet)}</div><div className="pm-s num truncate text-[11px]">{`#${rank} · ${l.days}d${mocking ? " · Mock" : ""}`}</div></div>
+      className="pm-card flex w-full min-w-0 flex-col gap-1.5 rounded-[20px] px-3.5 py-3 text-left">
+      <div className="flex min-w-0 items-center gap-3">
+        <WalletAvatar addr={l.wallet} size={40} />
+        <div className="min-w-0 flex-1">
+          <div className="pm-t truncate text-[14px] font-semibold">{walletLabel(l.wallet)}</div>
+          <div className="pm-s num truncate text-[11px]">{`#${rank} · ${l.days}d${mocking ? " · Mock" : ""}`}</div>
+        </div>
+        <div className="shrink-0 text-right">
+          <div className={`num text-[18px] font-semibold leading-none tracking-[-0.03em] ${tone(l.pnl30)}`}>{signed(l.pnl30)}</div>
+          <div className="mt-1 text-[11px] text-dim">30d PnL</div>
+        </div>
+        <div className="w-[72px] shrink-0"><Curve data={l.curve} h={36} /></div>
       </div>
-      <div className="mt-2.5 text-[11px] text-dim">30d PnL</div>
-      <div className={`num text-[20px] font-semibold leading-tight tracking-[-0.03em] ${up ? "text-up" : "text-down"}`}>{signed(l.pnl30)}</div>
-      <div className="mt-2"><Curve data={l.curve} /></div>
-      <div className="mt-auto grid grid-cols-2 gap-x-2 gap-y-1 pt-2.5 text-[11px]">
-        <span className="text-dim">ROI <span className={`num font-semibold ${(l.roi30 ?? 0) >= 0 ? "text-up" : "text-down"}`}>{pctS(l.roi30)}</span></span>
-        <span className="text-right text-dim">MDD <span className="num font-semibold text-ink">{l.maxDrawdown30 == null ? "-" : `${(l.maxDrawdown30 * 100).toFixed(1)}%`}</span></span>
-        <span className="text-dim">Win <span className="num font-semibold text-ink">{l.winRate30 == null ? "-" : `${Math.round(l.winRate30 * 100)}%`}</span></span>
-        <span className="text-right text-dim">Trips <span className="num font-semibold text-ink">{l.trips30}</span></span>
+      <div className="flex flex-wrap gap-x-3 pl-[52px] text-[11px] text-dim">
+        <span>ROI <span className={`num font-semibold ${tone(l.roi30 ?? 0)}`}>{pctS(l.roi30)}</span></span>
+        <span>MDD <span className="num font-semibold text-ink">{mdd}</span></span>
+        <span>Win <span className="num font-semibold text-ink">{win}</span></span>
+        <span>Trips <span className="num font-semibold text-ink">{l.trips30}</span></span>
       </div>
     </motion.button>
   );
+}
+
+function leaderBoardClass(n: number) {
+  if (n <= 2) return "flex flex-col gap-2";
+  if (n === 3) return "grid grid-cols-1 gap-2 xl:grid-cols-3";
+  return "grid grid-cols-1 gap-2 md:grid-cols-2";
+}
+
+function leaderSpan(n: number, i: number) {
+  // a leftover last card in a 2-col grid takes the full row, so it never sits beside a void
+  if (n > 3 && i === n - 1 && n % 2 === 1) return "md:col-span-2";
+  return "";
 }
 
 function Stepper({ label, value, set, step, min, max, fmt, sub }: { label: string; value: number; set: (n: number) => void; step: number; min: number; max: number; fmt: (n: number) => string; sub?: string }) {
@@ -230,8 +248,12 @@ export function PerpsCopy() {
       {leaders.length > 0 ? (
         <>
           <QSeg id="pc-sort" value={sort} onPick={setSort} items={[{ id: "pnl", label: "30d PnL" }, { id: "roi", label: "ROI" }, { id: "mdd", label: "Drawdown" }]} />
-          <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4">
-            {leaders.map((x, i) => <LeaderCard key={x.wallet} l={x} rank={rank(x.wallet)} idx={i} mocking={mock.runs.some((r) => r.wallet === x.wallet)} onOpen={() => { haptic(10); setPick(x.wallet); setSheet("leader"); }} />)}
+          <div className={leaderBoardClass(leaders.length)}>
+            {leaders.map((x, i) => (
+              <div key={x.wallet} className={leaderSpan(leaders.length, i)}>
+                <LeaderCard l={x} rank={rank(x.wallet)} idx={i} mocking={mock.runs.some((r) => r.wallet === x.wallet)} onOpen={() => { haptic(10); setPick(x.wallet); setSheet("leader"); }} />
+              </div>
+            ))}
           </div>
         </>
       ) : <QEmpty title="No perps traders yet" message={`A wallet appears here after ${MIN_TRIPS} closed trades in 30 days.`} />}
