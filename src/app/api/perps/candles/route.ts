@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { specBySymbol } from "@/lib/perps/markets";
+import { CRYPTO } from "@/lib/crypto-list";
+import { MARKETS } from "@/lib/markets";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +31,9 @@ async function gecko(url: string) {
 export async function GET(req: NextRequest) {
   const sym = req.nextUrl.searchParams.get("symbol") ?? "";
   const tf = req.nextUrl.searchParams.get("tf") ?? "1h";
-  const spec = specBySymbol(sym) ?? WATCH[sym];
+  const coin = CRYPTO.find((c) => c.symbol === sym);
+  const stock = MARKETS.find((m) => m.x === sym);
+  const spec = specBySymbol(sym) ?? WATCH[sym] ?? (coin ? { symbol: coin.symbol, mint: coin.mint } : stock ? { symbol: stock.x, mint: stock.mint } : undefined);
   const t = TF[tf];
   if (!spec || !t) return NextResponse.json({ error: "bad params" }, { status: 400 });
   const ck = `${spec.symbol}:${tf}`;

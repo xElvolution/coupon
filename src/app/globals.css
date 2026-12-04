@@ -652,3 +652,57 @@ html.light .q-seg { background: #e7e6e1; } html.light .q-seg-thumb { background:
 /* fixed CTA block on studio pages: room so the last row never sits under it */
 .q-cta-room { height: calc(150px + env(safe-area-inset-bottom)); margin-bottom: -7rem; }
 @media (min-width: 768px) { .q-cta-room { height: 1.5rem; margin-bottom: 0; } }
+
+/* Pair page (asset + perps): Bybit-grade dense layout, locked colours */
+.ap-v { color: rgba(255,255,255,0.94); } .ap-k { color: rgba(255,255,255,0.56); }
+.ap-up { color: #20c47a; } .ap-dn { color: #f6465d; }
+.ap-dot-up { background: #20c47a; } .ap-dot-k { background: rgba(255,255,255,0.45); }
+.ap-rule { border-color: rgba(255,255,255,0.08); }
+.ap-tab-bar { background: #c8f560; }
+.ap-pill { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }
+.ap-chip { background: #222221; color: rgba(255,255,255,0.9); }
+.ap-chip-on { background: #c8f560; color: #121a02; }
+.ap-card { background: #1a1a19; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); }
+.ap-skel { fill: rgba(255,255,255,0.07); }
+.ap-bar { background: linear-gradient(to top, #0c0c0b 55%, rgba(12,12,11,0)); }
+.ap-bar-in { background: #1c1c1b; box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 12px 30px -12px rgba(0,0,0,0.6); }
+.ap-buy { background: #12945a; color: #ffffff; } .ap-sell { background: #ef454a; color: #ffffff; }
+html.light .ap-v { color: #121211; } html.light .ap-k { color: rgba(18,18,17,0.66); }
+html.light .ap-up { color: #0a7f45; } html.light .ap-dn { color: #c42532; }
+html.light .ap-dot-k { background: rgba(18,18,17,0.4); }
+html.light .ap-rule { border-color: rgba(18,18,17,0.09); }
+html.light .ap-tab-bar { background: #121211; }
+html.light .ap-pill { background: rgba(18,18,17,0.05); color: rgba(18,18,17,0.8); box-shadow: inset 0 0 0 1px rgba(18,18,17,0.1); }
+html.light .ap-chip { background: #efefec; color: #121211; }
+html.light .ap-card { background: #ffffff; box-shadow: 0 0 0 1px rgba(18,18,17,0.07); }
+html.light .ap-skel { fill: rgba(18,18,17,0.07); }
+html.light .ap-bar { background: linear-gradient(to top, #f6f6f3 55%, rgba(246,246,243,0)); }
+html.light .ap-bar-in { background: #ffffff; box-shadow: 0 0 0 1px rgba(18,18,17,0.08), 0 12px 30px -14px rgba(20,20,10,0.35); }
+@media (min-width: 768px) { .ap-bar, html.light .ap-bar { background: transparent; } }
+
+/* Pair list sheet */
+.ps-t { color: rgba(255,255,255,0.94); } .ps-dim { color: rgba(255,255,255,0.55); } .ps-on { color: #c8f560; }
+.ps-search { background: #232322; color: rgba(255,255,255,0.94); }
+.ps-search input::placeholder { color: rgba(255,255,255,0.4); }
+.ps-rule { border-color: rgba(255,255,255,0.08); }
+.ps-chip-on { background: #2a2a29; color: rgba(255,255,255,0.95); }
+.ps-row { transition: background .15s; } .ps-row:active, .ps-row-on { background: rgba(255,255,255,0.05); }
+.ps-pill-up { background: #0b7c45; color: #fff; } .ps-pill-dn { background: #e0313f; color: #fff; } .ps-pill-0 { background: #2a2a29; color: rgba(255,255,255,0.6); }
+html.light .ps-t { color: #121211; } html.light .ps-dim { color: rgba(18,18,17,0.66); } html.light .ps-on { color: #121211; }
+html.light .ps-search { background: #efefec; color: #121211; }
+html.light .ps-search input::placeholder { color: rgba(18,18,17,0.42); }
+html.light .ps-rule { border-color: rgba(18,18,17,0.09); }
+html.light .ps-chip-on { background: #121211; color: #ffffff; }
+html.light .ps-row:active, html.light .ps-row-on { background: rgba(18,18,17,0.04); }
+html.light .ps-pill-0 { background: #efefec; color: rgba(18,18,17,0.6); }
+
+/* Copy board */
+.cp-dn { color: #f6465d; } html.light .cp-dn { color: #e0313f; }
+.cp-line-up { stroke: #c8f560; } .cp-line-dn { stroke: #f6465d; }
+html.light .cp-line-up { stroke: #0a7f45; } html.light .cp-line-dn { stroke: #e0313f; }
+html.light .pm-pct.cp-up-l { color: #0f9d58; }
+.cp-skel { background: rgba(255,255,255,0.06); } html.light .cp-skel { background: rgba(18,18,17,0.06); }
+.cp-chip { background: #232322; color: rgba(255,255,255,0.9); } html.light .cp-chip { background: #efefec; color: #121211; }
+.cp-tf-on { background: #c8f560; color: #121a02; } .cp-tf-off { color: rgba(255,255,255,0.7); }
+html.light .cp-tf-on { background: #121211; color: #ffffff; } html.light .cp-tf-off { color: rgba(18,18,17,0.66); }
+.cp-follow { background: #c8f560; color: #121a02; } html.light .cp-follow { background: #121211; color: #ffffff; }
