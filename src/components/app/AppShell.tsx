@@ -210,13 +210,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <header className={`pt-safe sticky top-0 z-50 transition-[background,backdrop-filter] duration-300 ${scrolled ? "bg-bg/80 backdrop-blur-xl" : ""}`}>
         {/* phones: avatar, search pill, bell */}
         <div className="flex h-16 items-center gap-2.5 px-3 md:hidden">
-          <button onClick={() => setAccount(true)} aria-label="Account" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-dim hover:text-ink">
+          <button onClick={() => setAccount(true)} aria-label="Account" className="hdr-btn grid h-11 w-11 shrink-0 place-items-center rounded-full">
             <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />
           </button>
           <button onClick={() => setSearch(true)} aria-label="Search" className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-white/[0.06] px-4 text-left text-[14px] text-dim">
             <Glyph d={SEARCH} size={16} /><span className="truncate">{t("Search stocks, coupons")}</span>
           </button>
-          <BellButton unread={unread} onClick={openN} className="border border-white/[0.08] bg-white/[0.04]" />
+          <BellButton unread={unread} onClick={openN} className="hdr-btn" />
         </div>
         {/* desktop: brand, nav capsule, actions */}
         <div className="relative mx-auto hidden h-16 max-w-[1440px] items-center justify-between px-5 md:flex">
@@ -245,23 +245,21 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div aria-hidden className="dock-fade pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[132px] md:hidden" />
 
       <nav className="dock-bottom fixed inset-x-4 z-50 mx-auto max-w-[440px] md:hidden" aria-label="Main">
-        <div className="dock-pill on-dark flex h-[66px] items-end justify-around rounded-[33px] border border-white/10 bg-bg px-2 pb-[7px] shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
+        <div className="nav-pill grid h-[68px] grid-cols-5 items-stretch rounded-[34px] px-1.5">
           {NAV.map((n) => {
             const on = active(n);
-            if (n.href === "/app/trade")
-              return (
-                <Link key={n.href} href={n.href} aria-label="Trade" className="relative flex min-h-[44px] min-w-[44px] flex-col items-center justify-end">
-                  <motion.span whileTap={{ scale: 0.9 }} className={`absolute -top-7 grid h-[56px] w-[56px] place-items-center rounded-full bg-lime text-bg shadow-[0_14px_30px_-8px_rgba(200,245,96,0.75)] ring-4 ring-bg ${on ? "" : "opacity-95"}`}>
-                    <Glyph d={n.icon} size={24} w={2.2} />
-                  </motion.span>
-                  <span className={`text-[10.5px] font-semibold leading-none ${on ? "text-lime" : "text-dim"}`}>{t(n.label)}</span>
-                </Link>
-              );
+            const trade = n.href === "/app/trade";
             return (
-              <Link key={n.href} href={n.href} className={`relative flex min-h-[44px] min-w-[44px] flex-col items-center justify-end gap-1 text-[10.5px] font-semibold leading-none ${on ? "text-ink" : "text-dim"}`}>
-                <span className={on ? "text-lime" : ""}><Glyph d={n.icon} size={22} /></span>
-                {t(n.label)}
-                {on && <motion.span layoutId="dock-dot" className="absolute -bottom-0.5 h-1 w-1 rounded-full bg-lime" transition={{ type: "spring", stiffness: 480, damping: 36 }} />}
+              <Link key={n.href} href={n.href} aria-label={t(n.label)} aria-current={on ? "page" : undefined} className="nav-item relative flex min-h-[44px] flex-col items-center justify-center gap-[5px]">
+                {on && !trade && <motion.span layoutId="dock-hl" className="nav-hl absolute inset-x-1 inset-y-[7px] rounded-[26px]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
+                {trade ? (
+                  <motion.span whileTap={{ scale: 0.92 }} className="nav-trade relative grid h-[28px] w-[46px] place-items-center rounded-full">
+                    <Glyph d={n.icon} size={18} w={2.3} />
+                  </motion.span>
+                ) : (
+                  <span className="nav-ico relative grid h-[28px] w-[28px] place-items-center"><Glyph d={n.icon} size={22} /></span>
+                )}
+                <span className="relative text-[10.5px] font-semibold leading-[11px]">{t(n.label)}</span>
               </Link>
             );
           })}

@@ -75,7 +75,7 @@ export function useUnread(notes: Note[]) {
 
 export function BellButton({ unread, onClick, className = "" }: { unread: boolean; onClick: () => void; className?: string }) {
   return (
-    <button onClick={onClick} aria-label="Notifications" className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-dim transition-colors hover:text-ink ${className}`}>
+    <button onClick={onClick} aria-label="Notifications" className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-dim transition-colors hover:text-ink ${className}`}>
       <FlatIcon name="bell" size={20} />
       {unread && <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-lime ring-2 ring-bg" />}
     </button>

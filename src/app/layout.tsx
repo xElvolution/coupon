@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   description: "COUPON splits xStocks on Solana into principal and a 12 month dividend claim you can sell for cash today.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f2f1ed" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f2f1ed", colorScheme: "dark light" };
 const THEME_BOOT = `(function(){try{var K="coupon.theme",V="coupon.theme.v2",C="coupon.cache",CV="coupon-ui-2026-12-03-c";if(!localStorage.getItem(K)&&!localStorage.getItem(V)){localStorage.setItem(K,"system");}else if(!localStorage.getItem(V)){localStorage.setItem(V,"1");}var t=localStorage.getItem(K)||"system";var mode=t==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;var d=document.documentElement;if(mode==="light")d.classList.add("light");else d.classList.remove("light");d.setAttribute("data-theme",mode);d.setAttribute("data-ui",CV);var lang=localStorage.getItem("coupon.lang")||"en";d.lang=lang;d.dir=lang==="ar"?"rtl":"ltr";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",mode==="light"?"#f2f1ed":"#141413");if(localStorage.getItem(C)!==CV){localStorage.setItem(C,CV);try{if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})});if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});}catch(e){}}}catch(e){}})();`;
 
 

@@ -14,7 +14,7 @@ function ThemeToggle() {
       type="button"
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       onClick={() => setTheme(dark ? "light" : "dark")}
-      className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface-3 text-ink"
+      className="hdr-btn grid h-11 w-11 shrink-0 place-items-center rounded-full"
     >
       <motion.svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" animate={{ rotate: dark ? 0 : 90 }} transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 22 }}>
         {dark ? (
@@ -41,7 +41,7 @@ export default function SiteNav() {
     return () => window.removeEventListener("scroll", f);
   }, []);
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-[16px] transition-colors duration-300 ${solid ? "border-line bg-bg/95" : "border-transparent bg-bg/88"}`}>
+    <header className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-[16px] transition-colors duration-300 site-hdr ${solid ? "site-hdr-solid" : ""}`}>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
         <Link href="/" className="flex min-h-11 items-center" aria-label="COUPON home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
