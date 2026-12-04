@@ -28,6 +28,8 @@ import { solscanTx } from "@/lib/predict/config";
 import { PERPS } from "@/lib/perps/config";
 import { PERP_SPECS } from "@/lib/perps/markets";
 import { useEarnLines } from "@/components/pools/useEarnLines";
+import { useCouponQuotes } from "@/components/term/useTerm";
+import { termText } from "@/components/term/CouponTerm";
 
 
 export default function Portfolio() {
@@ -35,6 +37,7 @@ export default function Portfolio() {
   const { assets } = useUniverse();
   const tokens = useWalletTokens();
   const v = useVault();
+  const couponQ = useCouponQuotes().quotes;
   const { publicKey } = useWallet();
   const { data: perps } = usePerpsState(4000);
   const pacct = usePerpsAccount(perps?.usdcMint);
@@ -181,7 +184,7 @@ export default function Portfolio() {
     const out: Line[] = [];
     if (bx > 0) out.push({ k: x, logo: x, sub: s2.name, v: bx * (cm?.multiplier ?? 1) * px, href: `/app/asset/${x}`, sub2: `${bal4(bx)} ${x}` });
     out.push({ k: `${t} share`, logo: x, sub: "Price part", v: bp * (cm?.mBase ?? 1) * px, href: `/app/split?x=${x}`, sub2: `${bal4(bp)} shares` });
-    out.push({ k: `${t} coupon`, logo: x, sub: "Dividend part", v: bd * (cm?.poolPrice ?? 0), href: `/app/split?x=${x}`, sub2: `${bal4(bd)} coupons` });
+    out.push({ k: `${t} coupon`, logo: x, sub: termText(couponQ.find((q) => q.m.symbol === x) ?? null) ?? "Dividend part", v: bd * (cm?.poolPrice ?? 0), href: `/app/split?x=${x}`, sub2: `${bal4(bd)} coupons` });
     return out;
   }));
 

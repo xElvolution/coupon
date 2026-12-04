@@ -6,6 +6,7 @@ import { usePools, useOwnerLiquidity, usePoolActivity, feesEarned, PairLogo, Sta
 import { HowItWorks } from "@/components/pools/HowItWorks";
 import { AddSheet, RemoveSheet } from "@/components/pools/LiquiditySheets";
 import { TxModal } from "@/components/app/ui";
+import { PoolTermCard } from "@/components/term/CouponTerm";
 import { depthAt, priceOf, quoteRemove, tvlOf } from "@/lib/pools/core";
 import { solscanAddrUrl } from "@/lib/network";
 
@@ -44,6 +45,7 @@ export default function PoolPage() {
         <div className="fig text-[28px] font-semibold leading-8 tracking-[-0.02em] text-ink">{price != null ? usd(price, price < 10 ? 4 : 2) : DASH}</div>
         <div className="text-[12px] text-dim">Pool price per {p.label} · last activity {st?.lastTs ? new Date(st.lastTs * 1000).toLocaleDateString() : DASH}</div>
       </div>
+      {p.side === "d" && <PoolTermCard symbol={p.symbol} under={p.under} />}
       <div className="mx-3 mt-3 grid grid-cols-3 gap-x-3 gap-y-2.5 rounded-[14px] bg-surface-2 px-3 py-2.5">
         <Stat k="TVL" v={usd(tvl, 0)} />
         <Stat k="24h volume" v={st?.vol24h == null ? DASH : usd(st.vol24h, 0)} />

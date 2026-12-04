@@ -1,0 +1,35 @@
+{
+  "cluster": "devnet",
+  "program": "9ySvwUnaS63yth22GucnB4fLYzr9KsAqugxP7SioeNG7",
+  "keeper": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+  "pools": {
+    "SPYx": {
+      "lp": "HVi7rpQzbd2JnXXdvUesZPkyPbMob5hbRr1suqM7iaN5",
+      "initSig": "3GcGhqay2XwZE9GBkgQSUGyi5XqLuzgZ5VtL31TNWQVVpBU5DWrWteciR87JCgAd1ckNbNPHHSZGWb2r6NBxVmJp"
+    },
+    "MSFTx": {
+      "lp": "7C47Yq43EoWTGJCJxF5Kf9roiTV8wMXGRCvqnR43VJpd",
+      "initSig": "3TkMopQ5faGBye457yDoz1asNnfLYwySmt7WTt82PuXYNUoDWqmFEWu3HKiFqoaVmyiLZxpiJnYUnYpYwTEtDjwm"
+    },
+    "QQQx": {
+      "lp": "7aSVzwnosHcJ9FjNviVfPfeVr4qTFj9fTa48k6vHck6t",
+      "initSig": "4JjkY952zfpHe3YmyFaUHdPNxX6kWJJf7nns1TZjpGHZVTTMNJjMuenP4K8rAyVHmcgAKrdmeedY9ASLnrdBxEWj"
+    },
+    "AAPLx": {
+      "lp": "2s99fd8AVwjmAidgPSTFM2xSzhyXVi7c4VLGRdvCUtK2",
+      "initSig": "3hy88BVEkjiC6dQEfF7eCCwEMGuBurUGxvkGpsXPr92aJmrvtezpTNJefNHWooNduiUQEzRQD9gWh45u1hvQnyxR"
+    },
+    "METAx": {
+      "lp": "4xo9ttPTtvgAWQSTyvVdkfJJH9dTH5A7iDu99z9kdTEb",
+      "initSig": "3MpZZ2ph35iNw1G6mGs9BiaL1AduhkXpP5KeLC9aHsJLpo2xcuvSnoUcRxH4rvGtnmkkYetFcAcevjBJJhRCaeoD"
+    },
+    "GOOGLx": {
+      "lp": "ANjQfrYaZPtkRhevvqHD2fYJrPZrBaNgWxrDRibk6K36",
+      "initSig": "3NtxnXEXMwkJ2r4Qnm6PmwfCXFQedn7wXV2j55y8LutE6DfmJiUz3pyWvSpkJEaXwtFtdvXnre2MCKopwxonhcCG"
+    },
+    "NVDAx": {
+      "lp": "4grJLGH8XindqzK22Rjvx5e6opmBTc2nWLKJ1wQCPrXQ",
+      "initSig": "31uDWFJzmLWK79P7GbsDSvVY3XfFVP3ZxKaeaTDwewuh5TiQFRZJ62Tk5jjzmZotymPcmqkGMHxEfaJydXQs4cCf"
+    }
+  }
+}

@@ -145,7 +145,7 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
 /** Pools | Farms | Earn switcher at the top of each list */
 export function EarnNav() {
   const path = usePathname() ?? "";
-  const items: [string, string][] = [["/app/pools", "Pools"], ["/app/farms", "Farms"], ["/app/earn", "Vaults"]];
+  const items: [string, string][] = [["/app/pools", "Pools"], ["/app/farms", "Farms"], ["/app/earn", "Vaults"], ["/app/coupons", "Fixed yield"]];
   return (
     <nav className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line px-3" aria-label="Earn sections">
       {items.map(([h, l]) => {

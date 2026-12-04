@@ -5,6 +5,8 @@ import { runKeeper, adminFromEnv } from "@/lib/vault/keeper";
 import { DEPLOYMENT, DEPLOYMENT_ALL, RPC_URL } from "@/lib/vault/deployment";
 import { runFarmKeeper } from "@/lib/farm/keeper";
 import { FARM_DEPLOYMENT } from "@/lib/farm/deployment";
+import { runTermKeeper } from "@/lib/term/keeper";
+import { TERM_DEPLOYMENT } from "@/lib/term/deployment";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -25,5 +27,7 @@ export async function GET(req: Request) {
   const rows = await runKeeper(conn, DEPLOYMENT_ALL, mainnet, admin);
   // farms: sweep measured perps revenue into staked farms, then harvest Earn vaults
   const farms = FARM_DEPLOYMENT && DEPLOYMENT ? await runFarmKeeper(conn, DEPLOYMENT, FARM_DEPLOYMENT, admin).catch((e) => [{ step: "farms", skipped: String((e as Error)?.message ?? e).slice(0, 200) }]) : [];
-  return NextResponse.json({ at: new Date().toISOString(), signer: admin ? admin.publicKey.toBase58() : null, rows, farms }, { headers: { "Cache-Control": "no-store" } });
+  // time aware coupon pools: claim dividend income after a payout, refresh terms from the calendar
+  const term = TERM_DEPLOYMENT && DEPLOYMENT ? await runTermKeeper(conn, DEPLOYMENT, TERM_DEPLOYMENT, snap, admin).catch((e) => [{ step: "term", market: "*", skipped: String((e as Error)?.message ?? e).slice(0, 200) }]) : [];
+  return NextResponse.json({ at: new Date().toISOString(), signer: admin ? admin.publicKey.toBase58() : null, rows, farms, term }, { headers: { "Cache-Control": "no-store" } });
 }

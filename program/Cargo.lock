@@ -328,6 +328,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "coupon_term"
+version = "0.1.0"
+dependencies = [
+ "coupon_common",
+ "coupon_vault",
+ "solana-program",
+]
+
+[[package]]
 name = "coupon_vault"
 version = "0.1.0"
 dependencies = [

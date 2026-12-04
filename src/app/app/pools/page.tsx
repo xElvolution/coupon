@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { usePools, EarnNav, PairLogo, Chip, Stat, usd, pct, DASH, Note } from "@/components/pools/kit";
 import { HowItWorks } from "@/components/pools/HowItWorks";
 import { lpValue } from "@/lib/pools/core";
+import { CouponTerm } from "@/components/term/CouponTerm";
 
 type F = "all" | "d" | "p" | "mine";
 type S = "tvl" | "vol" | "apr";
@@ -56,7 +57,7 @@ export default function PoolsPage() {
             <PairLogo p={p} size={30} />
             <span className="min-w-0">
               <span className="flex items-center gap-1.5"><span className="truncate text-[14.5px] font-semibold leading-5 text-ink">{p.under}{p.side === "d" ? "-D" : "-P"}/USDC</span><span className="rounded-[4px] bg-surface-3 px-1 text-[10px] font-semibold text-dim">0.30%</span></span>
-              <span className="block truncate text-[11.5px] leading-4 text-dim">{mine > 0 ? <span className="text-lime">You: {usd(mineUsd)}</span> : `${p.name} ${p.side === "d" ? "coupon" : "share"}`}</span>
+              <span className="block truncate text-[11.5px] leading-4 text-dim">{mine > 0 ? <span className="text-lime">You: {usd(mineUsd)}</span> : p.side === "d" ? <CouponTerm symbol={p.symbol} short /> : `${p.name} share`}</span>
             </span>
           </span>
           <span className="fig text-right text-[13.5px] font-medium text-ink">{usd(tvl, 0)}</span>

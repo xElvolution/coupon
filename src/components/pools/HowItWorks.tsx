@@ -30,6 +30,17 @@ const TOPICS = {
       ["Withdraw", "Burn shares to unstake, remove liquidity and receive the token and USDC. A performance fee field exists and is 0 today."],
     ],
   },
+  coupons: {
+    title: "How fixed yield coupons work",
+    body: [
+      ["A coupon is a future payout", "One coupon collects the dividends of one xStock until its maturity. Its value today is those payouts discounted for the wait: price = expected payouts / (1 + r)^t, with t the years to the payout date and r the yield the market asks."],
+      ["Further out is cheaper", "The longer the wait, the bigger the discount. As the payout date nears the price rises toward the full payout, the same way a bond converges to face value."],
+      ["Implied yield", "The pool quotes a price; the yield is read back from it: (payouts / price)^(1/t) - 1. Buying locks that yield if the dividends are paid as projected. Selling cashes the payouts out early at that discount."],
+      ["Worked example", "AAPL coupon, 0.78 USDC of payouts, 8% yield: 270 days out it trades near 0.7346, 90 days out 0.7630, 30 days out 0.7727, the day before 0.7775. Selling 50 coupons into a 1,000 coupon pool moves the yield from 8.00% to 8.55%; buyers pull it back."],
+      ["The curve", "A rate anchored logit curve (as in Pendle and Notional) keeps the implied rate continuous over time, so prices drift toward the payout without trades, and trades move the rate, not just the price. The 0.30% fee and the dividends the pool collects go to LPs."],
+      ["Where the payouts come from", "Expected payouts are projected from each stock's own dividend history (cadence and size) up to the coupon's maturity. A keeper refreshes them on chain as dates pass; companies can change dividends."],
+    ],
+  },
 } as const;
 
 export function HowItWorks({ topic, label = "How it works" }: { topic: keyof typeof TOPICS; label?: string }) {
@@ -37,7 +48,7 @@ export function HowItWorks({ topic, label = "How it works" }: { topic: keyof typ
   const t = TOPICS[topic];
   return (
     <>
-      <button onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[12.5px] font-semibold text-dim hover:text-ink">
+      <button onClick={() => setOpen(true)} className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 px-3 text-[12.5px] font-semibold text-dim hover:text-ink">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.01" strokeLinecap="round" /></svg>{label}
       </button>
       <PSheet open={open} onClose={() => setOpen(false)} title={t.title}>
