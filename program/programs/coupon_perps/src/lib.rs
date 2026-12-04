@@ -10,7 +10,19 @@
 //!   lp       ["lp"]                            Token-2022 LP mint (6 dp), authority auth
 //!   market   ["market", symbol(8)]             Pyth feed, open interest, funding indexes, dividend state
 //!   position ["pos", market, owner, side]      isolated margin position, one per owner, market and side
-//!   order    ["order", owner, nonce u64 le]    limit open, take profit or stop loss, filled by anyone when it triggers
+//!   order    ["order", owner, nonce u64 le]    limit open, take profit, stop loss, trailing stop or limit close,
+//!                                               filled by anyone when it triggers
+//!
+//! Position protection orders (take profit, stop loss, trailing stop, limit close) remember the
+//! position's epoch when placed. The epoch rises every time the position opens from zero, so an
+//! order left over from an earlier position can never close a new one: it is dropped and its rent
+//! refunded instead. Closing, liquidating or a protection fill that empties a position also cancels
+//! the sibling orders passed after the fixed accounts (one cancels the other), and `prune_order`
+//! lets anyone sweep any that were not passed, refunding their rent to the owner.
+//!
+//! Trailing stops keep their high water mark (the best price since placement or activation) in the
+//! order account. `update_trail` (anyone, the keeper normally) moves it from the verified Pyth price
+//! in the favourable direction only, and `execute_order` checks the stop against it on chain.
 //!
 //! Pricing: Pyth PriceUpdateV2 accounts (Pyth Solana receiver), fully verified, fresh within
 //! `max_age`, confidence within `max_conf_bps`. Trades fill at mid +- confidence (longs buy at the ask).
@@ -72,13 +84,29 @@ pub mod ix {
     pub const UPDATE_FUNDING: u8 = 13;
     pub const BOOK_DIVIDEND: u8 = 14;
     pub const SET_DIVIDEND_MINT: u8 = 15;
+    pub const UPDATE_TRAIL: u8 = 16;
+    pub const PRUNE_ORDER: u8 = 17;
+    pub const EDIT_ORDER: u8 = 18;
 }
 
 pub mod order_kind {
     pub const LIMIT_OPEN: u8 = 0;
     pub const TAKE_PROFIT: u8 = 1;
     pub const STOP_LOSS: u8 = 2;
+    /// stop that follows the best price by a distance (USD or bps); `trigger` is an optional activation price
+    pub const TRAILING_STOP: u8 = 3;
+    /// reduce only limit: closes at the trader's price or better (long sells at bid >= trigger)
+    pub const LIMIT_CLOSE: u8 = 4;
+    pub fn protects(kind: u8) -> bool {
+        kind != LIMIT_OPEN && kind <= LIMIT_CLOSE
+    }
 }
+
+/// order flags (v2 orders)
+pub const F_EPOCH: u8 = 1;
+pub const F_V2: u8 = 0x80;
+/// trailing distance in bps is capped at 50%
+pub const MAX_TRAIL_BPS: u16 = 5_000;
 
 /// perps specific errors start at 100 (shared ones are 1..14)
 #[derive(Debug, Clone, Copy)]
@@ -364,15 +392,22 @@ pub struct Position {
     pub entry_idx: i128,
     pub opened_ts: i64,
     pub bump: u8,
+    /// rises each time the position opens from zero (v2 accounts; 0 on accounts not yet resized)
+    pub epoch: u64,
 }
 pub const POSITION_LEN: usize = 8 + 32 + 32 + 1 + 8 * 3 + 16 + 8 + 1;
+pub const POSITION_LEN_V2: usize = POSITION_LEN + 8;
 impl Position {
     fn read(d: &[u8]) -> Result<Self, ProgramError> {
         if d.len() < POSITION_LEN || &d[..8] != TAG_POS {
             return Err(E::BadAccount.into());
         }
         let mut r = R::new(&d[8..]);
-        Ok(Self { owner: r.pk(), market: r.pk(), side: r.u8(), size: r.u64(), units: r.u64(), collateral: r.u64(), entry_idx: r.i128(), opened_ts: r.i64(), bump: r.u8() })
+        let mut p = Self { owner: r.pk(), market: r.pk(), side: r.u8(), size: r.u64(), units: r.u64(), collateral: r.u64(), entry_idx: r.i128(), opened_ts: r.i64(), bump: r.u8(), epoch: 0 };
+        if d.len() >= POSITION_LEN_V2 {
+            p.epoch = r.u64();
+        }
+        Ok(p)
     }
     fn write(&self, d: &mut [u8]) {
         let mut w = W::new(d);
@@ -386,6 +421,9 @@ impl Position {
         w.i128(self.entry_idx);
         w.i64(self.opened_ts);
         w.u8(self.bump);
+        if w.d.len() >= POSITION_LEN_V2 {
+            w.u64(self.epoch);
+        }
     }
     fn pnl(&self, price: u64) -> i128 {
         side_pnl(self.side, self.units, self.size, price)
@@ -410,15 +448,33 @@ pub struct Order {
     pub fee: u64,
     pub nonce: u64,
     pub created: i64,
+    /// v2: position epoch at placement (protection orders), flags, trailing distance and high water mark
+    pub epoch: u64,
+    pub flags: u8,
+    pub trail_dist: u64,
+    pub trail_bps: u16,
+    pub hwm: u64,
 }
 pub const ORDER_LEN: usize = 8 + 32 + 32 + 1 + 1 + 8 * 5 + 8;
+pub const ORDER_LEN_V2: usize = ORDER_LEN + 8 + 1 + 8 + 2 + 8;
 impl Order {
     fn read(d: &[u8]) -> Result<Self, ProgramError> {
         if d.len() < ORDER_LEN || &d[..8] != TAG_ORDER {
             return Err(E::BadAccount.into());
         }
         let mut r = R::new(&d[8..]);
-        Ok(Self { owner: r.pk(), market: r.pk(), side: r.u8(), kind: r.u8(), trigger: r.u64(), size: r.u64(), collateral: r.u64(), fee: r.u64(), nonce: r.u64(), created: r.i64() })
+        let mut o = Self {
+            owner: r.pk(), market: r.pk(), side: r.u8(), kind: r.u8(), trigger: r.u64(), size: r.u64(), collateral: r.u64(), fee: r.u64(), nonce: r.u64(), created: r.i64(),
+            epoch: 0, flags: 0, trail_dist: 0, trail_bps: 0, hwm: 0,
+        };
+        if d.len() >= ORDER_LEN_V2 {
+            o.epoch = r.u64();
+            o.flags = r.u8();
+            o.trail_dist = r.u64();
+            o.trail_bps = r.u16();
+            o.hwm = r.u64();
+        }
+        Ok(o)
     }
     fn write(&self, d: &mut [u8]) {
         let mut w = W::new(d);
@@ -433,6 +489,38 @@ impl Order {
         w.u64(self.fee);
         w.u64(self.nonce);
         w.i64(self.created);
+        if w.d.len() >= ORDER_LEN_V2 {
+            w.u64(self.epoch);
+            w.u8(self.flags);
+            w.u64(self.trail_dist);
+            w.u16(self.trail_bps);
+            w.u64(self.hwm);
+        }
+    }
+    /// stop level of a trailing stop from its high water mark (None until it has one)
+    fn trail_stop(&self) -> Option<u64> {
+        if self.hwm == 0 {
+            return None;
+        }
+        let dist = if self.trail_bps > 0 { ((self.hwm as u128) * (self.trail_bps as u128) / 10_000) as u64 } else { self.trail_dist };
+        Some(if self.side == 0 { self.hwm.saturating_sub(dist) } else { self.hwm.saturating_add(dist) })
+    }
+    /// moves the high water mark toward `price` in the position's favour, once the activation price is reached
+    fn track(&mut self, price: u64) -> bool {
+        let long = self.side == 0;
+        if self.hwm == 0 {
+            let active = self.trigger == 0 || (long && price >= self.trigger) || (!long && price <= self.trigger);
+            if !active {
+                return false;
+            }
+            self.hwm = price;
+            return true;
+        }
+        if (long && price > self.hwm) || (!long && price < self.hwm) {
+            self.hwm = price;
+            return true;
+        }
+        false
     }
 }
 
@@ -766,6 +854,8 @@ fn increase(pos: &mut Position, m: &mut Market, cfg: &mut Config, size: u64, col
     cfg.total_collateral = cfg.total_collateral.checked_add(collateral).ok_or(E::Math)?;
     if pos.opened_ts == 0 {
         pos.opened_ts = now;
+        // a new position: protection orders of the previous one no longer apply
+        pos.epoch = pos.epoch.wrapping_add(1);
     }
     if pos.side == 0 {
         m.long_size += size;
@@ -855,6 +945,25 @@ fn trigger_ok(o: &Order, p: &Price) -> bool {
                 p.price >= o.trigger
             }
         }
+        // reduce only limit: the closing fill must be at the trader's price or better
+        order_kind::LIMIT_CLOSE => {
+            let px = fill(p, !long);
+            if long {
+                px >= o.trigger
+            } else {
+                px <= o.trigger
+            }
+        }
+        order_kind::TRAILING_STOP => match o.trail_stop() {
+            Some(stop) => {
+                if long {
+                    p.price <= stop
+                } else {
+                    p.price >= stop
+                }
+            }
+            None => false,
+        },
         _ => false,
     }
 }
@@ -879,6 +988,9 @@ pub fn process<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progr
         ix::UPDATE_FUNDING => update_funding(pid, a),
         ix::BOOK_DIVIDEND => book_dividend(pid, a, data),
         ix::SET_DIVIDEND_MINT => set_dividend_mint(pid, a),
+        ix::UPDATE_TRAIL => update_trail(pid, a),
+        ix::PRUNE_ORDER => prune_order(pid, a),
+        ix::EDIT_ORDER => edit_order(pid, a, data),
         _ => Err(E::BadData.into()),
     }
 }
@@ -1121,19 +1233,30 @@ fn get_or_create_position<'a>(pid: &Pubkey, payer: &AccountInfo<'a>, position: &
     expect_key(position, &pk)?;
     if is_uninit(position) {
         expect_key(sys, &system_program::ID)?;
-        create_pda(payer, position, sys, pid, &[b"pos", market.as_ref(), payer.key.as_ref(), &[side], &[pb]], POSITION_LEN)?;
+        create_pda(payer, position, sys, pid, &[b"pos", market.as_ref(), payer.key.as_ref(), &[side], &[pb]], POSITION_LEN_V2)?;
         return Ok(Position { owner: *payer.key, market: *market, side, bump: pb, ..Default::default() });
     }
     let p = load_position(position, pid)?;
     if &p.owner != payer.key || &p.market != market || p.side != side {
         return Err(E::BadAccount.into());
     }
+    if position.data_len() < POSITION_LEN_V2 {
+        // older account: grow it to hold the epoch, the owner tops up the rent
+        expect_key(sys, &system_program::ID)?;
+        let need = Rent::get()?.minimum_balance(POSITION_LEN_V2).saturating_sub(position.lamports());
+        if need > 0 {
+            invoke(&system_instruction::transfer(payer.key, position.key, need), &[payer.clone(), position.clone(), sys.clone()])?;
+        }
+        #[allow(deprecated)]
+        position.realloc(POSITION_LEN_V2, true)?;
+    }
     Ok(p)
 }
 
-/// 6 close: [user s, config w, market w, pyth, position w, auth, vault w, usdc_mint, user_usdc w, token]  data: size u64 (0 = all), acceptable u64
+/// 6 close: [user s, config w, market w, pyth, position w, auth, vault w, usdc_mint, user_usdc w, token, ..protection orders w]
+///   data: size u64 (0 = all), acceptable u64. A full close cancels the protection orders passed after token.
 fn close<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
-    let [user, config, market, pyth, position, auth, vault, usdc, user_usdc, token, ..] = a else { return Err(E::BadAccount.into()) };
+    let [user, config, market, pyth, position, auth, vault, usdc, user_usdc, token, orders @ ..] = a else { return Err(E::BadAccount.into()) };
     signer(user)?;
     let mut cfg = load_config(config, pid)?;
     let mut m = load_market(market, pid)?;
@@ -1167,6 +1290,9 @@ fn close<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResu
     }
     pay_out(vault, usdc, user_usdc, auth, token, f.payout, pid)?;
     msg!("close side={} size={} price={} payout={} fee={}", pos.side, size, px, f.payout, f.fee);
+    if pos.size == 0 {
+        cancel_siblings(pid, &pos, user, orders)?;
+    }
     mark_price(&mut m, &p);
     save_position(position, &pos)?;
     save_market(market, &m)?;
@@ -1234,9 +1360,10 @@ fn remove_collateral<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) ->
     save_config(config, &cfg)
 }
 
-/// 9 liquidate: [liquidator s, config w, market w, pyth, position w, auth, vault w, usdc_mint, liquidator_usdc w, owner_usdc w, token]
+/// 9 liquidate: [liquidator s, config w, market w, pyth, position w, auth, vault w, usdc_mint, liquidator_usdc w, owner_usdc w, token, (owner w, ..protection orders w)]
+/// The optional tail cancels the position's protection orders and refunds their rent to the owner.
 fn liquidate<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
-    let [liq, config, market, pyth, position, auth, vault, usdc, liq_usdc, owner_usdc, token, ..] = a else { return Err(E::BadAccount.into()) };
+    let [liq, config, market, pyth, position, auth, vault, usdc, liq_usdc, owner_usdc, token, tail @ ..] = a else { return Err(E::BadAccount.into()) };
     signer(liq)?;
     let mut cfg = load_config(config, pid)?;
     let mut m = load_market(market, pid)?;
@@ -1285,16 +1412,22 @@ fn liquidate<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
         }
     }
     msg!("liquidated side={} size={} price={} equity={} liq_fee={} owner={}", pos.side, size, p.price, eq, liq_fee, to_owner);
+    if let [owner, orders @ ..] = tail {
+        expect_key(owner, &pos.owner)?;
+        cancel_siblings(pid, &pos, owner, orders)?;
+    }
     save_position(position, &pos)?;
     save_market(market, &m)?;
     save_config(config, &cfg)
 }
 
-/// 10 place_order: [user s w, config w, market, order w, position w, vault w, usdc_mint, user_usdc w, token, system]
-///   data: nonce u64, kind u8, side u8, trigger u64, size u64, collateral u64
-/// Limit opens escrow collateral plus the opening fee. TP and SL need an open position.
+/// 10 place_order: [user s w, config w, market, order w, position w, vault w, usdc_mint, user_usdc w, token, system, (pyth)]
+///   data: nonce u64, kind u8, side u8, trigger u64, size u64, collateral u64, [trail_dist u64, trail_bps u16]
+/// Limit opens escrow collateral plus the opening fee. Take profit, stop loss, trailing stop and limit
+/// close need an open position and remember its epoch. A trailing stop also takes the market's Pyth
+/// account so its high water mark starts at the current price (or waits for its activation price).
 fn place_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
-    let [user, config, market, order, position, vault, usdc, user_usdc, token, sys, ..] = a else { return Err(E::BadAccount.into()) };
+    let [user, config, market, order, position, vault, usdc, user_usdc, token, sys, extra @ ..] = a else { return Err(E::BadAccount.into()) };
     signer(user)?;
     let mut cfg = load_config(config, pid)?;
     let m = load_market(market, pid)?;
@@ -1310,7 +1443,11 @@ fn place_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progr
     let trigger = r.u64();
     let size = r.u64();
     let collateral = r.u64();
-    if side > 1 || kind > 2 || trigger == 0 {
+    let (trail_dist, trail_bps) = if data.len() >= 1 + 34 + 10 { (r.u64(), r.u16()) } else { (0, 0) };
+    if side > 1 || kind > order_kind::LIMIT_CLOSE || (trigger == 0 && kind != order_kind::TRAILING_STOP) {
+        return Err(PE::BadOrder.into());
+    }
+    if kind == order_kind::TRAILING_STOP && !trail_ok(trail_dist, trail_bps) {
         return Err(PE::BadOrder.into());
     }
     let (ok, ob) = pda(&[b"order", user.key.as_ref(), &nonce.to_le_bytes()], pid);
@@ -1328,10 +1465,50 @@ fn place_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progr
     } else if pos.size == 0 {
         return Err(PE::BadOrder.into());
     }
-    create_pda(user, order, sys, pid, &[b"order", user.key.as_ref(), &nonce.to_le_bytes(), &[ob]], ORDER_LEN)?;
-    let o = Order { owner: *user.key, market: *market.key, side, kind, trigger, size, collateral, fee, nonce, created: now()? };
+    let t = now()?;
+    let mut o = Order {
+        owner: *user.key, market: *market.key, side, kind, trigger, size, collateral, fee, nonce, created: t,
+        epoch: pos.epoch, flags: F_V2 | if kind == order_kind::LIMIT_OPEN { 0 } else { F_EPOCH }, trail_dist: 0, trail_bps: 0, hwm: 0,
+    };
+    if kind == order_kind::TRAILING_STOP {
+        let pyth = extra.first().ok_or(E::BadAccount)?;
+        let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, cfg.params.max_conf_bps)?;
+        check_monotonic(&m, &p)?;
+        o.trail_dist = if trail_bps > 0 { 0 } else { trail_dist };
+        o.trail_bps = trail_bps;
+        o.track(p.price);
+    }
+    create_pda(user, order, sys, pid, &[b"order", user.key.as_ref(), &nonce.to_le_bytes(), &[ob]], ORDER_LEN_V2)?;
     o.write(&mut order.try_borrow_mut_data()?);
+    msg!("order placed kind={} side={} trigger={} size={} nonce={}", kind, side, trigger, size, nonce);
     save_config(config, &cfg)
+}
+
+fn trail_ok(dist: u64, b: u16) -> bool {
+    (b > 0 && b <= MAX_TRAIL_BPS) || (b == 0 && dist > 0)
+}
+
+/// Closes protection orders of the position (owner, market, side) passed in `orders`, refunding their
+/// rent to `owner`. Accounts already closed in this transaction are skipped; anything else is refused.
+fn cancel_siblings(pid: &Pubkey, pos: &Position, owner: &AccountInfo, orders: &[AccountInfo]) -> Result<u32, ProgramError> {
+    let mut n = 0;
+    for acc in orders {
+        if acc.lamports() == 0 {
+            continue;
+        }
+        owned(acc, pid)?;
+        let o = Order::read(&acc.try_borrow_data()?)?;
+        if o.owner != pos.owner || o.market != pos.market || o.side != pos.side || !order_kind::protects(o.kind) {
+            return Err(E::BadAccount.into());
+        }
+        expect_key(acc, &pda(&[b"order", o.owner.as_ref(), &o.nonce.to_le_bytes()], pid).0)?;
+        close_account(acc, owner)?;
+        n += 1;
+    }
+    if n > 0 {
+        msg!("orders cancelled with position count={}", n);
+    }
+    Ok(n)
 }
 
 fn close_account(acc: &AccountInfo, dst: &AccountInfo) -> ProgramResult {
@@ -1364,15 +1541,16 @@ fn cancel_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     save_config(config, &cfg)
 }
 
-/// 12 execute_order (anyone, normally the keeper): [executor s w, config w, market w, pyth, order w, position w, auth, vault w, usdc_mint, owner_usdc w, owner w, token]
-/// The order account's rent goes back to its owner.
+/// 12 execute_order (anyone, normally the keeper): [executor s w, config w, market w, pyth, order w, position w, auth, vault w, usdc_mint, owner_usdc w, owner w, token, ..sibling protection orders w]
+/// The order account's rent goes back to its owner. A protection fill that empties the position also
+/// cancels the sibling orders passed after token (take profit cancels stop loss and the reverse).
 fn execute_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
-    let [exec, config, market, pyth, order, position, auth, vault, usdc, owner_usdc, owner, token, ..] = a else { return Err(E::BadAccount.into()) };
+    let [exec, config, market, pyth, order, position, auth, vault, usdc, owner_usdc, owner, token, siblings @ ..] = a else { return Err(E::BadAccount.into()) };
     signer(exec)?;
     let mut cfg = load_config(config, pid)?;
     let mut m = load_market(market, pid)?;
     owned(order, pid)?;
-    let o = Order::read(&order.try_borrow_data()?)?;
+    let mut o = Order::read(&order.try_borrow_data()?)?;
     expect_key(market, &o.market)?;
     expect_key(owner, &o.owner)?;
     expect_key(token, &TOKEN_2022)?;
@@ -1386,18 +1564,23 @@ fn execute_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     let t = now()?;
     // A take profit is never urgent, so it waits for a tight print instead of filling across a wide
     // band; a stop loss must always be able to exit.
-    let max_conf = if o.kind == order_kind::STOP_LOSS { u16::MAX } else { cfg.params.max_conf_bps };
-    if o.kind != order_kind::LIMIT_OPEN && (pos.size == 0 || pos.opened_ts > o.created) {
-        // The position this TP/SL was placed on is gone (closed, or closed and opened again after
-        // the order): never let an old trigger act on a newer position.
+    let max_conf = if o.kind == order_kind::STOP_LOSS || o.kind == order_kind::TRAILING_STOP { u16::MAX } else { cfg.params.max_conf_bps };
+    // The position this order protected is gone (closed, liquidated, or closed and opened again):
+    // never let an old trigger act on a newer position. Orders carry the position epoch; orders
+    // placed before epochs existed fall back to the open time.
+    let stale = if o.flags & F_EPOCH != 0 { o.epoch != pos.epoch } else { pos.opened_ts > o.created };
+    if order_kind::protects(o.kind) && (pos.size == 0 || stale) {
         close_account(order, owner)?;
-        msg!("order dropped: its position was closed");
+        msg!("order dropped nonce={} position closed", o.nonce);
         return save_config(config, &cfg);
     }
     let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, max_conf)?;
     check_monotonic(&m, &p)?;
     if o.kind == order_kind::LIMIT_OPEN {
         check_session(&m, t)?;
+    }
+    if o.kind == order_kind::TRAILING_STOP {
+        o.track(p.price);
     }
     if !trigger_ok(&o, &p) {
         return Err(PE::NotTriggered.into());
@@ -1418,13 +1601,127 @@ fn execute_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
         let fee_bps = cfg.params.open_fee_bps;
         let f = decrease(&mut pos, &mut m, &mut cfg, size, px, fee_bps)?;
         pay_out(vault, usdc, owner_usdc, auth, token, f.payout, pid)?;
-        msg!("{} filled side={} size={} price={} payout={}", if o.kind == order_kind::TAKE_PROFIT { "take profit" } else { "stop loss" }, o.side, size, px, f.payout);
+        let what = match o.kind {
+            order_kind::TAKE_PROFIT => "take profit",
+            order_kind::STOP_LOSS => "stop loss",
+            order_kind::TRAILING_STOP => "trailing stop",
+            _ => "limit close",
+        };
+        msg!("{} filled side={} size={} price={} payout={} nonce={}", what, o.side, size, px, f.payout, o.nonce);
+        if pos.size == 0 {
+            cancel_siblings(pid, &pos, owner, siblings)?;
+        }
     }
     mark_price(&mut m, &p);
     close_account(order, owner)?;
     save_position(position, &pos)?;
     save_market(market, &m)?;
     save_config(config, &cfg)
+}
+
+/// 16 update_trail (anyone, normally the keeper): [any s, config, market w, pyth, order w]
+/// Moves a trailing stop's high water mark to the verified Pyth price when that is better for the
+/// position (or starts it once the activation price is reached). Never moves it backwards.
+fn update_trail<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
+    let [who, config, market, pyth, order, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(who)?;
+    let cfg = load_config(config, pid)?;
+    let mut m = load_market(market, pid)?;
+    owned(order, pid)?;
+    let mut o = Order::read(&order.try_borrow_data()?)?;
+    expect_key(market, &o.market)?;
+    if o.kind != order_kind::TRAILING_STOP || order.data_len() < ORDER_LEN_V2 {
+        return Err(PE::BadOrder.into());
+    }
+    let p = read_pyth(pyth, &m.feed, now()?, cfg.params.max_age, cfg.params.max_conf_bps)?;
+    // only the newest print may move a mark: an older one (cherry picked from max_age) is refused,
+    // and every move advances the market's last print so the next one must be newer still
+    check_monotonic(&m, &p)?;
+    if !o.track(p.price) {
+        return Err(PE::NotTriggered.into());
+    }
+    o.write(&mut order.try_borrow_mut_data()?);
+    mark_price(&mut m, &p);
+    save_market(market, &m)?;
+    msg!("trail moved nonce={} hwm={} stop={}", o.nonce, o.hwm, o.trail_stop().unwrap_or(0));
+    Ok(())
+}
+
+/// 17 prune_order (anyone): [any s, order w, position, owner w]
+/// Closes a protection order whose position is empty or was replaced (epoch changed), refunding
+/// its rent to the owner.
+fn prune_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
+    let [who, order, position, owner, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(who)?;
+    owned(order, pid)?;
+    let o = Order::read(&order.try_borrow_data()?)?;
+    expect_key(owner, &o.owner)?;
+    expect_key(position, &pos_key(&o.market, &o.owner, o.side, pid).0)?;
+    if !order_kind::protects(o.kind) {
+        return Err(PE::BadOrder.into());
+    }
+    let stale = if position.lamports() == 0 {
+        true
+    } else {
+        let pos = load_position(position, pid)?;
+        pos.size == 0 || (if o.flags & F_EPOCH != 0 { o.epoch != pos.epoch } else { pos.opened_ts > o.created })
+    };
+    if !stale {
+        return Err(PE::BadOrder.into());
+    }
+    close_account(order, owner)?;
+    msg!("order pruned nonce={}", o.nonce);
+    Ok(())
+}
+
+/// 18 edit_order (owner): [user s, order w, (config, market, pyth)]  data: trigger u64, size u64, [trail_dist u64, trail_bps u16]
+/// Limit opens can move their trigger only (the escrow stays). Protection orders can change trigger
+/// and size (0 = whole position); trailing stops also their distance. Changing a trailing stop's
+/// activation or distance restarts its high water mark from the current price (config, market and pyth needed).
+fn edit_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
+    let [user, order, extra @ ..] = a else { return Err(E::BadAccount.into()) };
+    signer(user)?;
+    owned(order, pid)?;
+    let mut o = Order::read(&order.try_borrow_data()?)?;
+    expect_key(user, &o.owner)?;
+    let mut r = args(data, 16)?;
+    let trigger = r.u64();
+    let size = r.u64();
+    let (dist, b) = if data.len() >= 1 + 16 + 10 { (r.u64(), r.u16()) } else { (o.trail_dist, o.trail_bps) };
+    if o.kind == order_kind::LIMIT_OPEN {
+        if trigger == 0 {
+            return Err(PE::BadOrder.into());
+        }
+        o.trigger = trigger;
+    } else if o.kind == order_kind::TRAILING_STOP {
+        if !trail_ok(dist, b) || order.data_len() < ORDER_LEN_V2 {
+            return Err(PE::BadOrder.into());
+        }
+        let restart = trigger != o.trigger || dist != o.trail_dist || b != o.trail_bps;
+        o.trigger = trigger;
+        o.size = size;
+        o.trail_dist = if b > 0 { 0 } else { dist };
+        o.trail_bps = b;
+        if restart {
+            let [config, market, pyth, ..] = extra else { return Err(E::BadAccount.into()) };
+            let cfg = load_config(config, pid)?;
+            let m = load_market(market, pid)?;
+            expect_key(market, &o.market)?;
+            let p = read_pyth(pyth, &m.feed, now()?, cfg.params.max_age, cfg.params.max_conf_bps)?;
+            check_monotonic(&m, &p)?;
+            o.hwm = 0;
+            o.track(p.price);
+        }
+    } else {
+        if trigger == 0 {
+            return Err(PE::BadOrder.into());
+        }
+        o.trigger = trigger;
+        o.size = size;
+    }
+    o.write(&mut order.try_borrow_mut_data()?);
+    msg!("order edited nonce={} trigger={} size={}", o.nonce, o.trigger, o.size);
+    Ok(())
 }
 
 /// 13 update_funding (anyone): [config, market w]
