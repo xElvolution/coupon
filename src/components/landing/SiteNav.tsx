@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/reduced-motion";
@@ -14,7 +15,7 @@ function ThemeToggle() {
       type="button"
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
       onClick={() => setTheme(dark ? "light" : "dark")}
-      className="hdr-btn grid h-11 w-11 shrink-0 place-items-center rounded-full"
+      className="lp-hdr-btn grid lp-h44 w-11 shrink-0 place-items-center rounded-full"
     >
       <motion.svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" animate={{ rotate: dark ? 0 : 90 }} transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 22 }}>
         {dark ? (
@@ -33,7 +34,9 @@ function ThemeToggle() {
 }
 
 export default function SiteNav() {
-  const [solid, setSolid] = useState(false);
+  const [scrolled, setSolid] = useState(false);
+  const home = usePathname() === "/";
+  const solid = scrolled || !home;
   useEffect(() => {
     const f = () => setSolid(window.scrollY > 16);
     f();
@@ -41,23 +44,21 @@ export default function SiteNav() {
     return () => window.removeEventListener("scroll", f);
   }, []);
   return (
-    <header className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-[16px] transition-colors duration-300 site-hdr ${solid ? "site-hdr-solid" : ""}`}>
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8">
+    <header className={`lp-hdr on-dark fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${solid ? "lp-hdr-solid" : ""}`}>
+      <div className="mx-auto flex h-[60px] max-w-7xl items-center justify-between px-4 sm:px-8">
         <Link href="/" className="flex min-h-11 items-center" aria-label="COUPON home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/coupon-wordmark-light.png" alt="COUPON" width={160} height={32} className="logo-light h-7 w-auto" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/coupon-wordmark-dark.png" alt="COUPON" width={160} height={32} className="logo-dark h-7 w-auto" />
+          <img src="/coupon-wordmark-dark.png" alt="COUPON" width={160} height={29} className="h-[22px] w-auto" />
         </Link>
-        <nav className="hidden items-center gap-7 text-[14px] font-medium text-dim md:flex">
-          <a href="#features" className="transition-colors hover:text-ink">Product</a>
-          <a href="#markets" className="transition-colors hover:text-ink">Markets</a>
-          <a href="#sides" className="transition-colors hover:text-ink">Sell or buy</a>
-          <a href="#faq" className="transition-colors hover:text-ink">FAQ</a>
+        <nav className="lp-hdr-links hidden items-center gap-8 text-[13.5px] font-medium md:flex">
+          <a href="/#how" className="lp-link">How it works</a>
+          <a href="/#split" className="lp-link">Split</a>
+          <a href="/#markets" className="lp-link">Markets</a>
+          <a href="/#faq" className="lp-link">FAQ</a>
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Link href="/app" className="btn btn-lime h-11 px-5 text-[14px] md:h-10">Open app <span className="arr">→</span></Link>
+          <Link href="/app" className="lp-pill inline-flex lp-h44 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold">Open app <span aria-hidden>→</span></Link>
         </div>
       </div>
     </header>
