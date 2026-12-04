@@ -14,7 +14,7 @@ export default function FarmPage() {
   const { v, defs, fc, farm, reserves, user, reload } = usePools();
   const [sheet, setSheet] = useState<"stake" | "unstake" | "claim" | null>(null);
   const p = defs.find((d) => d.id === id);
-  if (!p) return <div className="mx-auto max-w-[880px] px-3 py-10"><Note>{defs.length ? "This farm does not exist." : "Loading farm…"} <Link className="font-semibold text-lime" href="/app/farms">All farms</Link></Note></div>;
+  if (!p) return <div className="mx-auto max-w-[1160px] px-3 py-10"><Note>{defs.length ? "This farm does not exist." : "Loading farm…"} <Link className="font-semibold text-lime" href="/app/farms">All farms</Link></Note></div>;
   const fs = farm(p.id), r = reserves(p), u = user?.[p.id];
   const lv = r ? lpValue(r) ?? 0 : 0;
   const total = u?.farm ? Number(u.farm.totalStaked) / 1e8 : fs ? Number(fs.totalStaked) / 1e8 : 0;
@@ -23,7 +23,7 @@ export default function FarmPage() {
   const swept = u?.farm ? Number(u.farm.totalSwept) / 1e6 : fs?.swept ?? 0;
   const done = () => reload(true);
   return (
-    <div className="mx-auto w-full max-w-[880px] pb-dock">
+    <div className="mx-auto w-full max-w-[1160px] pb-dock">
       <div className="flex items-center gap-2 px-3 pt-3">
         <Link href="/app/farms" aria-label="Back to farms" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-dim hover:text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></Link>
         <PairLogo p={p} size={30} />

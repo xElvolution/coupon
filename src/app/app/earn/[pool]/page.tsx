@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { usePools, PairLogo, Stat, KV, usd, amt, spAmt, pct, ago, DASH, Note, txUrl } from "@/components/pools/kit";
+import { usePools, PairLogo, Stat, KV, usd, amt, spAmt, harvestLabel, pct, ago, DASH, Note, txUrl } from "@/components/pools/kit";
 import { HowItWorks } from "@/components/pools/HowItWorks";
 import { DepositSheet, WithdrawSheet } from "@/components/pools/VaultSheets";
 import { TxModal } from "@/components/app/ui";
@@ -30,7 +30,7 @@ export default function VaultPage() {
   const { v, defs, fc, vaultStat, reserves, user, reload } = usePools();
   const [sheet, setSheet] = useState<"deposit" | "withdraw" | null>(null);
   const p = defs.find((d) => d.id === id && d.side === "p");
-  if (!p) return <div className="mx-auto max-w-[880px] px-3 py-10"><Note>{defs.length ? "This vault does not exist." : "Loading vault…"} <Link className="font-semibold text-lime" href="/app/earn">All vaults</Link></Note></div>;
+  if (!p) return <div className="mx-auto max-w-[1160px] px-3 py-10"><Note>{defs.length ? "This vault does not exist." : "Loading vault…"} <Link className="font-semibold text-lime" href="/app/earn">All vaults</Link></Note></div>;
   const vs = vaultStat(p.id), r = reserves(p), u = user?.[p.id];
   const lv = r ? lpValue(r) ?? 0 : 0;
   const state = u?.vault ?? null;
@@ -49,7 +49,7 @@ export default function VaultPage() {
   const pending = u?.vaultStake && u?.farm ? Number(pendingOf(u.vaultStake, u.farm)) : 0;
   const done = () => reload(true);
   return (
-    <div className="mx-auto w-full max-w-[880px] pb-dock">
+    <div className="mx-auto w-full max-w-[1160px] pb-dock">
       <div className="flex items-center gap-2 px-3 pt-3">
         <Link href="/app/earn" aria-label="Back to vaults" className="-ml-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-dim hover:text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></Link>
         <PairLogo p={p} size={30} />
@@ -88,7 +88,7 @@ export default function VaultPage() {
         <h2 className="text-[14px] font-semibold text-ink">Harvest history</h2>
         {history.length ? <div className="mt-1">{history.map((h) => (
           <a key={h.sig} href={txUrl(h.sig)} target="_blank" rel="noreferrer" className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line py-2 text-[12.5px] last:border-0 hover:bg-surface-2/60">
-            <span className="fig text-dim">Harvest {spAmt(h.before)} -&gt; {spAmt(h.after)}</span><span className="fig font-semibold text-up">+{usd(h.usdc, 4)}</span><span className="text-[11.5px] text-faint">{ago(h.ts)} ↗</span>
+            <span className="fig text-dim">{harvestLabel(h.before, h.after)}</span><span className="fig font-semibold text-up">+{usd(h.usdc, 4)}</span><span className="text-[11.5px] text-faint">{ago(h.ts)} ↗</span>
           </a>
         ))}</div> : <p className="mt-1 text-[12.5px] text-dim">No harvests yet.</p>}
       </section>

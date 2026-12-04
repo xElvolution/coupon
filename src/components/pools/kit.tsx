@@ -23,15 +23,33 @@ export const DASH = "–";
 export const usd = (n: number | null | undefined, d?: number) => {
   if (n == null || !isFinite(n)) return DASH;
   const a = Math.abs(n);
-  const dd = d ?? (a >= 1000 ? 0 : a >= 1 ? 2 : 4);
+  // $0.00 and amounts >= $0.01 use 2 decimals, except whole-dollar totals (d === 0)
+  // and sub-dollar prices that the caller quotes to 4 decimals. Sub-cent non-zero
+  // amounts keep extra decimals so $0.0015 does not become $0.00.
+  let dd: number;
+  if (a === 0) dd = 2;
+  else if (a < 0.01) dd = Math.max(d ?? 4, 4);
+  else if (a >= 1e6) dd = 2;
+  else if (d === 0 && a >= 1) dd = 0;
+  else if (a >= 1) dd = 2;
+  else dd = d ?? 2;
   if (a >= 1e6) return `${n < 0 ? "-" : ""}$${(a / 1e6).toFixed(2)}M`;
   return `${n < 0 ? "-" : ""}$${a.toLocaleString("en-US", { minimumFractionDigits: dd, maximumFractionDigits: dd })}`;
 };
 export const amt = (n: number | null | undefined, d = 4) => (n == null || !isFinite(n) ? DASH : n.toLocaleString("en-US", { maximumFractionDigits: d }));
-export const spAmt = (n: number | null | undefined) => {
+export const spAmt = (n: number | null | undefined, d = 4) => {
   if (n == null || !isFinite(n)) return DASH;
-  const s = n.toFixed(4);
-  return s.endsWith("00") ? n.toFixed(2) : s;
+  const s = n.toFixed(d);
+  return s.endsWith("00") && d >= 2 ? n.toFixed(2) : s;
+};
+/** Share-price path for a harvest row: enough decimals to show the move, or a clear unchanged label. */
+export function harvestLabel(before: number, after: number) {
+  if (!(Math.abs(after - before) > 1e-12)) return "Harvest, share price unchanged";
+  if (before.toFixed(2) !== after.toFixed(2)) return `Harvest ${spAmt(before, 2)} → ${spAmt(after, 2)}`;
+  let d = 4;
+  while (d < 6 && before.toFixed(d) === after.toFixed(d)) d++;
+  if (before.toFixed(d) === after.toFixed(d)) return "Harvest, share price unchanged";
+  return `Harvest ${before.toFixed(d)} → ${after.toFixed(d)}`;
 };
 export const pct = (n: number | null | undefined, d = 2) => (n == null || !isFinite(n) ? DASH : `${(n * 100).toFixed(d)}%`);
 export const ago = (ts: number) => {
@@ -85,7 +103,7 @@ export function usePoolActivity(id: string) {
   const [d, setD] = useState<Activity[] | null>(null);
   useEffect(() => {
     let on = true;
-    const load = () => fetch(`/api/pools?pool=${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null)).then((x) => on && Array.isArray(x) && setD(x)).catch(() => {});
+    const load = () => fetch(`/api/pools?pool=${encodeURIComponent(id)}`).then((r) => (r.ok ? r.json() : null)).then((x) => { if (on) setD(Array.isArray(x) ? x : []); }).catch(() => { if (on) setD([]); });
     load();
     const t = setInterval(load, 60_000);
     return () => { on = false; clearInterval(t); };

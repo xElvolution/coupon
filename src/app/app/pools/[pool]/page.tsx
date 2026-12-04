@@ -17,7 +17,7 @@ export default function PoolPage() {
   const [sheet, setSheet] = useState<"add" | "remove" | null>(null);
   const mine = useOwnerLiquidity(v.owner?.toBase58() ?? null);
   const activity = usePoolActivity(id);
-  if (!p) return <div className="mx-auto max-w-[880px] px-3 py-10"><Note>{defs.length ? "This pool does not exist." : "Loading pool…"} <Link className="font-semibold text-lime" href="/app/pools">All pools</Link></Note></div>;
+  if (!p) return <div className="mx-auto max-w-[1160px] px-3 py-10"><Note>{defs.length ? "This pool does not exist." : "Loading pool…"} <Link className="font-semibold text-lime" href="/app/pools">All pools</Link></Note></div>;
   const r = reserves(p), st = stat(p.id), f = farm(p.id), u = user?.[p.id];
   const price = r ? priceOf(r) : null;
   const tvl = r ? tvlOf(r) : 0;
@@ -31,13 +31,13 @@ export default function PoolPage() {
   const acts = activity ?? [];
   const unit = p.side === "d" ? `${p.under}-D` : `${p.under}-P`;
   return (
-    <div className="mx-auto w-full max-w-[880px] pb-dock">
+    <div className="mx-auto w-full max-w-[1160px] pb-dock">
       <div className="flex items-center gap-2 px-3 pt-3">
         <Link href="/app/pools" aria-label="Back to pools" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-dim hover:text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></Link>
         <PairLogo p={p} size={30} />
         <div className="min-w-0 flex-1">
           <h1 className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[16px] font-semibold leading-6 text-ink sm:text-[18px]"><PairName p={p} className="text-[16px] leading-6 sm:text-[18px]" /><span className="rounded-[4px] bg-surface-3 px-1 text-[10px] font-semibold text-dim">0.30%</span></h1>
-          <div className="truncate text-[12px] leading-4 text-dim">{p.pair}</div>
+          <div className="truncate text-[12px] leading-4 text-dim">{p.side === "d" ? `${p.name} coupon` : `${p.name} share`}</div>
         </div>
         <HowItWorks topic="pools" />
       </div>
@@ -92,18 +92,15 @@ export default function PoolPage() {
         </Link>
       )}
 
+      <div className="mx-3 mt-3 grid grid-cols-2 gap-2">
+        <button onClick={() => setSheet("add")} className="btn btn-lime h-12 rounded-full text-[15px] font-semibold">Add liquidity</button>
+        <button onClick={() => setSheet("remove")} className="h-12 rounded-full bg-surface-3 text-[15px] font-semibold text-ink">Remove</button>
+      </div>
+
       <section className="mx-3 mt-3">
         <h2 className="text-[14px] font-semibold text-ink">Recent activity</h2>
         {acts.length ? <div className="mt-1">{acts.slice(0, 15).map((a) => <ActivityRow key={a.sig + a.kind} a={a} unit={unit} />)}</div> : <p className="mt-1 text-[12.5px] text-dim">{activity ? "No swaps, adds or removes found for this pool." : "Loading activity…"}</p>}
       </section>
-
-      <div className="fixed inset-x-0 above-dock z-30 px-3 md:static md:mt-4">
-        <div className="mx-auto grid max-w-[880px] grid-cols-2 gap-2 rounded-2xl bg-bg/90 py-2 backdrop-blur md:bg-transparent">
-          <button onClick={() => setSheet("add")} className="btn btn-lime h-12 rounded-full text-[15px] font-semibold">Add liquidity</button>
-          <button onClick={() => setSheet("remove")} className="h-12 rounded-full bg-surface-3 text-[15px] font-semibold text-ink">Remove</button>
-        </div>
-      </div>
-      <div className="h-16 md:hidden" />
       <AddSheet p={p} r={r} open={sheet === "add"} onClose={() => setSheet(null)} onDone={() => reload(true)} />
       <RemoveSheet p={p} r={r} lp={lp} open={sheet === "remove"} onClose={() => setSheet(null)} onDone={() => reload(true)} />
       <TxModal tx={v.tx} onClose={v.closeTx} />

@@ -18,7 +18,7 @@ export default function EarnPage() {
   }).filter((x) => x.vs || user?.[x.p.id]?.vault);
   const mine = rows.reduce((t, r) => t + r.mineUsd, 0);
   return (
-    <div className="mx-auto w-full max-w-[880px] pb-dock">
+    <div className="mx-auto w-full max-w-[1160px] pb-dock">
       <EarnNav />
       <div className="flex items-start justify-between gap-3 px-3 pt-3">
         <div>

@@ -22,7 +22,7 @@ export default function FarmsPage() {
   const total = by.reduce((a, b) => a + b, 0);
   const pending = rows.reduce((t, r) => t + r.pending, 0);
   return (
-    <div className="mx-auto w-full max-w-[880px] pb-dock">
+    <div className="mx-auto w-full max-w-[1160px] pb-dock">
       <EarnNav />
       <div className="flex items-start justify-between gap-3 px-3 pt-3">
         <div>

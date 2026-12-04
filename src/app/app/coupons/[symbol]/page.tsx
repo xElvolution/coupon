@@ -55,10 +55,10 @@ export default function CouponPage() {
   const held = Number(w.coupons) / 1e8;
   const lpShare = s && s.supply > 0 ? Number(w.lp) / 1e8 / s.supply : 0;
   const maturity = useMemo(() => (m?.maturity ? new Date(m.maturity * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null), [m?.maturity]);
-  if (!m) return <div className="mx-auto max-w-[880px] px-3 py-10"><Note>{data ? "No coupon for this market." : "Loading coupon…"} <Link className="font-semibold text-lime" href="/app/coupons">All coupons</Link></Note></div>;
+  if (!m) return <div className="mx-auto max-w-[1160px] px-3 py-10"><Note>{data ? "No coupon for this market." : "Loading coupon…"} <Link className="font-semibold text-lime" href="/app/coupons">All coupons</Link></Note></div>;
   const under = m.under;
   return (
-    <div className="mx-auto w-full max-w-[880px] pb-dock">
+    <div className="mx-auto w-full max-w-[1160px] pb-dock">
       <div className="flex items-center gap-2 px-3 pt-3">
         <Link href="/app/coupons" aria-label="Back to coupons" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-dim hover:text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></Link>
         <TokenDot m={marketOf(m)} size={30} badge="d" />
@@ -72,7 +72,7 @@ export default function CouponPage() {
         <Stat k="Price" v={usd(q.price, 4)} sub="per coupon" />
         <Stat k="Implied yield" v={fmtApy(q.apy)} tone={q.apy != null ? (q.apy < 0 ? "down" : "up") : undefined} />
         <Stat k="Pays in" v={fmtDays(q.paysInDays)} sub={q.nextInDays != null ? `next in ${q.nextInDays}d` : undefined} />
-        <Stat k="Expected payouts" v={usd(q.face, 4)} sub="per coupon" />
+        <Stat k="Posted on chain" v={usd(q.face, 4)} sub="per coupon" />
         <Stat k="Discount" v={q.price && q.face ? `${(((q.face - q.price) / q.face) * 100).toFixed(2)}%` : DASH} sub="to payouts" />
         <Stat k="Pool liquidity" v={s && q.termPrice ? usd(s.ru + s.rd * q.termPrice, 0) : DASH} />
       </div>
@@ -101,8 +101,8 @@ export default function CouponPage() {
                   <span className="fig text-ink">{usd(p.usd, 4)}</span>
                 </div>
               ))}
-              <KV k="Total per coupon (projected today)" v={usd(m.terms.face, 4)} accent />
-              {s && Math.abs(s.face - m.terms.face) > 1e-4 && <p className="py-2 text-[11px] leading-relaxed text-faint">The pool prices against {usd(s.face, 4)}, last posted on chain by the keeper. It reposts when the projection moves more than 0.5% or a payout date passes.</p>}
+              <KV k="Projected today" v={usd(m.terms.face, 4)} accent />
+              {s && Math.abs(s.face - m.terms.face) > 1e-4 && <p className="py-2 text-[11px] leading-relaxed text-faint">Posted on chain is the payout figure the pool prices against. Projected today is the latest dividend estimate. The keeper reposts on chain when they differ by more than 0.5% or a payout date passes.</p>}
             </div>
           ) : <p className="py-2 text-[12.5px] text-dim">No dividends projected before maturity.</p>}
         </section>

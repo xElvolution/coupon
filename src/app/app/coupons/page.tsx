@@ -20,7 +20,7 @@ export default function CouponsPage() {
   const best = live.reduce<number | null>((m, r) => (r.q.termApy != null && (m == null || r.q.termApy > m) ? r.q.termApy : m), null);
   const sortBtn = (k: S, l: string, cls = "") => <button onClick={() => setS(k)} className={`${cls} ${s === k ? "text-ink" : "text-faint hover:text-dim"}`}>{l}{s === k ? " ↓" : ""}</button>;
   return (
-    <div className="mx-auto w-full max-w-[880px] pb-dock">
+    <div className="mx-auto w-full max-w-[1160px] pb-dock">
       <EarnNav />
       <div className="flex items-start justify-between gap-3 px-3 pt-3">
         <div>
