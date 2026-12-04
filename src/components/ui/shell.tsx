@@ -104,7 +104,7 @@ export function AccountCard({
     <div className="flex h-full flex-col rounded-[22px] bg-surface p-4" style={{ width: 168, minHeight: 132 }}>
       <div className="flex items-center gap-2">
         {logo && <Logo symbol={logo} size={28} />}
-        {!logo && <span className="grid h-7 w-7 place-items-center rounded-lg bg-surface-3 text-[11px] font-semibold text-ink">{name.slice(0, 1)}</span>}
+        {!logo && <span data-fallback="logo" className="grid h-7 w-7 place-items-center rounded-lg bg-surface-3 text-[11px] font-semibold text-ink">{name.slice(0, 1)}</span>}
         <div className="truncate text-[13px] font-semibold text-ink">{name}</div>
       </div>
       <div className="fig mt-3 text-[22px] font-semibold leading-none tracking-[-0.03em] text-ink">{amount}</div>

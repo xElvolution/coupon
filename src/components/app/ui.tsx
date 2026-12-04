@@ -30,6 +30,7 @@ export function PageHead({ kicker, title, accent, sub, right }: { kicker: string
 }
 
 import { TOKEN_LOGOS } from "@/lib/token-logos";
+import { Logo } from "@/components/perps/parts";
 const LOGOS = new Set(Object.keys(TOKEN_LOGOS));
 
 /** Official xStock logo (public/tokens, from each mint's metadata), with a small p or d badge for the split tokens. */
@@ -41,10 +42,7 @@ export function TokenDot({ m, size = 36, badge }: { m: Pick<MarketSnapshot, "x" 
         // eslint-disable-next-line @next/next/no-img-element
         <img src={TOKEN_LOGOS[m.x]} alt={m.x} width={size} height={size} className="rounded-full border border-line-2" style={{ width: size, height: size }} />
       ) : (
-        <span className="relative inline-flex h-full w-full items-center justify-center rounded-full border border-line-2 bg-surface-2 text-[10px] font-semibold text-ink">
-          <span className="absolute inset-[3px] rounded-full opacity-35" style={{ background: m.hue }} />
-          <span className="relative num">{m.under.slice(0, 4)}</span>
-        </span>
+        <Logo symbol={m.x} size={size} />
       )}
       {badge && (
         <span

@@ -591,7 +591,7 @@ html.light .lp-hdr .lp-pill { background: #ece6d6; color: #0c0c0b; }
 .lp-rule { border-color: var(--lp-line); }
 /* header: thin, near-black glass in both themes */
 .lp-hdr { background: linear-gradient(to bottom, rgba(10,10,9,0.72), rgba(10,10,9,0.0)); }
-.lp-hdr.lp-hdr-solid { background: rgba(12,12,11,0.86); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); box-shadow: 0 1px 0 rgba(236,230,214,0.08); }
+.lp-hdr.lp-hdr-solid { background: rgba(12,12,11,0.97); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); box-shadow: 0 1px 0 rgba(236,230,214,0.08); }
 .lp-hdr-links .lp-link { color: rgba(236,230,214,0.74); } .lp-hdr-links .lp-link:hover { color: #ece6d6; }
 .lp-hdr-btn { background: rgba(236,230,214,0.08); border: 1px solid rgba(236,230,214,0.16); color: #ece6d6; }
 /* hero */
@@ -627,10 +627,28 @@ html.light .lp-grain { opacity: 0.09; mix-blend-mode: multiply; }
 .lp-kept h2.display em, .lp-kept h2 em.text-lime { color: var(--lp-mute); font-style: normal; }
 html.light .lp-kept h2.display em { color: #8a8476; }
 .lp-kept .micro.text-lime { color: var(--lp-dim); letter-spacing: 0.16em; }
-.lp-kept section { padding-top: 5rem; }
-@media (min-width: 640px) { .lp-kept section { padding-top: 7rem; } }
+.lp-kept section { padding-top: 4.5rem; padding-bottom: 0; }
+@media (min-width: 640px) { .lp-kept section { padding-top: 6rem; } }
 .lp .coupon-hero { box-shadow: 0 0 0 1px rgba(236,230,214,0.07), 0 30px 60px -30px rgba(0,0,0,0.8); }
 /* tap targets that the phone compaction must not shrink */
 .lp-h52 { height: 52px; } .lp-h44 { height: 44px; }
 .hdr-btn, .lp-hdr-btn { width: 44px; height: 44px; }
 .lp-arrow { width: 44px; height: 44px; }
+.lp section[id] { scroll-margin-top: 68px; }
+.lp-kept #markets { padding-top: 3.5rem; } @media (min-width: 640px) { .lp-kept #markets { padding-top: 4.75rem; } }
+/* predict compact cards, locked colours */
+.pm-card { background: #1f1f1e; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); }
+.pm-t { color: rgba(255,255,255,0.92); } .pm-s { color: rgba(255,255,255,0.62); }
+.pm-pct { color: #c8f560; } .pm-track { background: rgba(255,255,255,0.1); } .pm-bar { background: #c8f560; }
+.pm-hold { background: rgba(200,245,96,0.14); color: #c8f560; }
+html.light .pm-card { background: #ffffff; box-shadow: 0 0 0 1px rgba(18,18,17,0.06), 0 10px 24px -18px rgba(20,20,10,0.35); }
+html.light .pm-t { color: #161615; } html.light .pm-s { color: #5a5a54; }
+html.light .pm-pct { color: #3d6b00; } html.light .pm-track { background: #ecebe6; } html.light .pm-bar { background: #8fc21f; }
+html.light .pm-hold { background: #eef7d6; color: #3d6b00; }
+
+/* segmented control, locked */
+.q-seg { background: #262624; } .q-seg-thumb { background: #f4f3ee; } .q-seg-on { color: #161615; } .q-seg-off { color: rgba(255,255,255,0.66); }
+html.light .q-seg { background: #e7e6e1; } html.light .q-seg-thumb { background: #161615; } html.light .q-seg-on { color: #ffffff; } html.light .q-seg-off { color: #5a5a54; }
+/* fixed CTA block on studio pages: room so the last row never sits under it */
+.q-cta-room { height: calc(150px + env(safe-area-inset-bottom)); margin-bottom: -7rem; }
+@media (min-width: 768px) { .q-cta-room { height: 1.5rem; margin-bottom: 0; } }

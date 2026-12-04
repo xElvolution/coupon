@@ -5,7 +5,7 @@ import { useUniverse } from "@/components/ui/useUniverse";
 import { upcoming } from "@/components/dividends/parts";
 import { Logo, fmtPx } from "@/components/perps/parts";
 import { Rosette } from "@/components/Guilloche";
-import { useWalletModal } from "@/lib/wallet";
+import { useWallet, useWalletModal } from "@/lib/wallet";
 import FlatIcon from "@/components/v3/FlatIcon";
 
 const KEY = "coupon.onboarded";
@@ -121,9 +121,17 @@ export default function Onboarding() {
   const [n, setN] = useState(0);
   const dir = useRef(1);
   const { setVisible } = useWalletModal();
+  const { authReady: privyReady, authed } = useWallet();
+  // if the sign-in service never loads, nobody can be signed in, so treat the visitor as signed out
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => { if (privyReady) return; const t = setTimeout(() => setGaveUp(true), 6000); return () => clearTimeout(t); }, [privyReady]);
+  const authReady = privyReady || gaveUp;
+  // only signed-out visitors see it; a signed-in user never does, even with storage cleared
   useEffect(() => {
+    if (!authReady) return;
+    if (authed) { setOpen(false); try { localStorage.setItem(KEY, "1"); } catch { /* storage blocked */ } return; }
     try { if (!localStorage.getItem(KEY) || new URLSearchParams(location.search).get("onboarding") === "1") setOpen(true); } catch { /* storage blocked */ }
-  }, []);
+  }, [authReady, authed]);
   const done = () => { try { localStorage.setItem(KEY, "1"); } catch { /* storage blocked */ } setOpen(false); };
   const go = (k: number) => { dir.current = k >= n ? 1 : -1; setN(Math.max(0, Math.min(2, k))); };
   const next = () => (n < 2 ? go(n + 1) : done());

@@ -115,7 +115,7 @@ function ImageCard({ img, eyebrow, title, body, href, cta, className = "", sizes
 
 export function Benefits() {
   return (
-    <section id="how" className="mx-auto max-w-7xl scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-28">
+    <section id="how" className="mx-auto max-w-7xl scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-24">
       <div className="rv mx-auto max-w-3xl text-center">
         <h2 className="lp-h2">One balance.<br /><span className="lp-mute">Every market, any hour.</span></h2>
         <p className="lp-dim mx-auto mt-4 max-w-md text-[16px] leading-relaxed">Hold USDC, trade anything, get paid for holding.</p>
@@ -149,7 +149,7 @@ export function ProofRow() {
   const spy = assets.find((a) => a.symbol === "SPYx");
   const open = markets ? markets.filter((m) => !m.resolved && m.endTs * 1000 > Date.now()).length : null;
   return (
-    <section className="mx-auto max-w-7xl px-5 pt-20 sm:px-8 sm:pt-28" aria-label="Live numbers">
+    <section className="mx-auto max-w-7xl px-5 pt-20 sm:px-8 sm:pt-24" aria-label="Live numbers">
       <div className="rv flex items-center gap-2">
         <span className="lp-live-dot h-2 w-2 rounded-full" aria-hidden />
         <span className="lp-eyebrow-plain">Live right now</span>
@@ -202,7 +202,7 @@ function Receipt() {
 /* ---------------- statement + bento ---------------- */
 export function Statement() {
   return (
-    <section id="split" className="mx-auto max-w-7xl scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-28">
+    <section id="split" className="mx-auto max-w-7xl scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-24">
       <h2 className="rv lp-h2 max-w-4xl">Split a stock in two. <span className="lp-mute">Keep the share, sell the income, or buy someone else&apos;s below fair value.</span></h2>
       <div className="mt-10 grid gap-3 sm:grid-cols-3 sm:gap-4">
         <ImageCard className="sm:col-span-2" sizes="(max-width: 640px) 100vw, 66vw" img="bento-split" eyebrow="Split" title={["One stock,", "two tickets."]} body="The share keeps the price. The coupon collects the next 12 months of dividends." href="/app/split" cta="Split a stock" />
@@ -231,7 +231,7 @@ export function Statement() {
 /* ---------------- footer ---------------- */
 export function GiantFooter() {
   return (
-    <footer className="relative mt-16 overflow-hidden pb-6 pt-12 sm:mt-24">
+    <footer className="relative overflow-hidden pb-6 pt-[4.5rem] sm:pt-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="rv flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
           <div>
