@@ -14,6 +14,7 @@ import { poolDefs, type PoolDef, type Reserves } from "@/lib/pools/core";
 import { FarmClient } from "@/lib/farm/sdk";
 import { FARM_DEPLOYMENT } from "@/lib/farm/deployment";
 import type { PoolsData, PoolStat, FarmStat, VaultStat, Activity } from "@/lib/pools/server";
+import type { MarketSnapshot } from "@/lib/types";
 import { solscanTxUrl } from "@/lib/network";
 
 export type { PoolsData, PoolStat, FarmStat, VaultStat, Activity };
@@ -36,7 +37,16 @@ export const usd = (n: number | null | undefined, d?: number) => {
   if (a >= 1e6) return `${n < 0 ? "-" : ""}$${(a / 1e6).toFixed(2)}M`;
   return `${n < 0 ? "-" : ""}$${a.toLocaleString("en-US", { minimumFractionDigits: dd, maximumFractionDigits: dd })}`;
 };
-export const amt = (n: number | null | undefined, d = 4) => (n == null || !isFinite(n) ? DASH : n.toLocaleString("en-US", { maximumFractionDigits: d }));
+export const amt = (n: number | null | undefined, d = 4) => {
+  if (n == null || !isFinite(n)) return DASH;
+  if (n === 0) return "0";
+  let s = n.toLocaleString("en-US", { maximumFractionDigits: d });
+  if (Number(s.replace(/,/g, "")) !== 0) return s;
+  let dd = Math.max(d, 1);
+  while (dd < 8 && Number(n.toFixed(dd)) === 0) dd++;
+  if (Number(n.toFixed(Math.min(dd, 8))) === 0) return n < 0 ? ">-0.00000001" : "<0.00000001";
+  return n.toLocaleString("en-US", { maximumFractionDigits: dd });
+};
 export const spAmt = (n: number | null | undefined, d = 4) => {
   if (n == null || !isFinite(n)) return DASH;
   const s = n.toFixed(d);
@@ -228,6 +238,54 @@ export function PSheet({ open, onClose, title, children }: { open: boolean; onCl
       )}
     </AnimatePresence>,
     el,
+  );
+}
+
+
+/** Live reference price for a share token: Jupiter xPrice when that is the feed, otherwise Pyth. */
+export function oraclePrice(m: MarketSnapshot | undefined | null): number | null {
+  if (!m) return null;
+  const pyth = m.pythX ?? m.equity;
+  const live = m.xPrice;
+  if (m.priceSource === "pyth" || m.priceSource === "pyth-onchain") return pyth ?? live ?? null;
+  return live ?? pyth ?? null;
+}
+
+/** Muted unless the pool mid is more than 2% from the oracle. */
+export function VsOracle({ price, oracle, className }: { price: number | null | undefined; oracle: number | null | undefined; className?: string }) {
+  if (price == null || oracle == null || !(oracle > 0)) return null;
+  const d = (price - oracle) / oracle;
+  const label = `${d > 0 ? "+" : ""}${(d * 100).toFixed(1)}%`;
+  const hot = Math.abs(d) > 0.02;
+  const tone = hot ? (d > 0 ? "text-up" : "text-down") : "text-faint";
+  return <div className={`text-[11.5px] leading-4 ${tone} ${className ?? ""}`}>vs oracle {label}</div>;
+}
+
+export type SheetVariant = "sheet" | "panel";
+
+/** Bottom sheet on mobile; inline form body for the desktop action column. */
+export function SheetOrPanel({ variant = "sheet", open, onClose, title, children }: { variant?: SheetVariant; open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
+  if (variant === "panel") return <div>{children}</div>;
+  return <PSheet open={open} onClose={onClose} title={title}>{children}</PSheet>;
+}
+
+export function PanelTabs({ items, value, onChange }: { items: readonly (readonly [string, string])[]; value: string; onChange: (v: string) => void }) {
+  const cols = items.length === 3 ? "grid-cols-3" : "grid-cols-2";
+  return (
+    <div role="tablist" className={`grid ${cols} gap-1 rounded-[12px] bg-surface-3 p-1`}>
+      {items.map(([k, l]) => (
+        <button key={k} type="button" role="tab" aria-selected={value === k} onClick={() => onChange(k)} className={`h-9 rounded-[10px] px-2 text-[13px] font-semibold ${value === k ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{l}</button>
+      ))}
+    </div>
+  );
+}
+
+/** Sticky right-hand action column on md+. Hidden on the approved mobile layout. */
+export function ActionPanel({ children }: { children: React.ReactNode }) {
+  return (
+    <aside className="hidden md:sticky md:top-20 md:block md:self-start">
+      <div className="space-y-3 rounded-[16px] border border-line bg-surface-2/40 p-3">{children}</div>
+    </aside>
   );
 }
 

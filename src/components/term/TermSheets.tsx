@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActionButton } from "@/components/app/ActionButton";
 import { TokenDot } from "@/components/app/ui";
 import { curve, YEAR_S, type TermPoolState } from "@/lib/term/core";
-import { PSheet, AmountInput, KV, Chip, amt, usd, raw, marketOf, Note } from "@/components/pools/kit";
+import { SheetOrPanel, AmountInput, KV, Chip, amt, usd, raw, marketOf, Note, type SheetVariant } from "@/components/pools/kit";
 import { useTermWallet } from "./useTerm";
 import { fmtApy, fmtDays } from "./CouponTerm";
 
@@ -15,13 +15,14 @@ const SLIPS = [50, 100, 200];
 const days = (s: TermPoolState) => Math.max(0, Math.ceil((s.payoutTs - Date.now() / 1000) / 86400));
 const label = (under: string) => `${under} coupon`;
 
-export function TradeSheet({ symbol, under, s, mode, open, onClose, onDone }: { symbol: string; under: string; s: TermPoolState; mode: "buy" | "sell"; open: boolean; onClose: () => void; onDone: () => void }) {
+export function TradeSheet({ symbol, under, s, mode, open, onClose, onDone, variant = "sheet" }: { symbol: string; under: string; s: TermPoolState; mode: "buy" | "sell"; open: boolean; onClose: () => void; onDone: () => void; variant?: SheetVariant }) {
   const w = useTermWallet(symbol);
   const { v, tc, m } = w;
   const [val, setVal] = useState("");
   const [slip, setSlip] = useState(100);
   const [review, setReview] = useState(false);
-  useEffect(() => { if (!open) { setReview(false); setVal(""); } }, [open]);
+  const reset = () => { setReview(false); setVal(""); };
+  useEffect(() => { if (!open) reset(); }, [open]);
   const c = useMemo(() => curve(s), [s]);
   const couponBal = Number(w.coupons) / 1e8, usdcBal = Number(w.usdc) / 1e6;
   const n = Number(val);
@@ -50,7 +51,7 @@ export function TradeSheet({ symbol, under, s, mode, open, onClose, onDone }: { 
         ? [["Coupons sold", amt(q.coupons)], ["USDC received", usd(q.usdc)], ["Price per coupon", usd(q.avg, 4)], ["Payouts given up", usd(payouts)], ["Pays in", fmtDays(days(s))]]
         : [["Coupons bought", amt(q.coupons)], ["USDC paid", usd(q.usdc)], ["Price per coupon", usd(q.avg, 4)], ["Fixed yield locked", fmtApy(q.apy)], ["Expected payouts", usd(payouts)], ["Pays in", fmtDays(days(s))]],
     }));
-    if (sig) { onClose(); onDone(); }
+    if (sig) { reset(); onClose(); onDone(); }
   };
   const mk = marketOf({ symbol, under });
   const title = mode === "buy" ? (review ? "Confirm fixed yield" : `Lock a fixed yield · ${under}`) : (review ? "Confirm early cash out" : `Cash out early · ${under}`);
@@ -65,7 +66,7 @@ export function TradeSheet({ symbol, under, s, mode, open, onClose, onDone }: { 
     </>
   );
   return (
-    <PSheet open={open} onClose={onClose} title={title}>
+    <SheetOrPanel variant={variant} open={open} onClose={onClose} title={title}>
       {!review ? (
         <div className="space-y-2">
           {mode === "sell"
@@ -104,16 +105,17 @@ export function TradeSheet({ symbol, under, s, mode, open, onClose, onDone }: { 
           </div>
         </div>
       )}
-    </PSheet>
+    </SheetOrPanel>
   );
 }
 
-export function TermAddSheet({ symbol, under, s, open, onClose, onDone }: { symbol: string; under: string; s: TermPoolState; open: boolean; onClose: () => void; onDone: () => void }) {
+export function TermAddSheet({ symbol, under, s, open, onClose, onDone, variant = "sheet" }: { symbol: string; under: string; s: TermPoolState; open: boolean; onClose: () => void; onDone: () => void; variant?: SheetVariant }) {
   const w = useTermWallet(symbol);
   const { v, tc, m } = w;
   const [val, setVal] = useState("");
   const [review, setReview] = useState(false);
-  useEffect(() => { if (!open) { setReview(false); setVal(""); } }, [open]);
+  const reset = () => { setReview(false); setVal(""); };
+  useEffect(() => { if (!open) reset(); }, [open]);
   const couponBal = Number(w.coupons) / 1e8, usdcBal = Number(w.usdc) / 1e6;
   const n = Number(val);
   const q = n > 0 && s.rd > 0 ? { coupons: n, usdc: Math.ceil(((n * s.ru) / s.rd) * 1e6) / 1e6, lp: (n * s.supply) / s.rd, share: n / (s.rd + n) } : null;
@@ -125,10 +127,10 @@ export function TermAddSheet({ symbol, under, s, open, onClose, onDone }: { symb
       action: "pool", symbol, badge: "d", title: "Liquidity added", sig: sg, at: Date.now(),
       lines: [["Pool", `${under} coupon fixed yield`], ["Coupons", amt(q.coupons)], ["USDC", usd(q.usdc)], ["LP received", amt(q.lp, 6)], ["Share of pool", `${(q.share * 100).toFixed(3)}%`]],
     }));
-    if (sig) { onClose(); onDone(); }
+    if (sig) { reset(); onClose(); onDone(); }
   };
   return (
-    <PSheet open={open} onClose={onClose} title={review ? "Confirm add liquidity" : `Add liquidity · ${under} fixed yield`}>
+    <SheetOrPanel variant={variant} open={open} onClose={onClose} title={review ? "Confirm add liquidity" : `Add liquidity · ${under} fixed yield`}>
       {!review ? (
         <div className="space-y-2">
           <AmountInput label="Coupons" value={val} onChange={setVal} unit={`${under}-D`} balance={couponBal} onMax={() => setVal(String(couponBal))} logo={<TokenDot m={marketOf({ symbol, under })} size={18} badge="d" />} />
@@ -154,16 +156,17 @@ export function TermAddSheet({ symbol, under, s, open, onClose, onDone }: { symb
           </div>
         </div>
       )}
-    </PSheet>
+    </SheetOrPanel>
   );
 }
 
-export function TermRemoveSheet({ symbol, under, s, open, onClose, onDone }: { symbol: string; under: string; s: TermPoolState; open: boolean; onClose: () => void; onDone: () => void }) {
+export function TermRemoveSheet({ symbol, under, s, open, onClose, onDone, variant = "sheet" }: { symbol: string; under: string; s: TermPoolState; open: boolean; onClose: () => void; onDone: () => void; variant?: SheetVariant }) {
   const w = useTermWallet(symbol);
   const { v, tc, m } = w;
   const [part, setPart] = useState(50);
   const [review, setReview] = useState(false);
-  useEffect(() => { if (!open) setReview(false); }, [open]);
+  const reset = () => setReview(false);
+  useEffect(() => { if (!open) reset(); }, [open]);
   const lp = w.lp;
   const take = (lp * BigInt(part)) / 100n;
   const f = s.supply > 0 ? Number(take) / 1e8 / s.supply : 0;
@@ -175,10 +178,10 @@ export function TermRemoveSheet({ symbol, under, s, open, onClose, onDone }: { s
       action: "pool", symbol, badge: "d", title: "Liquidity removed", sig: sg, at: Date.now(),
       lines: [["Pool", `${under} coupon fixed yield`], ["LP burned", amt(Number(take) / 1e8, 6)], ["Coupons", amt(q.coupons)], ["USDC", usd(q.usdc)], ...(q.x > 0 ? [[symbol, amt(q.x, 8)] as [string, string]] : [])],
     }));
-    if (sig) { onClose(); onDone(); }
+    if (sig) { reset(); onClose(); onDone(); }
   };
   return (
-    <PSheet open={open} onClose={onClose} title={review ? "Confirm remove liquidity" : `Remove liquidity · ${under} fixed yield`}>
+    <SheetOrPanel variant={variant} open={open} onClose={onClose} title={review ? "Confirm remove liquidity" : `Remove liquidity · ${under} fixed yield`}>
       {!review ? (
         <div className="space-y-3">
           <div className="rounded-[14px] bg-surface-2 px-3 py-3">
@@ -209,6 +212,6 @@ export function TermRemoveSheet({ symbol, under, s, open, onClose, onDone }: { s
           </div>
         </div>
       )}
-    </PSheet>
+    </SheetOrPanel>
   );
 }

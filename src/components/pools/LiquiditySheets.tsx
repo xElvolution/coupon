@@ -6,11 +6,11 @@ import { ActionButton } from "@/components/app/ActionButton";
 import { TokenDot } from "@/components/app/ui";
 import { useVault } from "@/components/useVault";
 import { quoteAdd, quoteRemove, tokenForUsdc, withSlip, type PoolDef, type Reserves } from "@/lib/pools/core";
-import { PSheet, AmountInput, KV, Chip, amt, usd, pct, raw, marketOf, Note } from "./kit";
+import { SheetOrPanel, AmountInput, KV, Chip, amt, usd, pct, raw, marketOf, Note, type SheetVariant } from "./kit";
 
 const SLIPS = [50, 100, 200];
 
-export function AddSheet({ p, r, open, onClose, onDone }: { p: PoolDef; r: Reserves | null; open: boolean; onClose: () => void; onDone: () => void }) {
+export function AddSheet({ p, r, open, onClose, onDone, variant = "sheet" }: { p: PoolDef; r: Reserves | null; open: boolean; onClose: () => void; onDone: () => void; variant?: SheetVariant }) {
   const v = useVault();
   const pos = v.positions[p.symbol];
   const tokBal = pos ? Number(p.side === "d" ? pos.d : pos.p) / 1e8 : 0;
@@ -19,7 +19,8 @@ export function AddSheet({ p, r, open, onClose, onDone }: { p: PoolDef; r: Reser
   const [usdc, setUsdc] = useState("");
   const [slip, setSlip] = useState(100);
   const [review, setReview] = useState(false);
-  useEffect(() => { if (!open) { setReview(false); setTok(""); setUsdc(""); } }, [open]);
+  const reset = () => { setReview(false); setTok(""); setUsdc(""); };
+  useEffect(() => { if (!open) reset(); }, [open]);
   const price = r && r.token > 0n ? Number(r.usdc) / 1e6 / (Number(r.token) / 1e8) : null;
   const onTok = (s: string) => { setTok(s); const n = Number(s); setUsdc(price && n > 0 ? (n * price).toFixed(6).replace(/\.?0+$/, "") : ""); };
   const onUsdc = (s: string) => { setUsdc(s); const n = Number(s); setTok(r && n > 0 ? (Number(tokenForUsdc(raw(n, 6), r)) / 1e8).toString() : ""); };
@@ -33,10 +34,10 @@ export function AddSheet({ p, r, open, onClose, onDone }: { p: PoolDef; r: Reser
       action: "pool", symbol: p.symbol, badge: p.side, title: "Liquidity added", sig: s, at: Date.now(),
       lines: [["Pool", p.pair], [p.label, amt(Number(q.tokenIn) / 1e8)], ["USDC", usd(Number(q.usdcIn) / 1e6)], ["Share of pool", pct(q.share, 3)], ["LP received", amt(Number(q.lp) / 1e8, 6)]],
     }));
-    if (sig) { onClose(); onDone(); }
+    if (sig) { reset(); onClose(); onDone(); }
   };
   return (
-    <PSheet open={open} onClose={onClose} title={review ? "Confirm add liquidity" : `Add liquidity · ${p.under}/USDC`}>
+    <SheetOrPanel variant={variant} open={open} onClose={onClose} title={review ? "Confirm add liquidity" : `Add liquidity · ${p.under}/USDC`}>
       {!review ? (
         <div className="space-y-2">
           <AmountInput label={p.label} value={tok} onChange={onTok} unit={p.side === "d" ? `${p.under}-D` : `${p.under}-P`} balance={tokBal} onMax={() => onTok(String(tokBal))} logo={<TokenDot m={m} size={18} badge={p.side} />} />
@@ -68,16 +69,17 @@ export function AddSheet({ p, r, open, onClose, onDone }: { p: PoolDef; r: Reser
           </div>
         </div>
       )}
-    </PSheet>
+    </SheetOrPanel>
   );
 }
 
-export function RemoveSheet({ p, r, lp, open, onClose, onDone }: { p: PoolDef; r: Reserves | null; lp: bigint; open: boolean; onClose: () => void; onDone: () => void }) {
+export function RemoveSheet({ p, r, lp, open, onClose, onDone, variant = "sheet" }: { p: PoolDef; r: Reserves | null; lp: bigint; open: boolean; onClose: () => void; onDone: () => void; variant?: SheetVariant }) {
   const v = useVault();
   const [part, setPart] = useState(50);
   const [slip, setSlip] = useState(100);
   const [review, setReview] = useState(false);
-  useEffect(() => { if (!open) setReview(false); }, [open]);
+  const reset = () => setReview(false);
+  useEffect(() => { if (!open) reset(); }, [open]);
   const take = (lp * BigInt(part)) / 100n;
   const q = r ? quoteRemove(take, r) : null;
   const go = async () => {
@@ -87,10 +89,10 @@ export function RemoveSheet({ p, r, lp, open, onClose, onDone }: { p: PoolDef; r
       action: "pool", symbol: p.symbol, badge: p.side, title: "Liquidity removed", sig: s, at: Date.now(),
       lines: [["Pool", p.pair], ["LP burned", amt(Number(take) / 1e8, 6)], [p.label, amt(Number(q.tokenOut) / 1e8)], ["USDC", usd(Number(q.usdcOut) / 1e6)]],
     }));
-    if (sig) { onClose(); onDone(); }
+    if (sig) { reset(); onClose(); onDone(); }
   };
   return (
-    <PSheet open={open} onClose={onClose} title={review ? "Confirm remove liquidity" : `Remove liquidity · ${p.under}/USDC`}>
+    <SheetOrPanel variant={variant} open={open} onClose={onClose} title={review ? "Confirm remove liquidity" : `Remove liquidity · ${p.under}/USDC`}>
       {!review ? (
         <div className="space-y-3">
           <div className="rounded-[14px] bg-surface-2 px-3 py-3">
@@ -121,6 +123,6 @@ export function RemoveSheet({ p, r, lp, open, onClose, onDone }: { p: PoolDef; r
           </div>
         </div>
       )}
-    </PSheet>
+    </SheetOrPanel>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { usePools, EarnNav, PairLogo, PairName, Chip, Stat, usd, feeAprCls, feeAprLabel, DASH, Note } from "@/components/pools/kit";
+import { usePools, EarnNav, PairLogo, PairName, Chip, Stat, usd, feeAprCls, feeAprLabel, DASH, Note, VsOracle, oraclePrice } from "@/components/pools/kit";
+import { useMarkets } from "@/components/useMarkets";
 import { HowItWorks } from "@/components/pools/HowItWorks";
 import { lpValue, priceOf } from "@/lib/pools/core";
 import { CouponTerm } from "@/components/term/CouponTerm";
@@ -11,6 +12,7 @@ type S = "tvl" | "vol" | "apr";
 
 export default function PoolsPage() {
   const { defs, stat, reserves, user, data } = usePools();
+  const { get } = useMarkets();
   const [f, setF] = useState<F>("all");
   const [s, setS] = useState<S>("tvl");
   const rows = useMemo(() => defs.map((p) => {
@@ -61,7 +63,10 @@ export default function PoolsPage() {
               <span className="block truncate text-[11.5px] leading-4 text-dim">{mine > 0 ? <span className="text-lime">You: {usd(mineUsd)}</span> : p.side === "d" ? <CouponTerm symbol={p.symbol} short /> : `${p.name} share`}</span>
             </span>
           </span>
-          <span className="fig hidden text-right text-[13.5px] font-medium text-ink md:block">{price != null ? usd(price, price < 10 ? 4 : 2) : DASH}</span>
+          <span className="hidden text-right md:block">
+            <span className="fig block text-[13.5px] font-medium text-ink">{price != null ? usd(price, price < 10 ? 4 : 2) : DASH}</span>
+            {p.side === "p" ? <VsOracle price={price} oracle={oraclePrice(get(p.symbol))} /> : null}
+          </span>
           <span className="fig text-right text-[13.5px] font-medium text-ink">{usd(tvl, 0)}</span>
           <span className="fig hidden text-right text-[13.5px] text-dim md:block">{vol == null ? DASH : usd(vol, 0)}</span>
           <span className={`fig text-right text-[13.5px] font-medium ${feeAprCls(apr)}`}>{feeAprLabel(apr)}</span>

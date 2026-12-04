@@ -5,17 +5,18 @@ import { TokenDot } from "@/components/app/ui";
 import { useVault } from "@/components/useVault";
 import { quoteRemove, quoteZap, withSlip, type PoolDef, type Reserves } from "@/lib/pools/core";
 import type { FarmClient, VaultState, VaultPos } from "@/lib/farm/sdk";
-import { PSheet, AmountInput, KV, Chip, amt, usd, raw, marketOf, Note } from "./kit";
+import { SheetOrPanel, AmountInput, KV, Chip, amt, usd, raw, marketOf, Note, type SheetVariant } from "./kit";
 
 const SLIPS = [50, 100, 200];
 
-export function DepositSheet({ p, fc, r, vs, open, onClose, onDone }: { p: PoolDef; fc: FarmClient | null; r: Reserves | null; vs: VaultState | null; open: boolean; onClose: () => void; onDone: () => void }) {
+export function DepositSheet({ p, fc, r, vs, open, onClose, onDone, variant = "sheet" }: { p: PoolDef; fc: FarmClient | null; r: Reserves | null; vs: VaultState | null; open: boolean; onClose: () => void; onDone: () => void; variant?: SheetVariant }) {
   const v = useVault();
   const [side, setSide] = useState<0 | 1>(0);
   const [val, setVal] = useState("");
   const [slip, setSlip] = useState(100);
   const [review, setReview] = useState(false);
-  useEffect(() => { if (!open) { setVal(""); setReview(false); } }, [open]);
+  const reset = () => { setVal(""); setReview(false); };
+  useEffect(() => { if (!open) reset(); }, [open]);
   const dec = side === 0 ? 6 : 8;
   const bal = side === 0 ? Number(v.usdc) / 1e6 : Number(v.positions[p.symbol]?.p ?? 0n) / 1e8;
   const a = raw(Number(val) || 0, dec);
@@ -30,10 +31,10 @@ export function DepositSheet({ p, fc, r, vs, open, onClose, onDone }: { p: PoolD
       action: "earn", symbol: p.symbol, badge: "p", title: "Deposited to vault", sig: s, at: Date.now(),
       lines: [["Vault", `${p.under} share / USDC`], ["Deposit", `${amt(Number(val))} ${unit}`], ["Zap", `swapped ${amt(Number(q.swap) / 10 ** dec)} ${unit}, added liquidity, staked`], ["Shares (est.)", amt(Number(shares) / 1e8, 6)]],
     }));
-    if (sig) { onClose(); onDone(); }
+    if (sig) { reset(); onClose(); onDone(); }
   };
   return (
-    <PSheet open={open} onClose={onClose} title={review ? "Confirm deposit" : `Deposit · ${p.under} share vault`}>
+    <SheetOrPanel variant={variant} open={open} onClose={onClose} title={review ? "Confirm deposit" : `Deposit · ${p.under} share vault`}>
       {!review ? (
         <div className="space-y-2.5">
           <div className="flex gap-1.5"><Chip on={side === 0} onClick={() => { setSide(0); setVal(""); }}>USDC</Chip><Chip on={side === 1} onClick={() => { setSide(1); setVal(""); }}>{p.under} share</Chip></div>
@@ -62,16 +63,17 @@ export function DepositSheet({ p, fc, r, vs, open, onClose, onDone }: { p: PoolD
           </div>
         </div>
       )}
-    </PSheet>
+    </SheetOrPanel>
   );
 }
 
-export function WithdrawSheet({ p, fc, r, vs, pos, open, onClose, onDone }: { p: PoolDef; fc: FarmClient | null; r: Reserves | null; vs: VaultState | null; pos: VaultPos | null; open: boolean; onClose: () => void; onDone: () => void }) {
+export function WithdrawSheet({ p, fc, r, vs, pos, open, onClose, onDone, variant = "sheet" }: { p: PoolDef; fc: FarmClient | null; r: Reserves | null; vs: VaultState | null; pos: VaultPos | null; open: boolean; onClose: () => void; onDone: () => void; variant?: SheetVariant }) {
   const v = useVault();
   const [part, setPart] = useState(100);
   const [slip, setSlip] = useState(100);
   const [review, setReview] = useState(false);
-  useEffect(() => { if (!open) setReview(false); }, [open]);
+  const reset = () => setReview(false);
+  useEffect(() => { if (!open) reset(); }, [open]);
   const have = pos?.shares ?? 0n;
   const shares = (have * BigInt(part)) / 100n;
   const lp = vs && vs.totalShares > 0n ? (shares * vs.totalLp) / vs.totalShares : 0n;
@@ -82,10 +84,10 @@ export function WithdrawSheet({ p, fc, r, vs, pos, open, onClose, onDone }: { p:
       action: "earn", symbol: p.symbol, badge: "p", title: "Withdrawn from vault", sig: s, at: Date.now(),
       lines: [["Shares burned", amt(Number(shares) / 1e8, 6)], [p.label, amt(Number(q.tokenOut) / 1e8)], ["USDC", usd(Number(q.usdcOut) / 1e6)]],
     }));
-    if (sig) { onClose(); onDone(); }
+    if (sig) { reset(); onClose(); onDone(); }
   };
   return (
-    <PSheet open={open} onClose={onClose} title={review ? "Confirm withdraw" : `Withdraw · ${p.under} share vault`}>
+    <SheetOrPanel variant={variant} open={open} onClose={onClose} title={review ? "Confirm withdraw" : `Withdraw · ${p.under} share vault`}>
       {!review ? (
         <div className="space-y-3">
           <div className="grid grid-cols-4 gap-1.5">{[25, 50, 75, 100].map((n) => <Chip key={n} on={part === n} onClick={() => setPart(n)}>{n === 100 ? "Max" : `${n}%`}</Chip>)}</div>
@@ -113,6 +115,6 @@ export function WithdrawSheet({ p, fc, r, vs, pos, open, onClose, onDone }: { p:
           </div>
         </div>
       )}
-    </PSheet>
+    </SheetOrPanel>
   );
 }

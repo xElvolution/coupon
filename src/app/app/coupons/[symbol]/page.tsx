@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Stat, KV, usd, amt, ago, DASH, Note, txUrl, marketOf } from "@/components/pools/kit";
+import { Stat, KV, usd, amt, ago, DASH, Note, txUrl, marketOf, ActionPanel, PanelTabs } from "@/components/pools/kit";
 import { HowItWorks } from "@/components/pools/HowItWorks";
 import { TokenDot, TxModal } from "@/components/app/ui";
 import { useCouponQuote, useTermActivity, useTermData, useTermWallet, type TermTrade } from "@/components/term/useTerm";
@@ -49,6 +49,7 @@ export default function CouponPage() {
   const w = useTermWallet(symbol);
   const acts = useTermActivity(symbol);
   const [sheet, setSheet] = useState<"buy" | "sell" | "add" | "remove" | null>(null);
+  const [tab, setTab] = useState<"buy" | "sell" | "add" | "remove">("buy");
   const m = q?.m;
   const s = m?.pool ?? null;
   const done = () => { reload(); w.refresh(); };
@@ -57,6 +58,40 @@ export default function CouponPage() {
   const maturity = useMemo(() => (m?.maturity ? new Date(m.maturity * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null), [m?.maturity]);
   if (!m) return <div className="mx-auto max-w-[1160px] px-3 py-10"><Note>{data ? "No coupon for this market." : "Loading coupon…"} <Link className="font-semibold text-lime" href="/app/coupons">All coupons</Link></Note></div>;
   const under = m.under;
+  const couponsCard = (actions: boolean) => (
+    <section className="rounded-[14px] border border-line px-3 py-2">
+      <div className="flex items-center justify-between"><h2 className="text-[14px] font-semibold text-ink">Your coupons</h2>{!w.v.owner && <span className="text-[11.5px] text-faint">Connect a wallet to see them</span>}</div>
+      <div className="divide-y divide-line">
+        <KV k="Held" v={amt(held)} />
+        <KV k="Value at pool price" v={q.price ? usd(held * q.price) : DASH} />
+        <KV k="Expected payouts" v={q.face ? usd(held * q.face) : DASH} accent />
+        <KV k="Fixed yield LP" v={s ? `${amt(Number(w.lp) / 1e8, 6)}${lpShare ? ` · ${(lpShare * 100).toFixed(2)}%` : ""}` : DASH} />
+      </div>
+      {actions && s && (
+        <div className="mt-2 grid grid-cols-2 gap-2 pb-1">
+          <button onClick={() => setSheet("add")} className="h-11 rounded-full bg-surface-3 text-[14px] font-semibold text-ink">Add liquidity</button>
+          <button onClick={() => setSheet("remove")} className="h-11 rounded-full bg-surface-3 text-[14px] font-semibold text-ink">Remove</button>
+        </div>
+      )}
+    </section>
+  );
+  const payout = () => (
+    <section className="rounded-[14px] border border-line px-3 py-2">
+      <h2 className="text-[14px] font-semibold text-ink">Payout schedule</h2>
+      {m.terms ? (
+        <div className="divide-y divide-line">
+          {m.terms.payouts.map((p) => (
+            <div key={p.at} className="flex items-center justify-between py-2 text-[13px]">
+              <span className="text-dim">{new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} <span className="text-[11px] text-faint">{p.kind}</span></span>
+              <span className="fig text-ink">{usd(p.usd, 4)}</span>
+            </div>
+          ))}
+          <KV k="Projected today" v={usd(m.terms.face, 4)} accent />
+          {s && Math.abs(s.face - m.terms.face) > 1e-4 && <p className="py-2 text-[11px] leading-relaxed text-faint">Posted on chain is the payout figure the pool prices against. Projected today is the latest dividend estimate. The keeper reposts on chain when they differ by more than 0.5% or a payout date passes.</p>}
+        </div>
+      ) : <p className="py-2 text-[12.5px] text-dim">No dividends projected before maturity.</p>}
+    </section>
+  );
   return (
     <div className="mx-auto w-full max-w-[1160px] pb-dock">
       <div className="flex items-center gap-2 px-3 pt-3">
@@ -68,84 +103,71 @@ export default function CouponPage() {
         </div>
         <HowItWorks topic="coupons" />
       </div>
-      <div className="mx-3 mt-3 grid grid-cols-3 gap-x-3 gap-y-2.5 rounded-[14px] bg-surface-2 px-3 py-2.5">
-        <Stat k="Price" v={usd(q.price, 4)} sub="per coupon" />
-        <Stat k="Implied yield" v={fmtApy(q.apy)} tone={q.apy != null ? (q.apy < 0 ? "down" : "up") : undefined} />
-        <Stat k="Pays in" v={fmtDays(q.paysInDays)} sub={q.nextInDays != null ? `next in ${q.nextInDays}d` : undefined} />
-        <Stat k="Posted on chain" v={usd(q.face, 4)} sub="per coupon" />
-        <Stat k="Discount" v={q.price && q.face ? `${(((q.face - q.price) / q.face) * 100).toFixed(2)}%` : DASH} sub="to payouts" />
-        <Stat k="Pool liquidity" v={s && q.termPrice ? usd(s.ru + s.rd * q.termPrice, 0) : DASH} />
-      </div>
-      {s && q.apy != null && q.face && q.price ? (
-        <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2">
-          <div className="flex items-center justify-between text-[12px]"><span className="font-semibold text-ink">Price converges to the payouts</span><a className="text-dim hover:text-ink" href={solscanAddrUrl(s.address)} target="_blank" rel="noreferrer">Pool account ↗</a></div>
-          <Convergence face={q.face} apy={q.apy} payoutTs={s.payoutTs} price={q.price} />
-        </section>
-      ) : (
-        <div className="mx-3 mt-3"><Note>{q.paysInDays == null ? `${under} has no dividend projected before this coupon matures, so there is nothing to price.` : "This coupon has no fixed yield pool yet."}</Note></div>
-      )}
-      {s && (
-        <div className="mx-3 mt-3 grid grid-cols-2 gap-2">
-          <button onClick={() => setSheet("buy")} className="btn btn-lime h-12 rounded-full text-[14.5px] font-semibold">Buy · lock {fmtApy(q.termApy)}</button>
-          <button onClick={() => setSheet("sell")} className="h-12 rounded-full bg-surface-3 text-[14.5px] font-semibold text-ink">Sell early</button>
-        </div>
-      )}
-      <div className="mt-3 grid gap-3 px-3 md:grid-cols-2">
-        <section className="rounded-[14px] border border-line px-3 py-2">
-          <h2 className="text-[14px] font-semibold text-ink">Payout schedule</h2>
-          {m.terms ? (
-            <div className="divide-y divide-line">
-              {m.terms.payouts.map((p) => (
-                <div key={p.at} className="flex items-center justify-between py-2 text-[13px]">
-                  <span className="text-dim">{new Date(p.at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} <span className="text-[11px] text-faint">{p.kind}</span></span>
-                  <span className="fig text-ink">{usd(p.usd, 4)}</span>
-                </div>
-              ))}
-              <KV k="Projected today" v={usd(m.terms.face, 4)} accent />
-              {s && Math.abs(s.face - m.terms.face) > 1e-4 && <p className="py-2 text-[11px] leading-relaxed text-faint">Posted on chain is the payout figure the pool prices against. Projected today is the latest dividend estimate. The keeper reposts on chain when they differ by more than 0.5% or a payout date passes.</p>}
-            </div>
-          ) : <p className="py-2 text-[12.5px] text-dim">No dividends projected before maturity.</p>}
-        </section>
-        <section className="rounded-[14px] border border-line px-3 py-2">
-          <div className="flex items-center justify-between"><h2 className="text-[14px] font-semibold text-ink">Your coupons</h2>{!w.v.owner && <span className="text-[11.5px] text-faint">Connect a wallet to see them</span>}</div>
-          <div className="divide-y divide-line">
-            <KV k="Held" v={amt(held)} />
-            <KV k="Value at pool price" v={q.price ? usd(held * q.price) : DASH} />
-            <KV k="Expected payouts" v={q.face ? usd(held * q.face) : DASH} accent />
-            <KV k="Fixed yield LP" v={s ? `${amt(Number(w.lp) / 1e8, 6)}${lpShare ? ` · ${(lpShare * 100).toFixed(2)}%` : ""}` : DASH} />
+      <div className="md:mx-3 md:mt-4 md:grid md:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] md:items-start md:gap-6">
+        <div className="min-w-0">
+          <div className="mx-3 mt-3 grid grid-cols-3 gap-x-3 gap-y-2.5 rounded-[14px] bg-surface-2 px-3 py-2.5 md:mx-0 md:mt-0">
+            <Stat k="Price" v={usd(q.price, 4)} sub="per coupon" />
+            <Stat k="Implied yield" v={fmtApy(q.apy)} tone={q.apy != null ? (q.apy < 0 ? "down" : "up") : undefined} />
+            <Stat k="Pays in" v={fmtDays(q.paysInDays)} sub={q.nextInDays != null ? `next in ${q.nextInDays}d` : undefined} />
+            <Stat k="Posted on chain" v={usd(q.face, 4)} sub="per coupon" />
+            <Stat k="Discount" v={q.price && q.face ? `${(((q.face - q.price) / q.face) * 100).toFixed(2)}%` : DASH} sub="to payouts" />
+            <Stat k="Pool liquidity" v={s && q.termPrice ? usd(s.ru + s.rd * q.termPrice, 0) : DASH} />
           </div>
+          {s && q.apy != null && q.face && q.price ? (
+            <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2 md:mx-0">
+              <div className="flex items-center justify-between text-[12px]"><span className="font-semibold text-ink">Price converges to the payouts</span><a className="text-dim hover:text-ink" href={solscanAddrUrl(s.address)} target="_blank" rel="noreferrer">Pool account ↗</a></div>
+              <Convergence face={q.face} apy={q.apy} payoutTs={s.payoutTs} price={q.price} />
+            </section>
+          ) : (
+            <div className="mx-3 mt-3 md:mx-0"><Note>{q.paysInDays == null ? `${under} has no dividend projected before this coupon matures, so there is nothing to price.` : "This coupon has no fixed yield pool yet."}</Note></div>
+          )}
           {s && (
-            <div className="mt-2 grid grid-cols-2 gap-2 pb-1">
-              <button onClick={() => setSheet("add")} className="h-11 rounded-full bg-surface-3 text-[14px] font-semibold text-ink">Add liquidity</button>
-              <button onClick={() => setSheet("remove")} className="h-11 rounded-full bg-surface-3 text-[14px] font-semibold text-ink">Remove</button>
+            <div className="mx-3 mt-3 grid grid-cols-2 gap-2 md:hidden">
+              <button onClick={() => setSheet("buy")} className="btn btn-lime h-12 rounded-full text-[14.5px] font-semibold">Buy · lock {fmtApy(q.termApy)}</button>
+              <button onClick={() => setSheet("sell")} className="h-12 rounded-full bg-surface-3 text-[14.5px] font-semibold text-ink">Sell early</button>
             </div>
           )}
-        </section>
-      </div>
-      {s && (
-        <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2">
-          <h2 className="text-[14px] font-semibold text-ink">Pool</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6">
-            <KV k="Coupons in pool" v={amt(s.rd, 4)} />
-            <KV k="USDC in pool" v={usd(s.ru)} />
-            <KV k="Volume (all time)" v={usd(s.volume)} />
-            <KV k="Trades" v={String(s.trades)} />
-            <KV k="Dividend income held for LPs" v={`${amt(s.incomeX, 8)} ${symbol}`} />
-            <KV k="Fee" v="0.30% to LPs" />
+          <div className="mt-3 grid gap-3 px-3 md:hidden">
+            {payout()}
+            {couponsCard(true)}
           </div>
-          {q.cpmmPrice != null && (
-            <p className="mt-1 pb-1 text-[11.5px] leading-relaxed text-faint">
-              The constant product {under}-D/USDC pool quotes {usd(q.cpmmPrice, 4)}, an implied yield of {fmtApy(q.cpmmApy)} over the same {fmtDays(q.paysInDays)}. It does not price the wait, so the two can differ. <Link className="font-semibold text-lime" href={`/app/pools/${symbol}-d`}>Open that pool</Link>
-            </p>
+          <div className="mx-3 mt-3 hidden md:mx-0 md:block">{payout()}</div>
+          {s && (
+            <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2 md:mx-0">
+              <h2 className="text-[14px] font-semibold text-ink">Pool</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-x-6">
+                <KV k="Coupons in pool" v={amt(s.rd, 4)} />
+                <KV k="USDC in pool" v={usd(s.ru)} />
+                <KV k="Volume (all time)" v={usd(s.volume)} />
+                <KV k="Trades" v={String(s.trades)} />
+                <KV k="Dividend income held for LPs" v={`${amt(s.incomeX, 8)} ${symbol}`} />
+                <KV k="Fee" v="0.30% to LPs" />
+              </div>
+              {q.cpmmPrice != null && (
+                <p className="mt-1 pb-1 text-[11.5px] leading-relaxed text-faint">
+                  The constant product {under}-D/USDC pool quotes {usd(q.cpmmPrice, 4)}, an implied yield of {fmtApy(q.cpmmApy)} over the same {fmtDays(q.paysInDays)}. It does not price the wait, so the two can differ. <Link className="font-semibold text-lime" href={`/app/pools/${symbol}-d`}>Open that pool</Link>
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
-      {s && (
-        <section className="mx-3 mt-3">
-          <h2 className="text-[14px] font-semibold text-ink">Activity</h2>
-          {acts == null ? <p className="mt-1 text-[12.5px] text-dim">Loading…</p> : acts.length ? <div className="mt-1">{acts.map((t, i) => <TradeRow key={`${t.sig}${i}`} t={t} under={under} />)}</div> : <p className="mt-1 text-[12.5px] text-dim">No trades yet.</p>}
-        </section>
-      )}
+          {s && (
+            <section className="mx-3 mt-3 md:mx-0">
+              <h2 className="text-[14px] font-semibold text-ink">Activity</h2>
+              {acts == null ? <p className="mt-1 text-[12.5px] text-dim">Loading…</p> : acts.length ? <div className="mt-1">{acts.map((t, i) => <TradeRow key={`${t.sig}${i}`} t={t} under={under} />)}</div> : <p className="mt-1 text-[12.5px] text-dim">No trades yet.</p>}
+            </section>
+          )}
+        </div>
+        {s && (
+          <ActionPanel>
+            <PanelTabs items={[["buy", "Buy"], ["sell", "Sell early"], ["add", "Add LP"], ["remove", "Remove"]]} value={tab} onChange={(k) => setTab(k as "buy" | "sell" | "add" | "remove")} />
+            {tab === "buy" && <TradeSheet symbol={symbol} under={under} s={s} mode="buy" variant="panel" open onClose={() => {}} onDone={done} />}
+            {tab === "sell" && <TradeSheet symbol={symbol} under={under} s={s} mode="sell" variant="panel" open onClose={() => {}} onDone={done} />}
+            {tab === "add" && <TermAddSheet symbol={symbol} under={under} s={s} variant="panel" open onClose={() => {}} onDone={done} />}
+            {tab === "remove" && <TermRemoveSheet symbol={symbol} under={under} s={s} variant="panel" open onClose={() => {}} onDone={done} />}
+            {couponsCard(false)}
+          </ActionPanel>
+        )}
+      </div>
       {s && <>
         <TradeSheet symbol={symbol} under={under} s={s} mode="buy" open={sheet === "buy"} onClose={() => setSheet(null)} onDone={done} />
         <TradeSheet symbol={symbol} under={under} s={s} mode="sell" open={sheet === "sell"} onClose={() => setSheet(null)} onDone={done} />
