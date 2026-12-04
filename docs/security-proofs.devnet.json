@@ -1,0 +1,197 @@
+{
+  "cluster": "devnet",
+  "generatedAt": "2026-12-04T10:03:59.661Z",
+  "tester": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+  "keeper": "4yqDp7bBhdcAoV1APLhYkoPVSJXL5DW4bALBVtSEj32X",
+  "programs": {
+    "farm": "GF92Y5n8YmRNboqhZpr5cLx9gq2516rdZETHP9QAefFP",
+    "earn": "EoPPTari2qAxrg2EZGDRWMie2UCBzKEKJvJwLM4ZqWpR",
+    "term": "9ySvwUnaS63yth22GucnB4fLYzr9KsAqugxP7SioeNG7"
+  },
+  "vault": {
+    "sharePriceBefore": 1.0000004925224018,
+    "sharePriceAfter": 1.0000328348267844,
+    "idleAfter": "3"
+  },
+  "note": "Steps are real devnet transactions on the upgraded programs. Attacks are simulateTransaction runs against the same live programs; each was rejected with the listed error.",
+  "steps": [
+    {
+      "step": "sweep 2.55 USDC perps fees measured since the last sweep (2026-12-04T08:23:09.000Z) into AAPLx-p",
+      "sig": "5zcWe54rMZvSJFZh4yYDCQMuptVJxUsxrtBHgXVdiK6nS8Y8xNmTs52DePgdr3HU3j7wPKfkdgud8SKwjvMJAXon",
+      "solscan": "https://solscan.io/tx/5zcWe54rMZvSJFZh4yYDCQMuptVJxUsxrtBHgXVdiK6nS8Y8xNmTs52DePgdr3HU3j7wPKfkdgud8SKwjvMJAXon?cluster=devnet",
+      "events": [
+        "event:sweep farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 funder=9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV usdc=2550000 source=1 total_staked=98919725 acc=790619448189"
+      ]
+    },
+    {
+      "step": "claim 0.000369 USDC streamed over ~90 s (the sweep pays out over 7 days, so a stake made just before it cannot take it)",
+      "sig": "25hmqDabsTVwjBJiKUUtUiqqdgtcLcg5hGVccfb7Ff6Yo7jPNR1Ann3Paigyn7bwviQusEhjsxVCLG6DqMvgfYPi",
+      "solscan": "https://solscan.io/tx/25hmqDabsTVwjBJiKUUtUiqqdgtcLcg5hGVccfb7Ff6Yo7jPNR1Ann3Paigyn7bwviQusEhjsxVCLG6DqMvgfYPi?cluster=devnet",
+      "events": [
+        "event:claim farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 usdc=369"
+      ],
+      "stream": {
+        "rewardRateUsdcPerDay": 0.364285,
+        "periodFinish": "2026-12-11T09:37:27.000Z",
+        "streamingUsdc": 2.549987,
+        "testerPendingRightAfterSweep": 0.000011
+      }
+    },
+    {
+      "step": "set_keeper: harvests signed by a dedicated keeper key 4yqDp7bBhdcAoV1APLhYkoPVSJXL5DW4bALBVtSEj32X",
+      "sig": "52x62mPT2UJm74qM2GrhrQjF6Mdb92nBeud71QAXfSqAtAkHtxb5RM5oC2xuaWJa1BuBzeHRoWahnuwpcx1guzL",
+      "solscan": "https://solscan.io/tx/52x62mPT2UJm74qM2GrhrQjF6Mdb92nBeud71QAXfSqAtAkHtxb5RM5oC2xuaWJa1BuBzeHRoWahnuwpcx1guzL?cluster=devnet",
+      "events": [
+        "event:vault_keeper vault=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx keeper=4yqDp7bBhdcAoV1APLhYkoPVSJXL5DW4bALBVtSEj32X"
+      ]
+    },
+    {
+      "step": "deposit 20 USDC into the AAPL share vault (deposit priced at NAV incl. pending rewards)",
+      "sig": "4sgtCw8FCuUGnTXTmnYdcm2AFVvrFEWZjR2sGt32TcxEgzyt4mgX9sjgGhkwwa5YRr7J9bKCwzwZ75EBLhBWS7pK",
+      "solscan": "https://solscan.io/tx/4sgtCw8FCuUGnTXTmnYdcm2AFVvrFEWZjR2sGt32TcxEgzyt4mgX9sjgGhkwwa5YRr7J9bKCwzwZ75EBLhBWS7pK?cluster=devnet",
+      "events": [
+        "event:swap side=buy d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx usdc_in=10014875 d_out=2932207 reserve_d=99931571147 reserve_usdc=340299613661",
+        "event:add_liquidity d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx d_in=2932207 usdc_in=9985122 lp=5410547",
+        "event:stake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx amount=5410547 staked=12182193 total_staked=104330272 pending=29",
+        "event:vault_deposit vault=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 side=0 amount=20000000 lp=5410547 shares=5410541 total_lp=12182193 total_shares=12182187"
+      ]
+    },
+    {
+      "step": "unstake 0.92148079 AAPLx-p LP (tester's direct farm stake; its pending carries)",
+      "sig": "24zN43unjmqn4eqanUKGWCrsKNWmSDnZQ688dLcSSjjKE2VqWRGaMxoQhW2DZkpn4YVQHW2QwwG2uQx6rziJG5HG",
+      "solscan": "https://solscan.io/tx/24zN43unjmqn4eqanUKGWCrsKNWmSDnZQ688dLcSSjjKE2VqWRGaMxoQhW2DZkpn4YVQHW2QwwG2uQx6rziJG5HG?cluster=devnet",
+      "signers": [
+        "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7"
+      ],
+      "events": [
+        "event:unstake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 amount=92148079 staked=0 total_staked=12182193 pending=4830"
+      ],
+      "at": "2026-12-04T10:00:38.000Z"
+    },
+    {
+      "step": "harvest by the keeper key (admin pays the fee): claim streamed USDC, zap with min_lp, restake",
+      "sig": "5TtFCoSY9meVXH8w1xUK2Du1TaNpvEBPW7Xi6vXSxSzkQ6kydSkY9p4LttDRRmaSiBzLpoN8T1wDNLPBoaEfTLRR",
+      "solscan": "https://solscan.io/tx/5TtFCoSY9meVXH8w1xUK2Du1TaNpvEBPW7Xi6vXSxSzkQ6kydSkY9p4LttDRRmaSiBzLpoN8T1wDNLPBoaEfTLRR?cluster=devnet",
+      "signers": [
+        "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+        "4yqDp7bBhdcAoV1APLhYkoPVSJXL5DW4bALBVtSEj32X"
+      ],
+      "events": [
+        "event:claim farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx usdc=1465",
+        "event:swap side=buy d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx usdc_in=733 d_out=214 reserve_d=99934503140 reserve_usdc=340309599516",
+        "event:add_liquidity d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx d_in=214 usdc_in=729 lp=394",
+        "event:stake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx amount=394 staked=12182587 total_staked=12182587 pending=0",
+        "event:vault_harvest vault=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx caller=4yqDp7bBhdcAoV1APLhYkoPVSJXL5DW4bALBVtSEj32X usdc=1465 fee=0 lp=394 total_lp=12182587 total_shares=12182187"
+      ],
+      "at": "2026-12-04T10:03:48.000Z",
+      "minLp": "381"
+    },
+    {
+      "step": "withdraw all 12182187 shares (pays the pro rata share of rewards not yet compounded)",
+      "sig": "4w99D2QiaTB7GLAxt86yqArfkNoTbSXmsKusnnxjKVzAEnETAEkj3PkNGUGXR5rvkHChrLSWhzjAab8iTamcTeDS",
+      "solscan": "https://solscan.io/tx/4w99D2QiaTB7GLAxt86yqArfkNoTbSXmsKusnnxjKVzAEnETAEkj3PkNGUGXR5rvkHChrLSWhzjAab8iTamcTeDS?cluster=devnet",
+      "signers": [
+        "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7"
+      ],
+      "events": [
+        "event:claim farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx usdc=12",
+        "event:unstake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx amount=12182587 staked=0 total_staked=0 pending=0",
+        "event:remove_liquidity d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx lp=12182587 d_out=6602264 usdc_out=22482865",
+        "event:vault_withdraw vault=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 shares=12182187 lp=12182587 token_out=6602264 usdc_out=22482880 reward=15 total_lp=0 total_shares=0"
+      ],
+      "at": "2026-12-04T10:03:52.000Z"
+    },
+    {
+      "step": "sell 0.1 coupon on the upgraded term program (canonical reserves pass)",
+      "sig": "5HLhhZmKnm9cvZZsqmhg5SoR8SSsHaWpCNhyee1c5KUCSCi2mkB9dcTG35NnhWm8kHmNx7kxfLk16XvyoaY1ky4a",
+      "solscan": "https://solscan.io/tx/5HLhhZmKnm9cvZZsqmhg5SoR8SSsHaWpCNhyee1c5KUCSCi2mkB9dcTG35NnhWm8kHmNx7kxfLk16XvyoaY1ky4a?cluster=devnet",
+      "signers": [
+        "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7"
+      ],
+      "events": [
+        "event:transfer d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm from=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 to=5vZ2TQGu3UZ9Lt86FEH8ft8jv13q7KxQLMhZZZv1tjR7 amount=10000000 m=1003802303058",
+        "event:term_swap side=sell d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 d_amt=10000000 usdc=60465 rate_e18=1035431074235367701 ln_rate_before=79362314339623607 ln_rate_after=79601031808325456 t=13793164 face=627960"
+      ],
+      "at": "2026-12-04T10:03:56.000Z"
+    }
+  ],
+  "attacks": [
+    {
+      "finding": "MEDIUM earn harvest open",
+      "attack": "a stranger calls harvest",
+      "rejected": true,
+      "expected": "\"Custom\":2",
+      "err": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 2
+          }
+        ]
+      }
+    },
+    {
+      "finding": "MEDIUM earn harvest sandwichable",
+      "attack": "harvest whose min_lp the pool cannot meet (a pool moved against the zap)",
+      "rejected": true,
+      "expected": "\"Custom\":11",
+      "err": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 11
+          }
+        ]
+      },
+      "slot": 529347659,
+      "logs": [
+        "Program log: error: Math",
+        "Program log: error: Math",
+        "Program log: error: Math",
+        "Program log: error: Math",
+        "Program log: error: Math",
+        "Program log: error: Math"
+      ]
+    },
+    {
+      "finding": "CRITICAL term fake reserves",
+      "attack": "buy 0.1 coupon passing the buyer's own USDC account as the pool's USDC reserve",
+      "rejected": true,
+      "expected": "expected ",
+      "err": {
+        "InstructionError": [
+          5,
+          {
+            "Custom": 1
+          }
+        ]
+      },
+      "slot": 529347691,
+      "logs": [
+        "Program log: error: BadData",
+        "Program log: expected B5gXiqdkkuYW5dPgeeqgFkdwT5Rjx1JmNSUF5pWx8mTW got FmX9CrPCTyRnKYaoMJcG4LJbuMJAc2gMqPZ2kH3SMa5q",
+        "Program log: error: BadAccount",
+        "Program 9ySvwUnaS63yth22GucnB4fLYzr9KsAqugxP7SioeNG7 failed: custom program error: 0x1"
+      ]
+    },
+    {
+      "finding": "HIGH term set_terms unbounded",
+      "attack": "keeper set_terms under 6 h after the last update (terms_ts 2026-12-04T09:03:52.000Z)",
+      "rejected": true,
+      "expected": "\"Custom\":103",
+      "err": {
+        "InstructionError": [
+          0,
+          {
+            "Custom": 103
+          }
+        ]
+      },
+      "slot": 529347695,
+      "logs": [
+        "Program log: error: TermsTooSoon",
+        "Program 9ySvwUnaS63yth22GucnB4fLYzr9KsAqugxP7SioeNG7 failed: custom program error: 0x67"
+      ]
+    }
+  ]
+}

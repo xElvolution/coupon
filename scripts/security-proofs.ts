@@ -99,6 +99,9 @@ await send("deposit 20 USDC into the AAPL share vault (deposit priced at NAV inc
 await attack("MEDIUM earn harvest open", "a stranger calls harvest", fc.harvestIx(user.publicKey, P, new PublicKey(fdep.feeRecipient), 1n), user.publicKey, '"Custom":2');
 fs.writeFileSync(PART, JSON.stringify(big({ steps, attacks }), null, 2));
 }
+// the tester's own direct farm stake leaves, so the stream goes to the vault (and other stakers)
+const own = await stakeOf(user.publicKey);
+if (own && own.amount > 0n) await send(`unstake ${Number(own.amount) / 1e8} ${P.id} LP (tester's direct farm stake; its pending carries)`, fc.stakeIx(user.publicKey, P, own.amount, true));
 // wait for the vault stake to earn enough streamed USDC to compound
 let quote = 0n;
 for (let i = 0; i < 90; i++) {
@@ -126,7 +129,7 @@ const fake = ix.keys.map((a) => (a.pubkey.equals(tk.poolU) ? { ...a, pubkey: vau
 await attack("CRITICAL term fake reserves", "buy 0.1 coupon passing the buyer's own USDC account as the pool's USDC reserve", [...buy.slice(0, -1), { ...ix, keys: fake } as TransactionInstruction], user.publicKey, "expected ");
 const tinfo = await conn.getAccountInfo(tk.tpool);
 const ts = tc.parse([m], (await conn.getMultipleAccountsInfo(tc.readKeys([m]))).map((i) => i?.data as Buffer))[m.symbol];
-await attack("HIGH term set_terms unbounded", `keeper set_terms 3 h after the last update (terms_ts ${new Date(ts.termsTs * 1000).toISOString()})`, [tc.setTerms(admin.publicKey, m, BigInt(Math.round(ts.face * 1e6)), ts.payoutTs, ts.nextTs)], admin.publicKey, '"Custom":103');
+await attack("HIGH term set_terms unbounded", `keeper set_terms under 6 h after the last update (terms_ts ${new Date(ts.termsTs * 1000).toISOString()})`, [tc.setTerms(admin.publicKey, m, BigInt(Math.round(ts.face * 1e6)), ts.payoutTs, ts.nextTs)], admin.publicKey, '"Custom":103');
 console.log("term pool", tinfo?.data.length, ts.face, ts.termsTs);
 const dBal = await tokBal(tk.d, user.publicKey);
 if (dBal >= 10_000_000n) await send("sell 0.1 coupon on the upgraded term program (canonical reserves pass)", tc.sell(user.publicKey, m, 10_000_000n, 1n));
