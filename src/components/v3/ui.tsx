@@ -43,11 +43,12 @@ export function Sheet({ open, onClose, title, header, children, wide = false, ta
 }
 
 /** (i): the only place long explanations live */
-export function Info({ title, children, className = "", size = 16 }: { title: string; children: React.ReactNode; className?: string; size?: number }) {
+export function Info({ title, children, className = "", size = 16, compact = false }: { title: string; children: React.ReactNode; className?: string; size?: number; compact?: boolean }) {
   const [open, setOpen] = useState(false);
+  const hit = compact ? Math.max(20, size + 6) : Math.max(44, size + 8);
   return (
     <>
-      <button type="button" aria-label={`About ${title}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }} className={`inline-grid shrink-0 place-items-center rounded-full text-dim transition-colors hover:text-lime ${className}`} style={{ width: Math.max(44, size + 8), height: Math.max(44, size + 8) }}>
+      <button type="button" aria-label={`About ${title}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }} className={`inline-grid shrink-0 place-items-center rounded-full text-dim transition-colors hover:text-lime ${className}`} style={{ width: hit, height: hit }}>
         <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.01" strokeLinecap="round" /></svg>
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title={title}>

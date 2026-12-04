@@ -5,6 +5,7 @@ import { Logo } from "@/components/perps/parts";
 import { AssetChip, Spark, Star, useWatchlist } from "./kit";
 import { assetHref } from "./links";
 import { EmptyArt } from "./EmptyArt";
+import type { ReactNode } from "react";
 import type { Asset } from "./useUniverse";
 
 export const fmtPrice = (n: number | null) => {
@@ -23,7 +24,7 @@ export function PctPill({ v, solid = false }: { v: number | null; solid?: boolea
 }
 
 // Desktop only: mobile stays name | price+24h. Tracks span the full table width.
-const MD_COLS = "md:grid-cols-[256px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_40px]";
+export const MD_COLS = "md:grid-cols-[256px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_40px]";
 
 export const fmtUsdShort = (n: number | null | undefined) => {
   if (n == null || !isFinite(n)) return "";
@@ -34,6 +35,15 @@ export const fmtUsdShort = (n: number | null | undefined) => {
   if (a >= 1e3) return `$${(n / 1e3).toFixed(1)}K`;
   return `$${n.toFixed(0)}`;
 };
+
+export function SparkCell({ data, change7d }: { data: number[] | undefined; change7d: number | null }) {
+  return (
+    <span className="hidden flex-col items-end justify-center justify-self-end md:flex">
+      <Spark data={data} w={72} h={24} up={change7d == null ? undefined : change7d >= 0} />
+      {change7d != null && <span className={`num fig text-[10px] leading-3 ${change7d >= 0 ? "text-up" : "text-down"}`}>{fmtPct(change7d)}</span>}
+    </span>
+  );
+}
 
 export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; showDiv?: boolean }) {
   const w = useWatchlist();
@@ -53,10 +63,7 @@ export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; s
           {a.change24h != null && <span className={`block text-[12px] leading-4 ${a.change24h >= 0 ? "text-up" : "text-down"}`}>{fmtPct(a.change24h)}</span>}
         </span>
         <span className="hidden justify-self-end md:block"><PctPill v={a.change24h} /></span>
-        <span className="hidden flex-col items-end justify-center justify-self-end md:flex">
-          <Spark data={a.spark} w={72} h={24} up={a.change7d == null ? undefined : a.change7d >= 0} />
-          {a.change7d != null && <span className={`num fig text-[10px] leading-3 ${a.change7d >= 0 ? "text-up" : "text-down"}`}>{fmtPct(a.change7d)}</span>}
-        </span>
+        <SparkCell data={a.spark} change7d={a.change7d} />
         <span className="num fig hidden whitespace-nowrap text-right text-[13px] font-medium text-ink md:block">{fmtUsdShort(a.volume24h)}</span>
         <span className="num fig hidden whitespace-nowrap text-right text-[13px] font-medium text-ink md:block">{fmtUsdShort(a.marketCap)}</span>
         <span className="hidden min-w-0 text-right text-[12px] md:block">
@@ -72,7 +79,7 @@ export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; s
   );
 }
 
-export function AssetTable({ rows, empty = "Nothing here yet.", showDiv = true }: { rows: Asset[]; empty?: string; showDiv?: boolean }) {
+export function AssetTable({ rows, empty = "Nothing here yet.", showDiv = true, info }: { rows: Asset[]; empty?: string; showDiv?: boolean; info?: ReactNode }) {
   return (
     <div>
       <div className={`hidden ${MD_COLS} gap-x-3 border-b border-line px-4 py-2 text-[11px] font-medium text-faint md:grid`}>
@@ -82,7 +89,7 @@ export function AssetTable({ rows, empty = "Nothing here yet.", showDiv = true }
         <span className="text-right">7d</span>
         <span className="text-right">24h volume</span>
         <span className="text-right">Market cap</span>
-        <span className="text-right">Dividends</span>
+        <span className="inline-flex items-center justify-end gap-0.5">Dividends{info}</span>
         <span />
       </div>
       <AnimatePresence initial={false}>

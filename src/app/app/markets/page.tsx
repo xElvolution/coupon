@@ -1,15 +1,14 @@
 "use client";
 import { PageSkeleton } from "@/components/ui/shell";
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useUniverse, type Asset } from "@/components/ui/useUniverse";
-import { DivChip, Seg, Src, Tabs } from "@/components/ui/kit";
-import { AI_NAMES, AssetTable, PctPill, fmtPrice } from "@/components/ui/MarketList";
+import { AssetChip, Tabs, useWatchlist, Star } from "@/components/ui/kit";
+import { AssetTable, MD_COLS, PctPill, SparkCell, fmtPct, fmtPrice } from "@/components/ui/MarketList";
 import { Logo, fmtCompact } from "@/components/perps/parts";
 import { PERP_SPECS } from "@/lib/perps/markets";
-import { untilText } from "@/lib/dividends";
 import { Info } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { isMeme } from "@/lib/crypto-list";
@@ -29,15 +28,71 @@ function applyChip(xs: Asset[], c: Chip) {
   return xs.filter((a) => (a.change24h ?? 0) < 0).sort((a, b) => a.change24h! - b.change24h!);
 }
 
+function AboutData() {
+  return (
+    <Info title="About this data" size={13} compact>
+      <p>Stock prices come from Pyth and Jupiter. Charts come from GeckoTerminal. Dividends come from each stock's onchain history.</p>
+    </Info>
+  );
+}
+
+function lastPayoutLabel(a: Asset) {
+  const last = a.div?.last;
+  if (!last) return null;
+  const date = new Date(last.at).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  if (last.perShare != null && isFinite(last.perShare)) return `${date}, $${last.perShare.toFixed(2)}`;
+  return date;
+}
+
+function nextPayoutLabel(at: number, now = Date.now()) {
+  const ms = at - now;
+  if (ms <= 0) return null;
+  const days = Math.floor(ms / 86_400_000);
+  const hours = Math.floor(ms / 3_600_000);
+  if (days >= 1) return `In ${days} day${days === 1 ? "" : "s"}`;
+  if (hours >= 1) return `In ${hours} hour${hours === 1 ? "" : "s"}`;
+  return "Soon";
+}
+
+function LastPayout({ a }: { a: Asset }) {
+  const label = lastPayoutLabel(a);
+  return label ? <span className="num text-ink">{label}</span> : <span className="text-faint">None</span>;
+}
+
+function NextPayout({ a }: { a: Asset }) {
+  const next = a.div?.next;
+  const label = next ? nextPayoutLabel(next.at) : null;
+  if (!label) return <span className="text-faint">None</span>;
+  return (
+    <span className="@container flex items-baseline justify-end gap-1 overflow-hidden whitespace-nowrap">
+      <span className="shrink-0 text-ink">{label}</span>
+      {next!.kind === "estimated" && <span className="min-w-0 truncate text-faint hidden @[140px]:inline">estimate</span>}
+    </span>
+  );
+}
+
+function Yield({ a, suffix = "" }: { a: Asset; suffix?: string }) {
+  return a.div?.payer
+    ? <span className="fig font-medium text-lime">{(a.div.yield * 100).toFixed(2)}%{suffix}</span>
+    : <span className="text-faint">None</span>;
+}
+
 function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chip; perps: ReturnType<typeof useUniverse>["perps"]; onReset: () => void }) {
-  // every supported perp market, crypto and stock; the ones already trading onchain carry funding and open interest
+  const w = useWatchlist();
   const listed = PERP_SPECS;
   const keep = new Set(applyChip(assets.filter((a) => listed.some((s) => s.symbol === a.symbol)), chip).map((a) => a.symbol));
   const specs = listed.filter((s) => keep.has(s.symbol) || (chip === "all" && !assets.some((a) => a.symbol === s.symbol)));
   return (
     <div>
-      <div className="hidden grid-cols-[minmax(0,1.5fr)_110px_100px_minmax(0,1fr)_110px_110px] gap-3 border-b border-line px-3 py-2 text-[11px] font-medium text-faint md:grid">
-        <span>Perpetual</span><span className="text-right">Price</span><span className="text-right">24h</span><span>Dividends</span><span className="text-right">Funding / 1h</span><span className="text-right">Status</span>
+      <div className={`hidden ${MD_COLS} gap-x-3 border-b border-line px-4 py-2 text-[11px] font-medium text-faint md:grid`}>
+        <span>Name</span>
+        <span className="text-right">Price</span>
+        <span className="text-right">24h</span>
+        <span className="text-right">7d</span>
+        <span className="inline-flex items-center justify-end gap-0.5">Dividends<AboutData /></span>
+        <span className="text-right">Funding / 1h</span>
+        <span className="text-right">Status</span>
+        <span />
       </div>
       {specs.map((s, i) => {
         const live = perps?.markets.find((m) => m.symbol === s.symbol);
@@ -46,20 +101,31 @@ function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chi
         const ch = live?.change24h != null ? live.change24h / 100 : a?.change24h ?? null;
         return (
           <motion.div key={s.symbol} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
-            <Link href={`/app/perps?m=${s.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.5fr)_110px_100px_minmax(0,1fr)_110px_110px] md:px-3">
+            <Link href={`/app/perps?m=${s.symbol}`} className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 ${MD_COLS} md:gap-x-3 md:px-4`}>
               <span className="flex min-w-0 items-center gap-3">
                 <Logo symbol={s.symbol} size={40} />
                 <span className="min-w-0">
-                  <span className="flex items-center gap-1.5"><span className="text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{s.underlying}-PERP</span><span className="rounded-[4px] bg-white/[0.06] px-1 text-[8.5px] font-semibold text-dim">{s.maxLeverage}x</span></span>
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{s.underlying}-PERP</span>
+                    <span className="inline-flex h-4 shrink-0 items-center rounded-full px-1.5 font-sans text-[10px] font-medium normal-case leading-none bg-surface-3 text-dim">{s.maxLeverage}x</span>
+                  </span>
                   <span className="block mt-0.5 truncate text-[13px] leading-4 text-dim">{s.name}</span>
                 </span>
               </span>
-              <span className="fig whitespace-nowrap text-right md:hidden"><span className="block text-[15px] font-medium leading-5 text-ink">{fmtPrice(price)}</span><span className="flex items-center justify-end gap-1.5 text-[11.5px] leading-4"><span className={ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}>{ch == null ? "" : `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%`}</span><span className="text-faint">{live ? `${(live.fundingLongHour * 100).toFixed(3)}% · OI ${fmtCompact(live.longOi + live.shortOi)}` : "Opening soon"}</span></span></span>
               <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(price)}</span>
+              <span className="fig whitespace-nowrap text-right md:hidden">
+                <span className="block text-[15px] font-medium leading-5 text-ink">{fmtPrice(price)}</span>
+                <span className="flex items-center justify-end gap-1.5 text-[11.5px] leading-4">
+                  <span className={ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}>{ch == null ? "" : fmtPct(ch)}</span>
+                  <span className="text-faint">{live ? `${(live.fundingLongHour * 100).toFixed(3)}%, OI ${fmtCompact(live.longOi + live.shortOi)}` : "Opening soon"}</span>
+                </span>
+              </span>
               <span className="hidden justify-self-end md:block"><PctPill v={ch} /></span>
-              <span className="hidden text-[11.5px] md:block">{a?.div?.payer ? <span className="flex items-center gap-2"><DivChip yieldPct={a.div.yield} /><span className="text-dim">longs collect</span></span> : <span className="text-faint">None</span>}</span>
+              <SparkCell data={a?.spark} change7d={a?.change7d ?? null} />
+              <span className="hidden min-w-0 text-right text-[12px] md:block">{a?.div?.payer ? <span className="fig font-medium text-lime">{(a.div.yield * 100).toFixed(2)}% / yr</span> : <span className="text-faint">None</span>}</span>
               <span className="num hidden text-right text-[12px] md:block">{live ? <span className={live.fundingLongHour >= 0 ? "text-up" : "text-down"}>{(live.fundingLongHour * 100).toFixed(3)}%</span> : <span className="text-faint">None</span>}</span>
-              <span className="hidden text-right text-[11.5px] md:block">{live ? <span className="text-up">Live · OI {fmtCompact(live.longOi + live.shortOi)}</span> : <span className="text-faint">Opening soon</span>}</span>
+              <span className="hidden whitespace-nowrap text-right text-[11.5px] md:block">{live ? <span className="text-up">Live, OI {fmtCompact(live.longOi + live.shortOi)}</span> : <span className="text-faint">Opening soon</span>}</span>
+              <span className="hidden justify-self-end md:block"><Star on={w.has(s.symbol)} onClick={() => w.toggle(s.symbol)} /></span>
             </Link>
           </motion.div>
         );
@@ -69,25 +135,45 @@ function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chi
   );
 }
 
-function StockDividendRows({ rows }: { rows: Asset[] }) {
+function StockDividendRows({ rows, info }: { rows: Asset[]; info?: ReactNode }) {
+  const w = useWatchlist();
   return (
     <div>
-      <div className="hidden grid-cols-[minmax(0,1.4fr)_110px_100px_100px_minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-line px-3 py-2 text-[11px] font-medium text-faint md:grid">
-        <span>Stock</span><span className="text-right">Price</span><span className="text-right">24h</span><span className="text-right">Yearly yield</span><span>Last payout</span><span>Next payout</span>
+      <div className={`hidden ${MD_COLS} gap-x-3 border-b border-line px-4 py-2 text-[11px] font-medium text-faint md:grid`}>
+        <span>Name</span>
+        <span className="text-right">Price</span>
+        <span className="text-right">24h</span>
+        <span className="text-right">7d</span>
+        <span className="inline-flex items-center justify-end gap-0.5">Yearly yield{info}</span>
+        <span className="text-right">Last payout</span>
+        <span className="text-right">Next payout</span>
+        <span />
       </div>
       {rows.map((a, i) => (
         <motion.div key={a.symbol} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
-          <Link href={`/app/asset/${a.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.4fr)_110px_100px_100px_minmax(0,1fr)_minmax(0,1fr)] md:px-3">
+          <Link href={`/app/asset/${a.symbol}`} className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 ${MD_COLS} md:gap-x-3 md:px-4`}>
             <span className="flex min-w-0 items-center gap-3">
               <Logo symbol={a.symbol} size={40} />
-              <span className="min-w-0"><span className="block text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{a.ticker}</span><span className="block mt-0.5 truncate text-[13px] leading-4 text-dim">{a.name}</span></span>
+              <span className="min-w-0">
+                <span className="flex min-w-0 items-center gap-1.5"><span className="truncate text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{a.ticker}</span><AssetChip kind={a.kind} />{a.perpLive && <span className="inline-flex h-4 shrink-0 items-center rounded-full px-1.5 font-sans text-[10px] font-medium normal-case leading-none bg-surface-3 text-dim">Perp</span>}</span>
+                <span className="block mt-0.5 truncate text-[13px] leading-4 text-dim">{a.name}</span>
+              </span>
             </span>
-            <span className="text-right md:hidden">{a.div?.payer ? <><DivChip yieldPct={a.div.yield} />{a.div.next && <span className="mt-1 block text-[11px] text-dim">next in {untilText(a.div.next.at)}</span>}</> : <span className="text-[11.5px] text-faint">None</span>}</span>
             <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(a.price)}</span>
+            <span className="text-right md:hidden">
+              {a.div?.payer ? (
+                <>
+                  <Yield a={a} />
+                  {a.div.next && nextPayoutLabel(a.div.next.at) && <span className="mt-1 block text-[11px] text-dim">{nextPayoutLabel(a.div.next.at)}</span>}
+                </>
+              ) : <span className="text-[11.5px] text-faint">None</span>}
+            </span>
             <span className="hidden justify-self-end md:block"><PctPill v={a.change24h} /></span>
-            <span className="num hidden text-right text-[13px] md:block">{a.div?.payer ? <span className="text-lime">{(a.div.yield * 100).toFixed(2)}%</span> : <span className="text-faint">None</span>}</span>
-            <span className="num hidden text-[12px] text-dim md:block">{a.div?.last ? `${new Date(a.div.last.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })} · ≈ $${(a.div.last.perShare ?? 0).toFixed(2)}` : ""}</span>
-            <span className="num hidden text-[12px] md:block">{a.div?.next ? <span className="text-ink">in {untilText(a.div.next.at)} <span className="text-faint">{a.div.next.kind === "estimated" ? "estimate" : "scheduled"}</span></span> : <span className="text-faint">None</span>}</span>
+            <SparkCell data={a.spark} change7d={a.change7d} />
+            <span className="num hidden text-right text-[13px] md:block"><Yield a={a} /></span>
+            <span className="num hidden whitespace-nowrap text-right text-[12px] md:block"><LastPayout a={a} /></span>
+            <span className="num hidden text-right text-[12px] md:block"><NextPayout a={a} /></span>
+            <span className="hidden justify-self-end md:block"><Star on={w.has(a.symbol)} onClick={() => w.toggle(a.symbol)} /></span>
           </Link>
         </motion.div>
       ))}
@@ -102,6 +188,7 @@ function MarketsInner() {
   const [chip, setChip] = useState<Chip>((sp.get("chip") as Chip) || "all");
   const rows = useMemo(() => applyChip(assets, chip), [assets, chip]);
   const stockRows = useMemo(() => applyChip(assets.filter((a) => a.kind === "stock"), chip === "crypto" || chip === "stocks" ? "all" : chip), [assets, chip]);
+  const about = <AboutData />;
 
   return (
     <div className="space-y-3">
@@ -112,16 +199,10 @@ function MarketsInner() {
             <button key={k} onClick={() => setChip(k)} className={`h-9 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition-colors ${chip === k ? "bg-ink text-bg" : "chip-idle bg-white/[0.06] text-dim hover:text-ink"}`}>{l}</button>
           ))}
         </div>
-        {tier === "spot" && <AssetTable rows={rows.filter((a) => a.price != null)} empty="Nothing matches this filter right now." />}
-        {tier === "perps" && <div className="pt-2"><PerpRows assets={assets} chip={chip} perps={perps} onReset={() => setChip("all")} /></div>}
-        {tier === "stocks" && <StockDividendRows rows={stockRows} />}
-        <div className="flex items-center justify-end border-t border-line px-3 py-2">
-          <Info title="About this data" size={15}>
-            <p>Stock prices come from Pyth and Jupiter. Charts come from GeckoTerminal. Dividends come from each stock’s onchain history.</p>
-          </Info>
-        </div>
+        {tier === "spot" && <AssetTable rows={rows.filter((a) => a.price != null)} empty="Nothing matches this filter right now." info={about} />}
+        {tier === "perps" && <PerpRows assets={assets} chip={chip} perps={perps} onReset={() => setChip("all")} />}
+        {tier === "stocks" && <StockDividendRows rows={stockRows} info={about} />}
       </div>
-
     </div>
   );
 }
