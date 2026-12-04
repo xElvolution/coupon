@@ -853,7 +853,7 @@ function MarketPicker({ open, onClose, markets, assets, onPick, active }: { open
 }
 
 function Skeleton() {
-  return <div className="space-y-3">{[80, 360, 200].map((h, i) => <div key={i} className="animate-pulse rounded-2xl border border-line bg-surface/50" style={{ height: h }} />)}</div>;
+  return <div data-skeleton="page" aria-busy="true" aria-label="Loading" className="space-y-3">{[80, 360, 200].map((h, i) => <div key={i} className="animate-pulse rounded-2xl border border-line bg-surface/50" style={{ height: h }} />)}</div>;
 }
 function NotLive({ s, error }: { s: PerpsState; error: string | null }) {
   const busy = /429|Too Many|timeout|fetch failed|ECONN/i.test(`${s.error ?? ""} ${error ?? ""}`);

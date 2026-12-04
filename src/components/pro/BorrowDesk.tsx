@@ -135,10 +135,16 @@ function Inner() {
   return (
     <div className="pb-10 md:pb-0">
       <PageHead kicker="Borrow" title="Borrow USDC" accent="against your coupons." sub="Lock dividend coupons, borrow USDC, keep the upside. Every dividend the coupons earn is claimed and sold on chain to pay the loan down." right={<Link href="/app/alerts" className="text-xs text-lime hover:underline">Health alerts →</Link>} />
-      <div className="no-scrollbar mt-4 flex gap-2 overflow-x-auto sm:mt-6">
-        {[["Pool liquidity", usd(pro.cash, 0)], ["Borrowed", usd(pro.debt, 0)], ["Utilization", pct(pro.util, 1)], ["Borrow APR", pct(pro.borrowApr, 2)], ["Supply APR", pct(pro.supplyApr, 2)], ["Max LTV", pct(ltv, 0)], ["Liquidation at", pct(liqT, 0)]].map(([k, val]) => (
-          <div key={k} className="min-w-[112px] shrink-0 rounded-2xl bg-surface-2 px-3.5 py-2.5"><div className="text-[11px] text-dim">{k}</div><div className="num mt-0.5 text-[15px] text-ink">{pro.ready ? val : "·"}</div></div>
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:mt-6">
+        {[["Pool liquidity", usd(pro.cash, 0)], ["Borrowed", usd(pro.debt, 0)], ["Utilization", pct(pro.util, 1)]].map(([k, val]) => (
+          <div key={k} className="min-w-0 rounded-2xl bg-surface-2 px-3 py-2.5"><div className="truncate text-[11px] text-dim">{k}</div><div className="num mt-0.5 truncate text-[15px] text-ink">{pro.ready ? val : "Loading"}</div></div>
         ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-dim">
+        <span>Borrow APR <span className="num text-ink">{pro.ready ? pct(pro.borrowApr, 2) : "Loading"}</span></span>
+        <span>Supply APR <span className="num text-ink">{pro.ready ? pct(pro.supplyApr, 2) : "Loading"}</span></span>
+        <span>Max LTV <span className="num text-ink">{pct(ltv, 0)}</span></span>
+        <span>Liquidation at <span className="num text-ink">{pct(liqT, 0)}</span></span>
       </div>
       {pro.err && <div className="mt-3 rounded-xl bg-warn/10 px-3 py-2 text-xs text-warn">{pro.err}</div>}
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
@@ -168,13 +174,13 @@ function Inner() {
               <Row k="Earned so far" v={pro.lender ? usd(Math.max(0, pro.lender.value - pro.lender.basis)) : usd(0)} />
               <Row k="Withdrawable now (pool cash)" v={usd(pro.cash)} />
             </> : <>
-              <Row k={<span className="inline-flex items-center gap-1">{`d${x} price`}<Info title="How coupons are priced" size={13}><p>The lowest of the coupon pool price, a risk price that follows it by at most 10% an hour, and a cap of {row?.oracle ? pct(row.oracle.capBps / 10_000, 1) : "a few percent"} of {x}&apos;s Pyth price. The whole market can also borrow against no more than the coupon pool&apos;s USDC depth.</p></Info></span>} v={px ? usd(px, 4) : "·"} />
+              <Row k={<span className="inline-flex items-center gap-1">{`d${x} price`}<Info title="How coupons are priced" size={13}><p>The lowest of the coupon pool price, a risk price that follows it by at most 10% an hour, and a cap of {row?.oracle ? pct(row.oracle.capBps / 10_000, 1) : "a few percent"} of {x}&apos;s Pyth price. The whole market can also borrow against no more than the coupon pool&apos;s USDC depth.</p></Info></span>} v={px ? usd(px, 4) : "Unavailable"} />
               {row?.oracle && row.oracle.x > 0 && <Row k={`${x} Pyth price`} v={<span>{usd(row.oracle.x)} <span className="text-dim">· cap {usd(row.oracle.capD, 4)}</span></span>} />}
               {row?.oracle?.blocked && <div className="rounded-[12px] bg-[color:var(--warn-bg,rgba(255,170,0,0.12))] px-3 py-2 text-[12px] text-ink">{row.oracle.blocked}</div>}
               <Row k="Locked after" v={`${units(Math.max(0, colAfter), 4)} d${x} · ${usd(Math.max(0, colAfter) * px)}`} />
               <Row k="Debt after" v={usd(debtAfter)} />
               <Row k={<span className="inline-flex items-center gap-1">Health after<Info title="Health" size={13}><p>Locked coupons at the risk price times the {pct(liqT, 0)} liquidation threshold, divided by the debt. Below 1.00 a liquidator can repay up to half the debt and take coupons at a bonus.</p></Info></span> as unknown as string} v={<span className={healthTone(healthAfter)}>{healthAfter ? healthAfter.toFixed(2) : "No debt"}</span>} />
-              <Row k={`Liquidation d${x} price`} v={liqAfter ? usd(liqAfter, 4) : "·"} />
+              <Row k={`Liquidation d${x} price`} v={liqAfter ? usd(liqAfter, 4) : "No debt"} />
               <Row k="Borrow APR after" v={pct(aprAfter, 2)} accent />
             </>}
           </div>
@@ -232,11 +238,11 @@ function LoanCard({ row, x, div, apr, liqT }: { row?: LendRow; x: string; div: R
       </div>
       {!row?.loan ? <p className="mt-3 text-[13px] text-dim">No loan on d{x} yet. Lock coupons and borrow from the left.</p> : <>
         <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3">
-          {[["Locked", `${units(row.collateral, 4)}`, `d${x}`], ["Debt", usd(row.debt), "USDC"], ["Health", h ? h.toFixed(2) : "·", h ? (h < 1 ? "Liquidatable" : h < 1.1 ? "At risk" : "Safe") : "No debt"]].map(([k, val, sub]) => (
+          {[["Locked", `${units(row.collateral, 4)}`, `d${x}`], ["Debt", usd(row.debt), "USDC"], ["Health", h ? h.toFixed(2) : "No debt", h ? (h < 1 ? "Liquidatable" : h < 1.1 ? "At risk" : "Safe") : "No debt"]].map(([k, val, sub]) => (
             <div key={k} className="min-w-0 rounded-[18px] bg-surface-2 p-3 sm:p-4"><div className="text-xs text-dim">{k}</div><motion.div key={val} initial={{ y: 6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`num mt-1.5 truncate text-lg ${k === "Health" ? healthTone(h) : "text-ink"}`}>{val}</motion.div><div className="num text-[11px] text-faint">{sub}</div></div>
           ))}
         </div>
-        {h != null && <div className="mt-3"><div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3"><div className={`h-full rounded-full ${h < 1.1 ? "bg-down" : h < 1.4 ? "bg-warn" : "bg-up"}`} style={{ width: `${Math.min(100, (h / 2) * 100)}%` }} /></div><div className="num mt-1 flex justify-between text-[10px] text-faint"><span>1.00 liquidation</span><span>Liquidation d{x} {row.liqPx ? usd(row.liqPx, 4) : "·"}</span></div></div>}
+        {h != null && <div className="mt-3"><div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3"><div className={`h-full rounded-full ${h < 1.1 ? "bg-down" : h < 1.4 ? "bg-warn" : "bg-up"}`} style={{ width: `${Math.min(100, (h / 2) * 100)}%` }} /></div><div className="num mt-1 flex justify-between text-[10px] text-faint"><span>1.00 liquidation</span><span>Liquidation d{x} {row.liqPx ? usd(row.liqPx, 4) : "No debt"}</span></div></div>}
         <div className="mt-3 divide-y divide-line border-t border-line">
           <Row k="Repaid by dividends" v={usd(Number(row.loan.repaidIncome) / 1e6)} accent />
           <Row k="Income harvested" v={`${units(Number(row.loan.harvestedX) / 1e8, 6)} ${x}`} />
@@ -275,7 +281,7 @@ function AllLoans({ rows, current, onPick }: { rows: LendRow[]; current: string;
           <button key={r.symbol} onClick={() => onPick(r.symbol)} className={`num grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl px-3 py-2 text-left text-[12px] hover:bg-surface-2 ${r.symbol === current ? "bg-surface-2" : ""}`}>
             <span className="text-ink">d{r.symbol} · {units(r.collateral, 3)}</span>
             <span className="text-dim">{usd(r.debt)}</span>
-            <span className={`w-12 text-right ${healthTone(r.health)}`}>{r.health ? r.health.toFixed(2) : "·"}</span>
+            <span className={`w-12 text-right ${healthTone(r.health)}`}>{r.health ? r.health.toFixed(2) : "No debt"}</span>
           </button>
         ))}
       </div>

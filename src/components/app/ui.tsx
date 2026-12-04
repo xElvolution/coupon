@@ -20,7 +20,7 @@ export function PageHead({ kicker, title, accent, sub, right }: { kicker: string
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between sm:gap-6">
       <div>
-        <div className="micro !text-[9px] text-lime sm:!text-[10px]">{kicker}</div>
+        <div className="text-[12px] font-medium text-lime">{kicker}</div>
         <h1 className="display mt-1 text-[22px] leading-[1.06] sm:mt-3 sm:text-[clamp(2.2rem,4.5vw,3.5rem)] sm:leading-[0.98]">{title} {accent && <em className="text-lime">{accent}</em>}</h1>
         {sub && <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-dim sm:mt-3 sm:text-base">{sub}</p>}
       </div>
@@ -188,7 +188,7 @@ export function StickyAction({ label, value, accent, children }: { label: string
     <Portal><div className="fixed inset-x-0 above-dock z-30 px-3 md:hidden">
       <div className="rounded-2xl border border-line-2 bg-surface/95 p-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,.8)] backdrop-blur-[14px]">
         <div className="flex items-center justify-between gap-3 px-2 pb-2">
-          <span className="micro !text-[9px] text-dim">{label}</span>
+          <span className="text-[11px] font-medium text-dim">{label}</span>
           <span className={`num whitespace-nowrap text-base ${accent ? "text-lime" : "text-ink"}`}>{value}</span>
         </div>
         {children}

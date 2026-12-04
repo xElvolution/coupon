@@ -26,7 +26,7 @@ export default function WhatsNewPage() {
       <PageHead kicker="Release notes" title="What's" accent="new" sub="What changed in Coupon, newest first." />
       {NOTES.map((n) => (
         <section key={n.date} className="card p-4 sm:p-6">
-          <div className="micro text-lime">{n.date}</div>
+          <div className="text-[12px] font-medium text-lime">{n.date}</div>
           <h2 className="mt-1 text-[18px] font-semibold text-ink">{n.title}</h2>
           <ul className="mt-3 space-y-3">
             {n.items.map(([t, d]) => <li key={t} className="text-[13px] leading-snug"><span className="block font-semibold text-ink">{t}</span><span className="text-dim">{d}</span></li>)}

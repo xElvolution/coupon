@@ -104,9 +104,22 @@ function Inner() {
         <div className="card min-w-0 rounded-[28px] p-4 sm:p-7">
           <Seg options={[["limit", "Limit"], ["twap", "TWAP"], ["recurring", "Recurring"]]} value={kind} onChange={(k) => { setKind(k); setAmt(""); if (k === "recurring") setSlices("12"); else if (k === "twap") setSlices("4"); }} />
           <div className="mt-3.5 sm:mt-5"><TickerChips markets={listed} value={x} onChange={setX} /></div>
-          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
-            <Seg options={[["d", "Coupon"], ["p", "Share"]]} value={tok} onChange={setTok} />
-            {kind !== "recurring" && <Seg options={[["buy", "Buy"], ["sell", "Sell"]]} value={side} onChange={setSide} />}
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <label className="relative inline-flex h-9 min-w-0 items-center rounded-full bg-surface-3 pl-3 pr-7 text-[13px] font-semibold text-ink">
+              <span className="sr-only">Coupon or share</span>
+              <select aria-label="Coupon or share" value={tok} onChange={(e) => setTok(e.target.value as "d" | "p")} className="num max-w-[11rem] appearance-none bg-transparent text-[13px] font-semibold text-ink outline-none">
+                <option value="d">d{x} coupon</option>
+                <option value="p">p{x} share</option>
+              </select>
+              <span className="pointer-events-none absolute right-2.5 text-[10px] text-dim" aria-hidden>▾</span>
+            </label>
+            {kind !== "recurring" && (
+              <div className="inline-flex shrink-0 rounded-full bg-surface-3 p-0.5" role="group" aria-label="Buy or sell">
+                {(["buy", "sell"] as const).map((s) => (
+                  <button key={s} type="button" aria-pressed={side === s} onClick={() => setSide(s)} className={`h-8 rounded-full px-3.5 text-[13px] font-semibold ${side === s ? (s === "buy" ? "bg-up on-up" : "bg-down text-white") : "text-dim hover:text-ink"}`}>{s === "buy" ? "Buy" : "Sell"}</button>
+                ))}
+              </div>
+            )}
           </div>
           <div className="mt-3.5 space-y-2.5 sm:mt-5">
             <AmountField label={kind === "recurring" ? "Each buy (USDC)" : buy ? `Spend USDC` : `Sell ${name}`} value={amt} onChange={setAmt} max={kind === "recurring" ? bal / Math.max(1, N) : bal} suffix={unit} />
@@ -130,10 +143,10 @@ function Inner() {
             )}
           </div>
           <div className="mt-3.5 divide-y divide-line border-t border-line sm:mt-5">
-            <Row k={`${name} pool price`} v={spot ? usd(spot, 4) : "·"} />
+            <Row k={`${name} pool price`} v={spot ? usd(spot, 4) : "Unavailable"} />
             {kind === "limit" && spot && Lp > 0 && <Row k="Distance from the pool" v={`${(((Lp / spot) - 1) * 100).toFixed(2)}%`} />}
             {kind !== "limit" && <Row k={kind === "twap" ? "Each slice" : "Total escrowed"} v={kind === "twap" ? (buy ? usd(A / Math.max(1, N)) : `${units(A / Math.max(1, N), 4)} ${name}`) : usd(total)} />}
-            <Row k={kind === "limit" ? "You get at your limit" : "Est. at today's pool price"} v={estOut != null ? (buy ? `${units(estOut, 4)} ${name}` : usd(estOut)) : "·"} accent />
+            <Row k={kind === "limit" ? "You get at your limit" : "Est. at today's pool price"} v={estOut != null ? (buy ? `${units(estOut, 4)} ${name}` : usd(estOut)) : (A <= 0 ? "Enter an amount" : kind === "limit" && !(Lp > 0) ? "Enter a limit" : `0 ${buy ? name : "USDC"}`)} accent />
             <Row k={<span className="inline-flex items-center gap-1">Price guard{kind !== "limit" && <Info title="Slice price guard" size={13}><p>The keeper asks for at most 1% off the pool quote. On top of that the program refuses any slice more than 3% worse than the coupon_lend risk price, which follows the pool by at most 10% an hour inside the stock&apos;s Pyth bounds, so a pumped pool or a careless keeper cannot fill your slice badly. A refused slice waits and runs on the next pass.</p></Info>}</span>} v={kind === "limit" ? "Never worse than your limit" : "1% of quote, 3% of Pyth bounded price"} />
             <Row k="Pool fee" v="0.30% per fill" />
           </div>
