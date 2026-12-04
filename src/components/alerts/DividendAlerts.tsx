@@ -13,7 +13,7 @@ export function PushButton({ compact = false }: { compact?: boolean }) {
   const off = push.status === "unsupported" || push.status === "unconfigured" || push.status === "denied" || push.status === "busy";
   return (
     <button data-tap="alert-push" disabled={off} onClick={() => (push.status === "on" ? push.disable() : push.enable())} aria-pressed={push.status === "on"} title={push.status === "unconfigured" ? "Web push needs the server's VAPID keys; alerts still show in the app" : undefined}
-      className={`${compact ? "h-8 px-3 text-[11.5px]" : "h-9 px-4 text-[12.5px]"} rounded-full font-semibold transition-colors disabled:opacity-100 ${push.status === "on" ? "bg-lime text-bg" : off ? "bg-surface-3 text-dim" : "bg-ink text-bg hover:bg-lime"}`}>
+      className={`${compact ? "h-8 px-3 text-[11.5px]" : "h-9 px-4 text-[12.5px]"} rounded-full font-semibold transition-colors disabled:opacity-100 ${push.status === "on" ? "bg-lime text-[#121a02]" : off ? "bg-surface-3 text-dim" : "bg-ink text-bg hover:opacity-90"}`}>
       {label}
     </button>
   );

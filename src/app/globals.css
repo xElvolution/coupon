@@ -706,3 +706,7 @@ html.light .pm-pct.cp-up-l { color: #0f9d58; }
 .cp-tf-on { background: #c8f560; color: #121a02; } .cp-tf-off { color: rgba(255,255,255,0.7); }
 html.light .cp-tf-on { background: #121211; color: #ffffff; } html.light .cp-tf-off { color: rgba(18,18,17,0.66); }
 .cp-follow { background: #c8f560; color: #121a02; } html.light .cp-follow { background: #121211; color: #ffffff; }
+
+/* text on the up (long) colour: dark on the bright dark-theme green, white on the deeper light-theme green */
+.on-up:not(:disabled) { color: #0A0B0D; }
+html.light .on-up:not(:disabled) { color: #fff; }

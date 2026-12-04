@@ -438,7 +438,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
   return (
     <div className="space-y-2.5">
       <div className="grid grid-cols-2 rounded-full bg-surface-3 p-1">
-        <button onClick={() => setSide(0)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${long ? "bg-up text-white" : "text-dim hover:text-ink"}`}>Long</button>
+        <button onClick={() => setSide(0)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${long ? "bg-up on-up" : "text-dim hover:text-ink"}`}>Long</button>
         <button onClick={() => setSide(1)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${!long ? "bg-down text-white" : "text-dim hover:text-ink"}`}>Short</button>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
@@ -555,7 +555,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
       {!acct.owner ? (
         <div className="h-11 rounded-xl bg-surface-2 text-center text-xs leading-[44px] text-dim">Preparing your trading wallet…</div>
       ) : (
-        <button disabled={!!problem} onClick={() => setConfirm(true)} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-up text-[#0A0B0D] hover:brightness-110" : "bg-down text-white hover:brightness-110"}`}>
+        <button disabled={!!problem} onClick={() => setConfirm(true)} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-up on-up hover:brightness-110" : "bg-down text-white hover:brightness-110"}`}>
           {problem ?? (reduceOnly && kind === "market" ? `Reduce ${long ? "short" : "long"} at market` : kind === "market" ? `${long ? "Long" : "Short"} ${m.symbol} ${lev}x` : reduceOnly ? `Place reduce only ${long ? "buy" : "sell"}` : `Place limit ${long ? "buy" : "sell"}`)}
         </button>
       )}
@@ -617,7 +617,7 @@ function FaucetButton({ acct }: { acct: Account }) {
 
 function Field({ label, value, onChange, right, hint }: { label: string; value: string; onChange: (v: string) => void; right?: React.ReactNode; hint?: string }) {
   return (
-    <label className="flex h-11 items-center gap-2 rounded-lg border border-line-2 bg-[#161922] px-2.5 focus-within:border-lime/60">
+    <label className="flex h-11 items-center gap-2 rounded-lg border border-line-2 bg-surface-2 px-2.5 focus-within:border-lime/60">
       <span className="min-w-0 flex-1">
         <span className="block text-[9px] leading-none text-dim">{label}{hint && <span className="text-faint"> · {hint}</span>}</span>
         <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} className="num mt-1 w-full min-w-0 bg-transparent text-sm font-semibold text-ink outline-none" />

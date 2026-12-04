@@ -63,7 +63,7 @@ export function SlippageControl({ bps, onChange }: { bps: number; onChange: (v: 
 export function PxField({ label, value, onChange, right, hint, foot, invalid }: { label: string; value: string; onChange: (v: string) => void; right?: React.ReactNode; hint?: string; foot?: React.ReactNode; invalid?: boolean }) {
   return (
     <div>
-      <label className={`flex h-11 items-center gap-2 rounded-lg border bg-[#161922] px-2.5 focus-within:border-lime/60 ${invalid ? "border-down/60" : "border-line-2"}`}>
+      <label className={`flex h-11 items-center gap-2 rounded-lg border bg-surface-2 px-2.5 focus-within:border-lime/60 ${invalid ? "border-down/60" : "border-line-2"}`}>
         <span className="min-w-0 flex-1">
           <span className="block text-[9px] leading-none text-dim">{label}{hint && <span className="text-faint"> · {hint}</span>}</span>
           <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.-]/g, ""))} className="num mt-1 w-full min-w-0 bg-transparent text-sm font-semibold text-ink outline-none" />
