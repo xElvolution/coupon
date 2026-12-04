@@ -10,7 +10,7 @@ import { Info, Sheet } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { HeroCard } from "@/components/ui/HeroCard";
-import { AccountCard, ListCard, ListRow, ScrollCards, SectionHeader } from "@/components/ui/shell";
+import { AccountCard, ListCard, ListRow, ScrollCards, SectionHeader, SkelBar } from "@/components/ui/shell";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { Donut } from "@/components/ui/Donut";
 import { usd } from "@/components/studio/ui";
@@ -354,8 +354,8 @@ function Allocation({ accounts, hide }: { accounts: Account[]; hide: boolean }) 
   );
 }
 
-export function AssetsOverview({ address, total, cash, accounts, history }: {
-  address: string | null; total: number; cash: number; accounts: Account[]; history: Hist[];
+export function AssetsOverview({ ready = true, address, total, cash, accounts, history }: {
+  ready?: boolean; address: string | null; total: number; cash: number; accounts: Account[]; history: Hist[];
 }) {
   const w = useWallet();
   const hint = useLoginHint();
@@ -435,8 +435,17 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
               </button>
               </div>
             </div>
-            <div className="display tab-num mt-3 text-[48px] leading-none text-ink">{$(total)}</div>
-            <div className="fig mt-2.5 text-[14px] text-dim">Cash {$(cash)}</div>
+            {ready ? (
+              <>
+                <div className="display tab-num mt-3 text-[48px] leading-none text-ink">{$(total)}</div>
+                <div className="fig mt-2.5 text-[14px] text-dim">Cash {$(cash)}</div>
+              </>
+            ) : (
+              <div aria-label="Loading balance" className="mt-3">
+                <SkelBar tone="dark" w={190} h={46} className="rounded-2xl" />
+                <SkelBar tone="dark" w={110} h={13} className="mt-3.5" />
+              </div>
+            )}
           </>
         <div className="mt-5 flex justify-between">
           {ACTS.map((a) => {

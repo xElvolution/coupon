@@ -11,6 +11,7 @@ import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
 import FlatIcon from "./FlatIcon";
 import { NetGrid } from "@/components/ui/NetGrid";
+import { SkelBar } from "@/components/ui/shell";
 import { Eye, Info, money, useHidden } from "./ui";
 import { useI18n } from "@/lib/i18n";
 
@@ -27,7 +28,7 @@ export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: b
 }
 
 /** The home focal piece, compact: a glass coupon. Main half holds your money, the stub holds your next dividend. */
-export function HeroTicket({ total, openPnl, projected, claimable, assets }: { total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
+export function HeroTicket({ ready = true, total, openPnl, projected, claimable, assets }: { ready?: boolean; total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
   const { t, lang } = useI18n();
   const { hide, toggle } = useHidden();
   const w = useWallet();
@@ -70,11 +71,20 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
               </div>
               {w.connected ? (
                 <>
-                  <div className="display tab-num mt-3 text-[48px] leading-none text-white sm:text-[52px]"><CountUp v={total} hide={hide} /></div>
-                  <div className="mt-2.5 flex items-center gap-2 text-[13px]">
-                    <span className="text-white/50">{t("Open P&L")}</span>
-                    <span className={`fig font-semibold ${openPnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${openPnl >= 0 ? "+" : "-"}$${Math.abs(openPnl).toFixed(2)}`}</span>
-                  </div>
+                  {ready ? (
+                    <>
+                      <div className="display tab-num mt-3 text-[48px] leading-none text-white sm:text-[52px]"><CountUp v={total} hide={hide} /></div>
+                      <div className="mt-2.5 flex items-center gap-2 text-[13px]">
+                        <span className="text-white/50">{t("Open P&L")}</span>
+                        <span className={`fig font-semibold ${openPnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${openPnl >= 0 ? "+" : "-"}$${Math.abs(openPnl).toFixed(2)}`}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div aria-label="Loading balance" className="mt-3">
+                      <SkelBar tone="dark" w={190} h={46} className="rounded-2xl" />
+                      <SkelBar tone="dark" w={130} h={13} className="mt-3" />
+                    </div>
+                  )}
                 </>
               ) : (
                 <>
@@ -117,7 +127,7 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
                   <div className="display tab-num text-[26px] leading-none text-lime md:text-[30px]">{untilText(next.next.at, now, lang)}</div>
                 </Link>
               ) : <div className="mt-2 h-8 w-32 animate-pulse rounded-xl bg-white/[0.04]" />}
-              {w.connected && (
+              {w.connected && ready && (
                 <div className="mt-3 flex w-full justify-between text-[12.5px] md:mt-4 md:w-auto md:gap-5">
                   <div className="flex gap-1.5 md:block"><span className="text-faint">{t("Ready")}</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(claimable, hide)}</span></div>
                   <div className="flex gap-1.5 md:block"><span className="text-faint">{t("12 mo. Est.")}</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(projected, hide)}</span></div>

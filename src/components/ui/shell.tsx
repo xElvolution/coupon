@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { Logo } from "@/components/perps/parts";
@@ -184,4 +184,16 @@ export function PageSkeleton() {
       </div>
     </div>
   );
+}
+
+/** true once every source has answered, or after a grace period so a silent source never leaves a skeleton up */
+export function useSettled(done: boolean, graceMs = 8000) {
+  const [late, setLate] = useState(false);
+  useEffect(() => { const id = setTimeout(() => setLate(true), graceMs); return () => clearTimeout(id); }, [graceMs]);
+  return done || late;
+}
+
+/** a bar standing in for a number that has not arrived yet; tone "dark" for charcoal heroes */
+export function SkelBar({ w, h = 14, tone = "auto", className = "" }: { w: number | string; h?: number; tone?: "auto" | "dark"; className?: string }) {
+  return <span aria-hidden className={`block animate-pulse rounded-full ${tone === "dark" ? "bg-white/12" : "bg-surface-3"} ${className}`} style={{ width: w, height: h }} />;
 }

@@ -5,6 +5,7 @@ import { useTrader } from "@/components/predict/TraderProvider";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { usePerpsAccount, usePerpsState } from "@/components/perps/usePerps";
 import { positionView } from "@/components/perps/view";
+import { useSettled } from "@/components/ui/shell";
 import { USDC_DECIMALS, X_DECIMALS, fromRaw } from "@/lib/vault/sdk";
 
 /** One number for everything the user holds across COUPON, read from chain. */
@@ -16,6 +17,7 @@ export function useTotals() {
   const { data: perps } = usePerpsState(5000);
   const pacct = usePerpsAccount(perps?.usdcMint);
   const f = (b: bigint) => fromRaw(b, X_DECIMALS);
+  const ready = useSettled(v.loaded && pred != null && perps != null && trader.status !== "loading");
 
   const vaultCash = v.owner ? fromRaw(v.usdc, USDC_DECIMALS) : 0;
   let vaultHold = 0, claimable = 0, projected = 0, couponValue = 0;
@@ -38,7 +40,7 @@ export function useTotals() {
   const cash = perpCash + trader.usdc + vaultCash;
   const total = cash + vaultHold + predValue + perpEquity + lpValue;
   return {
-    total, cash, openPnl, claimable, projected, couponValue, predValue, perpEquity, lpValue, vaultHold,
+    ready, total, cash, openPnl, claimable, projected, couponValue, predValue, perpEquity, lpValue, vaultHold,
     accounts: [
       { k: "Trading", v: perpCash + perpEquity + lpValue, sub: "Perps margin and positions" },
       { k: "Predict", v: trader.usdc + predValue, sub: "Outcome tickets and cash" },

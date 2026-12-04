@@ -118,7 +118,7 @@ export default function Home() {
   return (
     <div className="space-y-8">
       <motion.div initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
-        <HeroTicket total={totals.total} openPnl={totals.openPnl} projected={totals.projected} claimable={totals.claimable} assets={assets} />
+        <HeroTicket ready={totals.ready} total={totals.total} openPnl={totals.openPnl} projected={totals.projected} claimable={totals.claimable} assets={assets} />
       </motion.div>
       <QuickActions />
       <PositionCards />

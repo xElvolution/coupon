@@ -1,4 +1,5 @@
 "use client";
+import { SkelBar } from "@/components/ui/shell";
 import { Info } from "@/components/v3/ui";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -64,8 +65,17 @@ export default function PredictionsPage() {
                 <span className="text-[14px] text-white/60">Predict volume</span>
                 <span className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-white/65">Solana mainnet</span>
               </div>
-              <div className="mt-3 display tab-num text-[48px] leading-none text-white">{markets ? usd(totals.volume, 2) : <span className="text-white/60">$0.00</span>}</div>
-              <div className="num mt-2.5 text-[14px] text-white/55">{totals.traders} traders · {usd(totals.liquidity, 0)} in pools · {totals.trades} trades</div>
+              {markets ? (
+                <>
+                  <div className="mt-3 display tab-num text-[48px] leading-none text-white">{usd(totals.volume, 2)}</div>
+                  <div className="num mt-2.5 text-[14px] text-white/55">{totals.traders} traders · {usd(totals.liquidity, 0)} in pools · {totals.trades} trades</div>
+                </>
+              ) : (
+                <div aria-label="Loading volume" className="mt-3">
+                  <SkelBar tone="dark" w={170} h={46} className="rounded-2xl" />
+                  <SkelBar tone="dark" w={230} h={13} className="mt-3.5" />
+                </div>
+              )}
             </div>
             {dm.length > 0 && (
               <div className="mt-5 pb-4">
