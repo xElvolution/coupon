@@ -7,8 +7,9 @@
 // docs/orders-proofs.<cluster>.json. Keys are never printed.
 import fs from "fs";
 import { Connection, Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
+import { createInitializeAccount3Instruction, getAccountLenForMint, getMint, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import { CouponVault, readScaledMultiplier, type Deployment } from "../src/lib/vault/sdk";
-import { LendClient, DeskClient, OrderKind, OrderSide, OrderStatus, loanDebt, parseLoan, parseLendMarket, parseOrder, toMicroPx, type ProDeployment } from "../src/lib/pro/sdk";
+import { LendClient, DeskClient, OrderKind, OrderSide, OrderStatus, loanDebt, parseLoan, parseLendMarket, parseLendOracle, parseOrder, toMicroPx, type ProDeployment } from "../src/lib/pro/sdk";
 import { expectFail, loadAlts, loadKey, log, Proofs, sendV0, sleep } from "./pro/lib";
 
 const cluster = process.env.PRO_CLUSTER || "devnet";
@@ -69,12 +70,33 @@ const lmKey = lend.market(k.d);
 const loanKey = lend.loan(lmKey, borrower.publicKey);
 const loanNow = async () => parseLoan(loanKey, (await conn.getAccountInfo(loanKey))!.data);
 const debtNow = async () => { const c = (await lend.readConfig(conn))!; return loanDebt(await loanNow(), c.config.index); };
+/** the market's oracle bounds as the program applies them: Pyth stock price, coupon cap, depth cap */
+const bounds = async () => {
+  const o = parseLendOracle(lend.oracle(lmKey), (await conn.getAccountInfo(lend.oracle(lmKey)))!.data)!;
+  const py = (await conn.getAccountInfo(lend.pyth(m)))!.data;
+  const x = Number(py.readBigInt64LE(73)) * 10 ** py.readInt32LE(89);
+  const lm = parseLendMarket(lmKey, (await conn.getAccountInfo(lmKey))!.data);
+  const coll = Number(lm.collateral) / 1e8;
+  const depth = coll > 0 ? (Number(await bal(v.ata(v.usdc, k.pool))) / 1e6) * (o.depthBps / 10_000) / coll : Infinity;
+  return { o, x, cap: (x * o.capBps) / 10_000, depth };
+};
+/** a token account with the right mint and the pool as owner that is not the pool's reserve: what the old spot price trusted */
+async function fakeReserve(mint: PublicKey, owner: PublicKey) {
+  const kp = Keypair.generate();
+  const len = getAccountLenForMint(await getMint(conn, mint, "confirmed", TOKEN_2022_PROGRAM_ID));
+  await sendV0(conn, [
+    SystemProgram.createAccount({ fromPubkey: trader.publicKey, newAccountPubkey: kp.publicKey, lamports: await conn.getMinimumBalanceForRentExemption(len), space: len, programId: TOKEN_2022_PROGRAM_ID }),
+    createInitializeAccount3Instruction(kp.publicKey, mint, owner, TOKEN_2022_PROGRAM_ID),
+  ], trader, [kp]);
+  return kp.publicKey;
+}
+const swapKey = (ix: ReturnType<typeof lend.poke>, from: PublicKey, to: PublicKey) => { ix.keys = ix.keys.map((a) => (a.pubkey.equals(from) ? { ...a, pubkey: to } : a)); return ix; };
 const spot = async (side: "d" | "p") => { const t = v.side(m, side); const rt = await bal(v.ata(t.mint, t.pool)); const ru = await bal(v.ata(v.usdc, t.pool)); return Number(ru) / 1e6 / (Number(rt) / 1e8); };
 
 // ---------- wallets ----------
 for (const w of [borrower, trader, liquidator, keeper]) {
-  if ((await conn.getBalance(w.publicKey)) < 0.15e9) {
-    if (devnet) await sendV0(conn, [SystemProgram.transfer({ fromPubkey: admin.publicKey, toPubkey: w.publicKey, lamports: 0.25e9 })], admin);
+  if ((await conn.getBalance(w.publicKey)) < 0.05e9) {
+    if (devnet) await sendV0(conn, [SystemProgram.transfer({ fromPubkey: admin.publicKey, toPubkey: w.publicKey, lamports: 0.1e9 })], admin);
     else await conn.confirmTransaction(await conn.requestAirdrop(w.publicKey, 10e9));
   }
 }
@@ -93,7 +115,17 @@ if (ONLY !== "orders") {
   let l = await loanNow();
   assert(l.collateral >= COL, "collateral recorded");
   assert((await bal(lend.loanKeys(m, borrower.publicKey).escD)) >= COL, "coupons sit in the loan escrow");
-  const pxD = Math.min(await spot("d"), Number(lm0.riskD) / 1e6);
+  // ---- security regressions: reserves must be the pool's own accounts, prices come from Pyth ----
+  const fakeU = await fakeReserve(v.usdc, k.pool);
+  await sendV0(conn, [v.adminMint(admin.publicKey, v.usdc, fakeU, U(1_000_000))], admin);
+  const lk = lend.loanKeys(m, borrower.publicKey);
+  await fail(loans, "poke with a fake coupon pool USDC reserve ($1M in an account the pool does not hold) is rejected", 1, [swapKey(lend.poke(trader.publicKey, m), lk.dUsdc, fakeU)], trader);
+  await fail(loans, "borrow priced from a fake reserve is rejected", 1, [swapKey(lend.borrow(borrower.publicKey, m, U(1))[1], lk.dUsdc, fakeU)], borrower);
+  const other = vdep.markets.find((x) => x.symbol !== SYM && pdep.lendMarkets.includes(x.symbol) && lend.pyth(x).toBase58() !== lend.pyth(m).toBase58())!;
+  await fail(loans, `borrow with ${other.symbol}'s Pyth account instead of ${SYM}'s is rejected`, 1, [swapKey(lend.borrow(borrower.publicKey, m, U(1))[1], lend.pyth(m), lend.pyth(other))], borrower);
+  const b0 = await bounds();
+  loans.add("oracle bounds", "check", undefined, `${SYM} Pyth $${b0.x.toFixed(2)}, coupon cap ${b0.o.capBps / 100}% = $${b0.cap.toFixed(4)}, pool depth cap ${b0.o.depthBps / 100}% of the coupon pool's USDC`);
+  const pxD = Math.min(await spot("d"), Number(lm0.riskD) / 1e6, b0.cap, b0.depth);
   const limit = (Number(l.collateral) / 1e8) * pxD * (lm0.ltvBps / 10_000);
   await fail(loans, `borrow above the ${lm0.ltvBps / 100}% limit ($${(limit * 1.08).toFixed(2)}) is rejected`, 42, lend.borrow(borrower.publicKey, m, U(limit * 1.08)), borrower);
   const BORROW = U(limit * 0.9);
@@ -101,9 +133,26 @@ if (ONLY !== "orders") {
   await tx(loans, `borrow ${usd(BORROW)} USDC at 90% of the limit`, lend.borrow(borrower.publicKey, m, BORROW), borrower, `coupon price used $${pxD.toFixed(4)}`);
   assert((await bal(v.ata(v.usdc, borrower.publicKey))) - uBefore === BORROW, "USDC arrived");
   await fail(loans, "withdrawing most collateral while in debt is rejected", 42, lend.withdrawCollateral(borrower.publicKey, m, (COL * 8n) / 10n), borrower);
+  // the Pyth cap binds: with the cap set under the pool price, a small extra borrow that fit is refused
+  const tight = Math.max(1, Math.floor((pxD * 0.5) / b0.x * 10_000));
+  const orc = { feed: b0.o.feed, maxAge: b0.o.maxAge, maxConfBps: b0.o.maxConfBps, depthBps: b0.o.depthBps };
+  await tx(loans, `admin sets the coupon cap to ${tight / 100}% of the Pyth price ($${((b0.x * tight) / 10_000).toFixed(4)}, under the pool)`, [lend.setOracle(admin.publicKey, m, { ...orc, capBps: tight })], admin);
+  await fail(loans, "borrowing $1 more is refused: the Pyth cap halves the coupon value", 42, lend.borrow(borrower.publicKey, m, U(1)), borrower);
+  await tx(loans, `admin restores the coupon cap to ${b0.o.capBps / 100}%`, [lend.setOracle(admin.publicKey, m, { ...orc, capBps: b0.o.capBps })], admin);
+  await tx(loans, "poke with the real reserves and Pyth moves the risk price inside the bounds", [lend.poke(trader.publicKey, m)], trader);
 
-  // dividend: the xStock multiplier rises, the locked coupons earn it
+  // dividend: the xStock multiplier rises, the locked coupons earn it. PRO_RESUME=<earlier proof
+  // file> resumes a run whose dividend step already landed (each mainnet bump replays only once):
+  // the earlier rows are kept in the proof file and the dividend step is not repeated.
+  const resume = process.env.PRO_RESUME ? JSON.parse(fs.readFileSync(process.env.PRO_RESUME, "utf8")) : null;
+  if (resume) {
+    const earlier = (resume.flows as { step: string; sig?: string; by: string; detail?: string }[]).map((r) => ({ ...r, step: `earlier run ${resume.at}: ${r.step}` }));
+    loans.rows.unshift(...earlier);
+    loans.add("resumed", "check", undefined, `the ${SYM} dividend replay, harvest and income sales above landed in the earlier run; this run continues from the loan`);
+  }
   const cur = readScaledMultiplier((await conn.getAccountInfo(k.x))!.data as Buffer)!;
+  let debtAfter = await debtNow();
+  if (!resume) {
   let next = cur * 1.0025;
   let bumpNote = "local test bump of 0.25%";
   if (devnet) {
@@ -121,9 +170,19 @@ if (ONLY !== "orders") {
   await tx(loans, "keeper sell_income (shares) through the share pool, USDC repays the loan", [lend.sellIncome(keeper.publicKey, m, borrower.publicKey, "p")], keeper);
   await tx(loans, "keeper sell_income (coupons) through the coupon pool, USDC repays the loan", [lend.sellIncome(keeper.publicKey, m, borrower.publicKey, "d")], keeper);
   l = await loanNow();
-  const debtAfter = await debtNow();
+  debtAfter = await debtNow();
   assert(l.repaidIncome > 0n && debtAfter < debtBefore, "dividends reduced the debt");
   loans.add("result: dividends repaid", "check", undefined, `claimed ${units(l.harvestedX)} ${SYM}, repaid ${usd(l.repaidIncome)}, debt ${usd(debtBefore)} -> ${usd(debtAfter)}`);
+  }
+  if (debtAfter < U(5)) {
+    // the dividend paid the whole loan off: borrow again so repay and liquidation have a debt to work on
+    const b1 = await bounds();
+    const lm1 = parseLendMarket(lmKey, (await conn.getAccountInfo(lmKey))!.data);
+    const px1 = Math.min(await spot("d"), Number(lm1.riskD) / 1e6, b1.cap, b1.depth);
+    const again = U((Number(l.collateral) / 1e8) * px1 * (lm1.ltvBps / 10_000) * 0.8 - Number(debtAfter) / 1e6);
+    await tx(loans, `borrow ${usd(again)} again (the dividend repaid the first loan in full)`, lend.borrow(borrower.publicKey, m, again), borrower, `coupon price used $${px1.toFixed(4)}`);
+    debtAfter = await debtNow();
+  }
 
   await tx(loans, `repay ${usd(debtAfter / 3n)} by hand`, [lend.repay(borrower.publicKey, loanKey, debtAfter / 3n)], borrower);
   await tx(loans, "withdraw a little collateral within the limit", lend.withdrawCollateral(borrower.publicKey, m, COL / 20n), borrower);
@@ -160,6 +219,7 @@ if (ONLY !== "loans") {
   let id = BigInt(Date.now());
   const orderOf = async (oid: bigint) => parseOrder(desk.order(trader.publicKey, oid), (await conn.getAccountInfo(desk.order(trader.publicKey, oid)))!.data);
   await tx(orders, `trader splits 600 ${SYM}`, v.split(trader.publicKey, m, X(600)), trader);
+  await tx(orders, "poke the lend market: its Pyth bounded risk price is the reference keeper slices are held to", [lend.poke(trader.publicKey, m)], trader);
 
   // limit buy on the share pool, 3% under the price: no fill until the price crosses
   const pPx = await spot("p");
@@ -191,28 +251,47 @@ if (ONLY !== "loans") {
   await tx(orders, "cancel the limit sell: coupons return", desk.cancel(trader.publicKey, m, await orderOf(ls)), trader);
   assert((await bal(v.ata(k.d, trader.publicKey))) - d0 === X(20), "coupons back");
 
+  // earlier runs bought the thin devnet coupon pool up; like an arbitrageur would, sell it back to
+  // the risk price first so the reference and the pool agree before the TWAP starts
+  for (let i = 0; i < 12; i++) {
+    const ref = Number(parseLendMarket(lmKey, (await conn.getAccountInfo(lmKey))!.data).riskD) / 1e6;
+    if ((await spot("d")) <= ref * 1.005) break;
+    const chunk = (await bal(v.ata(k.d, v.side(m, "d").pool))) / 100n;
+    await tx(orders, `arbitrage: sell ${units(chunk)} coupons toward the $${ref.toFixed(4)} risk price`, v.swapSell(trader.publicKey, m, chunk, 0n, "d"), trader);
+    await tx(orders, "poke", [lend.poke(trader.publicKey, m)], trader);
+  }
   // TWAP: buy coupons with $300 in 3 slices, one a minute
   const tw = id++;
-  await tx(orders, "TWAP buy coupons with $300 in 3 slices, 60 s apart", desk.place(trader.publicKey, m, "d", { id: tw, kind: OrderKind.Twap, side: OrderSide.Buy, totalIn: U(300), limitPx: 0n, slices: 3, interval: 60, startAt: 0, expires: 0 }), trader);
-  await fail(orders, "a wallet that is not the keeper cannot fill an unguarded TWAP", 48, [desk.fill(trader.publicKey, m, await orderOf(tw), 0n, 1n)], trader);
-  await tx(orders, "keeper fills TWAP slice 1", [desk.fill(keeper.publicKey, m, await orderOf(tw), 0n, 1n)], keeper);
-  await fail(orders, "slice 2 before its time is rejected", 40, [desk.fill(keeper.publicKey, m, await orderOf(tw), 0n, 1n)], keeper);
+  await tx(orders, "TWAP buy coupons with $9 in 3 slices, 60 s apart (slices small against the thin devnet coupon pool: the 3% on-chain bound includes price impact)", desk.place(trader.publicKey, m, "d", { id: tw, kind: OrderKind.Twap, side: OrderSide.Buy, totalIn: U(9), limitPx: 0n, slices: 3, interval: 60, startAt: 0, expires: 0 }), trader);
+  await fail(orders, "a wallet that is not the keeper cannot fill an unguarded TWAP", 48, [desk.fill(trader.publicKey, m, await orderOf(tw), 0n, 1n, lend.pid)], trader);
+  // sandwich: push the coupon price up about 8%, then the keeper passes min_out 1; the program's own
+  // floor (3% from the Pyth bounded risk price) refuses the fill
+  const dUsdc0 = await bal(v.ata(v.usdc, v.side(m, "d").pool));
+  const pump = dUsdc0 / 25n;
+  const dT0 = await bal(v.ata(k.d, trader.publicKey));
+  const d0px = await spot("d");
+  await tx(orders, `front run: market buy of ${usd(pump)} of coupons`, v.swapBuy(trader.publicKey, m, pump, 0n, "d"), trader);
+  orders.add("pool coupon price", "check", undefined, `$${d0px.toFixed(4)} -> $${(await spot("d")).toFixed(4)}`);
+  await fail(orders, "keeper slice with min_out 1 into the pumped pool is refused by the on-chain floor", 11, [lend.poke(keeper.publicKey, m), desk.fill(keeper.publicKey, m, await orderOf(tw), 0n, 1n, lend.pid)], keeper);
+  await tx(orders, "back run: the coupons are sold back", v.swapSell(trader.publicKey, m, (await bal(v.ata(k.d, trader.publicKey))) - dT0, 0n, "d"), trader);
+  await tx(orders, "keeper fills TWAP slice 1", [lend.poke(keeper.publicKey, m), desk.fill(keeper.publicKey, m, await orderOf(tw), 0n, 1n, lend.pid)], keeper);
+  await fail(orders, "slice 2 before its time is rejected", 40, [desk.fill(keeper.publicKey, m, await orderOf(tw), 0n, 1n, lend.pid)], keeper);
   for (const n of [2, 3]) {
     const due = (await orderOf(tw)).nextAt;
     while ((await ts()) < due + 1) await sleep(4000);
-    await tx(orders, `keeper fills TWAP slice ${n}`, [desk.fill(keeper.publicKey, m, await orderOf(tw), 0n, 1n)], keeper);
+    await tx(orders, `keeper fills TWAP slice ${n}`, [lend.poke(keeper.publicKey, m), desk.fill(keeper.publicKey, m, await orderOf(tw), 0n, 1n, lend.pid)], keeper);
   }
   o = await orderOf(tw);
   assert(o.status === OrderStatus.Done && o.filled === 3 && o.remaining === 0n, "TWAP done");
-  orders.add("result: TWAP", "check", undefined, `3 slices of $100 bought ${units(o.outTotal)} coupons`);
+  orders.add("result: TWAP", "check", undefined, `3 slices of $3 bought ${units(o.outTotal)} coupons`);
 
   // recurring buy: weekly shares, 4 weeks escrowed
   const rc = id++;
   await tx(orders, "recurring buy: $50 of shares every week for 4 weeks ($200 escrowed)", desk.place(trader.publicKey, m, "p", { id: rc, kind: OrderKind.Recurring, side: OrderSide.Buy, totalIn: U(200), limitPx: 0n, slices: 4, interval: 7 * 86400, startAt: 0, expires: 0 }), trader);
-  await tx(orders, "keeper runs week 1", [desk.fill(keeper.publicKey, m, await orderOf(rc), 0n, 1n)], keeper);
+  await tx(orders, "keeper runs week 1", [lend.poke(keeper.publicKey, m), desk.fill(keeper.publicKey, m, await orderOf(rc), 0n, 1n, lend.pid)], keeper);
   o = await orderOf(rc);
   assert(o.filled === 1 && o.remaining === U(150), "one buy, three left");
-  await fail(orders, "week 2 cannot run early", 40, [desk.fill(keeper.publicKey, m, o, 0n, 1n)], keeper);
+  await fail(orders, "week 2 cannot run early", 40, [desk.fill(keeper.publicKey, m, o, 0n, 1n, lend.pid)], keeper);
   const u0 = await bal(v.ata(v.usdc, trader.publicKey));
   await tx(orders, "cancel the plan: the unspent $150 returns", desk.cancel(trader.publicKey, m, o), trader);
   assert((await bal(v.ata(v.usdc, trader.publicKey))) - u0 === U(150), "budget back");

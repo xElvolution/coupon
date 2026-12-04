@@ -1,7 +1,7 @@
 {
   "cluster": "devnet",
-  "at": "2026-12-04T08:39:31.728Z",
-  "market": "AAPLx",
+  "at": "2026-12-04T09:47:54.676Z",
+  "market": "NVDAx",
   "programs": {
     "lend": "AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H",
     "desk": "4P61LXcsAz7rGiinUPJY9hhc58PUpZAGWTwScnREzimL",
@@ -18,13 +18,18 @@
   "status": "all checks passed",
   "flows": [
     {
-      "step": "trader splits 600 AAPLx",
-      "sig": "2VYWfmNTZpmwDNF35kFYZ5ZrZNoDKAbh7SkQWrWaj8uFUfaHRvR7deXyjvY5XpTAPuCnqxSpTgdqicK1pnZU9uER",
+      "step": "trader splits 600 NVDAx",
+      "sig": "2xFaAPsdaz3tePzKyiVNAVMmy6sCMf1dtmk6ErCRpik8rgQrnEJX2Axi5NJxMPaXRZZz2uyvtxCDgPPXmjfHdYSi",
       "by": "trader wallet"
     },
     {
-      "step": "limit buy shares with $400 at $329.47 (3% under the pool)",
-      "sig": "2dSvJ1DZYhTKSLSRDUuFGFLBvxnmUFBQCute67WFPSrzkXxka7xeNvJ8HKf4Jj7Kqb1bCuBLeeRX4GjDMqfFGMKo",
+      "step": "poke the lend market: its Pyth bounded risk price is the reference keeper slices are held to",
+      "sig": "5UmSxeAFyx1rwbE4k6Kin8TUiKTryrxT7wPdR1bSjdTANsTzjLQ72AExbNWZGzEAZi8q8J2GfxgggxNqtX62QSWi",
+      "by": "trader wallet"
+    },
+    {
+      "step": "limit buy shares with $400 at $220.23 (3% under the pool)",
+      "sig": "5GwxSnLtGx5sdDEGL4Y9FzwVg4n3QFMF86PVFDAz74vFwYWD41psUt3UM8MsiBKzwafqJcbrMZ37DMPV3e6u4BGZ",
       "by": "trader wallet"
     },
     {
@@ -34,32 +39,32 @@
     },
     {
       "step": "market sell pushes the share price under the limit",
-      "sig": "4ELZ1HaGzTuQiFqqwmPJPSkAWZUxqyDqQZBqrji5S65YuaiXTdu8LSeznucGVrki8Cwi33GwMmyoZonvAjQVWxRq",
+      "sig": "5ondJXBbchaCG4eaLYtjXWwmLAD3j5aFk6WVKDZmBwq7KSRdP6TB551nh1sZHkZH5ughnNVtz1iW7CD6tCBgfAym",
       "by": "trader wallet"
     },
     {
       "step": "pool share price",
       "by": "check",
-      "detail": "$339.66 -> $323.32"
+      "detail": "$227.04 -> $216.12"
     },
     {
       "step": "keeper fills the limit buy",
-      "sig": "5WtYAJhgDh882EYvZVBvr9hZcH7azHgjDDJDDpo9dyBdJMR2m8ooWZMbAjSzVN1t5VwzRkXm5KbLn1t1PzsaDuZ3",
+      "sig": "Wy1kc3R44BymtQANi21eH4f41vSSyZvSUQ8sP97ehnSJn3kHqDEeVCDwbxJ73z1phxbGGxm6wJkZMfD38zcaKbJ",
       "by": "keeper"
     },
     {
       "step": "result: limit",
       "by": "check",
-      "detail": "paid $400 for 1.2320 shares, $324.68 each, limit $329.47"
+      "detail": "paid $400 for 1.8420 shares, $217.16 each, limit $220.23"
     },
     {
       "step": "market buy brings the share price back",
-      "sig": "4sqvunx4b1WBTJgY4zwhNdCGgqNiqH32ohsKq8epRm2i5n8rj5GAZRsDgcevikpaxuaWmNz2Fc37Nfoa18qMNs43",
+      "sig": "5AfBUTD4BoxCqNqJD8piHUMNymLDiT4DTysYUHy8Y3KMZm3H1NzA7Y9dkrsY7dLzStESJ9A4DwXFpAoQgNsuzLFG",
       "by": "trader wallet"
     },
     {
-      "step": "limit sell 20 coupons at $0.9753 (20% over the pool)",
-      "sig": "4y6GKpbgh6hWcjSe4FhTCRgjYwUMjkHBgU23qpXZJFHgJa5Zt4xXz6FBPPwaruwKJzgWesLoxpLucQVzWTDtbM6P",
+      "step": "limit sell 20 coupons at $0.4506 (20% over the pool)",
+      "sig": "5JiuBQ3DGLnvt5skhoSizmDSqUuoTNujNqzQDrKjfXWF7aRmwNxto3n9MJrEt5odF3LXbYPMmCyZ52UjNhJx57Y1",
       "by": "trader wallet"
     },
     {
@@ -69,12 +74,22 @@
     },
     {
       "step": "cancel the limit sell: coupons return",
-      "sig": "34Uv7ZvWEu9Kr42NctMeGhSqbE1ezH6M2mMFcJqSxET9epP4rQydNTs2HPzottses4iX5Eibj7128cBEtaBTamEZ",
+      "sig": "5xiUzm2MZoAUdQFXoJcBJARJ1xGkjMHh6emLEyjboBSsaXfsEVAEW5qE4F6Gzgc7E9NV7pGDCBHE59Bvsi99QBwK",
       "by": "trader wallet"
     },
     {
-      "step": "TWAP buy coupons with $300 in 3 slices, 60 s apart",
-      "sig": "2zBtZcacxAeoZ7gEkVbMMckPygfz1P6vEeADY9HaMemgi62vF8mA5QWB9F73gZ899VaAYRYaZ6XMaa3YgHPRodTa",
+      "step": "arbitrage: sell 39.0500 coupons toward the $0.3666 risk price",
+      "sig": "kcKc1ZWwKJ5ZKJnVa3aGykvqe3czAviP4jYJKfaMpUr3JGH9u1cMNfyaZazWEGDU3Sy4CRh1oGBV7GpbmQVofV5",
+      "by": "trader wallet"
+    },
+    {
+      "step": "poke",
+      "sig": "2Rfe4YotW5ABsRVwkhiSs6vHmjV9SXuKbfD22SjeXYksEXkHxmiLkQpxqGhNvNDb3FCeG3Pbua5BTWR6MRRJCYT2",
+      "by": "trader wallet"
+    },
+    {
+      "step": "TWAP buy coupons with $9 in 3 slices, 60 s apart (slices small against the thin devnet coupon pool: the 3% on-chain bound includes price impact)",
+      "sig": "5eERPb9WPnBGkMaXeVvJwJwt8fFV7qHjfQhBBkjEpQgouLbdZDJPeAqzTyyjvkHHvfeMM54NAVJnJpq4FHqCE8L2",
       "by": "trader wallet"
     },
     {
@@ -83,8 +98,28 @@
       "detail": "rejected with custom error 48"
     },
     {
+      "step": "front run: market buy of $58.08 of coupons",
+      "sig": "3ZPYRoM6fwm6mgrR8xrBvy2EssSz3cWtE3mfQyZVEy6SugQjgFXSVSoAQ7uitd1yDnr3fLfdRZFPiDLvdTHBysPg",
+      "by": "trader wallet"
+    },
+    {
+      "step": "pool coupon price",
+      "by": "check",
+      "detail": "$0.3681 -> $0.3981"
+    },
+    {
+      "step": "keeper slice with min_out 1 into the pumped pool is refused by the on-chain floor",
+      "by": "keeper",
+      "detail": "rejected with custom error 11"
+    },
+    {
+      "step": "back run: the coupons are sold back",
+      "sig": "3Bbj216UvVoYcUjNfFQb4oMo3jzHYzfDAmyBPuCvsk3EXEJWYxdVLcTWFh2xMy1GZzsGt5PBs5mj5ZdEk6ZaKfTe",
+      "by": "trader wallet"
+    },
+    {
       "step": "keeper fills TWAP slice 1",
-      "sig": "NUq3Fs6MvCJPz6EHqDNBsjSwKk91JMSsdNK5NF6zeFy69zjyG3tpVyiKiLjDoYTYBJ4VfqRyUxcEH3Me6d6Ao3j",
+      "sig": "5sxjB9qFPjXqPemoNzAsrrMsTrqoCKibYohKgoTBzqCvLBSc59V76tatUY6R4peaxKdgiE9GnEQVzTJHEEgYVyju",
       "by": "keeper"
     },
     {
@@ -94,27 +129,27 @@
     },
     {
       "step": "keeper fills TWAP slice 2",
-      "sig": "5bgiDZap85zxyqq2cBAgFRb7oNMfWmHVnWCY7vVeQDuHFBTv18m1oXV6854KsgiCS9vs3emmtSdxyVt2XNvEmxQ2",
+      "sig": "3LF55Yvh9SisywKM2VvBVaggwCDFoiqeLmumPR2EycL6AkM3kYNGwfuba8kb6pbfnD9M7bmq45pneKBzsoKt7GJy",
       "by": "keeper"
     },
     {
       "step": "keeper fills TWAP slice 3",
-      "sig": "tKCadMJ6wXjoNXUsX2rXgDciunN1vW116Ma494ZJ3TLJRWUbPukMn7N1Nra2Y8A4JV618C65DRBe8jdiVU62kYQ",
+      "sig": "3MnXvzbsqqn5WPAsnUmAHobxGq3kD4aCPBYmu1MbrvFZicawT56uwc7tn7Dk3yG62d1LjruF4cM6E8kzC4eqjRfb",
       "by": "keeper"
     },
     {
       "step": "result: TWAP",
       "by": "check",
-      "detail": "3 slices of $100 bought 336.5617 coupons"
+      "detail": "3 slices of $3 bought 24.2182 coupons"
     },
     {
       "step": "recurring buy: $50 of shares every week for 4 weeks ($200 escrowed)",
-      "sig": "3PZB2BAJtnJKbvK9j35iUMFXK7WRkubky6Pt4acARgJSLKReLpC5yVZVxeEFkdLetSckniJ2EGaefDc8jzh2CpG2",
+      "sig": "EwAedqB6AWFUBmayzbAz7PKX46ht1TTjS8XwL7tQCcatLq6XR4LhaHyAnN6hFQ87jtREnHcv3cMYMvpk87Zq1aL",
       "by": "trader wallet"
     },
     {
       "step": "keeper runs week 1",
-      "sig": "3fzb9cFgdWazMj8i7iPhL2yZLzVMGCkKTL7zoKjbjq5qpaShnp4pD7tj711HfejqP8M7S8eyZWNjHezsJawSDzPN",
+      "sig": "5GFq8iKQaQqTezd7EZCu7BJQeJF2x7uVwYGN3zikyAa7NWWExL5Kwgve8pLhZor3m1wSmTA2CWdkyFahqfShBKBG",
       "by": "keeper"
     },
     {
@@ -124,27 +159,27 @@
     },
     {
       "step": "cancel the plan: the unspent $150 returns",
-      "sig": "5SaWHtkv3bFEPFhjHqgJgekn75nZZ6h8hYot2iWtqAMqyVAQytaBmCBtDSxH7HbcmrM47xzweESQMTDt8w1mauSc",
+      "sig": "4tUUMiNcZNFeenTd723GtfpN2UWWehuY7aoYd7Ak2EjwAcaqg4SpLjefbEEgVRmaubforysWZnsFmMq9NJiHadim",
       "by": "trader wallet"
     },
     {
-      "step": "close finished order 1796373394179",
-      "sig": "4MrgiBjZzJQceDZ43Npj8XdtNMKcxTBoxaGZNadRWVrdQyvaYTjyDtbHKVB553SffoCG9pDhKZ5ujqdQCWzh2jK7",
+      "step": "close finished order 1796377480334",
+      "sig": "KQJT5AnydKmJYtcb4ZTWmezsf6kHqiLtGDk4hk4wCurLaaYF3fVEna1fDsGNSn6FbXypEr8ax5Gy397iUKAGAng",
       "by": "trader wallet"
     },
     {
-      "step": "close finished order 1796373394180",
-      "sig": "4Wwx9Y4LLzdxLkL1FqajppZZHX27Wj8jRQJUeJ4M7Kn1zKvSWmrvHHKoazwfq4vBa5Z5cwiVvAURYuHXPETa6NWc",
+      "step": "close finished order 1796377480335",
+      "sig": "MpcTmWCBD516E1ygPHLHaq3NcoZey8zJjznJEWmffRhPLCi4MW8EysRqnSgnfqfqGLKicYPrfUuzPnraV35q9ns",
       "by": "trader wallet"
     },
     {
-      "step": "close finished order 1796373394181",
-      "sig": "5HynAY4EP6JHEu4K69UyueSpAnc33paHeQPQpKqhZpTF4XZYU4PZrS5SqtP9f18Bkz3sxVii2ZShLZncQTU19Mzg",
+      "step": "close finished order 1796377480336",
+      "sig": "3SFNGp7P8DmYNFaA4T42s3hqaYDtsB9gPMU5U2DEFSMjKbDYiN314wjzEniYM66FZQAvCBLdjH8Eh8k9zjkvD9Hy",
       "by": "trader wallet"
     },
     {
-      "step": "close finished order 1796373394182",
-      "sig": "5b3iwQPrexHTmjcv9hjV83CjHjoZN5abyoAq5Uqd91MRkyMET3h9ZJ7nRsUXM5eKr5cxWkFXC7x36jRnTN8FN4kK",
+      "step": "close finished order 1796377480337",
+      "sig": "2y7p5J2YFejpTUH4Q6X3jRUmkohxTWjxHZ4Umn15vsc1tApSrngdnwFmnRUmCbfNUQKzpCtPb7nNiDPrWVicmrXe",
       "by": "trader wallet"
     }
   ]

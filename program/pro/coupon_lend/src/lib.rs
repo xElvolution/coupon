@@ -15,9 +15,14 @@
 //!   escrow  ["esc", loan]            system PDA that owns the loan's token accounts
 //!   lender  ["lender", owner]        pool shares of one lender
 //!
-//! Prices: the coupon pool price, read from its reserves. A risk price follows it by at most 10%
-//! per hour. Borrowing and collateral withdrawals use the lower of pool and risk price;
-//! liquidations use the risk price, so a single trade cannot force one.
+//! Prices: anchored to Pyth. Each market has an oracle account (["oracle", lmarket]) naming the
+//! xStock's Pyth feed. A coupon is never valued above `cap_bps` of the stock's Pyth price, and a
+//! share stays between the stock price minus that cap and the stock price. Inside those bounds the
+//! coupon pool price is a secondary signal: a risk price follows it by at most 10% per hour.
+//! Borrowing and collateral withdrawals use the lowest of pool price, risk price and the Pyth cap,
+//! and the whole market can borrow against at most `depth_bps` of the coupon pool's USDC reserve;
+//! liquidations use the risk price, so a single trade cannot force one. Pool reserves must be the
+//! pool's associated token accounts. Without a fresh, fully verified Pyth price nothing is priced.
 //!
 //! Admin powers: init config, list a coupon, set the rate curve and the LTV, liquidation threshold
 //! (never above 70%, the One Margin coupon haircut) and bonus, and pause new borrowing. The admin
@@ -44,6 +49,14 @@ pub const CONFIG_LEN: usize = 160;
 pub const MARKET_LEN: usize = 256;
 pub const LOAN_LEN: usize = 144;
 pub const LENDER_LEN: usize = 64;
+pub const ORACLE_LEN: usize = 80;
+const TAG_ORACLE: &[u8; 8] = b"CPNLORC1";
+/// Longest Pyth age an admin may allow. Devnet builds accept the last devnet print of the xStock
+/// feeds (Pyth stopped pushing them), mainnet builds a few minutes at most.
+#[cfg(feature = "devnet")]
+pub const MAX_AGE_LIMIT: u32 = 200 * 86_400;
+#[cfg(not(feature = "devnet"))]
+pub const MAX_AGE_LIMIT: u32 = 300;
 const TAG_CONFIG: &[u8; 8] = b"CPNLCFG1";
 const TAG_MARKET: &[u8; 8] = b"CPNLMKT1";
 const TAG_LOAN: &[u8; 8] = b"CPNLOAN1";
@@ -72,6 +85,7 @@ pub mod ix {
     pub const LIQUIDATE: u8 = 12;
     pub const POKE: u8 = 13;
     pub const CLOSE_LOAN: u8 = 14;
+    pub const SET_ORACLE: u8 = 15;
 }
 
 // ---------- state ----------
@@ -239,10 +253,14 @@ fn save_market(a: &AccountInfo, m: &Market) -> ProgramResult {
     Ok(())
 }
 impl Market {
-    /// moves the coupon risk price toward the pool price (call once per instruction)
-    fn step_d(&mut self, spot: u64, now: i64) {
-        self.ema_d = step_price(self.ema_d, spot, now - self.ema_ts);
+    /// moves the coupon risk price toward the pool price, never above the Pyth cap (call once per
+    /// instruction); the pool price is clamped to the cap first so it cannot drag the step either
+    fn step_d(&mut self, spot: u64, now: i64, x: u64, cap_bps: u16) {
+        self.ema_d = bound_d(step_price(bound_d(self.ema_d, x, cap_bps), bound_d(spot, x, cap_bps), now - self.ema_ts), x, cap_bps);
         self.ema_ts = now;
+    }
+    fn step_p(&mut self, spot: u64, now: i64, x: u64, cap_bps: u16) {
+        self.ema_p = bound_p(step_price(bound_p(self.ema_p, x, cap_bps), bound_p(spot, x, cap_bps), now - self.ema_ts), x, cap_bps);
     }
 }
 
@@ -304,6 +322,40 @@ impl Loan {
     }
 }
 
+/// Pyth anchor of one market.
+struct Oracle {
+    feed: [u8; 32],
+    cap_bps: u16,
+    max_age: u32,
+    max_conf_bps: u16,
+    depth_bps: u16,
+}
+fn oracle_key(pid: &Pubkey, lmarket: &Pubkey) -> (Pubkey, u8) {
+    Pubkey::find_program_address(&[b"oracle", lmarket.as_ref()], pid)
+}
+fn load_oracle(a: &AccountInfo, lmarket: &Pubkey, pid: &Pubkey) -> Result<Oracle, ProgramError> {
+    if a.owner != pid || a.key != &oracle_key(pid, lmarket).0 {
+        return Err(PE::NoOracle.into());
+    }
+    let d = a.try_borrow_data()?;
+    if d.len() < ORACLE_LEN || &d[..8] != TAG_ORACLE {
+        return Err(PE::NoOracle.into());
+    }
+    Ok(Oracle {
+        feed: d[8..40].try_into().unwrap(),
+        cap_bps: rd_u16(&d, 40),
+        max_age: u32::from_le_bytes(d[42..46].try_into().unwrap()),
+        max_conf_bps: rd_u16(&d, 46),
+        depth_bps: rd_u16(&d, 48),
+    })
+}
+/// The market's oracle and the xStock's Pyth price (micro USD) right now.
+fn pyth_x(pid: &Pubkey, lmarket: &AccountInfo, oracle: &AccountInfo, pyth: &AccountInfo, now: i64) -> Result<(Oracle, u64), ProgramError> {
+    let o = load_oracle(oracle, lmarket.key, pid)?;
+    let (x, _) = read_pyth(pyth, &o.feed, now, o.max_age, o.max_conf_bps)?;
+    Ok((o, x))
+}
+
 // ---------- shared account head ----------
 /// Most instructions start with: [0 actor s w, 1 config w, 2 pool_usdc w, 3 usdc mint, 4 auth, 5 token, 6 system]
 struct Head<'a, 'b> {
@@ -352,6 +404,7 @@ pub fn process(pid: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramRe
         ix::LIQUIDATE => liquidate(pid, accounts, arg_u64(rest, 0)?),
         ix::POKE => poke(pid, accounts),
         ix::CLOSE_LOAN => close_loan(pid, accounts),
+        ix::SET_ORACLE => set_oracle(pid, accounts, rest),
         _ => Err(E::BadData.into()),
     }
 }
@@ -500,7 +553,7 @@ fn deposit(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult {
     }
     let (lk, lb) = lender_key(pid, h.actor.key);
     expect_key(lender, &lk)?;
-    if lender.lamports() == 0 {
+    if is_uninit(lender) {
         create_pda(h.actor, lender, &a[6], pid, &[b"lender", h.actor.key.as_ref(), &[lb]], LENDER_LEN)?;
         let mut d = lender.try_borrow_mut_data()?;
         d[..8].copy_from_slice(TAG_LENDER);
@@ -613,10 +666,10 @@ fn add_collateral(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult
 }
 
 /// 7 withdraw_collateral(d): head + [7 lmarket w, 8 loan w, 9 escrow, 10 owner_d w, 11 esc_d w, 12 d_mint,
-///  13 d_pool_d, 14 d_pool_usdc, 15.. hook]
+///  13 d_pool_d, 14 d_pool_usdc, 15 oracle, 16 pyth, 17.. hook]
 fn withdraw_collateral(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult {
     let h = head(pid, a)?;
-    let [lmarket, loan, esc, od, ed, dm, dres, dusdc, hook @ ..] = &a[7..] else { return Err(ProgramError::NotEnoughAccountKeys) };
+    let [lmarket, loan, esc, od, ed, dm, dres, dusdc, oracle, pyth, hook @ ..] = &a[7..] else { return Err(ProgramError::NotEnoughAccountKeys) };
     let (mut m, mut l) = loan_ctx(pid, lmarket, loan, esc)?;
     if h.actor.key != &l.owner {
         return Err(E::Unauthorized.into());
@@ -627,12 +680,14 @@ fn withdraw_collateral(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramR
     expect_key(dm, &m.d)?;
     check_ta(od, &m.d, &l.owner)?;
     check_ta(ed, &m.d, esc.key)?;
-    let spot = spot_price(dres, dusdc, &m.d, &h.cfg.usdc, &m.d_pool)?;
-    m.step_d(spot, h.now);
+    let (rt, ru) = pool_reserves(dres, dusdc, &m.d, &h.cfg.usdc, &m.d_pool)?;
+    let spot = px_of(rt, ru)?;
     let debt = l.debt(&h.cfg)?;
     let left = l.collateral - amount;
     if debt > 0 {
-        let px = spot.min(m.ema_d);
+        let (o, x) = pyth_x(pid, lmarket, oracle, pyth, h.now)?;
+        m.step_d(spot, h.now, x, o.cap_bps);
+        let px = bound_d(spot.min(m.ema_d), x, o.cap_bps).min(depth_px(ru, o.depth_bps, m.collateral)?);
         let limit = mul(value_of(left, px)? as u128, m.ltv as u128)?;
         if mul(debt as u128, 10_000)? > limit {
             return Err(PE::Unhealthy.into());
@@ -648,10 +703,10 @@ fn withdraw_collateral(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramR
     Ok(())
 }
 
-/// 8 borrow(usdc): head + [7 lmarket w, 8 loan w, 9 owner_usdc w, 10 d_pool_d, 11 d_pool_usdc]
+/// 8 borrow(usdc): head + [7 lmarket w, 8 loan w, 9 owner_usdc w, 10 d_pool_d, 11 d_pool_usdc, 12 oracle, 13 pyth]
 fn borrow(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult {
     let mut h = head(pid, a)?;
-    let [lmarket, loan, ou, dres, dusdc, ..] = &a[7..] else { return Err(ProgramError::NotEnoughAccountKeys) };
+    let [lmarket, loan, ou, dres, dusdc, oracle, pyth, ..] = &a[7..] else { return Err(ProgramError::NotEnoughAccountKeys) };
     let mut m = load_market(lmarket, pid)?;
     let mut l = load_loan(loan, pid)?;
     expect_key(lmarket, &l.market)?;
@@ -668,13 +723,18 @@ fn borrow(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult {
         return Err(PE::PoolCash.into());
     }
     check_ta(ou, &h.cfg.usdc, &l.owner)?;
-    let spot = spot_price(dres, dusdc, &m.d, &h.cfg.usdc, &m.d_pool)?;
-    m.step_d(spot, h.now);
-    let px = spot.min(m.ema_d);
+    let (rt, ru) = pool_reserves(dres, dusdc, &m.d, &h.cfg.usdc, &m.d_pool)?;
+    let spot = px_of(rt, ru)?;
+    let (o, x) = pyth_x(pid, lmarket, oracle, pyth, h.now)?;
+    m.step_d(spot, h.now, x, o.cap_bps);
+    let base = bound_d(spot.min(m.ema_d), x, o.cap_bps);
+    let depth = depth_px(ru, o.depth_bps, m.collateral)?;
+    let px = base.min(depth);
     let debt_after = l.debt(&h.cfg)?.checked_add(amount).ok_or_else(|| ProgramError::from(E::Math))?;
     let limit = mul(value_of(l.collateral, px)? as u128, m.ltv as u128)?;
     if mul(debt_after as u128, 10_000)? > limit {
-        return Err(PE::Unhealthy.into());
+        // say which limit bit: the loan's own value, or the market's share of pool depth
+        return Err(if depth < base { PE::DepthCap.into() } else { PE::Unhealthy.into() });
     }
     // scaled debt rounds up against the borrower
     let n = mul(amount as u128, INDEX_ONE)?;
@@ -807,12 +867,12 @@ fn harvest(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
 }
 
 /// 11 sell_income(side u8: 0 coupon, 1 share): head + [7 lmarket w, 8 loan w, 9 owner_usdc w,
-///  10 market_program, 11.. coupon_market trade accounts with the escrow as user]
+///  10 oracle, 11 pyth, 12 market_program, 13.. coupon_market trade accounts with the escrow as user]
 /// Sells the escrow's income (all shares, or coupons above the collateral) at no less than 97% of
 /// the risk price, repays the debt with the USDC and sends any surplus to the borrower.
 fn sell_income(pid: &Pubkey, a: &[AccountInfo], side: u8) -> ProgramResult {
     let mut h = head(pid, a)?;
-    let [lmarket, loan, ou, mprog, slice @ ..] = &a[7..] else { return Err(ProgramError::NotEnoughAccountKeys) };
+    let [lmarket, loan, ou, oracle, pyth, mprog, slice @ ..] = &a[7..] else { return Err(ProgramError::NotEnoughAccountKeys) };
     let mut m = load_market(lmarket, pid)?;
     let mut l = load_loan(loan, pid)?;
     expect_key(lmarket, &l.market)?;
@@ -826,11 +886,12 @@ fn sell_income(pid: &Pubkey, a: &[AccountInfo], side: u8) -> ProgramResult {
     if amount == 0 {
         return Err(PE::Nothing.into());
     }
+    let (o, x) = pyth_x(pid, lmarket, oracle, pyth, h.now)?;
     let px = if side == 0 {
-        m.step_d(spot, h.now);
+        m.step_d(spot, h.now, x, o.cap_bps);
         m.ema_d
     } else {
-        m.ema_p = step_price(m.ema_p, spot, h.now - m.ema_ts);
+        m.step_p(spot, h.now, x, o.cap_bps);
         m.ema_p
     };
     let floor = to64(div(mul(value_of(amount, px)? as u128, SALE_FLOOR_BPS)?, 10_000)?)?.max(1);
@@ -853,18 +914,19 @@ fn sell_income(pid: &Pubkey, a: &[AccountInfo], side: u8) -> ProgramResult {
 }
 
 /// 12 liquidate(usdc): head + [7 lmarket w, 8 loan w, 9 escrow, 10 liq_usdc w, 11 liq_d w, 12 esc_d w,
-///  13 d_mint, 14 d_pool_d, 15 d_pool_usdc, 16.. hook]
+///  13 d_mint, 14 d_pool_d, 15 d_pool_usdc, 16 oracle, 17 pyth, 18.. hook]
 /// When the loan's health is below 1 at the risk price, the liquidator repays up to half the debt
 /// (all of it for dust or underwater loans) and receives coupons worth the repayment plus the bonus.
 fn liquidate(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult {
     let mut h = head(pid, a)?;
-    let [lmarket, loan, esc, lu, ld, ed, dm, dres, dusdc, hook @ ..] = &a[7..] else { return Err(ProgramError::NotEnoughAccountKeys) };
+    let [lmarket, loan, esc, lu, ld, ed, dm, dres, dusdc, oracle, pyth, hook @ ..] = &a[7..] else { return Err(ProgramError::NotEnoughAccountKeys) };
     let (mut m, mut l) = loan_ctx(pid, lmarket, loan, esc)?;
     expect_key(dm, &m.d)?;
     check_ta(ld, &m.d, h.actor.key)?;
     check_ta(ed, &m.d, esc.key)?;
     let spot = spot_price(dres, dusdc, &m.d, &h.cfg.usdc, &m.d_pool)?;
-    m.step_d(spot, h.now);
+    let (o, x) = pyth_x(pid, lmarket, oracle, pyth, h.now)?;
+    m.step_d(spot, h.now, x, o.cap_bps);
     let debt = l.debt(&h.cfg)?;
     let value = value_of(l.collateral, m.ema_d)?;
     if debt == 0 || mul(value as u128, m.liq as u128)? >= mul(debt as u128, 10_000)? {
@@ -905,19 +967,21 @@ fn liquidate(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult {
     Ok(())
 }
 
-/// 13 poke: [any s, lmarket w, d_pool_d, d_pool_usdc, p_pool_p, p_pool_usdc, config]. Moves both risk prices.
+/// 13 poke: [any s, lmarket w, d_pool_d, d_pool_usdc, p_pool_p, p_pool_usdc, config, oracle, pyth].
+/// Moves both risk prices toward the pools, inside the Pyth bounds.
 fn poke(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
-    let [who, lmarket, dres, dusdc, pres, pusdc, config, ..] = a else { return Err(ProgramError::NotEnoughAccountKeys) };
+    let [who, lmarket, dres, dusdc, pres, pusdc, config, oracle, pyth, ..] = a else { return Err(ProgramError::NotEnoughAccountKeys) };
     signer(who)?;
     let cfg = load_config(config, pid)?;
     let mut m = load_market(lmarket, pid)?;
     let now = Clock::get()?.unix_timestamp;
     let sd = spot_price(dres, dusdc, &m.d, &cfg.usdc, &m.d_pool)?;
     let sp = spot_price(pres, pusdc, &m.p, &cfg.usdc, &m.p_pool)?;
-    m.ema_p = step_price(m.ema_p, sp, now - m.ema_ts);
-    m.step_d(sd, now);
+    let (o, x) = pyth_x(pid, lmarket, oracle, pyth, now)?;
+    m.step_p(sp, now, x, o.cap_bps);
+    m.step_d(sd, now, x, o.cap_bps);
     save_market(lmarket, &m)?;
-    msg!("event:lend_price d={} spot_d={} risk_d={} spot_p={} risk_p={}", m.d, sd, m.ema_d, sp, m.ema_p);
+    msg!("event:lend_price d={} spot_d={} risk_d={} spot_p={} risk_p={} pyth_x={} cap_d={}", m.d, sd, m.ema_d, sp, m.ema_p, x, coupon_cap(x, o.cap_bps));
     Ok(())
 }
 
@@ -962,5 +1026,49 @@ fn close_loan(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
     **loan.try_borrow_mut_lamports()? = 0;
     loan.try_borrow_mut_data()?.fill(0);
     msg!("event:loan_close owner={} d={} collateral_back={}", l.owner, m.d, l.collateral);
+    Ok(())
+}
+
+/// 15 set_oracle(feed [32], cap_bps u16, max_age u32, max_conf_bps u16, depth_bps u16):
+///  [admin s w, config, lmarket, oracle w, system]
+/// Names the xStock's Pyth feed for a market and its bounds; creates the oracle account the first time.
+fn set_oracle(pid: &Pubkey, a: &[AccountInfo], rest: &[u8]) -> ProgramResult {
+    let [admin, config, lmarket, oracle, sys, ..] = a else { return Err(ProgramError::NotEnoughAccountKeys) };
+    signer(admin)?;
+    let cfg = load_config(config, pid)?;
+    if admin.key != &cfg.admin {
+        return Err(E::Unauthorized.into());
+    }
+    let m = load_market(lmarket, pid)?;
+    expect_key(sys, &system_program::ID)?;
+    if rest.len() < 42 {
+        return Err(E::BadData.into());
+    }
+    let feed: [u8; 32] = rest[..32].try_into().unwrap();
+    let cap = rd_u16(rest, 32);
+    let max_age = u32::from_le_bytes(rest[34..38].try_into().unwrap());
+    let conf = rd_u16(rest, 38);
+    let depth = rd_u16(rest, 40);
+    // a coupon is never worth half its stock; confidence at most 5%; depth at most 5x the reserve
+    if feed == [0u8; 32] || cap == 0 || cap > 5000 || max_age < 5 || max_age > MAX_AGE_LIMIT || conf == 0 || conf > 500 || depth == 0 || depth > 50_000 {
+        return Err(PE::BadParams.into());
+    }
+    let (k, b) = oracle_key(pid, lmarket.key);
+    expect_key(oracle, &k)?;
+    if oracle.owner != pid {
+        create_pda(admin, oracle, sys, pid, &[b"oracle", lmarket.key.as_ref(), &[b]], ORACLE_LEN)?;
+    }
+    let mut d = oracle.try_borrow_mut_data()?;
+    if d.len() < ORACLE_LEN {
+        return Err(E::BadAccount.into());
+    }
+    d[..8].copy_from_slice(TAG_ORACLE);
+    d[8..40].copy_from_slice(&feed);
+    wr_u16(&mut d, 40, cap);
+    d[42..46].copy_from_slice(&max_age.to_le_bytes());
+    wr_u16(&mut d, 46, conf);
+    wr_u16(&mut d, 48, depth);
+    d[66] = b;
+    msg!("event:lend_oracle d={} cap_bps={} max_age={} max_conf_bps={} depth_bps={}", m.d, cap, max_age, conf, depth);
     Ok(())
 }

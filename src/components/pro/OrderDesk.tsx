@@ -134,7 +134,7 @@ function Inner() {
             {kind === "limit" && spot && Lp > 0 && <Row k="Distance from the pool" v={`${(((Lp / spot) - 1) * 100).toFixed(2)}%`} />}
             {kind !== "limit" && <Row k={kind === "twap" ? "Each slice" : "Total escrowed"} v={kind === "twap" ? (buy ? usd(A / Math.max(1, N)) : `${units(A / Math.max(1, N), 4)} ${name}`) : usd(total)} />}
             <Row k={kind === "limit" ? "You get at your limit" : "Est. at today's pool price"} v={estOut != null ? (buy ? `${units(estOut, 4)} ${name}` : usd(estOut)) : "·"} accent />
-            <Row k="Price guard" v={kind === "limit" ? "Never worse than your limit" : "Each slice within 1% of the pool quote"} />
+            <Row k={<span className="inline-flex items-center gap-1">Price guard{kind !== "limit" && <Info title="Slice price guard" size={13}><p>The keeper asks for at most 1% off the pool quote. On top of that the program refuses any slice more than 3% worse than the coupon_lend risk price, which follows the pool by at most 10% an hour inside the stock&apos;s Pyth bounds, so a pumped pool or a careless keeper cannot fill your slice badly. A refused slice waits and runs on the next pass.</p></Info>}</span>} v={kind === "limit" ? "Never worse than your limit" : "1% of quote, 3% of Pyth bounded price"} />
             <Row k="Pool fee" v="0.30% per fill" />
           </div>
           <div className="mt-4 sm:mt-6">

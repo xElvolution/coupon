@@ -2,6 +2,17 @@
 // orders on the coupon and share pools). Account orders mirror the program doc comments.
 import { PublicKey, SystemProgram, TransactionInstruction, type AccountMeta, type Connection, type GetProgramAccountsFilter } from "@solana/web3.js";
 import { CouponVault, TOKEN_2022, X_DECIMALS, USDC_DECIMALS, type MarketDeployment, type Side } from "../vault/sdk";
+import { specBySymbol } from "../perps/markets";
+
+/** Pyth push oracle: one PriceUpdateV2 account per (shard, feed), kept fresh by the Pyth operators */
+export const PYTH_PUSH_ORACLE = new PublicKey("pythWSnswVUd12oZpeFP8e9CVaEqJg25g1Vtc2biRsT");
+export function pythFeedAccount(feedHex: string, shard = 0) {
+  const sh = Buffer.alloc(2);
+  sh.writeUInt16LE(shard);
+  return PublicKey.findProgramAddressSync([sh, Buffer.from(feedHex, "hex")], PYTH_PUSH_ORACLE)[0];
+}
+/** the xStock's Pyth feed id (hex) a lend market is priced from */
+export const lendFeed = (symbol: string) => specBySymbol(symbol)?.feedId ?? null;
 
 export type ProDeployment = {
   cluster: string;
@@ -20,9 +31,18 @@ const i64 = (v: bigint) => { const b = Buffer.alloc(8); b.writeBigInt64LE(v); re
 const u16 = (v: number) => { const b = Buffer.alloc(2); b.writeUInt16LE(v); return b; };
 const pda = (seeds: (Buffer | Uint8Array)[], pid: PublicKey) => PublicKey.findProgramAddressSync(seeds, pid)[0];
 
-export const LendIx = { InitConfig: 0, AddMarket: 1, SetParams: 2, Deposit: 3, Withdraw: 4, OpenLoan: 5, AddCollateral: 6, WithdrawCollateral: 7, Borrow: 8, Repay: 9, Harvest: 10, SellIncome: 11, Liquidate: 12, Poke: 13, CloseLoan: 14 } as const;
+export const LendIx = { InitConfig: 0, AddMarket: 1, SetParams: 2, Deposit: 3, Withdraw: 4, OpenLoan: 5, AddCollateral: 6, WithdrawCollateral: 7, Borrow: 8, Repay: 9, Harvest: 10, SellIncome: 11, Liquidate: 12, Poke: 13, CloseLoan: 14, SetOracle: 15 } as const;
+export type LendOracle = { address: PublicKey; feed: string; capBps: number; maxAge: number; maxConfBps: number; depthBps: number };
+export function parseLendOracle(address: PublicKey, d: Buffer): LendOracle | null {
+  if (d.length < 80 || d.subarray(0, 8).toString() !== "CPNLORC1") return null;
+  return { address, feed: d.subarray(8, 40).toString("hex"), capBps: d.readUInt16LE(40), maxAge: d.readUInt32LE(42), maxConfBps: d.readUInt16LE(46), depthBps: d.readUInt16LE(48) };
+}
 export const DeskIx = { InitConfig: 0, SetConfig: 1, Place: 2, Cancel: 3, Fill: 4, Close: 5, Sweep: 6 } as const;
 export const OrderKind = { Limit: 0, Twap: 1, Recurring: 2 } as const;
+/** the coupon_lend program id coupon_desk reads slice price references from (LEND_ID in the program) */
+export const DESK_LEND_ID = new PublicKey("AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H");
+/** worst price against that reference a keeper filled slice may take (SLICE_MAX_BPS) */
+export const SLICE_MAX_BPS = 300;
 export const OrderSide = { Buy: 0, Sell: 1 } as const;
 export const OrderStatus = { Open: 0, Done: 1, Cancelled: 2 } as const;
 export const INDEX_ONE = 10n ** 18n;
@@ -42,6 +62,11 @@ export const PRO_ERRORS: Record<number, string> = {
   49: "Repay the loan before closing it.",
   50: "Nothing to do.",
   51: "The pool price is past your limit.",
+  52: "The Pyth price is too old. Try again in a moment.",
+  53: "The Pyth price is too uncertain right now. Try again in a moment.",
+  54: "The Pyth price update is not fully verified.",
+  55: "This market has no Pyth price yet, so it cannot be priced.",
+  56: "This market has reached its borrow cap for the pool's depth.",
 };
 
 // ---------------- coupon_lend ----------------
@@ -110,6 +135,14 @@ export class LendClient {
   loan(market: PublicKey, owner: PublicKey) { return pda([Buffer.from("loan"), market.toBuffer(), owner.toBuffer()], this.pid); }
   escrow(loan: PublicKey) { return pda([Buffer.from("esc"), loan.toBuffer()], this.pid); }
   lender(owner: PublicKey) { return pda([Buffer.from("lender"), owner.toBuffer()], this.pid); }
+  oracle(lmarket: PublicKey) { return pda([Buffer.from("oracle"), lmarket.toBuffer()], this.pid); }
+  /** Pyth account a market prices from: the push feed of its xStock (shard 0) */
+  pyth(m: MarketDeployment) {
+    const f = lendFeed(m.symbol);
+    return f ? pythFeedAccount(f) : PublicKey.default;
+  }
+  /** oracle and Pyth accounts, in the order every pricing instruction takes them */
+  private px(m: MarketDeployment, lmarket: PublicKey) { return [R(this.oracle(lmarket)), R(this.pyth(m))]; }
   private ix(data: Buffer, keys: AccountMeta[]) { return new TransactionInstruction({ programId: this.pid, keys, data }); }
   private head(actor: PublicKey): AccountMeta[] {
     return [S(actor), W(this.config), W(this.poolUsdc), R(this.v.usdc), R(this.auth), R(TOKEN_2022), R(SystemProgram.programId)];
@@ -169,13 +202,13 @@ export class LendClient {
     const k = this.loanKeys(m, owner);
     const od = this.v.ata(k.d, owner);
     return [this.v.ensureAta(owner, k.d, owner), this.ix(Buffer.concat([Buffer.from([LendIx.WithdrawCollateral]), u64(d)]), [
-      ...this.head(owner), W(k.lmarket), W(k.loan), R(k.esc), W(od), W(k.escD), R(k.d), R(k.dRes), R(k.dUsdc), ...this.v.hookAccounts(m, [k.escD, od]),
+      ...this.head(owner), W(k.lmarket), W(k.loan), R(k.esc), W(od), W(k.escD), R(k.d), R(k.dRes), R(k.dUsdc), ...this.px(m, k.lmarket), ...this.v.hookAccounts(m, [k.escD, od]),
     ])];
   }
   borrow(owner: PublicKey, m: MarketDeployment, usdc: bigint) {
     const k = this.loanKeys(m, owner);
     return [this.v.ensureAta(owner, this.v.usdc, owner), this.ix(Buffer.concat([Buffer.from([LendIx.Borrow]), u64(usdc)]), [
-      ...this.head(owner), W(k.lmarket), W(k.loan), W(this.v.ata(this.v.usdc, owner)), R(k.dRes), R(k.dUsdc),
+      ...this.head(owner), W(k.lmarket), W(k.loan), W(this.v.ata(this.v.usdc, owner)), R(k.dRes), R(k.dUsdc), ...this.px(m, k.lmarket),
     ])];
   }
   repay(payer: PublicKey, loan: PublicKey, usdc: bigint) {
@@ -197,19 +230,33 @@ export class LendClient {
   sellIncome(keeper: PublicKey, m: MarketDeployment, owner: PublicKey, side: Side) {
     const k = this.loanKeys(m, owner);
     return this.ix(Buffer.from([LendIx.SellIncome, side === "d" ? 0 : 1]), [
-      ...this.head(keeper), W(k.lmarket), W(k.loan), W(this.v.ata(this.v.usdc, owner)), R(this.v.marketId), ...this.tradeSlice(k.esc, m, side),
+      ...this.head(keeper), W(k.lmarket), W(k.loan), W(this.v.ata(this.v.usdc, owner)), ...this.px(m, k.lmarket), R(this.v.marketId), ...this.tradeSlice(k.esc, m, side),
     ]);
   }
   liquidate(liquidator: PublicKey, m: MarketDeployment, owner: PublicKey, usdc: bigint) {
     const k = this.loanKeys(m, owner);
     const ld = this.v.ata(k.d, liquidator);
     return [this.v.ensureAta(liquidator, k.d, liquidator), this.ix(Buffer.concat([Buffer.from([LendIx.Liquidate]), u64(usdc)]), [
-      ...this.head(liquidator), W(k.lmarket), W(k.loan), R(k.esc), W(this.v.ata(this.v.usdc, liquidator)), W(ld), W(k.escD), R(k.d), R(k.dRes), R(k.dUsdc), ...this.v.hookAccounts(m, [k.escD, ld]),
+      ...this.head(liquidator), W(k.lmarket), W(k.loan), R(k.esc), W(this.v.ata(this.v.usdc, liquidator)), W(ld), W(k.escD), R(k.d), R(k.dRes), R(k.dUsdc), ...this.px(m, k.lmarket), ...this.v.hookAccounts(m, [k.escD, ld]),
     ])];
   }
   poke(who: PublicKey, m: MarketDeployment) {
     const k = this.loanKeys(m, who);
-    return this.ix(Buffer.from([LendIx.Poke]), [S(who, false), W(k.lmarket), R(k.dRes), R(k.dUsdc), R(k.pRes), R(k.pUsdc), R(this.config)]);
+    return this.ix(Buffer.from([LendIx.Poke]), [S(who, false), W(k.lmarket), R(k.dRes), R(k.dUsdc), R(k.pRes), R(k.pUsdc), R(this.config), ...this.px(m, k.lmarket)]);
+  }
+  /** admin: name the market's Pyth feed and its bounds (coupon cap, max age, max confidence, pool depth cap) */
+  setOracle(admin: PublicKey, m: MarketDeployment, a: { feed: string; capBps: number; maxAge: number; maxConfBps: number; depthBps: number }) {
+    const lm = this.market(new PublicKey(m.dMint));
+    const age = Buffer.alloc(4);
+    age.writeUInt32LE(a.maxAge);
+    return this.ix(Buffer.concat([Buffer.from([LendIx.SetOracle]), Buffer.from(a.feed, "hex"), u16(a.capBps), age, u16(a.maxConfBps), u16(a.depthBps)]), [
+      S(admin), R(this.config), R(lm), W(this.oracle(lm)), R(SystemProgram.programId),
+    ]);
+  }
+  async readOracles(conn: Connection, ms: MarketDeployment[]) {
+    const keys = ms.map((m) => this.oracle(this.market(new PublicKey(m.dMint))));
+    const infos = await conn.getMultipleAccountsInfo(keys);
+    return ms.map((m, i) => ({ m, oracle: infos[i] ? parseLendOracle(keys[i], infos[i]!.data) : null }));
   }
   closeLoan(owner: PublicKey, m: MarketDeployment) {
     const k = this.loanKeys(m, owner);
@@ -308,7 +355,8 @@ export class DeskClient {
     const hook = o.isD && o.side === OrderSide.Sell ? this.v.hookAccounts(m, [dsrc, osrc]) : [];
     return [this.v.ensureAta(owner, src, owner), this.ix(Buffer.from([DeskIx.Cancel]), [S(owner), R(this.config), W(this.order(owner, o.id)), R(desk), W(osrc), W(dsrc), R(src), R(TOKEN_2022), ...hook])];
   }
-  fill(keeper: PublicKey, m: MarketDeployment, o: Pick<Order, "owner" | "id" | "side" | "isD">, amountIn: bigint, minOut: bigint) {
+  /** `lendPid`: coupon_lend, whose market is the price reference keeper filled slices are bounded by */
+  fill(keeper: PublicKey, m: MarketDeployment, o: Pick<Order, "owner" | "id" | "side" | "isD"> & { kind?: number }, amountIn: bigint, minOut: bigint, lendPid?: PublicKey) {
     const desk = this.desk(o.owner);
     const side: Side = o.isD ? "d" : "p";
     const t = this.v.side(m, side);
@@ -319,6 +367,7 @@ export class DeskClient {
     const after = o.isD && o.side === OrderSide.Buy ? this.v.hookAccounts(m, [this.v.ata(t.mint, desk), oout]) : [];
     return this.ix(Buffer.concat([Buffer.from([DeskIx.Fill]), u64(amountIn), u64(minOut)]), [
       S(keeper), R(this.config), W(this.order(o.owner, o.id)), W(desk), W(oout), R(out), R(this.v.marketId), ...slice, ...after,
+      ...(o.kind !== undefined && o.kind !== OrderKind.Limit ? [R(pda([Buffer.from("lmarket"), new PublicKey(m.dMint).toBuffer()], lendPid ?? DESK_LEND_ID))] : []),
     ]);
   }
   close(owner: PublicKey, id: bigint) {

@@ -106,7 +106,7 @@ export function AmountField({ label, value, onChange, max, suffix }: { label: st
   );
 }
 
-export function Row({ k, v, accent }: { k: string; v: React.ReactNode; accent?: boolean }) {
+export function Row({ k, v, accent }: { k: React.ReactNode; v: React.ReactNode; accent?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-4 py-2 text-xs sm:py-2.5 sm:text-sm">
       <span className="min-w-0 text-dim">{k}</span>

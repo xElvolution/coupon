@@ -6,7 +6,7 @@
 import fs from "fs";
 import { ComputeBudgetProgram, Connection, PublicKey, SystemProgram } from "@solana/web3.js";
 import { CouponVault, TOKEN_2022, type Deployment } from "../src/lib/vault/sdk";
-import { LendClient, DeskClient } from "../src/lib/pro/sdk";
+import { LendClient, DeskClient, lendFeed, parseLendMarket } from "../src/lib/pro/sdk";
 import { ensureAlt, loadKey, log, sendV0 } from "./pro/lib";
 
 const cluster = process.env.PRO_CLUSTER || "devnet";
@@ -35,6 +35,23 @@ for (const m of markets) {
   const lm = lend.market(new PublicKey(m.dMint));
   if (!(await conn.getAccountInfo(lm))) log(`lend add_market ${m.symbol}`, await send([lend.addMarket(admin.publicKey, m, LTV, LIQ, BONUS)]));
 }
+// Pyth anchor per market: the xStock's feed, a coupon cap of 3x the coupon's current share of the
+// stock price (at least 0.25%, at most 5%), 2% max confidence, borrowing against at most 1x the
+// coupon pool's USDC depth. Devnet builds accept the last devnet print (Pyth stopped pushing the
+// xStock feeds there); mainnet allows 120 s.
+const MAX_AGE = Number(process.env.PYTH_MAX_AGE ?? (cluster === "mainnet-beta" ? 120 : 150 * 86_400));
+for (const m of markets) {
+  const feed = lendFeed(m.symbol);
+  if (!feed) { log(`lend set_oracle ${m.symbol}`, "skipped: no Pyth feed"); continue; }
+  const lm = lend.market(new PublicKey(m.dMint));
+  const [lmI, pyI, orI] = await conn.getMultipleAccountsInfo([lm, lend.pyth(m), lend.oracle(lm)]);
+  if (!lmI) continue;
+  const riskD = Number(parseLendMarket(lm, lmI.data).riskD) / 1e6;
+  const x = pyI && pyI.data.length >= 101 ? Number(pyI.data.readBigInt64LE(73)) * 10 ** pyI.data.readInt32LE(89) : 0;
+  const capBps = x > 0 ? Math.min(500, Math.max(25, Math.ceil((3 * riskD * 10_000) / x))) : 100;
+  if (orI && process.env.RESET_ORACLE !== "1") continue;
+  log(`lend set_oracle ${m.symbol} cap ${capBps / 100}%${x ? ` of $${x.toFixed(2)}` : " (no Pyth account on this cluster yet)"}`, await send([lend.setOracle(admin.publicKey, m, { feed, capBps, maxAge: MAX_AGE, maxConfBps: 200, depthBps: 10_000 })]));
+}
 const lc = await lend.readConfig(conn);
 if (lc && lc.config.shares === 0n) {
   log("seed mint", await send([v.ensureAta(admin.publicKey, v.usdc, admin.publicKey), v.adminMint(admin.publicKey, v.usdc, v.ata(v.usdc, admin.publicKey), SEED_USDC)]));
@@ -53,6 +70,7 @@ for (const m of markets) {
     lend.market(k.d), k.market, k.x, k.p, k.d, k.lp!, k.pLp!, k.pool, k.pPool,
     v.ata(k.d, k.pool), v.ata(v.usdc, k.pool), v.ata(k.p, k.pPool), v.ata(v.usdc, k.pPool),
     v.ata(k.x, v.auth), v.metas(k.d), v.pos(k.market, v.ata(k.d, k.pool)),
+    lend.oracle(lend.market(k.d)), lend.pyth(m),
   ];
   alts[m.symbol] = await ensureAlt(conn, admin, alts[m.symbol], addrs);
   log(`lookup table ${m.symbol}`, alts[m.symbol]);

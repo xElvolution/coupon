@@ -4,7 +4,9 @@
 //    coupon pools to repay the debt (sell_income), and liquidates loans whose health is below 1
 //    when the keeper holds USDC for it
 //  - for every open order: fills limit orders whose price has crossed (sized down to what the pool
-//    can take at the limit), and fills TWAP and recurring slices that are due with a 1% price guard
+//    can take at the limit, never under 1% of the order), and fills TWAP and recurring slices that
+//    are due with a 1% price guard. Each slice is sent together with a poke of the lend market, whose
+//    Pyth bounded risk price is the on-chain reference the program holds every slice to (3%).
 // Every action is simulated first; nothing is sent when the simulation fails. Harvest, sell_income,
 // limit fills and liquidation are permissionless, so any key can run this; unguarded TWAP and
 // recurring slices need the desk's configured keeper.
@@ -20,7 +22,7 @@ export type KeeperOptions = { send: boolean; pokeAfterSecs?: number; guardBps?: 
 const bal = (d: Buffer | undefined | null) => (d && d.length >= 72 ? d.readBigUInt64LE(64) : 0n);
 
 /** largest input (binary search) whose pool output still meets the order's limit price */
-export function limitFillSize(o: Pick<Order, "side" | "remaining" | "limitPx">, resTok: bigint, resUsdc: bigint) {
+export function limitFillSize(o: Pick<Order, "side" | "remaining" | "limitPx"> & { totalIn?: bigint }, resTok: bigint, resUsdc: bigint) {
   const ok = (amt: bigint) => {
     if (amt <= 0n) return false;
     if (o.side === OrderSide.Buy) {
@@ -36,9 +38,11 @@ export function limitFillSize(o: Pick<Order, "side" | "remaining" | "limitPx">, 
     const mid = (lo + hi) / 2n;
     if (ok(mid)) lo = mid; else hi = mid;
   }
-  // tiny remainders are not worth a transaction: at least 1% of the order or $1 / 0.01 tokens
-  const min = o.side === OrderSide.Buy ? 1_000_000n : 1_000_000n;
-  return lo >= min || lo * 100n >= o.remaining ? lo : 0n;
+  // the program refuses fills under 1% of the order (dust slicing); below that wait for depth
+  const floor = o.totalIn !== undefined ? (o.totalIn / 100n > 1n ? o.totalIn / 100n : 1n) : 1n;
+  const need = floor < o.remaining ? floor : o.remaining;
+  const min = 1_000_000n;
+  return lo >= need && (lo >= min || lo * 100n >= o.remaining) ? lo : 0n;
 }
 
 export async function runProKeeper(conn: Connection, vdep: Deployment, pdep: ProDeploymentFull, keeper: Keypair | null, opt: KeeperOptions) {
@@ -128,7 +132,7 @@ export async function runProKeeper(conn: Connection, vdep: Deployment, pdep: Pro
       const quote = o.side === OrderSide.Buy ? swapOut(slice, resUsdc, resTok) : swapOut(slice, resTok, resUsdc);
       const minOut = (quote * BigInt(10_000 - (opt.guardBps ?? 100))) / 10_000n;
       if (minOut === 0n) continue;
-      await act(`fill ${o.kind === OrderKind.Twap ? "TWAP" : "recurring"} slice ${o.filled + 1}/${o.slices}`, m, label, [desk.fill(signer, m, o, 0n, minOut)], [40, 51]);
+      await act(`fill ${o.kind === OrderKind.Twap ? "TWAP" : "recurring"} slice ${o.filled + 1}/${o.slices}`, m, label, [lend.poke(signer, m), desk.fill(signer, m, o, 0n, minOut, lend.pid)], [40, 51]);
     }
   }
   return rows;

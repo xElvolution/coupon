@@ -71,6 +71,7 @@ function Inner() {
     if (!row || !lm) return "Market loading";
     if (mode === "borrow") {
       if (L <= 0 && A <= 0) return "Enter an amount";
+      if (A > 0 && row.oracle?.blocked) return "Pyth price unavailable";
       if (L > row.wallet.d + 1e-9) return `Not enough d${x}`;
       if (A > maxBorrowNow + 1e-6) return A > pro.cash ? "Pool has not enough USDC" : "Above your borrow limit";
     }
@@ -167,7 +168,9 @@ function Inner() {
               <Row k="Earned so far" v={pro.lender ? usd(Math.max(0, pro.lender.value - pro.lender.basis)) : usd(0)} />
               <Row k="Withdrawable now (pool cash)" v={usd(pro.cash)} />
             </> : <>
-              <Row k={`d${x} price (pool, risk capped)`} v={px ? usd(px, 4) : "·"} />
+              <Row k={<span className="inline-flex items-center gap-1">{`d${x} price`}<Info title="How coupons are priced" size={13}><p>The lowest of the coupon pool price, a risk price that follows it by at most 10% an hour, and a cap of {row?.oracle ? pct(row.oracle.capBps / 10_000, 1) : "a few percent"} of {x}&apos;s Pyth price. The whole market can also borrow against no more than the coupon pool&apos;s USDC depth.</p></Info></span>} v={px ? usd(px, 4) : "·"} />
+              {row?.oracle && row.oracle.x > 0 && <Row k={`${x} Pyth price`} v={<span>{usd(row.oracle.x)} <span className="text-dim">· cap {usd(row.oracle.capD, 4)}</span></span>} />}
+              {row?.oracle?.blocked && <div className="rounded-[12px] bg-[color:var(--warn-bg,rgba(255,170,0,0.12))] px-3 py-2 text-[12px] text-ink">{row.oracle.blocked}</div>}
               <Row k="Locked after" v={`${units(Math.max(0, colAfter), 4)} d${x} · ${usd(Math.max(0, colAfter) * px)}`} />
               <Row k="Debt after" v={usd(debtAfter)} />
               <Row k={<span className="inline-flex items-center gap-1">Health after<Info title="Health" size={13}><p>Locked coupons at the risk price times the {pct(liqT, 0)} liquidation threshold, divided by the debt. Below 1.00 a liquidator can repay up to half the debt and take coupons at a bonus.</p></Info></span> as unknown as string} v={<span className={healthTone(healthAfter)}>{healthAfter ? healthAfter.toFixed(2) : "No debt"}</span>} />
@@ -179,7 +182,7 @@ function Inner() {
             {!v.owner ? <button onClick={() => setVisible(true)} className="btn btn-lime h-[56px] w-full rounded-full text-[16px]">Connect wallet</button>
               : <button data-tap="borrow-submit" disabled={!!problem || busy} onClick={go} className="btn btn-lime h-[56px] w-full rounded-full text-[16px]">{busy ? "Waiting for wallet…" : cta}</button>}
           </div>
-          <div className="mt-3 space-y-2.5 sm:mt-4"><GasNote sol={v.sol} /><TestNote>Loans settle on Solana devnet with coupon_lend. Prices come from the coupon pools; a risk price that moves at most 10% an hour protects against one trade forcing a liquidation.</TestNote></div>
+          <div className="mt-3 space-y-2.5 sm:mt-4"><GasNote sol={v.sol} /><TestNote>Loans settle on Solana devnet with coupon_lend. Coupons are priced from the pools inside a Pyth cap on the stock price, with a risk price that moves at most 10% an hour so one trade cannot force a liquidation or inflate a borrow limit.</TestNote></div>
         </div>
 
         <div className="flex min-w-0 flex-col gap-4 lg:gap-5">

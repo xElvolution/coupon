@@ -10,6 +10,11 @@
 //!              runs per interval. Cancel at any time to get the rest back.
 //! Fills pay the output straight to the owner's token account.
 //!
+//! Keeper filled slices (TWAP and recurring orders without a limit price) are bounded on chain:
+//! the fill must return at least the slice's value at the coupon_lend risk price (which follows the
+//! pool by at most 10% an hour inside the xStock's Pyth bounds) less `SLICE_MAX_BPS`, whatever
+//! minimum the keeper passes. A sandwich or a keeper passing 1 cannot fill a slice badly.
+//!
 //! Accounts (PDAs of this program):
 //!   config ["config"]               admin, USDC mint, keeper, paused
 //!   desk   ["desk", owner]          system account that owns the escrow token accounts
@@ -37,6 +42,11 @@ use solana_program::{
 solana_program::entrypoint!(process);
 
 pub const CONFIG_LEN: usize = 112;
+/// coupon_lend, whose market accounts carry the oracle bounded risk prices used as slice references
+pub const LEND_ID: Pubkey = solana_program::pubkey!("AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H");
+/// worst price a keeper filled slice may get against the reference, and how old the reference may be
+pub const SLICE_MAX_BPS: u16 = 300;
+pub const REF_MAX_AGE: i64 = 3600;
 pub const ORDER_LEN: usize = 208;
 const TAG_CONFIG: &[u8; 8] = b"CPNDCFG1";
 const TAG_ORDER: &[u8; 8] = b"CPNDORD1";
@@ -178,12 +188,14 @@ impl Order {
         if self.limit_px == 0 {
             return Ok(0);
         }
-        if self.side == SIDE_BUY {
+        // rounded up, in the owner's favour
+        let (n, dv) = if self.side == SIDE_BUY {
             // most USDC per token: tokens out >= usdc_in / limit
-            units_for(amount_in, self.limit_px)
+            (mul(amount_in as u128, 100_000_000)?, self.limit_px as u128)
         } else {
-            value_of(amount_in, self.limit_px)
-        }
+            (mul(amount_in as u128, self.limit_px as u128)?, 100_000_000u128)
+        };
+        to64(div(n + dv - 1, dv)?)
     }
 }
 
@@ -387,7 +399,8 @@ fn cancel(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
 /// 4 fill(amount_in u64, min_out u64):
 /// [0 keeper s w, 1 config, 2 order w, 3 desk w, 4 owner_out w, 5 out_mint, 6 market_program,
 ///  7.. coupon_market trade accounts with the desk as user (22, plus 8 hook accounts for a coupon pool),
-///  then for a coupon buy the hook accounts of the desk to owner transfer (8)]
+///  then for a coupon buy the hook accounts of the desk to owner transfer (8),
+///  then for TWAP and recurring orders the coupon_lend market of the vault market (price reference)]
 fn fill(pid: &Pubkey, a: &[AccountInfo], amount_in: u64, min_out: u64) -> ProgramResult {
     let [keeper, config, order, desk, oout, omint, mprog, rest @ ..] = a else { return Err(ProgramError::NotEnoughAccountKeys) };
     signer(keeper)?;
@@ -404,7 +417,8 @@ fn fill(pid: &Pubkey, a: &[AccountInfo], amount_in: u64, min_out: u64) -> Progra
         return Err(PE::NotDue.into());
     }
     let amount = if o.kind == KIND_LIMIT {
-        if amount_in == 0 || amount_in > o.remaining {
+        // no dust fills: at least 1% of the order (or all that is left)
+        if amount_in == 0 || amount_in > o.remaining || amount_in < (o.total_in / 100).max(1).min(o.remaining) {
             return Err(PE::BadParams.into());
         }
         amount_in
@@ -430,7 +444,13 @@ fn fill(pid: &Pubkey, a: &[AccountInfo], amount_in: u64, min_out: u64) -> Progra
     if check_ta(src_acc, &o.src_mint(&c.usdc), &dk)? < amount {
         return Err(E::Insufficient.into());
     }
-    let floor = o.price_floor(amount)?.max(min_out).max(1);
+    let mut floor = o.price_floor(amount)?.max(min_out).max(1);
+    if o.kind != KIND_LIMIT {
+        let hl = if o.is_d && o.side == SIDE_BUY { HOOK_LEN } else { 0 };
+        let lm = after.get(hl).ok_or(ProgramError::NotEnoughAccountKeys)?;
+        let r = ref_price(lm, &o, now)?;
+        floor = floor.max(slice_floor(o.side == SIDE_BUY, amount, r, SLICE_MAX_BPS)?);
+    }
     let seeds: &[&[u8]] = &[b"desk", o.owner.as_ref(), &[db]];
     let before = check_ta(out_acc, &out_mint, &dk)?;
     cpi_trade(mprog, slice, if o.side == SIDE_BUY { 3 } else { 2 }, amount, floor, seeds)?;
@@ -501,4 +521,27 @@ fn sweep(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
     pda_transfer(dx, x, ox, desk, b, X_DECIMALS, &[], &[b"desk", owner.key.as_ref(), &[db]])?;
     msg!("event:desk_sweep owner={} x={} amount={}", owner.key, x.key, b);
     Ok(())
+}
+
+/// The coupon_lend risk price of the order's token: the market must be coupon_lend's, for the
+/// order's vault market, and poked within `REF_MAX_AGE`.
+fn ref_price(lm: &AccountInfo, o: &Order, now: i64) -> Result<u64, ProgramError> {
+    if lm.owner != &LEND_ID {
+        return Err(PE::NoOracle.into());
+    }
+    let d = lm.try_borrow_data()?;
+    if d.len() < 246 || &d[..8] != b"CPNLMKT1" || rd_pk(&d, 8) != o.vmarket {
+        return Err(PE::NoOracle.into());
+    }
+    let (k, _) = Pubkey::find_program_address(&[b"lmarket", rd_pk(&d, 104).as_ref()], &LEND_ID);
+    if lm.key != &k {
+        return Err(PE::NoOracle.into());
+    }
+    let px = if o.is_d { rd_u64(&d, 206) } else { rd_u64(&d, 214) };
+    let ts = rd_i64(&d, 222);
+    if now - ts > REF_MAX_AGE {
+        msg!("price reference is {}s old, poke the lend market first", now - ts);
+        return Err(PE::StalePrice.into());
+    }
+    Ok(px)
 }
