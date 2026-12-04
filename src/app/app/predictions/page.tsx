@@ -120,7 +120,7 @@ export default function PredictionsPage() {
         </div>
         <div className="flex items-center gap-1 rounded-full bg-surface-3 p-1">
           {([["ending", "Ending"], ["volume", "Volume"], ["liquidity", "Liquidity"], ["newest", "Newest"]] as [SortKey, string][]).map(([k, label]) => (
-            <button key={k} type="button" onClick={() => setSortBy(k)} className={`relative h-9 flex-1 rounded-full text-[13px] font-medium transition-colors ${sortBy === k ? "text-ink" : "text-dim"}`}>
+            <button key={k} type="button" aria-pressed={sortBy === k} onClick={() => setSortBy(k)} className={`relative h-9 flex-1 rounded-full text-[13px] font-medium transition-colors ${sortBy === k ? "text-ink" : "text-dim"}`}>
               {sortBy === k && <motion.span layoutId="pred-sort-pill" className="absolute inset-0 rounded-full bg-surface" transition={{ type: "spring", stiffness: 450, damping: 32 }} />}
               <span className="relative">{label}</span>
             </button>
