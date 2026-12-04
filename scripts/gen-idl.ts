@@ -5,7 +5,7 @@
 import fs from "fs";
 import { ERRORS } from "../src/lib/vault/sdk";
 import { ERRORS as PERPS_ERRORS } from "../src/lib/perps/sdk";
-import { FLOOR_PROGRAM } from "../src/lib/floor/sdk";
+import { FLOOR_PROGRAM, FLOOR_ERRORS } from "../src/lib/floor/sdk";
 import { PERPS } from "../src/lib/perps/config";
 
 const dep = JSON.parse(fs.readFileSync("src/lib/vault/deployment.devnet.json", "utf8"));
@@ -63,7 +63,7 @@ const errorTable: Record<string, Record<number, string>> = {
   coupon_vault: ERRORS,
   coupon_market: ERRORS,
   coupon_faucet: ERRORS,
-  coupon_floor: ERRORS,
+  coupon_floor: { ...ERRORS, ...FLOOR_ERRORS },
   coupon_perps: { ...ERRORS, ...PERPS_ERRORS },
 };
 
@@ -71,8 +71,9 @@ fs.mkdirSync("idl", { recursive: true });
 for (const name of ["coupon_vault", "coupon_market", "coupon_faucet", "coupon_floor", "coupon_perps"]) {
   const instructions = parse(fs.readFileSync(`program/programs/${name}/src/lib.rs`, "utf8"));
   const msgs = errorTable[name] ?? ERRORS;
-  const used = name === "coupon_perps"
-    ? [...errNames, ...Object.keys(PERPS_ERRORS).map((c) => ({ code: Number(c), name: `E${c}` }))].filter((e, i, a) => a.findIndex((x) => x.code === e.code) === i)
+  const extra = name === "coupon_perps" ? PERPS_ERRORS : name === "coupon_floor" ? FLOOR_ERRORS : null;
+  const used = extra
+    ? [...errNames, ...Object.keys(extra).map((c) => ({ code: Number(c), name: `E${c}` }))].filter((e, i, a) => a.findIndex((x) => x.code === e.code) === i)
     : errNames;
   const idl = {
     version: "0.1.0",

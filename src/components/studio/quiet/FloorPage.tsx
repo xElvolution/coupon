@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { PublicKey } from "@solana/web3.js";
@@ -9,11 +9,15 @@ import { useI18n } from "@/lib/i18n";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import { dividendInfo, fmtDate } from "@/lib/dividends";
 import type { MarketSnapshot } from "@/lib/types";
-import { floorFeePerShare } from "@/lib/studio/math";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
 import { useStudio } from "../useStudio";
-import { buildFloorBuy } from "../buildTx";
+import { buildFloorBuy, buildFloorSettle } from "../buildTx";
+import { BottomSheet } from "@/components/perps/parts";
+import { useFloor } from "@/components/floor/useFloor";
+import { CoverCard, HowItWorksSheet, NOT_INSURANCE, ReserveMeter, ReserveSheet } from "@/components/floor/Cover";
+import { FLOOR_ERRORS, earliestMaturity, maxPayoutMicro, onchainMinFeeMicro, seriesOpen } from "@/lib/floor/sdk";
+import { DEPLOYMENT } from "@/lib/vault/deployment";
 import { pressSpring } from "../ui";
 import {
   Coin, EditableFigure, QChips, QCta, QError, QFact, QGroup, QHero, QLoading, QPage, QRisks, QRow, QSection, SessionNote,
@@ -92,6 +96,14 @@ function Stepper({ value, onChange }: { value: string; onChange: (s: string) => 
   );
 }
 
+function floorError(e: string | undefined) {
+  if (!e) return null;
+  const m = /"Custom":(\d+)/.exec(e) ?? /Custom\((\d+)\)/.exec(e);
+  return m && FLOOR_ERRORS[Number(m[1])] ? FLOOR_ERRORS[Number(m[1])] : e;
+}
+
+const cents = (n: number) => Math.floor(n * 100) / 100;
+
 export function FloorPage() {
   const { t } = useI18n();
   const { data, loading, error } = useStudio();
@@ -99,110 +111,182 @@ export function FloorPage() {
   const w = useWallet();
   const { setVisible } = useWalletModal();
   const v = useVault();
+  const floorLive = useFloor(v.owner ?? null);
+  const live = floorLive.data;
   const [sym, setSym] = useState("SPYx");
-  const [floor, setFloor] = useState("0.20");
+  const [floor, setFloor] = useState("");
   const [shares, setShares] = useState("1");
-  const m = snap?.markets.find((x) => x.x === sym);
-  const floorN = Number(floor);
-  const sharesN = Number(shares);
-  const quote = m && Number.isFinite(floorN) && floorN > 0 ? floorFeePerShare(m, floorN) : null;
-  const total = quote && Number.isFinite(sharesN) && sharesN > 0 ? quote.fee * sharesN : null;
-  const reserves = data?.floor.reservesUsdc;
-  const canPay = (reserves ?? 0) > 0 && total != null && total > 0 && (reserves ?? 0) >= total;
-  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
+  const [how, setHow] = useState(false);
+  const [reserveSheet, setReserveSheet] = useState(false);
+  const [summary, setSummary] = useState(false);
+  const [settling, setSettling] = useState<string | null>(null);
   const session = useClockSession();
   const edge = useEdge();
   const connected = w.connected || edge === "connected";
+  const now = Math.floor(Date.now() / 1000);
+
+  const xMintOf = (s: string) => DEPLOYMENT?.markets.find((m) => m.symbol === s)?.xMint ?? null;
+  const series = live.series.find((x) => x.xMint.toBase58() === xMintOf(sym));
+  const state = series && live.config ? seriesOpen(series, live.config, now) : { open: false, reason: live.config ? FLOOR_ERRORS[30] : undefined };
+  const maxFloor = series ? Number(series.maxFloorMicro) / 1e6 : 0;
+  // default the floor to half the cap the first time a stock's terms load
+  useEffect(() => { if (maxFloor > 0) setFloor((f) => (f === "" || Number(f) > maxFloor ? cents(maxFloor / 2).toFixed(2) : f)); }, [maxFloor, sym]);
+
+  const m = snap?.markets.find((x) => x.x === sym);
   const studioM = data?.markets.find((x) => x.x === sym);
   const under = studioM?.under ?? m?.under ?? sym.replace(/x$/, "");
   const payouts = useMemo(() => payoutsOf(m), [m]);
+  const floorN = Number(floor);
+  const sharesN = Number(shares);
   const fN = Number.isFinite(floorN) && floorN > 0 ? floorN : 0;
   const sN = Number.isFinite(sharesN) && sharesN > 0 ? sharesN : 0;
-  const nextInfo = m ? dividendInfo(m).next : null;
-  const next = studioM?.nextAt ? { at: studioM.nextAt, kind: studioM.nextKind } : nextInfo ? { at: nextInfo.at, kind: nextInfo.kind } : null;
+  const floorMicro = BigInt(Math.round(fN * 1e6));
+  const sharesRaw = BigInt(Math.round(sN * 1e8));
+  const max = Number(maxPayoutMicro(floorMicro, sharesRaw)) / 1e6;
+  const fee = series && fN > 0 && sN > 0 ? Number(onchainMinFeeMicro(floorMicro, sharesRaw, series.feeBps)) / 1e6 : null;
+  const costPct = fee != null && max > 0 ? fee / max : null;
+  const maturity = series && live.config ? earliestMaturity(series, live.config, now) + 3_600 : null;
+  const capacity = live.reserve != null && live.outstanding != null ? live.reserve - live.outstanding : null;
+  const fits = capacity != null && fee != null && capacity + fee >= max;
+  const overCap = fN > maxFloor && maxFloor > 0;
+  const usdcBal = v.loaded ? Number(v.usdc) / 1e6 : null;
+  const enoughUsdc = usdcBal == null || fee == null || usdcBal >= fee;
+  const busy = v.tx.state === "signing" || v.tx.state === "confirming";
+  const ready = !!data && !floorLive.loading;
+  const canBuy = ready && state.open && fN > 0 && sN > 0 && !overCap && fits && enoughUsdc && !busy;
   const below = payouts.filter((p) => p.perShare < fN).length;
-  const avg = payouts.length ? payouts.reduce((s, p) => s + p.perShare, 0) / payouts.length : null;
-  const stockItems = (data?.markets.length ? data.markets : snap?.markets ?? []).map((x) => ({ id: x.x, label: x.under, icon: <Coin under={x.under} size={20} /> }));
-  const disabled = busy || (connected && !canPay);
+  const avg = payouts.length ? payouts.reduce((s2, p) => s2 + p.perShare, 0) / payouts.length : null;
+  const openSyms = new Set(live.series.filter((x) => live.config && seriesOpen(x, live.config, now).open).map((x) => x.symbol));
+  const stockItems = (data?.markets.length ? data.markets : snap?.markets ?? [])
+    .filter((x) => !!xMintOf(x.x))
+    .map((x) => ({ id: x.x, label: <span className={openSyms.has(x.x) ? "" : "opacity-50"}>{x.under}</span>, icon: <Coin under={x.under} size={20} /> }));
+  const note =
+    !ready ? undefined :
+    !state.open ? state.reason :
+    overCap ? `${t("The most this stock allows is")} ${money(maxFloor)} ${t("per share")}` :
+    !(fN > 0 && sN > 0) ? t("Set a floor and shares") :
+    !fits ? t("Cover is full right now: the reserve cannot back this size") :
+    connected && !enoughUsdc ? t("Not enough USDC for the fee") : undefined;
+
   const lock = async () => {
     if (!w.connected) { setVisible(true); return; }
-    if (!v.vault || !v.owner || !quote || !canPay || !Number.isFinite(sharesN)) return;
-    const usdc = new PublicKey(v.vault.dep.usdcMint);
-    const maturity = (data?.markets.find((x) => x.x === sym)?.maturity) || Math.floor(Date.now() / 1000) + 90 * 86400;
-    const ixs = buildFloorBuy(v.owner, usdc, sym, floorN, sharesN, total ?? quote.fee, maturity);
-    await v.run(t("Lock floor"), ixs, (sig) => receipt("floor", sym, t("Floor locked"), sig, [[t("Fee"), money(total)], [t("Shares to cover"), String(sharesN)]]));
+    if (!v.owner || !series || !live.config || !maturity || !canBuy) return;
+    setSummary(false);
+    const ixs = buildFloorBuy(v.owner, live.config.usdc, series.xMint, fN, sN, series.feeBps, maturity);
+    await v.run(t("Lock floor"), ixs, (sig) => receipt("floor", sym, t("Cover active"), sig, [[t("Fee"), money(fee)], [t("Most you can receive"), money(max)], [t("Cover ends"), fmtDate(maturity * 1000, true)]]));
+    floorLive.refresh();
   };
-  const showLoading = edge === "loading" || (((loading && !data) || (mLoading && !snap)) && edge !== "error");
+  const settle = async (c: (typeof live.covers)[number]) => {
+    const s2 = live.series.find((x) => x.address.equals(c.series));
+    if (!v.owner || !live.config || !s2) return;
+    setSettling(c.address.toBase58());
+    await v.run(t("Settle cover"), buildFloorSettle(v.owner, live.config.usdc, c.owner, c.address, s2.xMint), (sig) => receipt("floor", c.symbol, t("Cover settled"), sig, []));
+    setSettling(null);
+    floorLive.refresh();
+  };
+
+  const showLoading = edge === "loading" || (((loading && !data) || (mLoading && !snap) || (floorLive.loading && !live.at)) && edge !== "error");
   const showError = edge === "error" || (!loading && !!error && !data);
-  const ready = !showLoading && !showError && !!data;
-  const vaultShort = data?.floor.address ? `${data.floor.address.slice(0, 4)}…${data.floor.address.slice(-4)}` : null;
+  const shown = !showLoading && !showError && !!data;
+  const vaultAddr = data?.floor.address ?? null;
+  const myCovers = live.covers;
+  const underOf = (s2: string) => data?.markets.find((x) => x.x === s2)?.under ?? s2.replace(/x$/, "");
+
   return (
     <QPage
       title="Dividend Floor"
       info={
         <>
-          <p>{t("Pay a fee, locked from an onchain USDC vault, to set a minimum dividend per share. If the next payout is below the floor, the vault pays the difference.")}</p>
-          <p>{t("The fee is the historical shortfall of that floor, plus a 10% buffer. Past payouts come from the xStock multiplier steps, valued at today's price. The vault balance is read from the chain.")}</p>
+          <p>{t("Pay one fee to be covered for at least a set amount per share on the next dividend. If the dividend is lower, a USDC reserve on Solana pays you the difference.")}</p>
+          <p>{t("The dividend is read from the token's own multiplier. The limit per stock and the fee rate are set on chain from past payouts. Anyone can trigger a payout, and it can only go to you.")}</p>
+          <p>{t(NOT_INSURANCE)}</p>
         </>
       }
       cta={
-        <QCta
-          disabled={showError ? false : disabled || !ready}
-          onClick={showError ? () => window.location.reload() : lock}
-          note={connected && !busy && !canPay && ready ? (total == null ? t("Set a floor and shares") : t("Vault reserves too low")) : undefined}
-        >
-          {showError ? t("Try again") : connected ? (busy ? t("Signing") : t("Lock floor")) : t("Connect wallet")}
+        <QCta disabled={showError ? false : !shown || (connected && !canBuy)} onClick={showError ? () => window.location.reload() : () => (connected ? setSummary(true) : setVisible(true))} note={note}>
+          {showError ? t("Try again") : connected ? (busy ? t("Signing") : fee != null ? `${t("Review cover")} · ${money(fee)}` : t("Review cover")) : t("Connect wallet")}
         </QCta>
       }
     >
-      {showLoading && <QLoading label={t("Loading payouts")} />}
-      {showError && <QError label={t("Payout floor")} title={t("Payouts are unavailable")} message={error || t("Markets did not respond. Try again in a moment.")} />}
-      {ready && (
+      {showLoading && <QLoading label={t("Loading cover")} />}
+      {showError && <QError label={t("Dividend Floor")} title={t("Cover is unavailable")} message={error || t("Markets did not respond. Try again in a moment.")} />}
+      {shown && (
         <>
           <QHero
-            label={t("Payout floor")}
+            label={t("Your floor")}
             aside={<span className="flex items-center gap-1.5 text-[13px] font-medium text-ink"><Coin under={under} size={20} />{under}</span>}
             figure={<EditableFigure value={fN} typed={floor} onTyped={setFloor} label={t("Floor per share")} decimals={2} />}
             unit={`/${t("share")}`}
-            sentence={total != null ? <>{t("Fee")} {money(total)} {t("for")} {sN} {sN === 1 ? t("share") : t("shares")} · {below} {t("of")} {payouts.length} {t("past payouts below")}</> : t("Tap the number to set a floor")}
+            sentence={
+              state.open && fee != null && maturity
+                ? <>{t("Covers")} {sN} {under} {sN === 1 ? t("share") : t("shares")} {t("for the next dividend, ends")} {fmtDate(maturity * 1000, true)}{series?.nextExTs && m && dividendInfo(m).next?.kind === "estimated" ? ` (${t("estimated date")})` : ""}</>
+                : state.reason ?? t("Tap the number to set a floor")
+            }
           />
           <div>
             <FloorChart payouts={payouts} floor={fN} />
             <SessionNote session={session} />
           </div>
           <div className="-mt-4 space-y-1">
-            <QChips value={floor} items={[0.1, 0.2, 0.5, 1].map((p) => ({ id: p.toFixed(2), label: `$${p.toFixed(2)}` }))} onPick={setFloor} />
-            <QChips scroll value={sym} items={stockItems} onPick={setSym} />
+            {maxFloor > 0 && <QChips value={floor} items={[0.25, 0.5, 0.75, 1].map((p) => { const x = cents(maxFloor * p).toFixed(2); return { id: x, label: `$${x}` }; })} onPick={setFloor} />}
+            <QChips scroll value={sym} items={stockItems} onPick={(s2) => { setSym(s2); setFloor(""); }} />
           </div>
           <QGroup>
             <div className="flex min-h-[56px] items-center justify-between gap-4 border-b border-line pl-4 pr-1">
               <span className="text-[14px] text-dim">{t("Shares to cover")}</span>
               <Stepper value={shares} onChange={setShares} />
             </div>
-            <QFact k={t("Fee per share")} v={quote ? money(quote.fee) : "-"} />
-            <QFact k={t("Total fee")} v={money(total)} />
-            <QFact k={t("Average payout")} v={avg != null ? money(avg) : "-"} />
-            <QFact k={t("Next payout")} v={next ? fmtDate(next.at) : t("No date yet")} sub={next?.kind === "estimated" ? t("Estimated from past dates") : undefined} />
+            <QFact k={t("Most you can receive")} v={money(max)} />
+            <QFact k={t("Fee")} v={money(fee)} sub={costPct != null ? `${t("Cover cost")} ${(costPct * 100).toFixed(1)}% ${t("of the most you can receive")}` : undefined} />
+            <QFact k={t("Most this stock allows")} v={maxFloor > 0 ? `${money(maxFloor)} ${t("per share")}` : "-"} sub={t("80% of the smallest of the last four payouts")} />
+            <QFact k={t("Average payout")} v={avg != null ? money(avg) : "-"} sub={payouts.length ? `${below} ${t("of")} ${payouts.length} ${t("past payouts below this floor")}` : undefined} />
+            <QFact k={t("Expected dividend")} v={series?.nextExTs ? fmtDate(series.nextExTs * 1000, true) : t("No date yet")} />
           </QGroup>
-          <QSection title={t("Floor vault")}>
-            <QGroup>
-              <QRow
-                left={<Logo symbol="USDC" size={40} />}
-                title={t("USDC reserves")}
-                sub={vaultShort ? `${vaultShort} · ${t("View on explorer")}` : t("Onchain vault")}
-                href={data?.floor.href ?? undefined}
-                external
-                value={exact(reserves)}
-                valueSub={(reserves ?? 0) > 0 ? ((reserves ?? 0) >= fN * sN ? t("Covers this floor") : t("Not enough")) : t("Empty")}
-              />
-            </QGroup>
+          <QSection title={t("Reserve")}>
+            <div className="rounded-[24px] bg-surface p-4"><ReserveMeter live={live} onOpen={() => setReserveSheet(true)} /></div>
           </QSection>
+          {connected && (
+            <QSection title={t("Your covers")}>
+              {myCovers.length ? (
+                <div className="space-y-2">
+                  {myCovers.map((c) => (
+                    <CoverCard key={c.address.toBase58()} cover={c} live={live} symbol={c.symbol} under={underOf(c.symbol)} onHow={() => setHow(true)} onSettle={() => settle(c)} busy={settling === c.address.toBase58() && busy} />
+                  ))}
+                </div>
+              ) : (
+                <div className="rounded-[24px] bg-surface px-4 py-5 text-[14px] text-dim">{t("No covers yet. Your covers show here with their status, from the chain.")}</div>
+              )}
+            </QSection>
+          )}
+          <button type="button" onClick={() => setHow(true)} className="flex min-h-[48px] w-full items-center justify-between rounded-[24px] bg-surface px-4 text-[14px] font-medium text-ink">
+            {t("How your floor works")}<span aria-hidden className="text-dim">›</span>
+          </button>
           <QRisks>
-            <p>{t("The fee is spent up front. If every payout stays above the floor, you get nothing back. Today that fee is")} <span className="fig font-medium text-ink">{money(total)}</span>.</p>
-            <p>{t("Top ups come only from the vault's")} <span className="fig font-medium text-ink">{exact(reserves)}</span> {t("of USDC.")}</p>
-            {next?.kind === "estimated" && <p>{t("The next payout date is projected from past dates and can move.")}</p>}
+            <p>{t("The fee is spent up front. If the dividend is at or above your floor, you get nothing back. Today that fee is")} <span className="fig font-medium text-ink">{money(fee)}</span>.</p>
+            <p>{t("Payouts come only from the reserve, today")} <span className="fig font-medium text-ink">{money(live.reserve)}</span>. {t("The program refuses covers it cannot back.")}</p>
+            <p>{t("The share price used to value the dividend is posted by COUPON's keeper, within limits the program enforces.")}</p>
+            <p>{t(NOT_INSURANCE)}</p>
           </QRisks>
-          {v.tx.state === "err" && v.tx.error && <p className="text-[14px] text-down">{v.tx.error}</p>}
+          {v.tx.state === "err" && v.tx.error && <p className="text-[14px] text-down">{floorError(v.tx.error)}</p>}
+          <HowItWorksSheet open={how} onClose={() => setHow(false)} example={fee != null ? { floor: fN, shares: sN, fee } : null} live={live} />
+          {vaultAddr && <ReserveSheet open={reserveSheet} onClose={() => setReserveSheet(false)} live={live} vault={vaultAddr} />}
+          <BottomSheet always open={summary} onClose={() => setSummary(false)} title={t("Check your cover")}>
+            <div className="space-y-3 pb-2">
+              <QGroup>
+                <QFact k={t("Stock")} v={under} />
+                <QFact k={t("Floor")} v={`${money(fN)} ${t("per share")}`} />
+                <QFact k={t("Shares")} v={String(sN)} />
+                <QFact k={t("Most you can receive")} v={money(max)} />
+                <QFact k={t("Fee")} v={money(fee)} sub={t("Not refundable")} />
+                <QFact k={t("Cover ends")} v={maturity ? fmtDate(maturity * 1000, true) : "-"} />
+                <QFact k={t("Reserve capacity left")} v={money(capacity)} />
+              </QGroup>
+              <p className="text-[12px] leading-relaxed text-dim">{t(NOT_INSURANCE)}</p>
+              <button type="button" disabled={!canBuy} onClick={lock} className="flex h-[52px] w-full items-center justify-center rounded-full bg-lime text-[16px] font-semibold text-[#121a02] disabled:opacity-40">
+                {t("Lock floor, pay")} {money(fee)}
+              </button>
+            </div>
+          </BottomSheet>
         </>
       )}
     </QPage>

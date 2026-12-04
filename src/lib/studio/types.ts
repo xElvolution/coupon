@@ -62,6 +62,7 @@ export interface StudioPreIpo {
   name: string;
   mint: string;
   sector: string;
+  status: "live" | "post-ipo" | "acquired" | "not-trading";
   price: number | null;
   multiplier: number | null;
   yield: number | null;

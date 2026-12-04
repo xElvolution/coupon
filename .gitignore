@@ -14,3 +14,4 @@ program/local-price-feed/target/
 
 .env
 .env.local
+program/tests-floor/target/
