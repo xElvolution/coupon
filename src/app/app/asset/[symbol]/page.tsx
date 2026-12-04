@@ -1,4 +1,5 @@
 "use client";
+import { PageSkeleton } from "@/components/ui/shell";
 import Link from "next/link";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { use, useState } from "react";
@@ -108,7 +109,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
   const [sheet, setSheet] = useState<null | "buy" | "sell" | "spot">(null);
   const [spotSide, setSpotSide] = useState<"buy" | "sell">("buy");
   const [spotFrom, setSpotFrom] = useState<null | "buy" | "sell">(null);
-  if (!a) return <div className="space-y-3">{[60, 320, 200].map((h, i) => <div key={i} className="animate-pulse rounded-2xl bg-surface" style={{ height: h }} />)}</div>;
+  if (!a) return <PageSkeleton />;
   const stock = a.kind === "stock";
   const divMkts = (markets ?? []).filter((m) => m.spec.symbol === a.symbol && m.spec.kind === "dividend" && !m.resolved);
   const ch = a.change24h;

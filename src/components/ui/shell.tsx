@@ -163,3 +163,25 @@ export function useRise() {
   const reduced = useReducedMotion();
   return (i = 0) => riseProps(i, reduced);
 }
+
+/** loading state shaped like a detail screen: hero, actions, rows, so the screen is filled while data arrives */
+export function PageSkeleton() {
+  return (
+    <div className="space-y-6" aria-label="Loading">
+      <div className="h-[260px] animate-pulse rounded-[28px] bg-surface-3" />
+      <div className="grid grid-cols-2 gap-2">
+        <div className="h-12 animate-pulse rounded-full bg-surface-3" />
+        <div className="h-12 animate-pulse rounded-full bg-surface-3" />
+      </div>
+      <div className="overflow-hidden rounded-[22px] bg-surface">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <div key={i} className="flex min-h-16 items-center gap-3 px-4 py-3">
+            <span className="h-10 w-10 animate-pulse rounded-full bg-surface-3" />
+            <span className="h-3.5 flex-1 animate-pulse rounded-full bg-surface-3" />
+            <span className="h-3.5 w-16 animate-pulse rounded-full bg-surface-3" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

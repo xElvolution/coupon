@@ -1,4 +1,5 @@
 "use client";
+import { PageSkeleton } from "@/components/ui/shell";
 import { Info } from "@/components/v3/ui";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -45,7 +46,7 @@ function Detail() {
   const sp = useSearchParams();
   const { markets, reload } = usePredictMarkets(10_000);
   const m = markets?.find((x) => x.spec.market === params?.id) ?? null;
-  if (!markets) return <div className="card h-[420px] animate-pulse bg-surface-2/40" />;
+  if (!markets) return <PageSkeleton />;
   if (!m)
     return (
       <div className="card p-6 text-sm text-dim">
@@ -537,7 +538,7 @@ function ProbChart({ pts }: { pts: { t: number; p: number }[] }) {
 
 export default function Page() {
   return (
-    <Suspense fallback={<div className="h-[420px] animate-pulse rounded-[28px] bg-surface-3" />}>
+    <Suspense fallback={<PageSkeleton />}>
       <Detail />
     </Suspense>
   );

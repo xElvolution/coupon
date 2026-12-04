@@ -1,4 +1,5 @@
 "use client";
+import { PageSkeleton } from "@/components/ui/shell";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -147,5 +148,5 @@ function MarketsInner() {
 }
 
 export default function Markets() {
-  return <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-surface" />}><MarketsInner /></Suspense>;
+  return <Suspense fallback={<PageSkeleton />}><MarketsInner /></Suspense>;
 }
