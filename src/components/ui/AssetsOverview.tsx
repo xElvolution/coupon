@@ -10,7 +10,8 @@ import { Info, Sheet } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { HeroCard } from "@/components/ui/HeroCard";
-import { ListCard, ListRow, SectionHeader } from "@/components/ui/shell";
+import { AccountCard, ListCard, ListRow, ScrollCards, SectionHeader } from "@/components/ui/shell";
+import { useUniverse } from "@/components/ui/useUniverse";
 import { Donut } from "@/components/ui/Donut";
 import { usd } from "@/components/studio/ui";
 
@@ -397,6 +398,11 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
           </div>
           </HeroCard>
         </div>
+        <div className="relative z-10 w-full">
+          <button onClick={() => (returning ? w.openConnect(hint!.method) : w.openConnect())} className="btn btn-lime h-[56px] w-full rounded-full text-[16px] font-semibold">{returning ? "Quick login" : "Connect wallet"}</button>
+          {returning && <button onClick={() => w.openConnect()} className="mt-5 text-[14px] font-medium text-dim hover:text-ink">Use other account</button>}
+        </div>
+        <HoldChips />
         {!returning && (
           <div className="relative z-10 w-full text-left">
             <SectionHeader title="One balance for" />
@@ -407,10 +413,6 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
             </ListCard>
           </div>
         )}
-        <div className="relative z-10 w-full">
-          <button onClick={() => (returning ? w.openConnect(hint!.method) : w.openConnect())} className="btn btn-lime h-[56px] w-full rounded-full text-[16px] font-semibold">{returning ? "Quick login" : "Connect wallet"}</button>
-          {returning && <button onClick={() => w.openConnect()} className="mt-5 text-[14px] font-medium text-dim hover:text-ink">Use other account</button>}
-        </div>
       </div>
     );
   }
@@ -466,6 +468,31 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
           <ReaderSheet open={reader} onClose={() => setReader(false)} initial={address} />
           <HistoryPage open={histOpen} onClose={() => setHistOpen(false)} rows={history} initialAcct={histAcct} onDeposit={openDeposit} />
         </>
+    </div>
+  );
+}
+
+/** signed out: live prices of what one balance can hold */
+function HoldChips() {
+  const { assets } = useUniverse();
+  const pick = ["SPYx", "NVDAx", "AAPLx", "SOL", "BTC", "ETH"].map((s) => assets.find((a) => a.symbol === s)).filter((a): a is NonNullable<typeof a> => !!a && a.price != null);
+  if (!pick.length) return null;
+  return (
+    <div className="relative z-10 w-full text-left">
+      <SectionHeader title="What you can hold" href="/app/markets" link="See all" />
+      <ScrollCards label="What you can hold">
+        {pick.map((a) => (
+          <AccountCard
+            key={a.symbol}
+            href={`/app/asset/${a.symbol}`}
+            logo={a.symbol}
+            name={a.ticker}
+            amount={`$${a.price! >= 1000 ? a.price!.toLocaleString("en-US", { maximumFractionDigits: 0 }) : a.price!.toFixed(2)}`}
+            change={a.change24h != null ? <span className={a.change24h >= 0 ? "text-up" : "text-down"}>{`${a.change24h >= 0 ? "+" : ""}${(a.change24h * 100).toFixed(2)}% today`}</span> : undefined}
+            action={a.div && a.div.yield > 0 ? `${(a.div.yield * 100).toFixed(2)}% yield` : a.kind === "crypto" ? "Trades 24/7" : undefined}
+          />
+        ))}
+      </ScrollCards>
     </div>
   );
 }

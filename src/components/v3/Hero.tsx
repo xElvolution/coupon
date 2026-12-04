@@ -34,6 +34,7 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
   const { setVisible } = useWalletModal();
   const now = useNow(30_000);
   const next = upcoming(assets)[0];
+  const top = assets.filter((a) => (a.div?.yield ?? 0) > 0).sort((x, y) => (y.div?.yield ?? 0) - (x.div?.yield ?? 0))[0];
   const mx = useMotionValue(0);
   const gx = useTransform(mx, [-0.5, 0.5], ["0%", "100%"]);
   const glare = useTransform(gx, (g) => `radial-gradient(600px circle at ${g} 0%, rgba(255,255,255,0.10), transparent 45%)`);
@@ -64,7 +65,7 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
             {/* main */}
             <div className="flex flex-1 flex-col items-start px-5 pb-4 pt-5 text-left md:py-8">
               <div className="flex items-center gap-1 text-[14px] text-white/60">
-                {t("Total assets")}
+                {w.connected || !top ? t("Total assets") : t("Top dividend yield")}
                 {w.connected && <Eye hide={hide} onClick={toggle} />}
               </div>
               {w.connected ? (
@@ -76,7 +77,19 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
                   </div>
                 </>
               ) : (
+                <>
+                {top?.div && (
+                  <Link href={`/app/asset/${top.symbol}`} className="mt-3 block">
+                    <div className="display tab-num text-[48px] leading-none text-white sm:text-[52px]">{(top.div.yield * 100).toFixed(2)}<span className="text-[28px] text-white/70">%</span></div>
+                    <div className="mt-2 flex items-center gap-2 text-[13px] text-white/60">
+                      <Logo symbol={top.symbol} size={18} />
+                      <span className="font-semibold text-white">{top.ticker}</span>
+                      <span>{t("trailing 12 months, paid on chain")}</span>
+                    </div>
+                  </Link>
+                )}
                 <button onClick={() => setVisible(true)} className="mt-4 flex h-[50px] w-full items-center justify-center rounded-full bg-lime text-[15.5px] font-semibold text-[#121a02] md:w-auto md:px-8">{t("Connect wallet")}</button>
+                </>
               )}
             </div>
             {/* perforation */}
