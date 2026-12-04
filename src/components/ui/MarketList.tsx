@@ -25,6 +25,8 @@ export function PctPill({ v, solid = false }: { v: number | null; solid?: boolea
 
 // Desktop only: mobile stays name | price+24h. Tracks span the full table width.
 export const MD_COLS = "md:grid-cols-[256px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_40px]";
+export const MD_COLS_7 = "md:grid-cols-[256px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_40px]";
+export const MD_COLS_6 = "md:grid-cols-[256px_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_40px]";
 
 export const fmtUsdShort = (n: number | null | undefined) => {
   if (n == null || !isFinite(n)) return "";

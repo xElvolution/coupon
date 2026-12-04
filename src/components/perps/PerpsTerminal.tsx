@@ -17,7 +17,7 @@ import { BottomSheet, GREEN, Logo, RED, TxSheet, fmtCompact, fmtPx, fmtUsd, sign
 import { short } from "@/lib/format";
 import { PERP_SPECS } from "@/lib/perps/markets";
 import { useUniverse, type Asset } from "@/components/ui/useUniverse";
-import { AssetChip, CouponGlyph, HoursChip, Seg, Src, Tabs, useNow } from "@/components/ui/kit";
+import { AssetChip, PerpStatusChip, CouponGlyph, HoursChip, Seg, Src, Tabs, useNow } from "@/components/ui/kit";
 import { PairSheet, type PairRow } from "@/components/pair/PairSheet";
 import { usSession } from "@/lib/hours";
 import { FAUCET_ENABLED } from "@/lib/network";
@@ -787,7 +787,7 @@ function MarketPicker({ open, onClose, markets, assets, onPick, active }: { open
               const ch = live?.change24h != null ? live.change24h / 100 : a?.change24h ?? null;
               return (
                 <button key={sp.symbol} onClick={() => onPick(sp.symbol)} className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-3 rounded-lg px-2 py-2.5 text-left hover:bg-surface-2 ${sp.symbol === active ? "bg-surface-2" : ""}`}>
-                  <span className="flex items-center gap-2"><Logo symbol={sp.symbol} size={26} /><span><span className="flex items-center gap-1.5"><span className="num text-sm font-bold text-ink">{sp.underlying}-PERP</span><AssetChip kind={sp.kind === "xstock" ? "stock" : "crypto"} /></span><span className="block text-[10px] text-dim">{sp.name} · {live ? <span className="text-up">live</span> : "opening soon"}</span></span></span>
+                  <span className="flex items-center gap-2"><Logo symbol={sp.symbol} size={26} /><span><span className="flex items-center gap-1.5"><span className="num text-sm font-bold text-ink">{sp.underlying}-PERP</span><AssetChip kind={sp.kind === "xstock" ? "stock" : "crypto"} /><PerpStatusChip status={live ? "live" : "soon"} /></span><span className="block text-[10px] text-dim">{sp.name}</span></span></span>
                   <span className="num text-right text-xs"><span className="block text-ink">{fmtPx(px)}</span><span className={(ch ?? 0) >= 0 ? "text-up" : "text-down"}>{ch == null ? "·" : `${signed(ch * 100)}%`}</span></span>
                   <span className="num w-[72px] text-right text-[11px]">{a?.div?.payer ? <span className="text-lime">{(a.div.yield * 100).toFixed(2)}%</span> : <span className="text-faint">·</span>}</span>
                 </button>

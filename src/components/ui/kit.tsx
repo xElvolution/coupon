@@ -23,6 +23,16 @@ export function AssetChip({ kind, className = "" }: { kind: AssetKind; className
   );
 }
 
+export function PerpStatusChip({ status, className = "" }: { status: "live" | "soon" | "loading"; className?: string }) {
+  if (status === "loading") return null;
+  const live = status === "live";
+  return (
+    <span className={`inline-flex h-4 shrink-0 items-center rounded-full px-1.5 font-sans text-[10px] font-medium normal-case leading-none ${live ? "bg-lime/12 text-lime" : "bg-surface-3 text-dim"} ${className}`}>
+      {live ? "Live" : "Soon"}
+    </span>
+  );
+}
+
 export function DivChip({ yieldPct, className = "" }: { yieldPct: number; className?: string }) {
   return (
     <span className={`fig inline-flex h-[17px] items-center gap-1 rounded-[5px] bg-lime/12 px-1.5 text-[10.5px] font-semibold text-lime ${className}`}>

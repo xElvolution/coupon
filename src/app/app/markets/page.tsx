@@ -5,10 +5,11 @@ import { Suspense, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useUniverse, type Asset } from "@/components/ui/useUniverse";
-import { AssetChip, Tabs, useWatchlist, Star } from "@/components/ui/kit";
-import { AssetTable, MD_COLS, PctPill, SparkCell, fmtPct, fmtPrice } from "@/components/ui/MarketList";
+import { AssetChip, PerpStatusChip, Tabs, useWatchlist, Star } from "@/components/ui/kit";
+import { AssetTable, MD_COLS, MD_COLS_6, MD_COLS_7, PctPill, SparkCell, fmtPct, fmtPrice } from "@/components/ui/MarketList";
 import { Logo, fmtCompact } from "@/components/perps/parts";
 import { PERP_SPECS } from "@/lib/perps/markets";
+import { perpMarket, perpStatus } from "@/lib/perps/status";
 import { Info } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { isMeme } from "@/lib/crypto-list";
@@ -82,32 +83,40 @@ function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chi
   const listed = PERP_SPECS;
   const keep = new Set(applyChip(assets.filter((a) => listed.some((s) => s.symbol === a.symbol)), chip).map((a) => a.symbol));
   const specs = listed.filter((s) => keep.has(s.symbol) || (chip === "all" && !assets.some((a) => a.symbol === s.symbol)));
+  const rows = specs.map((s) => {
+    const live = perpMarket(perps, s.symbol);
+    return { s, live, a: assets.find((x) => x.symbol === s.symbol), status: perpStatus(perps, s.symbol) };
+  });
+  rows.sort((a, b) => Number(b.status === "live") - Number(a.status === "live"));
+  const showFunding = rows.some((r) => r.live != null && Number.isFinite(r.live.fundingLongHour));
+  const showOi = rows.some((r) => r.live != null && Number.isFinite(r.live.longOi + r.live.shortOi));
+  const cols = showFunding && showOi ? MD_COLS : showFunding || showOi ? MD_COLS_7 : MD_COLS_6;
   return (
     <div>
-      <div className={`hidden ${MD_COLS} gap-x-3 border-b border-line px-4 py-2 text-[11px] font-medium text-faint md:grid`}>
+      <div className={`hidden ${cols} gap-x-3 border-b border-line px-4 py-2 text-[11px] font-medium text-faint md:grid`}>
         <span>Name</span>
         <span className="text-right">Price</span>
         <span className="text-right">24h</span>
         <span className="text-right">7d</span>
         <span className="inline-flex items-center justify-end gap-0.5">Dividends<AboutData /></span>
-        <span className="text-right">Funding / 1h</span>
-        <span className="text-right">Status</span>
+        {showFunding && <span className="text-right">Funding / 1h</span>}
+        {showOi && <span className="text-right">Open interest</span>}
         <span />
       </div>
-      {specs.map((s, i) => {
-        const live = perps?.markets.find((m) => m.symbol === s.symbol);
-        const a = assets.find((x) => x.symbol === s.symbol);
+      {rows.map(({ s, live, a, status }, i) => {
         const price = live?.price ?? a?.price ?? null;
         const ch = live?.change24h != null ? live.change24h / 100 : a?.change24h ?? null;
+        const oi = live != null ? live.longOi + live.shortOi : null;
         return (
           <motion.div key={s.symbol} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.02 }}>
-            <Link href={`/app/perps?m=${s.symbol}`} className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 ${MD_COLS} md:gap-x-3 md:px-4`}>
+            <Link href={`/app/perps?m=${s.symbol}`} className={`group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 ${cols} md:gap-x-3 md:px-4`}>
               <span className="flex min-w-0 items-center gap-3">
                 <Logo symbol={s.symbol} size={40} />
                 <span className="min-w-0">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate text-[15px] font-semibold leading-5 tracking-[-0.015em] text-ink">{s.underlying}-PERP</span>
                     <span className="inline-flex h-4 shrink-0 items-center rounded-full px-1.5 font-sans text-[10px] font-medium normal-case leading-none bg-surface-3 text-dim">{s.maxLeverage}x</span>
+                    <PerpStatusChip status={status} />
                   </span>
                   <span className="block mt-0.5 truncate text-[13px] leading-4 text-dim">{s.name}</span>
                 </span>
@@ -117,14 +126,14 @@ function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chi
                 <span className="block text-[15px] font-medium leading-5 text-ink">{fmtPrice(price)}</span>
                 <span className="flex items-center justify-end gap-1.5 text-[11.5px] leading-4">
                   <span className={ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}>{ch == null ? "" : fmtPct(ch)}</span>
-                  <span className="text-faint">{live ? `${(live.fundingLongHour * 100).toFixed(3)}%, OI ${fmtCompact(live.longOi + live.shortOi)}` : "Opening soon"}</span>
+                  {live && <span className="text-faint">{showFunding ? `${(live.fundingLongHour * 100).toFixed(3)}%` : ""}{showOi ? `${showFunding ? ", " : ""}OI ${fmtCompact(live.longOi + live.shortOi)}` : ""}</span>}
                 </span>
               </span>
               <span className="hidden justify-self-end md:block"><PctPill v={ch} /></span>
               <SparkCell data={a?.spark} change7d={a?.change7d ?? null} />
               <span className="hidden min-w-0 text-right text-[12px] md:block">{a?.div?.payer ? <span className="fig font-medium text-lime">{(a.div.yield * 100).toFixed(2)}% / yr</span> : <span className="text-faint">None</span>}</span>
-              <span className="num hidden text-right text-[12px] md:block">{live ? <span className={live.fundingLongHour >= 0 ? "text-up" : "text-down"}>{(live.fundingLongHour * 100).toFixed(3)}%</span> : <span className="text-faint">None</span>}</span>
-              <span className="hidden whitespace-nowrap text-right text-[11.5px] md:block">{live ? <span className="text-up">Live, OI {fmtCompact(live.longOi + live.shortOi)}</span> : <span className="text-faint">Opening soon</span>}</span>
+              {showFunding && <span className="num hidden text-right text-[12px] md:block">{live && Number.isFinite(live.fundingLongHour) ? <span className={live.fundingLongHour >= 0 ? "text-up" : "text-down"}>{(live.fundingLongHour * 100).toFixed(3)}%</span> : <span className="text-faint">None</span>}</span>}
+              {showOi && <span className="num fig hidden whitespace-nowrap text-right text-[13px] font-medium text-ink md:block">{oi != null && Number.isFinite(oi) ? fmtCompact(oi) : <span className="font-medium text-faint">None</span>}</span>}
               <span className="hidden justify-self-end md:block"><Star on={w.has(s.symbol)} onClick={() => w.toggle(s.symbol)} /></span>
             </Link>
           </motion.div>
