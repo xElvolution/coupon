@@ -100,7 +100,7 @@ export default function Settings() {
   const docs = [["terms", "Terms of use"], ["privacy", "Privacy policy"], ["risk", "Risk disclosure"], ["cookies", "Cookie preferences"]] as const;
   return createPortal(
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
-      <div className="mx-auto max-w-[640px] px-5 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
+      <div className="mx-auto max-w-[640px] px-5 pb-16 lg:max-w-[1040px]" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_auto] items-center">
           <button aria-label="Back" onClick={() => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app"))} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
           <div className="text-center text-[17px] font-semibold text-ink">User Center</div>
@@ -119,18 +119,18 @@ export default function Settings() {
           </div>
         )}
 
-        <div role="tablist" className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto">
+        <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-x-8">
+        <div role="tablist" className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto lg:col-start-2 lg:row-start-1">
           {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
         </div>
 
-        {tab === "info" && (
-          <div className="mt-6 flex flex-col items-center text-center">
-            <AvatarButton src={me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={112} onClick={() => setPhoto(true)} />
-            <div className="mt-4 max-w-full truncate text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">{me.name || "Your name"}</div>
-            <div className="mt-0.5 max-w-full truncate text-[14.5px] text-dim">{me.username ? `@${me.username}` : addr ? short(addr) : "Add a username"}</div>
-          </div>
-        )}
+        <div className={`${tab === "info" ? "flex" : "hidden lg:flex"} mt-6 flex-col items-center text-center lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:mt-5 lg:self-start lg:rounded-[24px] lg:bg-surface lg:px-6 lg:py-10`}>
+          <AvatarButton src={me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={112} onClick={() => setPhoto(true)} />
+          <div className="mt-4 max-w-full truncate text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">{me.name || "Your name"}</div>
+          <div className="mt-0.5 max-w-full truncate text-[14.5px] text-dim">{me.username ? `@${me.username}` : addr ? short(addr) : "Add a username"}</div>
+        </div>
 
+        <div className="lg:col-start-2 lg:row-start-2">
         <div className="mt-4 rounded-[24px] bg-surface px-4">
           {tab === "info" && (
             <>
@@ -188,6 +188,8 @@ export default function Settings() {
 
         <button onClick={logout} className="mt-8 h-[54px] w-full rounded-full border border-white/25 text-[16px] font-semibold text-ink active:scale-[0.99]">{t("Log out")}</button>
         {msg && <div className="mt-3 text-center text-[13px] text-lime">{msg}</div>}
+        </div>
+        </div>
       </div>
 
       <AvatarSheet open={photo} onClose={() => setPhoto(false)} avatar={me.avatar} onChange={(v) => me.save({ avatar: v })} />
