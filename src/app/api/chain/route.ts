@@ -29,7 +29,6 @@ export async function GET(req: Request) {
         scaledUiAmountConfig: { authority: c.authority, multiplier: c.multiplier, newMultiplier: c.newMultiplier, newMultiplierEffectiveTimestamp: c.effective },
         effectiveMultiplier: effectiveMultiplier(c),
         lastBump: last ?? null,
-        replayPer100: last ? 100 * (last.next / last.prev - 1) : null,
         history: hist,
         readAt,
       },

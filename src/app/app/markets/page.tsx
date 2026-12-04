@@ -118,7 +118,6 @@ function MarketsInner() {
         <div className="flex items-center justify-end border-t border-line px-3 py-2">
           <Info title="About this data" size={15}>
             <p>Stock prices come from Pyth and Jupiter. Charts come from GeckoTerminal. Dividends come from each stock’s onchain history.</p>
-            <p><Link href="/app/replay?x=SPYx" className="font-semibold text-lime">How we verify dividends ›</Link></p>
           </Info>
         </div>
       </div>

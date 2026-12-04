@@ -22,6 +22,9 @@ import { PairSheet, type PairRow } from "@/components/pair/PairSheet";
 import { usSession } from "@/lib/hours";
 import { FAUCET_ENABLED } from "@/lib/network";
 import { untilText } from "@/lib/dividends";
+import { PairHeader, PairTabs } from "@/components/pair/PairHeader";
+import { PerpsCalculator } from "./PerpsCalculator";
+import { PerpsHours } from "./PerpsHours";
 
 const LEV_MARKS = [1, 2, 5, 10, 15, 20];
 const SLIPPAGE = 0.005;
@@ -40,6 +43,7 @@ export default function PerpsTerminal() {
   }, []);
   const [tf, setTf] = useState<Tf>("1h");
   const [picker, setPicker] = useState(false);
+  const [calc, setCalc] = useState(false);
   const [sheet, setSheet] = useState<null | Side>(null);
   const [tab, setTab] = useState<"positions" | "orders" | "history" | "fills" | "assets" | "info">("positions");
   const [mview, setMview] = useState<"chart" | "quotes" | "dividends" | "info">("chart");
@@ -69,9 +73,9 @@ export default function PerpsTerminal() {
   const myOrders = acct.orders;
   const chart = (
     <div className="panel overflow-hidden">
-      <div className="flex items-center justify-between border-b border-line px-2 py-1.5">
+      <div className="flex items-center justify-between border-b border-line px-1.5 py-[3px]">
         <div className="flex gap-0.5">
-          {TFS.map((t) => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} className={`num h-8 rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
+          {TFS.map((t) => <button key={t} aria-pressed={tf === t} onClick={() => setTf(t)} style={{ height: "var(--d-tf-h)" }} className={`num rounded-full px-3 text-[12px] font-semibold ${tf === t ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{t}</button>)}
         </div>
         <span className="hidden text-[10px] text-faint sm:inline">Spot candles · MA 7 / 14 / 28 · marks use Pyth</span>
       </div>
@@ -87,20 +91,32 @@ export default function PerpsTerminal() {
   const sess = (spec?.kind ?? m?.kind) === "xstock" ? usSession(new Date(now)) : null;
   const hi24 = rows && rows.length ? Math.max(...rows.slice(tf === "1h" ? -24 : tf === "15m" ? -96 : tf === "4h" ? -6 : -1).map((c) => c.high)) : null;
   const lo24 = rows && rows.length ? Math.min(...rows.slice(tf === "1h" ? -24 : tf === "15m" ? -96 : tf === "4h" ? -6 : -1).map((c) => c.low)) : null;
+  const lineName = spec?.name ?? m?.name;
+  const isStock = (spec?.kind ?? m?.kind) === "xstock";
+  const markNow = m?.price ?? asset?.price ?? 0;
   const pairButton = (
-    <div className="ap flex items-center gap-2.5">
-      <Link href="/app/markets?tab=perps" aria-label="Back to markets" className="ap-chip -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-[19px]">‹</Link>
-      <Logo symbol={symbol} size={38} />
-      <div className="min-w-0 flex-1">
-        <button type="button" onClick={() => setPicker(true)} aria-label="Switch pair" className="ap-v flex min-h-[28px] items-center gap-1.5 text-[21px] font-semibold tracking-[-0.02em]">
-          {(spec?.underlying ?? m?.underlying ?? symbol)}-PERP<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2 4l4 4 4-4z" fill="currentColor" /></svg>
-        </button>
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span className="ap-pill inline-flex h-[22px] shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium"><span className={`h-1.5 w-1.5 rounded-full ${!sess || sess.session === "open" ? "ap-dot-up" : "ap-dot-k"}`} />{sess ? (sess.session === "open" ? "Market open" : sess.session === "closed" ? "Overnight" : sess.session === "pre" ? "Pre-market" : "After hours") : "24/7"}</span>
-          <span className="ap-k truncate text-[12px]">{spec?.name ?? m?.name} · up to {spec?.maxLeverage ?? m?.maxLeverage}x</span>
-        </div>
-      </div>
-    </div>
+    <>
+      <PairHeader
+        symbol={symbol}
+        pair={`${spec?.underlying ?? m?.underlying ?? symbol}-PERP`}
+        onPairs={() => setPicker(true)}
+        back={{ href: "/app/markets?tab=perps", label: "Back to markets" }}
+        line2={<>
+          <span className="ap-pill inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[5px] px-1.5 text-[10px] font-medium"><span className={`h-1.5 w-1.5 rounded-full ${!sess || sess.session === "open" ? "ap-dot-up" : "ap-dot-k"}`} />{sess ? (sess.session === "open" ? "Market open" : sess.session === "closed" ? "Overnight" : sess.session === "pre" ? "Pre-market" : "After hours") : "24/7"}</span>
+          <span className="ap-k truncate text-[11px]">{lineName} · up to {spec?.maxLeverage ?? m?.maxLeverage}x</span>
+        </>}
+        actions={
+          <button type="button" onClick={() => setCalc(true)} aria-label="Calculator" className="ap-v grid h-11 w-10 place-items-center rounded-full">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="3" width="14" height="18" rx="2.5" /><path d="M8.5 7.5h7M8.5 12h.01M12 12h.01M15.5 12h.01M8.5 16h.01M12 16h.01M15.5 16h.01" /></svg>
+          </button>
+        }
+      />
+      <PerpsHours stock={isStock} />
+    </>
+  );
+  const calcSheet = (
+    <PerpsCalculator open={calc} onClose={() => setCalc(false)} pair={`${spec?.underlying ?? m?.underlying ?? symbol}-PERP`} base={spec?.underlying ?? m?.underlying ?? symbol} mark={markNow}
+      maxLeverage={spec?.maxLeverage ?? m?.maxLeverage ?? 20} feeBps={s.params?.openFeeBps} maintBps={s.params?.maintBps} />
   );
 
   if (pending && spec) {
@@ -108,7 +124,7 @@ export default function PerpsTerminal() {
       <div className="space-y-3 pb-24 lg:pb-0">
         {pairButton}
         <div className="ap flex items-end justify-between gap-3">
-          <div><div className="ap-k text-[11.5px]">Spot price · perp preview</div><div className="ap-v num mt-1 text-[36px] font-semibold leading-none tracking-[-0.03em]">{fmtPx(asset?.price ?? null)}</div></div>
+          <div><div className="ap-k text-[11.5px]">Spot price · perp preview</div><div className="ap-v num mt-0.5 font-semibold leading-none tracking-[-0.03em] text-[length:var(--d-price)]">{fmtPx(asset?.price ?? null)}</div></div>
           <span className="ap-pill rounded-full px-3 py-1.5 text-[11.5px] font-medium">Lists with its Pyth feed</span>
         </div>
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
@@ -123,6 +139,7 @@ export default function PerpsTerminal() {
           </div>
         </div>
         {pairSheet}
+        {calcSheet}
       </div>
     );
   }
@@ -149,37 +166,33 @@ export default function PerpsTerminal() {
   );
 
   return (
-    <div className="space-y-2.5 pb-28 lg:pb-0">
+    <div className="space-y-2 pb-24 lg:pb-0">
       {pairButton}
       <div className="ap">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
           <div className="min-w-0">
-            <div className="ap-k text-[11.5px]">Mark · Pyth <span className={`ml-1 inline-block h-1.5 w-1.5 rounded-full ${ageS <= (s.params?.maxAge ?? 60) ? "ap-dot-up live-dot" : "bg-down"}`} /></div>
-            <motion.div key={m.price.toFixed(3)} initial={{ opacity: 0.5 }} animate={{ opacity: 1 }} className={`num mt-1 text-[38px] font-semibold leading-none tracking-[-0.03em] ${m.change24h == null ? "ap-v" : up ? "ap-up" : "ap-dn"}`}>{fmtPx(m.price)}</motion.div>
-            <div className={`num mt-1.5 text-[12.5px] ${up ? "ap-up" : "ap-dn"}`}>{m.change24h == null ? "-" : `${signed(m.change24h)}%`} <span className="ap-k">24h · ±{fmtPx(m.conf)}</span></div>
+            <div className="ap-k text-[length:var(--d-lbl)] leading-[1.25]">Mark · Pyth <span className={`ml-1 inline-block h-1.5 w-1.5 rounded-full ${ageS <= (s.params?.maxAge ?? 60) ? "ap-dot-up live-dot" : "bg-down"}`} /></div>
+            <motion.div key={m.price.toFixed(3)} initial={{ opacity: 0.5 }} animate={{ opacity: 1 }} className={`num mt-0.5 font-semibold leading-none tracking-[-0.03em] text-[length:var(--d-price)] ${m.change24h == null ? "ap-v" : up ? "ap-up" : "ap-dn"}`}>{fmtPx(m.price)}</motion.div>
+            <div className={`num mt-1 text-[11px] ${up ? "ap-up" : "ap-dn"}`}>{m.change24h == null ? "-" : `${signed(m.change24h)}%`} <span className="ap-k">24h · ±{fmtPx(m.conf)}</span></div>
           </div>
-          <div className="grid min-w-[128px] grid-cols-[auto_auto] content-start gap-x-3 gap-y-1 text-[11.5px]">
+          <div className="grid min-w-[112px] grid-cols-[auto_auto] content-start gap-x-3 gap-y-[3px] text-[length:var(--d-lbl)] leading-[1.25]">
             <span className="ap-k">High</span><span className="num ap-up text-right">{hi24 != null ? fmtPx(hi24) : "-"}</span>
             <span className="ap-k">Low</span><span className="num ap-dn text-right">{lo24 != null ? fmtPx(lo24) : "-"}</span>
             <span className="ap-k">Volume</span><span className="num ap-v text-right">{fmtCompact(m.volume24h)}</span>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2.5 text-[11.5px]">
-          <div><div className="ap-k">Funding / countdown</div><div className="num mt-0.5 text-[13px] font-medium"><span className={m.fundingLongHour >= 0 ? "ap-up" : "ap-dn"}>{signed(m.fundingLongHour * 100, 4)}%</span> <span className="ap-v">{String(Math.floor(fundIn / 60000)).padStart(2, "0")}:{String(Math.floor((fundIn % 60000) / 1000)).padStart(2, "0")}</span></div></div>
-          <div><div className="ap-k">Open interest</div><div className="num mt-0.5 text-[13px] font-medium"><span className="ap-up">{fmtCompact(m.longOi)}</span><span className="ap-k"> / </span><span className="ap-dn">{fmtCompact(m.shortOi)}</span></div></div>
-          <div className="text-right"><div className="ap-k">24h trades</div><div className="ap-v num mt-0.5 text-[13px] font-medium">{String(m.trades24h)}</div></div>
-          <div><div className="ap-k">Turnover</div><div className="ap-v num mt-0.5 text-[13px] font-medium">{fmtCompact(m.volume24h)}</div></div>
-          <div><div className="ap-k">Next dividend</div><div className="num mt-0.5 text-[13px] font-medium">{stock && asset?.div?.next ? <span className="ap-v">{untilText(asset.div.next.at, now)}{asset.div.next.kind === "estimated" ? " est." : ""}</span> : <span className="ap-k">{stock ? "None set" : "None, crypto"}</span>}</div></div>
-          <div className="text-right"><div className="ap-k">Max leverage</div><div className="ap-v num mt-0.5 text-[13px] font-medium">{m.maxLeverage}x</div></div>
+        <div className="mt-2.5 grid grid-cols-3 gap-x-3 text-[length:var(--d-lbl)] leading-[1.25]" style={{ rowGap: "var(--d-stat-gap)" }}>
+          <div><div className="ap-k">Funding / countdown</div><div className="num mt-px text-[length:var(--d-val)] font-medium leading-[1.25]"><span className={m.fundingLongHour >= 0 ? "ap-up" : "ap-dn"}>{signed(m.fundingLongHour * 100, 4)}%</span> <span className="ap-v">{String(Math.floor(fundIn / 60000)).padStart(2, "0")}:{String(Math.floor((fundIn % 60000) / 1000)).padStart(2, "0")}</span></div></div>
+          <div><div className="ap-k">Open interest</div><div className="num mt-px text-[length:var(--d-val)] font-medium leading-[1.25]"><span className="ap-up">{fmtCompact(m.longOi)}</span><span className="ap-k"> / </span><span className="ap-dn">{fmtCompact(m.shortOi)}</span></div></div>
+          <div className="text-right"><div className="ap-k">24h trades</div><div className="ap-v num mt-px text-[length:var(--d-val)] font-medium leading-[1.25]">{String(m.trades24h)}</div></div>
+          <div><div className="ap-k">Turnover</div><div className="ap-v num mt-px text-[length:var(--d-val)] font-medium leading-[1.25]">{fmtCompact(m.volume24h)}</div></div>
+          <div><div className="ap-k">Next dividend</div><div className="num mt-px text-[length:var(--d-val)] font-medium leading-[1.25]">{stock && asset?.div?.next ? <span className="ap-v">{untilText(asset.div.next.at, now)}{asset.div.next.kind === "estimated" ? " est." : ""}</span> : <span className="ap-k">{stock ? "None set" : "None, crypto"}</span>}</div></div>
+          <div className="text-right"><div className="ap-k">Max leverage</div><div className="ap-v num mt-px text-[length:var(--d-val)] font-medium leading-[1.25]">{m.maxLeverage}x</div></div>
         </div>
       </div>
 
       {/* mobile view switch */}
-      <div role="tablist" className="ap ap-rule flex gap-6 border-b lg:hidden">
-        {([["chart", "Chart"], ["quotes", "Order book"], ["dividends", stock ? "Dividends" : "Funding"], ["info", "Info"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={mview === k} onClick={() => setMview(k)} className={`relative min-h-[44px] text-[14.5px] font-semibold ${mview === k ? "ap-v" : "ap-k"}`}>{l}{mview === k && <motion.span layoutId="perp-mv" className="ap-tab-bar absolute inset-x-0 -bottom-px h-[2px] rounded-full" />}</button>
-        ))}
-      </div>
+      <PairTabs id="perp-mv" className="lg:hidden" value={mview} onChange={setMview} items={[["chart", "Chart"], ["quotes", "Order book"], ["dividends", stock ? "Dividends" : "Funding"], ["info", "Info"]] as const} />
 
       <div className="grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_280px_340px]">
         <div className="min-w-0 space-y-2.5">
@@ -199,10 +212,10 @@ export default function PerpsTerminal() {
       </div>
 
       {/* mobile: sticky Long / Short above the nav, ticket in a bottom sheet */}
-      <div className="ap ap-bar fixed inset-x-0 above-dock z-30 px-3 pb-2 pt-2 lg:hidden">
-        <div className="ap-bar-in mx-auto grid max-w-[520px] grid-cols-2 gap-2 rounded-full p-1.5">
-          <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(0)} className="ap-buy h-12 rounded-full text-[16px] font-semibold">Buy / Long</motion.button>
-          <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(1)} className="ap-sell h-12 rounded-full text-[16px] font-semibold">Sell / Short</motion.button>
+      <div className="ap ap-bar fixed inset-x-0 above-dock z-30 px-3 pb-1.5 pt-1.5 lg:hidden">
+        <div className="ap-bar-in mx-auto grid max-w-[520px] grid-cols-2 gap-1.5 rounded-full p-1">
+          <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(0)} style={{ height: "var(--d-cta)" }} className="ap-buy rounded-full text-[15px] font-semibold">Buy / Long</motion.button>
+          <motion.button whileTap={{ scale: 0.97 }} onClick={() => setSheet(1)} style={{ height: "var(--d-cta)" }} className="ap-sell rounded-full text-[15px] font-semibold">Sell / Short</motion.button>
         </div>
       </div>
       <BottomSheet open={sheet !== null} onClose={() => setSheet(null)}>
@@ -211,6 +224,7 @@ export default function PerpsTerminal() {
       </BottomSheet>
 
       {pairSheet}
+      {calcSheet}
       <TxSheet tx={tx} onClose={() => setTx({ state: "idle" })} />
     </div>
   );
@@ -391,8 +405,8 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
   return (
     <div className="space-y-2.5">
       <div className="grid grid-cols-2 rounded-full bg-surface-3 p-1">
-        <button onClick={() => setSide(0)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${long ? "bg-up text-white" : "text-dim hover:text-ink"}`}>Long</button>
-        <button onClick={() => setSide(1)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${!long ? "bg-down text-white" : "text-dim hover:text-ink"}`}>Short</button>
+        <button onClick={() => setSide(0)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${long ? "pm-yes" : "text-dim hover:text-ink"}`}>Long</button>
+        <button onClick={() => setSide(1)} className={`h-9 rounded-full text-[13px] font-semibold transition-all ${!long ? "pm-no" : "text-dim hover:text-ink"}`}>Short</button>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <div className="flex rounded-lg border border-line-2 p-0.5 text-[11px] font-semibold">
@@ -443,7 +457,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
       {!acct.owner ? (
         <div className="h-11 rounded-xl bg-surface-2 text-center text-xs leading-[44px] text-dim">Preparing your trading wallet…</div>
       ) : (
-        <button disabled={!!problem} onClick={() => setConfirm(true)} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-up text-[#0A0B0D] hover:brightness-110" : "bg-down text-white hover:brightness-110"}`}>
+        <button disabled={!!problem} onClick={() => setConfirm(true)} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-up text-[#0A0B0D] hover:brightness-110" : "pm-no hover:brightness-110"}`}>
           {problem ?? (kind === "market" ? `${long ? "Long" : "Short"} ${m.symbol} ${lev}x` : `Place limit ${long ? "buy" : "sell"}`)}
         </button>
       )}
@@ -503,7 +517,7 @@ function FaucetButton({ acct }: { acct: Account }) {
 
 function Field({ label, value, onChange, right, hint }: { label: string; value: string; onChange: (v: string) => void; right?: React.ReactNode; hint?: string }) {
   return (
-    <label className="flex h-11 items-center gap-2 rounded-lg border border-line-2 bg-[#161922] px-2.5 focus-within:border-lime/60">
+    <label className="flex h-11 items-center gap-2 rounded-lg border border-line-2 bg-surface-3 px-2.5 focus-within:border-lime/60">
       <span className="min-w-0 flex-1">
         <span className="block text-[9px] leading-none text-dim">{label}{hint && <span className="text-faint"> · {hint}</span>}</span>
         <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} className="num mt-1 w-full min-w-0 bg-transparent text-sm font-semibold text-ink outline-none" />

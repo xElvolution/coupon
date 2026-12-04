@@ -186,9 +186,9 @@ export function QSeg<T extends string>({ value, items, onPick, id }: { value: T;
 
 /* ---------- layout ---------- */
 
-export function QPage({ title, info, children, cta }: { title: string; info: ReactNode; children: ReactNode; cta?: ReactNode }) {
+export function QPage({ title, info, children, cta, wide }: { title: string; info: ReactNode; children: ReactNode; cta?: ReactNode; wide?: boolean }) {
   return (
-    <div className="pb-28">
+    <div className={`pb-28 md:mx-auto ${wide ? "md:max-w-[1120px]" : "md:max-w-[760px]"}`}>
       <StudioHeader title={title} info={info} />
       <div className="mt-4 space-y-8">{children}</div>
       {cta ? (

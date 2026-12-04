@@ -45,7 +45,7 @@ export default function SiteNav() {
   }, []);
   return (
     <header className={`lp-hdr on-dark fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${solid ? "lp-hdr-solid" : ""}`}>
-      <div className="mx-auto flex h-[60px] max-w-7xl items-center justify-between px-4 sm:px-8">
+      <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between px-4 sm:px-8">
         <Link href="/" className="flex min-h-11 items-center" aria-label="COUPON home">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/coupon-wordmark-dark.png" alt="COUPON" width={160} height={29} className="h-[22px] w-auto" />

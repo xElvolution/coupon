@@ -28,6 +28,9 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/app/referral", destination: "/app/referrals", permanent: true },
+      { source: "/app/replay", destination: "/app/markets", permanent: true },
+      { source: "/app/pricing", destination: "/app/markets", permanent: true },
+      { source: "/app/guard", destination: "/app/perps", permanent: true },
       { source: "/referrals", destination: "/app/referrals", permanent: true },
       { source: "/invite", destination: "/app/referrals", permanent: true },
     ];

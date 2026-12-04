@@ -27,9 +27,9 @@ type NavItem = { href: string; label: string; icon: string; match: string[] };
 const NAV: NavItem[] = [
   { href: "/app", label: "Home", icon: "M4 11l8-6.5 8 6.5v8.5a1 1 0 0 1-1 1h-4.5v-5.5h-5V20.5H5a1 1 0 0 1-1-1z", match: ["/app"] },
   { href: "/app/markets", label: "Markets", icon: "M5 19V11M11 19V6M17 19v-5", match: ["/app/markets", "/app/asset", "/app/dividends", "/app/strips", "/app/preipo"] },
-  { href: "/app/trade", label: "Trade", icon: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5", match: ["/app/trade", "/app/split", "/app/perps", "/app/strategies", "/app/leverage", "/app/guard", "/app/pricing"] },
+  { href: "/app/trade", label: "Trade", icon: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5", match: ["/app/trade", "/app/split", "/app/perps", "/app/strategies", "/app/leverage"] },
   { href: "/app/predictions", label: "Predict", icon: "M12 4a8 8 0 1 0 8 8M12 8v4l2.5 2.5M18 3v4M16 5h4", match: ["/app/predictions", "/app/div-predict"] },
-  { href: "/app/portfolio", label: "Assets", icon: "M4 8a2 2 0 0 1 2-2h12v3M4 8v10a2 2 0 0 0 2 2h14V10H6a2 2 0 0 1-2-2zM16.5 15h.01", match: ["/app/portfolio", "/app/earn", "/app/share", "/app/borrow", "/app/referrals", "/app/replay", "/app/products", "/app/floor", "/app/proof", "/app/autopilot", "/app/copy", "/app/margin", "/app/copilot", "/app/leaderboard"] },
+  { href: "/app/portfolio", label: "Assets", icon: "M4 8a2 2 0 0 1 2-2h12v3M4 8v10a2 2 0 0 0 2 2h14V10H6a2 2 0 0 1-2-2zM16.5 15h.01", match: ["/app/portfolio", "/app/earn", "/app/share", "/app/borrow", "/app/referrals", "/app/products", "/app/floor", "/app/proof", "/app/autopilot", "/app/copy", "/app/margin", "/app/copilot", "/app/leaderboard"] },
 ];
 
 function Glyph({ d, size = 20, w = 1.8 }: { d: string; size?: number; w?: number }) {
@@ -100,7 +100,6 @@ const MENU: [string, string, string][] = [
   ["/app/portfolio", "Assets", "M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2zM16 14.5h.01"],
   ["/app/dividends", "Dividend calendar", "M4 6h16v14H4zM4 10h16M9 3v4M15 3v4"],
   ["/app/referrals", "Invite friends", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6"],
-  ["/app/replay", "Dividend replay", "M3 12a9 9 0 1 0 3-6.7M3 4v5h5"],
   ["/app/products", "Products", "M4 5h6v6H4zM14 5h6v6h-6zM4 13h6v6H4zM14 13h6v6h-6z"],
   ["/app/settings", "Settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.1a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.1a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.1a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.1a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"],
 ];
@@ -200,14 +199,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const openN = () => { setNotesOpen(true); markAll(); };
   useEffect(() => { const h = () => openN(); window.addEventListener("coupon:notes", h); return () => window.removeEventListener("coupon:notes", h); });
 
+  // pair pages (asset, perps) carry their own compact back + pair header on phones, like Bybit, so the global bar steps aside
+  const pairPage = path.startsWith("/app/asset/") || path === "/app/perps";
+
   const active = (n: NavItem) => (n.href === "/app" ? path === "/app" : n.match.some((m) => path === m || path.startsWith(`${m}/`)));
 
   return (
-    <div className="relative min-h-screen">
+    <div className="app-dense relative min-h-screen">
       <div className="aurora" />
       <div className="grid-fade" />
 
-      <header className={`pt-safe sticky top-0 z-50 transition-[background,backdrop-filter] duration-300 ${scrolled ? "bg-bg/80 backdrop-blur-xl" : ""}`}>
+      <header className={`pt-safe sticky top-0 z-50 transition-[background,backdrop-filter] duration-300 ${pairPage ? "max-md:hidden" : ""} ${scrolled ? "bg-bg/80 backdrop-blur-xl" : ""}`}>
         {/* phones: avatar, search pill, bell */}
         <div className="flex h-16 items-center gap-2.5 px-3 md:hidden">
           <button onClick={() => setAccount(true)} aria-label="Account" className="hdr-btn grid h-11 w-11 shrink-0 place-items-center rounded-full">
@@ -219,11 +221,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <BellButton unread={unread} onClick={openN} className="hdr-btn" />
         </div>
         {/* desktop: brand, nav capsule, actions */}
-        <div className="relative mx-auto hidden h-16 max-w-[1440px] items-center justify-between px-5 md:flex">
+        <div className="relative mx-auto hidden h-16 max-w-[1200px] items-center justify-between px-5 md:flex">
           <Brand />
           <nav className="glass absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-bg" : "text-dim hover:text-ink"}`}>
+              <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-[#161615]" : "text-dim hover:text-ink"}`}>
                 {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(200,245,96,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
                 <span className="relative">{t(n.label)}</span>
               </Link>
@@ -240,7 +242,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto max-w-[1440px] px-3 pb-dock pt-4 sm:px-5 md:pt-8">{children}</main>
+      <main className={`app-main relative z-10 mx-auto max-w-[1200px] px-3 pb-dock sm:px-5 md:pt-8 ${pairPage ? "app-pair pt-2" : "pt-4"}`}>{children}</main>
 
       <div aria-hidden className="dock-fade pointer-events-none fixed inset-x-0 bottom-0 z-40 h-[132px] md:hidden" />
 

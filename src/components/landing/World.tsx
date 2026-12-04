@@ -9,7 +9,7 @@ import { useUniverse } from "@/components/ui/useUniverse";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { RollNum } from "@/components/studio/quiet/kit";
 import { NetGrid } from "@/components/ui/NetGrid";
-import { LEGAL } from "@/lib/legal";
+import { Mark } from "@/components/v3/Brand";
 import { fmtPrice } from "@/components/ui/MarketList";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -77,11 +77,11 @@ export function WorldHero() {
         <div className="lp-hero-scrim absolute inset-0" />
         <NetGrid place="bottom" />
       </div>
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-5 pt-[92px] sm:px-8 sm:pt-[110px]">
+      <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col px-5 pt-[92px] sm:px-8 sm:pt-[110px]">
         <h1 className="hero-mark lp-wordmark flex justify-center overflow-hidden text-[23.5vw] sm:text-[min(19vw,15.5rem)]" aria-label="COUPON">
           {"COUPON".split("").map((c, i) => <span key={i} aria-hidden className="inline-block">{c}</span>)}
         </h1>
-        <p className="hero-line lp-c2 mx-auto mt-3 text-center text-[13px] font-semibold uppercase tracking-[0.18em]">Tokenized stocks on Solana</p>
+        <p className="hero-line lp-c2 mx-auto mt-3 text-center text-[13px] font-semibold uppercase tracking-[0.18em]">Trade, earn and borrow on stocks and crypto</p>
         <div className="mt-auto pb-10 sm:pb-14">
           <p className="hero-line lp-c1 mx-auto max-w-[22ch] text-center text-[clamp(1.55rem,6.6vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.035em]">Own the stock. Sell next year&apos;s dividends today.</p>
           <div className="mx-auto mt-6 flex max-w-[22rem] flex-col gap-2.5 sm:max-w-none sm:flex-row sm:justify-center">
@@ -97,7 +97,7 @@ export function WorldHero() {
 /* ---------------- image cards ---------------- */
 function ImageCard({ img, eyebrow, title, body, href, cta, className = "", sizes, tall = false, children }: { img: string; eyebrow: string; title: [string, string]; body: string; href: string; cta: string; className?: string; sizes: string; tall?: boolean; children?: ReactNode }) {
   return (
-    <Link href={href} aria-label={`${title.join(" ")} ${cta}`} className={`rv lp-card on-dark group relative isolate flex flex-col overflow-hidden rounded-[26px] ${tall ? "min-h-[460px] sm:min-h-[520px]" : "min-h-[340px]"} ${className}`}>
+    <Link href={href} aria-label={`${title.join(" ")} ${cta}`} className={`rv lp-card on-dark group relative isolate flex flex-col overflow-hidden rounded-[26px] ${tall ? "min-h-[460px] sm:min-h-[440px]" : "min-h-[340px] sm:min-h-[290px]"} ${className}`}>
       <div className="absolute inset-0 -z-10 overflow-hidden">
         <Photo name={img} sizes={sizes} className="rv-img h-full w-full object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
         <div className="lp-card-scrim absolute inset-0" />
@@ -115,7 +115,7 @@ function ImageCard({ img, eyebrow, title, body, href, cta, className = "", sizes
 
 export function Benefits() {
   return (
-    <section id="how" className="mx-auto max-w-7xl scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-24">
+    <section id="how" className="mx-auto max-w-[1120px] scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-24">
       <div className="rv mx-auto max-w-3xl text-center">
         <h2 className="lp-h2">One balance.<br /><span className="lp-mute">Every market, any hour.</span></h2>
         <p className="lp-dim mx-auto mt-4 max-w-md text-[16px] leading-relaxed">Hold USDC, trade anything, get paid for holding.</p>
@@ -149,7 +149,7 @@ export function ProofRow() {
   const spy = assets.find((a) => a.symbol === "SPYx");
   const open = markets ? markets.filter((m) => !m.resolved && m.endTs * 1000 > Date.now()).length : null;
   return (
-    <section className="mx-auto max-w-7xl px-5 pt-20 sm:px-8 sm:pt-24" aria-label="Live numbers">
+    <section className="mx-auto max-w-[1120px] px-5 pt-20 sm:px-8 sm:pt-24" aria-label="Live numbers">
       <div className="rv flex items-center gap-2">
         <span className="lp-live-dot h-2 w-2 rounded-full" aria-hidden />
         <span className="lp-eyebrow-plain">Live right now</span>
@@ -202,13 +202,13 @@ function Receipt() {
 /* ---------------- statement + bento ---------------- */
 export function Statement() {
   return (
-    <section id="split" className="mx-auto max-w-7xl scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-24">
+    <section id="split" className="mx-auto max-w-[1120px] scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-24">
       <h2 className="rv lp-h2 max-w-4xl">Split a stock in two. <span className="lp-mute">Keep the share, sell the income, or buy someone else&apos;s below fair value.</span></h2>
       <div className="mt-10 grid gap-3 sm:grid-cols-3 sm:gap-4">
         <ImageCard className="sm:col-span-2" sizes="(max-width: 640px) 100vw, 66vw" img="bento-split" eyebrow="Split" title={["One stock,", "two tickets."]} body="The share keeps the price. The coupon collects the next 12 months of dividends." href="/app/split" cta="Split a stock" />
         <ImageCard sizes="(max-width: 640px) 100vw, 33vw" img="bento-predict" eyebrow="Predict" title={["Call the", "next payout."]} body="Yes or No markets on dividends and prices, settled on chain." href="/app/predictions" cta="Predict" />
         <ImageCard sizes="(max-width: 640px) 100vw, 33vw" img="bento-markets" eyebrow="Markets" title={["Every ticker,", "one field."]} body="Tokenized stocks and Solana tokens with live prices." href="/app/markets" cta="Browse markets" />
-        <div className="rv lp-card on-dark relative isolate flex min-h-[440px] flex-col overflow-hidden rounded-[26px] sm:col-span-2 sm:min-h-[380px]">
+        <div className="rv lp-card on-dark relative isolate flex min-h-[440px] flex-col overflow-hidden rounded-[26px] sm:col-span-2 sm:min-h-[290px]">
           <div className="absolute inset-0 -z-10 overflow-hidden">
             <Photo name="bento-lake" sizes="(max-width: 640px) 100vw, 66vw" className="rv-img h-full w-full object-cover" />
             <div className="lp-card-scrim absolute inset-0" />
@@ -217,7 +217,6 @@ export function Statement() {
             <div className="lp-eyebrow">On the record</div>
             <h3 className="lp-c1 mt-2.5 text-[24px] font-semibold leading-[1.08] tracking-[-0.03em] sm:text-[27px]">Every payout,<br />on chain.</h3>
             <p className="lp-c2 mt-2.5 max-w-[30ch] text-[14.5px] leading-[1.45]">Check any coupon against the stock&apos;s real dividend history.</p>
-            <Link href="/app/replay?x=SPYx" className="lp-pill mt-4 inline-flex lp-h44 items-center gap-2 rounded-full px-5 text-[14px] font-semibold">See the proof <span aria-hidden>→</span></Link>
           </div>
           <div className="mt-auto flex justify-center pb-6 pt-8 sm:absolute sm:pt-0 sm:bottom-6 sm:right-8 sm:pb-0">
             <Receipt />
@@ -229,38 +228,65 @@ export function Statement() {
 }
 
 /* ---------------- footer ---------------- */
+const FOOT_PRODUCT = [["/app/markets", "Markets"], ["/app/split", "Split"], ["/app/trade", "Trade"], ["/app/predictions", "Predict"]] as const;
+const FOOT_COMPANY = [["/legal/terms", "Terms"], ["/legal/privacy", "Privacy"], ["/legal/risk", "Risk"], ["/legal/cookies", "Cookies"]] as const;
+const SOCIAL = [
+  { href: "https://x.com/XElvolution", label: "COUPON on X", d: "M4 4l7.2 9.6L4.4 20h1.8l5.8-5.3 4 5.3H20l-7.5-10L19.2 4h-1.8l-5.3 4.9L8.4 4zM6.8 5.3h1.4l9 13.4h-1.4z" },
+  { href: "https://github.com/xElvolution/coupon", label: "COUPON on GitHub", d: "M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.6.6-3.2-1.2-3.2-1.2-.4-1.1-1-1.4-1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.300-1-4.300-4.600 0-1 .4-1.900 1-2.500-.1-.2-.4-1.200.1-2.500 0 0 .8-.2 2.600 1a9 9 0 0 1 4.700 0c1.800-1.200 2.600-1 2.600-1 .5 1.300.2 2.300.1 2.500.6.600 1 1.500 1 2.500 0 3.600-2.200 4.400-4.300 4.600.3.300.6.900.6 1.700v2.500c0 .3.2.6.7.5A9.500 9.500 0 0 0 12 2.500z" },
+] as const;
+
 export function GiantFooter() {
   return (
-    <footer className="relative overflow-hidden pb-6 pt-[4.5rem] sm:pt-24">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="rv flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="lp-c1 max-w-[18ch] text-[26px] font-semibold leading-[1.1] tracking-[-0.03em]">Your next four dividends, in hand today.</p>
-            <Link href="/app" className="lp-pill mt-5 inline-flex lp-h52 items-center gap-2 rounded-full px-7 text-[15px] font-semibold">Open app <span aria-hidden>→</span></Link>
-          </div>
-          <div className="grid grid-cols-2 gap-x-10 text-[14px]">
+    <footer className="relative overflow-hidden pb-5 pt-[4.5rem] sm:pt-24">
+      <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
+        {/* 1. call to action, in its own contained panel */}
+        <div className="rv lp-card on-dark relative isolate overflow-hidden rounded-[26px] px-6 py-7 sm:px-10 sm:py-9">
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_140%_at_100%_0%,rgba(200,245,96,0.14),transparent_55%)]" />
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
             <div>
-              <div className="lp-eyebrow-plain mb-1.5">Product</div>
-              <div className="flex flex-col">
-                {[["/app/markets", "Markets"], ["/app/split", "Split"], ["/app/trade", "Trade"], ["/app/predictions", "Predict"]].map(([h, l]) => <Link key={h} href={h} className="lp-link flex min-h-11 items-center">{l}</Link>)}
-              </div>
+              <div className="lp-eyebrow">Ready when you are</div>
+              <p className="lp-c1 mt-2 max-w-[24ch] text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[30px]">Your next four dividends, in hand today.</p>
+              <p className="lp-c2 mt-2 max-w-[44ch] text-[14.5px] leading-[1.45]">Trade, earn and borrow from one balance. Split a stock&apos;s dividends and sell the income whenever you like.</p>
             </div>
-            <div>
-              <div className="lp-eyebrow-plain mb-1.5">Company</div>
-              <div className="flex flex-col">
-                {[["/legal/terms", "Terms"], ["/legal/privacy", "Privacy"], ["/legal/risk", "Risk"], ["/legal/cookies", "Cookies"]].map(([h, l]) => <Link key={h} href={h} className="lp-link flex min-h-11 items-center">{l}</Link>)}
+            <Link href="/app" className="lp-pill inline-flex lp-h52 shrink-0 items-center justify-center gap-2 self-start rounded-full px-7 text-[15px] font-semibold sm:self-center">Open app <span aria-hidden>→</span></Link>
+          </div>
+        </div>
+
+        {/* 2. hairline, 3. brand and link columns */}
+        <div className="lp-rule mt-12 border-t pt-10 sm:mt-14">
+          <div className="grid gap-9 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] sm:items-start">
+            <div className="max-w-[32ch]">
+              <Link href="/" aria-label="COUPON home" className="inline-flex items-center gap-2.5"><Mark size={30} /><span className="lp-c1 font-sans text-[16px] font-extrabold tracking-[0.22em]">COUPON</span></Link>
+              <p className="lp-dim mt-3 text-[14px] leading-[1.45]">The onchain exchange for stocks, crypto and the income they pay.</p>
+            </div>
+            <div className="grid grid-cols-2 gap-x-10 text-[14px] sm:justify-self-end sm:gap-x-16">
+              <div>
+                <div className="lp-eyebrow-plain mb-1">Product</div>
+                <div className="flex flex-col">{FOOT_PRODUCT.map(([h, l]) => <Link key={h} href={h} className="lp-link flex min-h-11 items-center">{l}</Link>)}</div>
+              </div>
+              <div>
+                <div className="lp-eyebrow-plain mb-1">Company</div>
+                <div className="flex flex-col">{FOOT_COMPANY.map(([h, l]) => <Link key={h} href={h} className="lp-link flex min-h-11 items-center">{l}</Link>)}</div>
               </div>
             </div>
           </div>
         </div>
-      </div>
-      <div aria-hidden className="lp-giant mt-10 select-none text-center">COUPON</div>
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
-        <div className="lp-rule flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t pt-3 text-[11.5px]">
+
+        {/* 4. bottom bar */}
+        <div className="lp-rule mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4 text-[12px]">
           <span className="lp-dim">© {new Date().getFullYear()} COUPON. Trading involves risk.</span>
-          <div className="flex flex-wrap gap-x-4">{Object.entries(LEGAL).map(([k, v]) => <Link key={k} href={`/legal/${k}`} className="lp-link lp-dim">{v.title}</Link>)}</div>
+          <div className="flex items-center gap-1">
+            {SOCIAL.map((x) => (
+              <a key={x.href} href={x.href} target="_blank" rel="noreferrer" aria-label={x.label} className="lp-link grid h-11 w-11 place-items-center rounded-full">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden><path d={x.d} /></svg>
+              </a>
+            ))}
+          </div>
         </div>
       </div>
+
+      {/* closing brand band */}
+      <div aria-hidden className="lp-giant mt-6 select-none text-center">COUPON</div>
     </footer>
   );
 }

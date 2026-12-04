@@ -73,11 +73,11 @@ function CopySheet({ leader, open, onClose, typed, onTyped, connected, busy, err
     <Portal>
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-[80]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="fixed inset-0 z-[80] lg:flex lg:items-center lg:justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <button type="button" aria-label={t("Close")} onClick={onClose} className="absolute inset-0 bg-black/70" />
             <motion.div
               role="dialog" aria-modal="true" aria-label={`${t("Copy")} ${leader.alias}`}
-              className="absolute inset-x-0 bottom-0 mx-auto max-h-[92dvh] max-w-[520px] overflow-y-auto rounded-t-[24px] bg-bg-2 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2"
+              className="absolute inset-x-0 bottom-0 mx-auto max-h-[92dvh] max-w-[520px] overflow-y-auto rounded-t-[24px] bg-bg-2 px-4 lg:relative lg:inset-auto lg:mx-0 lg:w-[480px] lg:rounded-[24px] lg:px-5 lg:pb-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2"
               initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
             >
               <div className="mx-auto h-1 w-9 rounded-full bg-white/20" />

@@ -11,8 +11,15 @@ export const dynamic = "force-dynamic";
 const FONTS = ["geist-variable", "bricolage-grotesque-latin-wdth-normal", "figtree-latin-wght-normal", "martian-mono-latin-wght-normal"];
 
 export const metadata: Metadata = {
-  title: "COUPON · Sell next year's dividends today",
-  description: "COUPON splits xStocks on Solana into principal and a 12 month dividend claim you can sell for cash today.",
+  title: "COUPON · Trade, earn and borrow on stocks and crypto",
+  description: "Trade stocks and crypto, open perps, split a stock's dividends into coupons you can sell, earn from pools and vaults, borrow, and predict payouts. All on Solana.",
+  openGraph: {
+    title: "COUPON · Trade, earn and borrow on stocks and crypto",
+    description: "Trade stocks and crypto, open perps, split a stock's dividends into coupons you can sell, earn from pools and vaults, borrow, and predict payouts.",
+    siteName: "COUPON",
+    type: "website",
+  },
+  twitter: { card: "summary", title: "COUPON · Trade, earn and borrow on stocks and crypto", description: "Trade stocks and crypto, perps, dividend coupons, earn, borrow and predict. On Solana." },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f2f1ed", colorScheme: "dark light" };

@@ -3,10 +3,11 @@ import { SkelBar } from "@/components/ui/shell";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import { PredictGrid } from "@/components/predict/PredictCards";
 import { Logo as TokenLogo } from "@/components/perps/parts";
 import { HeroCard } from "@/components/ui/HeroCard";
 import { usePredictMarkets, type MarketLive } from "@/components/predict/usePredictMarkets";
-import { cents, statusOf } from "@/components/predict/format";
+import { statusOf } from "@/components/predict/format";
 import { useTrader } from "@/components/predict/TraderProvider";
 import { usd } from "@/lib/format";
 
@@ -34,8 +35,8 @@ export default function PredictionsPage() {
       const q = query.toLowerCase();
       l = l.filter((m) => m.spec.question.toLowerCase().includes(q) || m.spec.symbol.toLowerCase().includes(q));
     }
-    l.sort((a, b) =>
-      sortBy === "volume" ? b.volume - a.volume : sortBy === "liquidity" ? b.poolValue - a.poolValue : sortBy === "newest" ? b.startTs - a.startTs : a.endTs - b.endTs,
+    l.sort((a, b) => Number(statusOf(a, now) !== "live") - Number(statusOf(b, now) !== "live") || (
+      sortBy === "volume" ? b.volume - a.volume : sortBy === "liquidity" ? b.poolValue - a.poolValue : sortBy === "newest" ? b.startTs - a.startTs : a.endTs - b.endTs),
     );
     return l;
   }, [markets, cat, query, sortBy]);
@@ -74,7 +75,7 @@ export default function PredictionsPage() {
               )}
             </div>
             {dm.length > 0 && (
-              <div className="mt-5 pb-4">
+              <div className="mt-5 pb-4 lg:hidden">
                 <div className="mb-2.5 flex items-center justify-between px-5">
                   <span className="text-[13px] font-medium text-white/80">Dividend markets</span>
                   <button onClick={() => setCat("Dividends")} className="rounded-full bg-white/10 px-3 py-1 text-[12px] text-white/70">See all</button>
@@ -130,45 +131,13 @@ export default function PredictionsPage() {
 
       {error && !markets && <div className="rounded-[24px] bg-surface p-5 text-sm text-down">Could not load markets. Retrying.</div>}
       {!markets && !error && (
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-3 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => <div key={i} className="h-[150px] animate-pulse rounded-[20px] bg-surface" />)}
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {[0, 1, 2].map((i) => <div key={i} className="h-[230px] animate-pulse rounded-[20px] bg-surface" />)}
         </div>
       )}
       {markets && list.length === 0 && <div className="rounded-[24px] bg-surface p-6 text-center"><div className="text-[14px] font-semibold text-ink">{cat === "Dividends" ? "No live dividend markets" : cat === "Price" ? "No live price markets" : cat === "Awaiting" ? "Nothing waiting to settle" : cat === "Resolved" ? "No settled markets yet" : query ? `Nothing matches "${query}"` : "No markets yet"}</div><div className="mt-1 text-[12.5px] text-dim">{cat === "All" ? "New markets open every week." : "Try All to see every market."}</div>{cat !== "All" && <button type="button" onClick={() => setCat("All")} className="mt-3 h-10 rounded-full bg-surface-3 px-4 text-[13px] font-semibold text-ink">Show all</button>}</div>}
 
-      <div className="grid grid-cols-2 items-stretch gap-2.5 md:grid-cols-3 xl:grid-cols-4">
-        {list.map((m, idx) => (
-          <Card key={m.spec.market} m={m} idx={idx} onOpen={() => router.push(`/app/predictions/${m.spec.market}`)} holding={(trader.tokens[m.yesMint] ?? 0) + (trader.tokens[m.noMint] ?? 0)} />
-        ))}
-      </div>
+      <PredictGrid list={list} holdingOf={(m) => (trader.tokens[m.yesMint] ?? 0) + (trader.tokens[m.noMint] ?? 0)} />
     </div>
-  );
-}
-
-
-/** Compact two-up market card: logo, ticker, end date, the question, Yes odds and prices. Tap opens the market. */
-function Card({ m, idx, onOpen, holding }: { m: MarketLive; idx: number; onOpen: () => void; holding: number }) {
-  const st = statusOf(m);
-  const yes = Math.max(0, Math.min(1, m.price));
-  const when = st === "live" ? `ends ${new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : st === "awaiting" ? "settling" : `settled ${m.winner?.toUpperCase() ?? ""}`;
-  return (
-    <motion.button type="button" onClick={onOpen} aria-label={m.spec.question}
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(idx * 0.03, 0.3), duration: 0.25 }} whileTap={{ scale: 0.97 }}
-      className="pm-card flex h-full min-w-0 flex-col rounded-[20px] p-3.5 text-left">
-      <div className="flex min-w-0 items-center gap-2">
-        <TokenLogo symbol={m.spec.symbol} size={26} />
-        <span className="pm-t min-w-0 truncate text-[13.5px] font-semibold">{m.spec.symbol.replace(/x$/, "")}</span>
-        <span className="pm-s ml-auto shrink-0 text-[11px]">{when}</span>
-      </div>
-      <div className="pm-s mt-2.5 line-clamp-2 min-h-[34px] text-[12.5px] leading-snug">{m.spec.question}</div>
-      <div className="mt-auto pt-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="pm-pct num text-[22px] font-semibold leading-none tracking-[-0.03em]">{Math.round(yes * 100)}%</span>
-          {holding > 0 && <span className="pm-hold rounded-full px-1.5 py-0.5 text-[10px] font-semibold">You hold</span>}
-        </div>
-        <div className="pm-track mt-2 h-1 overflow-hidden rounded-full"><div className="pm-bar h-full rounded-full" style={{ width: `${yes * 100}%` }} /></div>
-        <div className="pm-s num mt-2 flex justify-between text-[11px]"><span>Yes {cents(yes)}</span><span>No {cents(1 - yes)}</span></div>
-      </div>
-    </motion.button>
   );
 }

@@ -7,6 +7,7 @@ import { Logo, fmtPx } from "@/components/perps/parts";
 import { Rosette } from "@/components/Guilloche";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import FlatIcon from "@/components/v3/FlatIcon";
+import { Mark } from "@/components/v3/Brand";
 
 const KEY = "coupon.onboarded";
 
@@ -115,6 +116,89 @@ function PayRow({ r }: { r: { sym: string; name: string; sub: string; y: string 
   );
 }
 
+/** true from 1024px up; false on first render so phones never flash the wide layout */
+function useDesktop() {
+  const [d, setD] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(min-width: 1024px)");
+    const f = () => setD(q.matches);
+    f();
+    q.addEventListener("change", f);
+    return () => q.removeEventListener("change", f);
+  }, []);
+  return d;
+}
+
+/** Desktop onboarding: a split screen. Left, the same visual scaled up. Right, copy and controls centred in a max-width column. */
+function DesktopOb({ n, go, next, done, login, dir }: { n: number; go: (k: number) => void; next: () => void; done: () => void; login: () => void; dir: number }) {
+  const c = COPY[n];
+  const [scale, setScale] = useState(1.5);
+  useEffect(() => {
+    const f = () => setScale(Math.max(1.1, Math.min(1.9, (window.innerWidth / 2 - 80) / 392, (window.innerHeight - 160) / 352)));
+    f();
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") { e.preventDefault(); go(n + 1); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); go(n - 1); }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [n, go]);
+  return (
+    <div className="relative grid h-full w-full grid-cols-2 overflow-hidden bg-bg">
+      <div className="ob-panel relative overflow-hidden">
+        <div className="absolute left-8 top-7 z-10 flex items-center gap-2.5"><Mark size={30} /><span className="ob-title font-sans text-[16px] font-extrabold tracking-[0.22em]">COUPON</span></div>
+        <div className="absolute inset-0 grid place-items-center">
+          <AnimatePresence mode="popLayout" initial={false} custom={dir}>
+            <motion.div key={n} custom={dir}
+              variants={{ enter: (d: number) => ({ x: d * 120, opacity: 0 }), center: { x: 0, opacity: 1 }, exit: (d: number) => ({ x: -d * 120, opacity: 0 }) }}
+              initial="enter" animate="center" exit="exit" transition={{ x: { type: "spring", stiffness: 240, damping: 30 }, opacity: { duration: 0.28 } }}
+              style={{ width: 392, height: 352, scale }} className="relative">
+              <Visual n={n} />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
+      <div className="relative flex flex-col">
+        <button type="button" onClick={done} className="ob-chip absolute right-8 top-6 z-10 inline-flex h-11 items-center rounded-full px-5 text-[14px] font-semibold">Skip</button>
+        <div className="flex flex-1 items-center">
+          <div className="mx-auto w-full max-w-[500px] px-10">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div key={n} initial={{ opacity: 0, y: 16, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}>
+                <div className="h-8">
+                  {c.chip && <span className="inline-flex h-8 items-center gap-1.5 rounded-full ob-chip pl-2.5 pr-3.5 text-[13.5px] font-semibold"><FlatIcon name={c.chip.icon} size={15} />{c.chip.label}</span>}
+                </div>
+                <h1 className="mt-4 text-[clamp(44px,4.4vw,64px)] font-extrabold leading-[1.02] tracking-[-0.05em] ob-title">{c.h[0]}<br />{c.h[1]}</h1>
+                <p className="mt-5 max-w-[420px] text-[18px] leading-[1.5] ob-muted">{c.p}</p>
+              </motion.div>
+            </AnimatePresence>
+            <div className="mt-9 flex gap-1.5">
+              {[0, 1, 2].map((k) => (
+                <motion.button key={k} aria-label={`Step ${k + 1}`} aria-current={k === n ? "step" : undefined} onClick={() => go(k)} animate={{ width: k === n ? 26 : 8 }} transition={{ type: "spring", stiffness: 420, damping: 30 }} className="ob-dot h-2 rounded-full" />
+              ))}
+            </div>
+            <motion.button whileTap={{ scale: 0.98 }} transition={{ type: "spring", stiffness: 520, damping: 22 }} onClick={next} className="ob-cta relative mt-6 flex h-[60px] w-full max-w-[360px] items-center justify-center rounded-full text-[16.5px] font-bold">
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span key={n === 2 ? "go" : "next"} initial={{ y: 18, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -18, opacity: 0 }}>{n === 2 ? "Get started" : "Continue"}</motion.span>
+              </AnimatePresence>
+              <span className="absolute right-[7px] top-[7px] grid h-[46px] w-[46px] place-items-center rounded-full ob-cta-arrow">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+              </span>
+            </motion.button>
+            <div className="mt-5 text-[14.5px] ob-muted">
+              Already have an account? <button onClick={login} className="font-bold ob-strong">Log in</button>
+            </div>
+            <div className="mt-8 text-[12px] ob-muted">Tip: use the left and right arrow keys to move between steps.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Three plain screens shown once before first entry. Swipe, tap Continue, or skip with Log in. */
 export default function Onboarding() {
   const [open, setOpen] = useState(false);
@@ -136,10 +220,12 @@ export default function Onboarding() {
   const go = (k: number) => { dir.current = k >= n ? 1 : -1; setN(Math.max(0, Math.min(2, k))); };
   const next = () => (n < 2 ? go(n + 1) : done());
   const c = COPY[n];
+  const desktop = useDesktop();
   return (
     <AnimatePresence>
       {open && (
         <motion.div key="ob" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, filter: "blur(8px)" }} transition={{ duration: 0.35 }} className="ob-wrap fixed inset-0 z-[200] flex justify-center">
+          {desktop ? <DesktopOb n={n} go={go} next={next} done={done} login={() => { done(); setVisible(true); }} dir={dir.current} /> : (
           <div className="relative flex h-full w-full max-w-[440px] flex-col overflow-hidden bg-bg pt-[max(env(safe-area-inset-top),14px)]">
             <div className="relative flex-1 overflow-hidden">
               <AnimatePresence mode="popLayout" initial={false} custom={dir.current}>
@@ -179,6 +265,7 @@ export default function Onboarding() {
               </div>
             </div>
           </div>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

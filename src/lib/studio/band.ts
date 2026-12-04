@@ -1,4 +1,4 @@
-/** Pyth confidence rules used on every ticket and by Weekend Guard. */
+/** Pyth confidence rules used on every ticket and by the stock market-hours rule. */
 export const BAND_WIDEN = 0.005; // 0.50%
 export const BAND_PAUSE = 0.015; // 1.50%
 export const STALE_STOCK_SEC = 180;
@@ -31,7 +31,7 @@ export function priceStatus(
 
 export function tradingOpen(status: BandStatus): boolean {
   // Wide bands still trade (the quote widens). A missing price pauses.
-  // Stale prints stay visible; Weekend Guard, not this flag, pauses stock liquidations.
+  // Stale prints stay visible; the market-hours rule, not this flag, pauses stock liquidations.
   return status === "live" || status === "wide" || status === "stale";
 }
 

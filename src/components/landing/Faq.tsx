@@ -39,7 +39,7 @@ function Item({ q, a }: { q: string; a: string }) {
 
 export default function Faq() {
   return (
-    <section id="faq" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-10 sm:px-8 sm:py-24">
+    <section id="faq" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-10 sm:px-8 sm:py-24">
       <Reveal>
         <div className="micro !text-[10px] text-lime">Questions</div>
         <h2 className="display mt-4 text-[clamp(2.1rem,8vw,3.6rem)] leading-[1.05]">The fine print, <em className="text-lime">in plain words.</em></h2>

@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/reduced-motion";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { useTotals } from "@/components/ui/useTotals";
-import { useNow } from "@/components/ui/kit";
+import { useNow, useWatchlist } from "@/components/ui/kit";
 import { upcoming } from "@/components/dividends/parts";
 import { Logo } from "@/components/perps/parts";
 import { untilText } from "@/lib/dividends";
@@ -106,15 +106,46 @@ function IncomeSplit() {
   );
 }
 
+type Stats = Record<string, { vol24: number; created: number | null }>;
+/** 24h volume and token age for the Hot and New tabs; refreshed every 10 minutes */
+function useMarketStats() {
+  const [stats, setStats] = useState<Stats>({});
+  useEffect(() => {
+    let dead = false;
+    const load = () => fetch("/api/market-stats").then((r) => r.json()).then((j) => { if (!dead && j?.stats) setStats(j.stats); }).catch(() => {});
+    load();
+    const id = setInterval(load, 600_000);
+    return () => { dead = true; clearInterval(id); };
+  }, []);
+  return stats;
+}
+
+type Tab = "fav" | "hot" | "gainers" | "losers" | "new" | "div";
+const compactUsd = (v: number) => (v >= 1e9 ? `$${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${v.toFixed(0)}`);
+const age = (ms: number) => { const d = Math.max(0, (Date.now() - ms) / 86_400_000); return d < 1 ? "Listed today" : d < 30 ? `Listed ${Math.floor(d)}d ago` : d < 365 ? `Listed ${Math.floor(d / 30)}mo ago` : `Listed ${Math.floor(d / 365)}y ago`; };
+
 export default function Home() {
   const { t } = useI18n();
   const { assets } = useUniverse();
   const totals = useTotals();
   const reduced = useReducedMotion();
-  const rows = useMemo(
-    () => assets.filter((a) => a.price != null).sort((a, b) => Math.abs(b.change24h ?? 0) - Math.abs(a.change24h ?? 0)).slice(0, 6),
-    [assets],
-  );
+  const w = useWatchlist();
+  const stats = useMarketStats();
+  const [tab, setTab] = useState<Tab>("hot");
+  const rows = useMemo(() => {
+    const live = assets.filter((a) => a.price != null);
+    const vol = (a: { symbol: string }) => stats[a.symbol]?.vol24 ?? 0;
+    switch (tab) {
+      case "fav": return live.filter((a) => w.has(a.symbol)).slice(0, 6);
+      case "hot": return [...live].sort((a, b) => vol(b) - vol(a) || Math.abs(b.change24h ?? 0) - Math.abs(a.change24h ?? 0)).slice(0, 6);
+      case "gainers": return live.filter((a) => (a.change24h ?? 0) > 0).sort((a, b) => b.change24h! - a.change24h!).slice(0, 6);
+      case "losers": return live.filter((a) => (a.change24h ?? 0) < 0).sort((a, b) => a.change24h! - b.change24h!).slice(0, 6);
+      case "new": return live.filter((a) => stats[a.symbol]?.created != null).sort((a, b) => stats[b.symbol].created! - stats[a.symbol].created!).slice(0, 6);
+      default: return live.filter((a) => a.div?.payer).sort((a, b) => b.div!.yield - a.div!.yield).slice(0, 6);
+    }
+  }, [assets, tab, w, stats]);
+  const TABS: readonly (readonly [Tab, string])[] = [["fav", t("Favorites")], ["hot", t("Hot")], ["gainers", t("Gainers")], ["losers", t("Losers")], ["new", t("New")], ["div", t("Dividends")]];
+  const empty = tab === "fav" ? t("Star an asset to see it here.") : tab === "new" && !Object.keys(stats).length ? t("Loading listings…") : t("Nothing here right now.");
   return (
     <div className="space-y-8">
       <motion.div initial={reduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}>
@@ -126,7 +157,13 @@ export default function Home() {
       <Payouts />
       <section>
         <SectionHeader title={t("Markets")} href="/app/markets" link={t("See all")} />
+        <div role="tablist" aria-label={t("Market lists")} className="no-scrollbar -mx-1 mb-2 flex gap-1 overflow-x-auto px-1">
+          {TABS.map(([k, l]) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors ${tab === k ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{l}</button>
+          ))}
+        </div>
         <ListCard>
+          {rows.length === 0 && <div className="px-4 py-8 text-center text-[13px] text-dim">{empty}</div>}
           {rows.map((a) => {
             const up = (a.change24h ?? 0) >= 0;
             return (
@@ -135,7 +172,7 @@ export default function Home() {
                 href={`/app/asset/${a.symbol}`}
                 logo={a.symbol}
                 title={a.ticker || a.symbol.replace(/x$/, "")}
-                sub={a.name}
+                sub={tab === "hot" && stats[a.symbol]?.vol24 ? `${a.name} · Vol ${compactUsd(stats[a.symbol].vol24)}` : tab === "new" && stats[a.symbol]?.created ? `${a.name} · ${age(stats[a.symbol].created!)}` : tab === "div" && a.div ? `${a.name} · ${(a.div.yield * 100).toFixed(2)}% yield` : a.name}
                 value={fmtPrice(a.price)}
                 hint={a.change24h == null ? undefined : `${up ? "+" : ""}${(a.change24h * 100).toFixed(2)}%`}
                 tone={a.change24h == null ? undefined : up ? "up" : "down"}

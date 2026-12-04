@@ -78,7 +78,7 @@ export default function WhoBuys() {
   const flip = (to?: Side) => setSide((s) => to ?? (s === "seller" ? "buyer" : "seller"));
 
   return (
-    <section id="sides" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-10 sm:px-8 sm:py-24">
+    <section id="sides" className="mx-auto max-w-[1120px] scroll-mt-24 px-5 py-10 sm:px-8 sm:py-24">
       <Reveal>
         <div className="micro !text-[10px] text-lime">Two sides of one coupon</div>
         <h2 className="display mt-3 text-[clamp(2rem,8vw,3.4rem)] leading-[1.05]">Flip the card.</h2>

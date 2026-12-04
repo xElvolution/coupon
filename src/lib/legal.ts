@@ -1,4 +1,4 @@
-/** Plain language legal pages, shared by the footer links, the cookie banner and Settings > General */
+/** Plain language legal pages, shared by the footer links, the cookie banner and Settings > Support & legal */
 export interface LegalDoc { title: string; updated: string; sections: { h: string; p: string[] }[] }
 const UPDATED = "28 November 2026";
 export const LEGAL: Record<string, LegalDoc> = {
@@ -13,7 +13,7 @@ export const LEGAL: Record<string, LegalDoc> = {
     { h: "What we handle", p: ["Your public wallet address, which is visible on Solana anyway, and the login method you pick (Google, email, X or a wallet) through our sign in provider Privy.", "Preferences such as nickname, profile picture and notification choices stay on your device."] },
     { h: "What we do not do", p: ["We do not sell your data. We do not run advertising trackers. We never see your private keys."] },
     { h: "Third parties", p: ["Privy handles sign in and embedded wallets. Pyth and Jupiter supply prices. Solana RPC providers process the requests your wallet makes. Each has its own privacy policy."] },
-    { h: "Your choices", p: ["You can clear local data any time in Settings under General, then Clear cache, and you can unlink login methods in Settings under Security."] },
+    { h: "Your choices", p: ["You can clear local data any time in Settings under Support & legal, then Clear cache, and you can unlink login methods in Settings under Security."] },
   ] },
   risk: { title: "Risk disclosure", updated: UPDATED, sections: [
     { h: "You can lose money", p: ["Tokenized stocks, crypto, perpetuals and prediction markets are volatile. Prices can move fast and you can lose some or all of what you put in."] },

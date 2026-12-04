@@ -22,7 +22,7 @@ export default function Calculator() {
   const cashStr = px ? cash.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 }) : "$0.00";
 
   return (
-    <section className="relative mx-auto max-w-6xl px-6 py-28">
+    <section className="relative mx-auto max-w-[1120px] px-6 py-28">
       <div className="grid items-end gap-6 md:grid-cols-2">
         <div>
           <div className="micro text-lime">Try it</div>

@@ -81,7 +81,7 @@ export function FeatureGrid() {
 
   return (
     <section id="features" className="relative scroll-mt-24 py-10 sm:py-24">
-      <div className="mx-auto max-w-7xl px-5 sm:px-8">
+      <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
         <motion.div {...rise} className="max-w-3xl">
           <div className="micro !text-[10px] text-lime">Everything in one app</div>
           <h2 className="display mt-4 text-[clamp(2.1rem,9vw,4.2rem)] leading-[0.98]">Stocks, crypto, perps and the income <em className="text-lime">stripped out of them.</em></h2>
@@ -280,7 +280,7 @@ export function LiveMarkets() {
   const chips = [["all", "All"], ["stocks", "Stocks"], ["crypto", "Crypto"], ["gainers", "Gainers"]] as const;
 
   return (
-    <section id="markets" className="relative mx-auto max-w-7xl scroll-mt-24 px-5 py-10 sm:px-8 sm:pb-28">
+    <section id="markets" className="relative mx-auto max-w-[1120px] scroll-mt-24 px-5 py-10 sm:px-8 sm:pb-28">
       <motion.div {...rise}>
         <div className="micro !text-[10px] text-lime">Live markets</div>
         <h2 className="display mt-4 text-[clamp(2.1rem,9vw,3.8rem)] leading-[1]">Prices that never sleep.</h2>
@@ -334,7 +334,7 @@ export function LiveMarkets() {
 
 export function SiteFooterLinks() {
   return (
-    <div className="mx-auto mt-5 max-w-6xl border-t border-line px-5 pt-3 sm:px-8">
+    <div className="mx-auto mt-5 max-w-[1120px] border-t border-line px-5 pt-3 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-faint">
         <span>© {new Date().getFullYear()} COUPON. Trading involves risk.</span>
         <div className="flex flex-wrap gap-x-4">{Object.entries(LEGAL).map(([k, v]) => <Link key={k} href={`/legal/${k}`} className="hover:text-ink">{v.title}</Link>)}</div>

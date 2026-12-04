@@ -15,7 +15,7 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const mask = (e: string) => { const [u, d = ""] = e.split("@"); return `${u.slice(0, 3)}***@${d ? "****" : ""}`; };
 const Chev = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>;
 const Check = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c8f560" strokeWidth="2.4" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
-const TABS = [["info", "My info"], ["security", "Security"], ["pref", "Preference"], ["general", "General"]] as const;
+const TABS = [["info", "My info"], ["security", "Security"], ["pref", "Preference"], ["general", "Support & legal"]] as const;
 type Tab = (typeof TABS)[number][0];
 const VERSION = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
 
@@ -149,14 +149,14 @@ export default function Settings() {
           </div>
         )}
 
-        <div role="tablist" className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto">
-          {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
+        <div role="tablist" className="mt-5 flex gap-1.5">
+          {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} aria-label={t(l)} className={`relative h-10 min-w-0 flex-auto whitespace-nowrap rounded-full px-2 text-[12px] font-medium transition-colors sm:px-4 sm:text-[14px] ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
         </div>
 
         <div className="mt-4 rounded-[24px] bg-surface px-4">
           {tab === "info" && (
             <>
-              <Row label="Profile picture" onClick={() => file.current?.click()} right={<span className="flex items-center gap-2 text-faint">{me.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={me.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-lime text-[15px] font-bold text-bg">{(me.nick || addr || "C").slice(0, 1).toUpperCase()}</span>}<Chev /></span>} />
+              <Row label="Profile picture" onClick={() => file.current?.click()} right={<span className="flex items-center gap-2 text-faint">{me.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={me.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-lime text-[15px] font-bold text-bg">{me.nick ? me.nick.slice(0, 1).toUpperCase() : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>}</span>}<Chev /></span>} />
               <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
               <Row label="Nickname" value={me.nick || "Set a nickname"} onClick={() => { setNick(me.nick); setSheet("nick"); }} />
               <Row label="UID" value={uid ?? "Connect to see"} right={uid ? <button onClick={() => { navigator.clipboard?.writeText(uid).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }} className="text-[12.5px] font-semibold text-lime">{copied ? "Copied" : "Copy"}</button> : undefined} />

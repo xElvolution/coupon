@@ -39,28 +39,28 @@ export function PairSheet({ open, onClose, rows, current, onPick, title = "Pairs
   return (
     <BottomSheet always open={open} onClose={onClose} title={title}>
       <div className="ps -mx-1 flex max-h-[72vh] min-h-[60vh] flex-col">
-        <label className="ps-search flex h-11 items-center gap-2 rounded-full px-4">
+        <label className="ps-search flex h-10 items-center gap-2 rounded-full px-4">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden className="ps-dim"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search a pair" aria-label="Search a pair" className="ps-t h-full min-w-0 flex-1 bg-transparent text-[14px] outline-none" />
           {q && <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="ps-dim grid h-8 w-8 place-items-center">✕</button>}
         </label>
         {!q && (
           <>
-            <div role="tablist" className="mt-3 flex gap-5 px-1">
+            <div role="tablist" className="mt-1.5 flex gap-5 px-1">
               {([["fav", "Favorites"], ["crypto", "Crypto"], ["stock", "Stocks"]] as const).map(([k, l]) => (
-                <button key={k} role="tab" aria-selected={top === k} onClick={() => { setTop(k); setSub("all"); }} className={`min-h-[44px] text-[16px] font-semibold ${top === k ? "ps-t" : "ps-dim"}`}>{l}</button>
+                <button key={k} role="tab" aria-selected={top === k} onClick={() => { setTop(k); setSub("all"); }} className={`min-h-[40px] text-[15px] font-semibold ${top === k ? "ps-t" : "ps-dim"}`}>{l}</button>
               ))}
             </div>
             {top !== "fav" && (
               <div className="ps-rule flex gap-1.5 border-b pb-2.5 pt-0.5">
                 {([["all", "All"], ["trending", "Trending"], ["extra", extraLabel ?? ""]] as const).map(([k, l]) => (
-                  <button key={k} aria-pressed={sub === k} onClick={() => setSub(k)} className={`h-8 rounded-full px-3.5 text-[12.5px] font-medium ${sub === k ? "ps-chip-on" : "ps-dim"}`}>{l}</button>
+                  <button key={k} aria-pressed={sub === k} onClick={() => setSub(k)} className={`h-7 rounded-full px-3 text-[12px] font-medium ${sub === k ? "ps-chip-on" : "ps-dim"}`}>{l}</button>
                 ))}
               </div>
             )}
           </>
         )}
-        <div className="ps-dim mt-2 grid grid-cols-[minmax(0,1fr)_auto_84px] gap-3 px-1 text-[11.5px]">
+        <div className="ps-dim mt-2 grid grid-cols-[minmax(0,1fr)_auto_var(--d-pill-w)] gap-3 px-1 text-[11px]">
           <span><button onClick={() => tap("pair")} className="min-h-[32px]">Pair{arrow("pair")}</button> / <button onClick={() => tap("vol")} className="min-h-[32px]">Vol{arrow("vol")}</button></span>
           <button onClick={() => tap("price")} className="min-h-[32px] text-right">Price{arrow("price")}</button>
           <button onClick={() => tap("chg")} className="min-h-[32px] text-right">24h change{arrow("chg")}</button>
@@ -73,19 +73,19 @@ export function PairSheet({ open, onClose, rows, current, onPick, title = "Pairs
             const up = (r.change ?? 0) >= 0;
             return (
               <button key={r.symbol} type="button" onClick={() => { onPick(r.symbol); onClose(); }}
-                className={`ps-row grid w-full grid-cols-[minmax(0,1fr)_auto_84px] items-center gap-3 px-4 py-3 text-left ${r.symbol === current ? "ps-row-on" : ""}`}>
+                style={{ paddingTop: "var(--d-row-py)", paddingBottom: "var(--d-row-py)" }} className={`ps-row grid w-full grid-cols-[minmax(0,1fr)_auto_var(--d-pill-w)] items-center gap-3 px-4 text-left ${r.symbol === current ? "ps-row-on" : ""}`}>
                 <span className="flex min-w-0 items-center gap-3">
-                  <Logo symbol={r.symbol} size={34} />
+                  <Logo symbol={r.symbol} size="row" />
                   <span className="min-w-0">
-                    <span className="ps-t flex items-center gap-1 text-[15px] font-semibold">{r.pair}{hot.has(r.symbol) && <span aria-label="hot" className="text-[13px]">🔥</span>}</span>
-                    <span className="ps-dim block truncate text-[12px]">{r.name}{r.vol ? ` | ${compact(r.vol)}` : ""}</span>
+                    <span className="ps-t flex items-center gap-1 text-[14px] font-semibold leading-tight">{r.pair}{hot.has(r.symbol) && <span aria-label="hot" className="text-[13px]">🔥</span>}</span>
+                    <span className="ps-dim block truncate text-[11px] leading-tight">{r.name}{r.vol ? ` | ${compact(r.vol)}` : ""}</span>
                   </span>
                 </span>
                 <span className="text-right">
-                  <span className="ps-t num block text-[15px] font-semibold">{r.price != null ? fmtPrice(r.price).replace("$", "") : "-"}</span>
-                  <span className="ps-dim num block text-[11.5px]">{r.price != null ? `${fmtPrice(r.price)} USD` : ""}</span>
+                  <span className="ps-t num block text-[14px] font-semibold leading-tight">{r.price != null ? fmtPrice(r.price).replace("$", "") : "-"}</span>
+                  <span className="ps-dim num block text-[10.5px] leading-tight">{r.price != null ? `${fmtPrice(r.price)} USD` : ""}</span>
                 </span>
-                <span className={`num grid h-9 place-items-center rounded-[10px] text-[13.5px] font-semibold ${r.change == null ? "ps-pill-0" : up ? "ps-pill-up" : "ps-pill-dn"}`}>
+                <span style={{ height: "var(--d-pill-h)" }} className={`num grid place-items-center rounded-lg text-[12.5px] font-semibold ${r.change == null ? "ps-pill-0" : up ? "ps-pill-up" : "ps-pill-dn"}`}>
                   {r.change == null ? "-" : `${up ? "+" : ""}${(r.change * 100).toFixed(2)}%`}
                 </span>
               </button>

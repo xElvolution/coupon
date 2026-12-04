@@ -120,7 +120,7 @@ export default function HoldSplitSell() {
     <section ref={root} className="relative">
       <div className="hs-pin relative flex min-h-screen items-center overflow-hidden py-20">
         <div className="graph pointer-events-none absolute inset-0" />
-        <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-6 lg:grid-cols-[0.9fr_1.1fr]">
+        <div className="relative mx-auto grid w-full max-w-[1120px] items-center gap-12 px-6 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
             <div className="micro text-lime">The trade in three beats</div>
             <h2 className="display h2 mt-5">Hold. Split. <em className="text-lime">Sell.</em></h2>

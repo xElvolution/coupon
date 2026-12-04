@@ -193,6 +193,113 @@ body {
   .rounded-2xl { border-radius: 14px; }
 }
 
+/* ===== Dense scale (round 8) =====================================================
+ * One phone density for the whole app (<=430px), measured against Bybit (see qa/DENSITY.md).
+ * Switched on by the .app-dense root in AppShell. Selectors use body:has(.app-dense) so portalled
+ * sheets (pair list, calculator, account, tickets) get the same scale as the pages.
+ * Tokens (--d-*) are for new and rebuilt components; the rules below remap the existing utilities.
+ * Primary actions keep a 44px hit target. Nothing here hides, removes or re-orders anything.
+ */
+:root {
+  --d-hdr: 52px;        /* compact back + pair header row */
+  --d-logo: 38px;       /* pair header logo */
+  --d-logo-row: 34px;   /* list row logo */
+  --d-pair: 20px;       /* pair name */
+  --d-price: 38px;      /* big price */
+  --d-val: 13.5px;      /* stat value */
+  --d-lbl: 11.5px;      /* stat label */
+  --d-stat-gap: 10px;   /* vertical gap between stat rows */
+  --d-tab: 15px;        /* tab text */
+  --d-tab-h: 44px;
+  --d-tf-h: 32px;       /* timeframe pill */
+  --d-cta: 48px;        /* Buy / Sell */
+  --d-row-py: 12px;     /* list row vertical padding */
+  --d-pill-h: 36px;     /* change pill in lists */
+  --d-pill-w: 84px;     /* change pill width in lists */
+  --d-logo-k: 1;        /* scale for every numeric Logo size of 24px and up */
+}
+@media (max-width: 767px) {
+  body:has(.app-dense) {
+    --spacing: 0.21rem;   /* 0.84 of the default 0.25rem: every p-, m-, gap-, space- utility steps down together */
+    --d-hdr: 44px; --d-logo: 32px; --d-logo-row: 30px; --d-pair: 17px; --d-price: 30px; --d-val: 12px; --d-lbl: 10px;
+    --d-pill-w: 70px; --d-logo-k: 0.86; --d-stat-gap: 6px; --d-tab: 14px; --d-tab-h: 36px; --d-tf-h: 26px; --d-cta: 44px; --d-row-py: 8px; --d-pill-h: 28px;
+  }
+  body:has(.app-dense) .text-\[8px\] { font-size: 8px; }
+  body:has(.app-dense) .text-\[8\.5px\] { font-size: 8.5px; }
+  body:has(.app-dense) .text-\[9px\] { font-size: 9px; }
+  body:has(.app-dense) .text-\[9\.5px\] { font-size: 9.5px; }
+  body:has(.app-dense) .text-\[10px\] { font-size: 9.5px; }
+  body:has(.app-dense) .text-\[10\.5px\] { font-size: 10px; }
+  body:has(.app-dense) .text-\[11px\] { font-size: 10.5px; }
+  body:has(.app-dense) .text-\[11\.5px\] { font-size: 11px; }
+  body:has(.app-dense) .text-\[12px\] { font-size: 11.5px; }
+  body:has(.app-dense) .text-\[12\.5px\] { font-size: 12px; }
+  body:has(.app-dense) .text-\[13px\] { font-size: 12px; }
+  body:has(.app-dense) .text-\[13\.5px\] { font-size: 12.5px; }
+  body:has(.app-dense) .text-\[14px\] { font-size: 13px; }
+  body:has(.app-dense) .text-\[14\.5px\] { font-size: 13.5px; }
+  body:has(.app-dense) .text-\[15px\] { font-size: 14px; }
+  body:has(.app-dense) .text-\[15\.5px\] { font-size: 14px; }
+  body:has(.app-dense) .text-\[16px\] { font-size: 14.5px; }
+  body:has(.app-dense) .text-\[16\.5px\] { font-size: 15px; }
+  body:has(.app-dense) .text-\[17px\] { font-size: 15.5px; }
+  body:has(.app-dense) .text-\[18px\] { font-size: 16px; }
+  body:has(.app-dense) .text-\[19px\] { font-size: 17px; }
+  body:has(.app-dense) .text-\[20px\] { font-size: 18px; }
+  body:has(.app-dense) .text-\[21px\] { font-size: 18.5px; }
+  body:has(.app-dense) .text-\[22px\] { font-size: 19px; }
+  body:has(.app-dense) .text-\[23px\] { font-size: 20px; }
+  body:has(.app-dense) .text-\[24px\] { font-size: 21px; }
+  body:has(.app-dense) .text-\[26px\] { font-size: 23px; }
+  body:has(.app-dense) .text-\[28px\] { font-size: 24px; }
+  body:has(.app-dense) .text-\[30px\] { font-size: 26px; }
+  body:has(.app-dense) .text-\[32px\] { font-size: 26px; }
+  body:has(.app-dense) .text-\[34px\] { font-size: 27px; }
+  body:has(.app-dense) .text-\[36px\] { font-size: 29px; }
+  body:has(.app-dense) .text-\[38px\] { font-size: 30px; }
+  body:has(.app-dense) .text-\[40px\] { font-size: 31px; }
+  body:has(.app-dense) .text-\[44px\] { font-size: 33px; }
+  body:has(.app-dense) .text-\[48px\] { font-size: 36px; }
+  body:has(.app-dense) .text-\[52px\] { font-size: 38px; }
+  body:has(.app-dense) .text-\[56px\] { font-size: 41px; }
+  body:has(.app-dense) .text-\[60px\] { font-size: 44px; }
+  body:has(.app-dense) .text-\[76px\] { font-size: 56px; }
+  body:has(.app-dense) .text-xs { font-size: 10.5px; line-height: 1.35; }
+  body:has(.app-dense) .text-sm { font-size: 12px; line-height: 1.4; }
+  body:has(.app-dense) .text-base { font-size: 13.5px; line-height: 1.4; }
+  body:has(.app-dense) .text-lg { font-size: 15.5px; line-height: 1.3; }
+  body:has(.app-dense) .text-xl { font-size: 17px; line-height: 1.25; }
+  body:has(.app-dense) .text-2xl { font-size: 19px; line-height: 1.2; }
+  body:has(.app-dense) .text-3xl { font-size: 23px; line-height: 1.15; }
+  body:has(.app-dense) .text-4xl { font-size: 27px; line-height: 1.1; }
+  body:has(.app-dense) .micro { font-size: 10px; }
+  body:has(.app-dense) .lbl { font-size: 9.5px; }
+  body:has(.app-dense) .card { border-radius: 14px; }
+  body:has(.app-dense) .p-7, body:has(.app-dense) .p-6 { padding: 0.8rem; }
+  body:has(.app-dense) .p-5 { padding: 0.7rem; }
+  body:has(.app-dense) .p-4 { padding: 0.62rem; }
+  body:has(.app-dense) .px-7, body:has(.app-dense) .px-6, body:has(.app-dense) .px-5 { padding-left: 0.75rem; padding-right: 0.75rem; }
+  body:has(.app-dense) .py-6, body:has(.app-dense) .py-5 { padding-top: 0.7rem; padding-bottom: 0.7rem; }
+  body:has(.app-dense) .gap-6, body:has(.app-dense) .gap-5 { gap: 0.6rem; }
+  body:has(.app-dense) .gap-4 { gap: 0.5rem; }
+  body:has(.app-dense) .mt-8, body:has(.app-dense) .mt-7, body:has(.app-dense) .mt-6 { margin-top: 0.75rem; }
+  body:has(.app-dense) .mt-5 { margin-top: 0.62rem; }
+  body:has(.app-dense) .mt-4 { margin-top: 0.5rem; }
+  body:has(.app-dense) .mb-5 { margin-bottom: 0.62rem; }
+  body:has(.app-dense) .h-\[50px\], body:has(.app-dense) .h-\[52px\], body:has(.app-dense) .h-12 { height: 2.75rem; }   /* primary controls: 44px */
+  body:has(.app-dense) .h-14, body:has(.app-dense) .h-\[54px\], body:has(.app-dense) .h-\[56px\] { height: 2.875rem; }
+  body:has(.app-dense) .rounded-\[28px\] { border-radius: 22px; }
+  body:has(.app-dense) .rounded-\[26px\], body:has(.app-dense) .rounded-\[24px\] { border-radius: 20px; }
+  body:has(.app-dense) .rounded-\[22px\] { border-radius: 18px; }
+  body:has(.app-dense) .btn { font-size: 12.5px; }
+  body:has(.app-dense) .btn-lime { height: 2.75rem; }  /* primary actions stay at 44px */
+  body:has(.app-dense) .app-main:not(.app-pair) { padding-top: 0.5rem; }
+  body:has(.app-dense) .app-pair { padding-top: max(6px, env(safe-area-inset-top)); }
+}
+
+.product-net { color: #c8f560; }
+html.light .product-net { color: #4f6f12; }
+
 /* COUPON terminal kit */
 .panel { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 14px; }
 .panel-h { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.75rem; border-bottom: 1px solid var(--color-line); }
@@ -524,6 +631,8 @@ html.light .hdr-btn { background: #e9e8e3; border-color: rgba(0,0,0,0.06); color
 /* first visit onboarding */
 .ob-wrap { background: #0f0f0e; }
 html.light .ob-wrap { background: #e4e3de; }
+.ob-panel { background: #161615; }
+html.light .ob-panel { background: #dad9d3; }
 .ob-card { background: #1c1c1b; box-shadow: 0 0 0 1px rgba(255,255,255,0.07), 0 22px 40px -22px rgba(0,0,0,0.8); }
 html.light .ob-card { background: #ffffff; box-shadow: 0 0 0 1px rgba(18,18,17,0.04), 0 22px 40px -22px rgba(30,40,10,0.38); }
 .ob-t { color: rgba(255,255,255,0.87); }
@@ -580,8 +689,7 @@ html.light .lp {
 .lp-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(236,230,214,0.86); }
 .lp-eyebrow-plain { font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lp-dim); }
 .lp-wordmark { font-family: var(--font-display); font-weight: 800; line-height: 0.82; letter-spacing: -0.075em; color: #ece6d6; padding-right: 0.06em; }
-.lp-giant { font-family: var(--font-display); font-weight: 800; font-size: 25.5vw; line-height: 0.8; letter-spacing: -0.075em; color: var(--lp-c1); opacity: 1; white-space: nowrap; padding-right: 0.06em; }
-@media (min-width: 1280px) { .lp-giant { font-size: 20rem; } }
+.lp-giant { font-family: var(--font-display); font-weight: 800; font-size: min(25.5vw, 18rem); line-height: 0.8; letter-spacing: -0.075em; color: var(--lp-c1); opacity: 1; white-space: nowrap; padding-right: 0.06em; }
 .lp-pill { background: #ece6d6; color: #0c0c0b; transition: background-color .25s, transform .25s; }
 .lp-pill:hover { background: #ffffff; }
 html.light .lp .lp-pill:not(.on-dark .lp-pill) { background: #171612; color: #efe9db; }
@@ -706,3 +814,12 @@ html.light .pm-pct.cp-up-l { color: #0f9d58; }
 .cp-tf-on { background: #c8f560; color: #121a02; } .cp-tf-off { color: rgba(255,255,255,0.7); }
 html.light .cp-tf-on { background: #121211; color: #ffffff; } html.light .cp-tf-off { color: rgba(18,18,17,0.66); }
 .cp-follow { background: #c8f560; color: #121a02; } html.light .cp-follow { background: #121211; color: #ffffff; }
+
+/* Predict cards: Yes/No buttons that carry the live price */
+.pm-yes, .pm-no { color: #fff; transition: transform .12s, filter .15s; }
+.pm-yes { background: #0b7c45; } .pm-no { background: #d12f3b; }
+.pm-yes:hover, .pm-no:hover { filter: brightness(1.1); } .pm-yes:active, .pm-no:active { transform: scale(0.98); }
+.pm-yes:disabled, .pm-no:disabled { opacity: .45; }
+.pm-split { background: #d12f3b55; } html.light .pm-split { background: #f3c9cc; }
+.pm-card-lg { transition: box-shadow .2s, transform .2s; }
+@media (hover: hover) { .pm-card-lg:hover { transform: translateY(-2px); } }

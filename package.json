@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "author": "XElvolution",
-  "description": "COUPON. Sell next year's dividends today. Dividend stripping for xStocks on Solana.",
+  "description": "COUPON. Trade, earn and borrow on stocks and crypto. On Solana.",
   "scripts": {
     "dev": "next dev --port 3460",
     "build": "next build",

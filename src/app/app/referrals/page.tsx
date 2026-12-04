@@ -281,12 +281,12 @@ export default function InvitePage() {
   const [headline, subline] = rawHeadline.split(/(?<=[。.])\s*/);
 
   return (
-    <div className="mx-auto max-w-[440px] px-1 pb-28 pt-1">
+    <div className="mx-auto max-w-[440px] px-1 pb-28 pt-1 md:max-w-[880px]">
       <motion.section
         initial={{ y: 18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 32 }}
-        className="coupon-hero on-dark relative overflow-hidden rounded-[28px]"
+        className={`coupon-hero on-dark relative flex flex-col overflow-hidden rounded-[28px] ${!connected ? "max-md:min-h-[calc(100svh-452px)]" : ""}`}
       >
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <span className="absolute right-6 top-10 h-32 w-32 rounded-full bg-black/55" />
@@ -294,7 +294,7 @@ export default function InvitePage() {
           <div className="absolute inset-x-0 top-0 h-36 bg-[radial-gradient(ellipse_at_80%_0%,rgba(200,245,96,0.08),transparent_70%)]" />
         </div>
 
-        <div className="relative px-5 pb-2 pt-4">
+        <div className="relative mt-auto px-5 pb-2 pt-4">
           <div className="flex items-center justify-end gap-1">
             {connected && (
               <motion.button whileTap={{ scale: 0.92 }} type="button" onClick={shareCard} disabled={busy} aria-label={t("Save invite card")} className="grid h-9 w-9 place-items-center rounded-full text-dim hover:text-ink disabled:opacity-50">
@@ -336,14 +336,14 @@ export default function InvitePage() {
       {!connected && (
         <section className="mt-8">
           <div className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("How it works")}</div>
-          <div className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1">
+          <div className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
             {STEPS.map((s, i) => (
               <motion.div
                 key={s.t}
                 initial={{ y: 14, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 transition={{ delay: 0.16 + i * 0.06 }}
-                className="ref-tile w-[148px] shrink-0 snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
+                className="ref-tile w-[148px] shrink-0 md:w-auto snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
               >
                 <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-lime/25 bg-lime/10 text-lime">
                   <Glyph d={s.ico} size={18} />
@@ -390,14 +390,14 @@ export default function InvitePage() {
 
           <section className="mt-8">
             <div className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("How it works")}</div>
-            <div className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1">
+            <div className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
               {STEPS.map((s, i) => (
                 <motion.div
                   key={s.t}
                   initial={{ y: 14, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   transition={{ delay: 0.16 + i * 0.06 }}
-                  className="ref-tile w-[148px] shrink-0 snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
+                  className="ref-tile w-[148px] shrink-0 md:w-auto snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
                 >
                   <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-lime/25 bg-lime/10 text-lime">
                     <Glyph d={s.ico} size={18} />

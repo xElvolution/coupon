@@ -19,7 +19,7 @@ export function PctPill({ v, solid = false }: { v: number | null; solid?: boolea
   const up = (v ?? 0) >= 0;
   if (v == null) return null;
   return (
-    <span className={`num fig inline-flex min-w-[62px] justify-center rounded-full px-2 py-[3px] text-[12px] font-semibold ${solid ? (up ? "bg-up text-bg" : "bg-down text-white") : up ? "bg-up/12 text-up" : "bg-down/12 text-down"}`}>{fmtPct(v)}</span>
+    <span className={`num fig inline-flex min-w-[62px] justify-center rounded-full px-2 py-[3px] text-[12px] font-semibold ${solid ? (up ? "bg-up text-bg" : "pm-no") : up ? "bg-up/12 text-up" : "bg-down/12 text-down"}`}>{fmtPct(v)}</span>
   );
 }
 
@@ -28,7 +28,7 @@ export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; s
   const next = a.div?.next;
   return (
     <motion.div layout initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ delay: Math.min(i, 12) * 0.02 }}>
-      <Link href={assetHref(a)} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1.6fr)_120px_120px_minmax(0,1fr)_110px_32px] md:px-3">
+      <Link href={assetHref(a)} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-line px-3 py-3 last:border-0 hover:bg-surface-2/60 md:grid-cols-[minmax(0,1fr)_120px_130px_minmax(0,1.25fr)_100px_32px] md:px-3">
         <span className="flex min-w-0 items-center gap-3">
           <Logo symbol={a.symbol} size={40} />
           <span className="min-w-0">
@@ -57,7 +57,7 @@ export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; s
 export function AssetTable({ rows, empty = "Nothing here yet.", showDiv = true }: { rows: Asset[]; empty?: string; showDiv?: boolean }) {
   return (
     <div>
-      <div className="hidden grid-cols-[minmax(0,1.6fr)_120px_120px_minmax(0,1fr)_110px_32px] gap-3 border-b border-line px-3 py-2 text-[11px] font-medium text-faint md:grid">
+      <div className="hidden grid-cols-[minmax(0,1fr)_120px_130px_minmax(0,1.25fr)_100px_32px] gap-3 border-b border-line px-3 py-2 text-[11px] font-medium text-faint md:grid">
         <span>Name</span><span className="text-right">7d</span><span className="text-right">Price</span><span>Dividends</span><span className="text-right">24h</span><span />
       </div>
       <AnimatePresence initial={false}>

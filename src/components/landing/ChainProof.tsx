@@ -1,7 +1,6 @@
 "use client";
 import Sk from "@/components/Sk";
 import { motion } from "framer-motion";
-import Link from "next/link";
 import { useMarkets } from "../useMarkets";
 import { dateUTC, pct, units, usd, short } from "@/lib/format";
 import Reveal from "./Reveal";
@@ -16,7 +15,7 @@ export default function ChainProof() {
   const s = useSpotlight(0);
   return (
     <section id="proof" className="relative border-y border-line bg-bg-2 py-28">
-      <div className="mx-auto max-w-6xl px-6">
+      <div className="mx-auto max-w-[1120px] px-6">
         <Reveal className="grid items-end gap-6 md:grid-cols-[1.2fr_1fr]">
           <div>
             <div className="micro text-lime">Chain proof</div>
@@ -46,7 +45,6 @@ export default function ChainProof() {
                 <div className="micro !text-[9px] text-dim">SPYx multiplier history</div>
                 <div className="display mt-2 text-3xl">What a dSPYx holder collected</div>
               </div>
-              <Link href="/app/replay" className="btn btn-line h-11 px-5 text-sm">Open replay <span>→</span></Link>
             </div>
             <div className="mt-10 grid h-56 grid-cols-4 items-end gap-4 sm:gap-10">
               {(bumps.length ? bumps : [null, null, null, null]).map((b, i) => {

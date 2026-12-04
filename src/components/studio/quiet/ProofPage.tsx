@@ -13,10 +13,21 @@ const KIND: Record<StudioProof["kind"], string> = {
   dividend: "Dividend", exercise: "Exercise", liquidation: "Liquidation", trade: "Trade", split: "Split", claim: "Claim", resolve: "Predict settle", floor: "Floor",
 };
 
+const KIND_ICON: Record<StudioProof["kind"], string> = {
+  dividend: "M12 4v16M16 8.5c0-1.7-1.8-2.5-4-2.5s-4 .9-4 2.5 1.8 2.2 4 2.8 4 1.2 4 2.8-1.8 2.4-4 2.4-4-.8-4-2.4",
+  exercise: "M5 12.5l4.5 4.5L19 7.5",
+  liquidation: "M13 3 5 13.5h6L10 21l8-10.5h-6z",
+  trade: "M7 8h11l-3-3M17 16H6l3 3",
+  split: "M12 4v16M4 8h5M4 12h5M4 16h5M15 8h5M15 12h5M15 16h5",
+  claim: "M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14",
+  resolve: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 12.2l2.4 2.4 4.6-4.8",
+  floor: "M12 3 5 6v5.5c0 4.3 2.8 7.6 7 9.5 4.2-1.9 7-5.2 7-9.5V6z",
+};
+
 function KindDot({ kind }: { kind: StudioProof["kind"] }) {
   return (
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 text-[13px] font-semibold text-ink" aria-hidden>
-      {KIND[kind].slice(0, 1)}
+    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-surface-3 text-ink" aria-hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={KIND_ICON[kind]} /></svg>
     </span>
   );
 }

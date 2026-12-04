@@ -12,6 +12,7 @@ import { useMarkets } from "@/components/useMarkets";
 import { AssetChip, CouponGlyph, HoursChip, Src, Star, useNow, useWatchlist } from "@/components/ui/kit";
 import { fmtPct, fmtPrice } from "@/components/ui/MarketList";
 import { BottomSheet, Logo } from "@/components/perps/parts";
+import { PairHeader, PairTabs } from "@/components/pair/PairHeader";
 import SpotBuy from "@/components/ui/SpotBuy";
 import { useI18n } from "@/lib/i18n";
 import { CandleChart } from "@/components/perps/CandleChart";
@@ -86,7 +87,6 @@ function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
                 <div>Paid as more stock per token: the Token-2022 multiplier is {d.multiplier?.toFixed(6) ?? "·"} (mainnet).</div>
                 <div>History source: {d.source === "xstocks-api" ? "xStocks API, checked against the mint" : "chain only"}. Mint {m?.mint.slice(0, 6)}…{m?.mint.slice(-4)}.</div>
                 {d.events.slice().reverse().map((e) => <div key={e.at}>{fmtDate(e.at, true)} · +{(e.pct * 100).toFixed(4)}% stock per token{e.steps > 1 ? ` (${e.steps} steps)` : ""}</div>)}
-                <Link href={`/app/replay?x=${d.x}`} className="inline-block text-lime">Replay it on chain ›</Link>
               </div>
             </motion.div>
           )}
@@ -119,8 +119,8 @@ const day = (s: string | null) => (s ? new Date(s).toLocaleDateString("en-US", {
 function Stat({ k, v, tone, right }: { k: string; v: string | null; tone?: "up" | "dn"; right?: boolean }) {
   return (
     <div className={`min-w-0 ${right ? "text-right" : ""}`}>
-      <div className="ap-k truncate text-[11.5px]">{k}</div>
-      <div className={`num mt-0.5 truncate text-[13.5px] font-medium ${v == null ? "ap-k" : tone === "up" ? "ap-up" : tone === "dn" ? "ap-dn" : "ap-v"}`}>{v ?? "-"}</div>
+      <div className="ap-k truncate text-[length:var(--d-lbl)] leading-[1.25]">{k}</div>
+      <div className={`num mt-px truncate font-medium leading-[1.25] text-[length:var(--d-val)] ${v == null ? "ap-k" : tone === "up" ? "ap-up" : tone === "dn" ? "ap-dn" : "ap-v"}`}>{v ?? "-"}</div>
     </div>
   );
 }
@@ -193,46 +193,37 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
 
   return (
     <div className="ap pb-24 md:pb-0">
-      <div className="flex items-center gap-2.5">
-        <button onClick={() => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app/markets"))} aria-label="Back" className="ap-chip -ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-[19px]">‹</button>
-        <Logo symbol={a.symbol} size={38} />
-        <div className="min-w-0 flex-1">
-          <button type="button" onClick={() => setPairs(true)} aria-label={`${a.ticker}, switch pair`} className="ap-v flex min-h-[28px] items-center gap-1.5 text-[21px] font-semibold tracking-[-0.02em]">
-            {a.ticker}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d="M2 4l4 4 4-4z" fill="currentColor" /></svg>
-          </button>
-          <div className="flex min-w-0 items-center gap-1.5">
-            {sess ? (
-              <span className="ap-pill inline-flex h-[22px] shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium"><span className={`h-1.5 w-1.5 rounded-full ${sess.session === "open" ? "ap-dot-up" : "ap-dot-k"}`} />{sess.session === "open" ? "Market open" : sess.session === "pre" ? "Pre-market" : sess.session === "post" ? "After hours" : "Market closed"}</span>
-            ) : <span className="ap-pill inline-flex h-[22px] shrink-0 items-center gap-1 rounded-md px-1.5 text-[11px] font-medium"><span className="ap-dot-up h-1.5 w-1.5 rounded-full" />24/7</span>}
-            <span className="ap-k truncate text-[12px]">{a.name}{stock ? " · tokenized" : ""}</span>
-          </div>
-        </div>
-        <Star on={w.has(a.symbol)} onClick={() => w.toggle(a.symbol)} size={22} />
-      </div>
+      <PairHeader
+        symbol={a.symbol}
+        pair={a.ticker}
+        onPairs={() => setPairs(true)}
+        back={{ label: "Back", onClick: () => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app/markets")) }}
+        line2={<>
+          {sess ? (
+            <span className="ap-pill inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[5px] px-1.5 text-[10px] font-medium"><span className={`h-1.5 w-1.5 rounded-full ${sess.session === "open" ? "ap-dot-up" : "ap-dot-k"}`} />{sess.session === "open" ? "Market open" : sess.session === "pre" ? "Pre-market" : sess.session === "post" ? "After hours" : "Market closed"}</span>
+          ) : <span className="ap-pill inline-flex h-[18px] shrink-0 items-center gap-1 rounded-[5px] px-1.5 text-[10px] font-medium"><span className="ap-dot-up h-1.5 w-1.5 rounded-full" />24/7</span>}
+          <span className="ap-k truncate text-[11px]">{a.name}{stock ? " · tokenized" : ""}</span>
+        </>}
+        actions={<Star on={w.has(a.symbol)} onClick={() => w.toggle(a.symbol)} size={20} />}
+      />
 
-      <div role="tablist" className="ap-rule mt-3 flex gap-6 border-b">
-        {([["chart", "Chart"], ["info", stock ? "Company" : "Info"]] as const).map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`relative min-h-[44px] text-[15px] font-semibold ${tab === k ? "ap-v" : "ap-k"}`}>
-            {l}{tab === k && <motion.span layoutId="ap-tab" className="ap-tab-bar absolute inset-x-0 -bottom-px h-[2px] rounded-full" />}
-          </button>
-        ))}
-      </div>
+      <PairTabs id="ap-tab" className="mt-1" value={tab} onChange={setTab} items={[["chart", "Chart"], ["info", stock ? "Company" : "Info"]] as const} />
 
-      <div className="mt-3 grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="mt-2 grid gap-3 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4">
             <div className="min-w-0">
-              <div className="ap-k text-[11.5px]">{stock ? (sess?.session === "open" ? "Live · onchain token" : "Onchain token trades 24/7") : "Spot · onchain"}</div>
-              <div className={`num mt-1 text-[38px] font-semibold leading-none tracking-[-0.03em] ${ch == null ? "ap-v" : up ? "ap-up" : "ap-dn"}`}>{fmtPrice(a.price)}</div>
-              <div className={`num mt-1.5 text-[12.5px] ${ch == null ? "ap-k" : up ? "ap-up" : "ap-dn"}`}>{a.price != null && prev != null ? `${up ? "+" : ""}${(a.price - prev).toFixed(a.price < 1 ? 5 : 2)}` : ""}  {fmtPct(ch)}</div>
+              <div className="ap-k text-[length:var(--d-lbl)] leading-[1.25]">{stock ? (sess?.session === "open" ? "Live · onchain token" : "Onchain token trades 24/7") : "Spot · onchain"}</div>
+              <div className={`num mt-0.5 font-semibold leading-none tracking-[-0.03em] text-[length:var(--d-price)] ${ch == null ? "ap-v" : up ? "ap-up" : "ap-dn"}`}>{fmtPrice(a.price)}</div>
+              <div className={`num mt-1 text-[11px] ${ch == null ? "ap-k" : up ? "ap-up" : "ap-dn"}`}>{a.price != null && prev != null ? `${up ? "+" : ""}${(a.price - prev).toFixed(a.price < 1 ? 5 : 2)}` : ""}  {fmtPct(ch)}</div>
             </div>
-            <div className="grid min-w-[128px] grid-cols-[auto_auto] content-start gap-x-3 gap-y-1 text-[11.5px]">
+            <div className="grid min-w-[112px] grid-cols-[auto_auto] content-start gap-x-3 gap-y-[3px] text-[length:var(--d-lbl)] leading-[1.25]">
               <span className="ap-k">High</span><span className="num ap-up text-right">{hi != null ? fmtPrice(hi).replace("$", "") : "-"}</span>
               <span className="ap-k">Low</span><span className="num ap-dn text-right">{lo != null ? fmtPrice(lo).replace("$", "") : "-"}</span>
               <span className="ap-k">Volume</span><span className="num ap-v text-right">{big(facts?.volume24h) ?? "-"}</span>
             </div>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-x-3 gap-y-2.5">
+          <div className="mt-2.5 grid grid-cols-3 gap-x-3" style={{ rowGap: "var(--d-stat-gap)" }}>
             <Stat k="Open" v={open != null ? fmtPrice(open) : null} />
             <Stat k={stock ? "Div. yield" : "FDV"} v={stock ? (a.div?.payer ? `${(a.div.yield * 100).toFixed(2)}%` : "None") : big(facts?.fdv)} />
             <Stat right k={stock ? "Token mkt cap" : "Mkt cap"} v={big(facts?.marketCap)} />
@@ -244,9 +235,9 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
 
           {tab === "chart" ? (
             <>
-              <div className="ap-rule mt-4 flex items-center gap-1 border-y py-1">
-                {TFS.map((x) => <button key={x} aria-pressed={tf === x} onClick={() => setTf(x)} className={`num h-9 min-w-[44px] rounded-lg px-2.5 text-[13px] font-semibold ${tf === x ? "ap-v ap-chip" : "ap-k"}`}>{x}</button>)}
-                <span className="ap-k num ml-auto truncate text-[10.5px]">{source}</span>
+              <div className="ap-rule mt-3 flex items-center gap-0.5 border-y py-[3px]">
+                {TFS.map((x) => <button key={x} aria-pressed={tf === x} onClick={() => setTf(x)} style={{ height: "var(--d-tf-h)" }} className={`num min-w-[40px] rounded-md px-2.5 text-[12px] font-semibold ${tf === x ? "ap-v ap-chip" : "ap-k"}`}>{x}</button>)}
+                <span className="ap-k num ml-auto truncate text-[10px]">{source}</span>
               </div>
               <div className="-mx-4 mt-1 md:mx-0">{rows && rows.length > 1 ? <CandleChart candles={rows} symbol={a.symbol} source={source} /> : <ChartSkeleton empty={!!rows} onRetry={() => setNonce((n) => n + 1)} />}</div>
               {snap && <div className="mt-2"><PriceBand compact price={snap.pythX ?? snap.xPrice} conf={snap.pythXConf ?? snap.xConf} publish={snap.pythXPublish ?? snap.xPublish} status={priceStatus(snap.pythX ?? snap.xPrice, snap.pythXConf ?? snap.xConf, snap.pythXPublish ?? snap.xPublish)} /></div>}
@@ -307,15 +298,15 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
         </div>
       </div>
 
-      <div className="ap-bar fixed inset-x-0 above-dock z-30 px-3 pb-2 pt-2 md:static md:mt-4 md:px-0">
-        <div className="ap-bar-in mx-auto flex max-w-[520px] items-center gap-2 rounded-full p-1.5">
+      <div className="ap-bar fixed inset-x-0 above-dock z-30 px-3 pb-1.5 pt-1.5 md:static md:mt-4 md:px-0">
+        <div className="ap-bar-in mx-auto flex max-w-[520px] items-center gap-1.5 rounded-full p-1">
           {a.perpLive && (
-            <Link href={`/app/perps?m=${a.symbol}`} className="ap-v grid h-12 w-14 shrink-0 place-items-center rounded-full text-[10.5px] font-semibold leading-tight" aria-label={`${a.ticker} perp`}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m7 10 3 2-3 2M12 15h5" /></svg>Perp
+            <Link href={`/app/perps?m=${a.symbol}`} style={{ height: "var(--d-cta)" }} className="ap-v grid w-12 shrink-0 place-items-center rounded-full text-[10px] font-semibold leading-tight" aria-label={`${a.ticker} perp`}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m7 10 3 2-3 2M12 15h5" /></svg>Perp
             </Link>
           )}
-          <button onClick={buy} className="ap-buy h-12 flex-1 rounded-full text-[16px] font-semibold active:scale-[0.98]">{t("Buy")}</button>
-          <button onClick={sell} className="ap-sell h-12 flex-1 rounded-full text-[16px] font-semibold active:scale-[0.98]">{t("Sell")}</button>
+          <button onClick={buy} style={{ height: "var(--d-cta)" }} className="ap-buy flex-1 rounded-full text-[15px] font-semibold active:scale-[0.98]">{t("Buy")}</button>
+          <button onClick={sell} style={{ height: "var(--d-cta)" }} className="ap-sell flex-1 rounded-full text-[15px] font-semibold active:scale-[0.98]">{t("Sell")}</button>
         </div>
       </div>
 

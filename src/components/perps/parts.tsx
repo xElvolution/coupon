@@ -16,21 +16,27 @@ export function Portal({ children }: { children: React.ReactNode }) {
   return el ? createPortal(children, el) : null;
 }
 
-function Monogram({ symbol, size }: { symbol: string; size: number }) {
+/** "hdr" and "row" follow the dense tokens (--d-logo, --d-logo-row); a number is a fixed pixel size. */
+export type LogoSize = number | "hdr" | "row";
+/** numeric sizes of 24px and up follow --d-logo-k (0.86 on dense phones), so every avatar steps down together */
+const logoPx = (size: LogoSize) => (size === "hdr" ? "var(--d-logo)" : size === "row" ? "var(--d-logo-row)" : size >= 24 ? `calc(${size}px * var(--d-logo-k, 1))` : size);
+const logoNum = (size: LogoSize) => (typeof size === "number" ? size : size === "hdr" ? 36 : 34);
+
+function Monogram({ symbol, size }: { symbol: string; size: LogoSize }) {
   const letter = (symbol.replace(/x$/, "")[0] || "?").toUpperCase();
   return (
-    <span aria-hidden data-fallback="logo" data-sym={symbol} className="grid shrink-0 place-items-center rounded-full border border-lime/25 bg-lime/15 font-bold text-lime" style={{ width: size, height: size, fontSize: Math.max(10, size * 0.42) }}>{letter}</span>
+    <span aria-hidden data-fallback="logo" data-sym={symbol} className="grid shrink-0 place-items-center rounded-full border border-lime/25 bg-lime/15 font-bold text-lime" style={{ width: logoPx(size), height: logoPx(size), fontSize: Math.max(10, logoNum(size) * 0.42) }}>{letter}</span>
   );
 }
 
-export function Logo({ symbol, size = 28 }: { symbol: string; size?: number }) {
+export function Logo({ symbol, size = 28 }: { symbol: string; size?: LogoSize }) {
   const src = TOKEN_LOGOS[symbol] ?? TOKEN_LOGOS[symbol.endsWith("x") ? symbol : `${symbol}x`] ?? CRYPTO_LOGO(symbol);
   const [ok, setOk] = useState(!!src);
   useEffect(() => { setOk(!!src); }, [src, symbol]);
   if (!src || !ok) return <Monogram symbol={symbol} size={size} />;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" width={size} height={size} loading="eager" decoding="async" onError={() => setOk(false)} className="shrink-0 rounded-full border border-line-2 object-cover bg-surface-2" style={{ width: size, height: size }} />
+    <img src={src} alt="" width={logoNum(size)} height={logoNum(size)} loading="eager" decoding="async" onError={() => setOk(false)} className="shrink-0 rounded-full border border-line-2 object-cover bg-surface-2" style={{ width: logoPx(size), height: logoPx(size) }} />
   );
 }
 
@@ -106,14 +112,14 @@ export function BottomSheet({ open, onClose, children, title, always = false }: 
     <Portal>
       <AnimatePresence>
         {open && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={`fixed inset-0 z-[90] bg-bg/60 backdrop-blur-[6px] ${always ? "" : "lg:hidden"}`} onClick={onClose}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className={`fixed inset-0 z-[90] bg-bg/60 backdrop-blur-[6px] ${always ? "lg:flex lg:items-center lg:justify-center" : "lg:hidden"}`} onClick={onClose}>
             <motion.div
-              initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
+              initial={{ y: "100%", opacity: 0.6 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "100%", opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 36 }}
               drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.4 }} onDragEnd={(_, i) => i.offset.y > 120 && onClose()}
               onClick={(e) => e.stopPropagation()}
-              className="no-scrollbar absolute inset-x-0 bottom-0 mx-auto max-h-[88svh] max-w-[520px] overflow-y-auto rounded-t-3xl border-t border-line-2 bg-surface px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2"
+              className={`no-scrollbar absolute inset-x-0 bottom-0 mx-auto max-h-[88svh] max-w-[520px] overflow-y-auto rounded-t-3xl border-t border-line-2 bg-surface px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-2 ${always ? "lg:static lg:mx-0 lg:w-[480px] lg:max-w-[92vw] lg:rounded-3xl lg:border lg:border-line-2 lg:px-5 lg:pb-5 lg:shadow-2xl" : ""}`}
             >
-              <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-2" />
+              <div className={`mx-auto mb-3 h-1.5 w-10 rounded-full bg-line-2 ${always ? "lg:hidden" : ""}`} />
               {title && <div className="mb-3 text-sm font-semibold text-ink">{title}</div>}
               {children}
             </motion.div>

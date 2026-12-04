@@ -10,6 +10,7 @@ import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { HeroCard } from "@/components/ui/HeroCard";
+import { Mesh } from "@/components/ui/NetGrid";
 import { buildAutopilot } from "./buildTx";
 import { blendYield, receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
@@ -46,8 +47,6 @@ const GROUPS: { title: string; items: { href: string; title: string; icon: FlatN
     { href: "/app/div-predict", title: "Dividend Predict", icon: "predict" },
   ] },
   { title: "Safety", items: [
-    { href: "/app/guard", title: "Weekend Guard", icon: "shield" },
-    { href: "/app/pricing", title: "Pyth Pricing", icon: "pulse" },
     { href: "/app/margin", title: "One Margin", icon: "grid" },
     { href: "/app/proof", title: "Live Proof Board", icon: "list" },
   ] },
@@ -114,15 +113,18 @@ export function ProductsHub() {
                   <motion.div
                     whileTap={{ scale: 0.96 }}
                     transition={pressSpring}
-                    className="product-tile flex min-h-[116px] flex-col justify-between rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2"
+                    className="product-tile relative flex min-h-[116px] flex-col justify-between overflow-hidden rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2 md:min-h-0 md:gap-3"
                   >
-                    <div className="flex items-start justify-between">
+                    <div aria-hidden className="product-net pointer-events-none absolute inset-y-0 right-0 hidden w-[60%] md:block" style={{ maskImage: "linear-gradient(to left, #000 0%, transparent 100%)", WebkitMaskImage: "linear-gradient(to left, #000 0%, transparent 100%)" }}>
+                      <Mesh size={300} opacity={0.22} color="currentColor" core={0} style={{ right: -90, top: "50%", marginTop: -150 }} />
+                    </div>
+                    <div className="relative flex items-start justify-between">
                       <div className="product-chip grid h-11 w-11 place-items-center rounded-[14px] bg-[#161615] text-white">
                         <FlatIcon name={p.icon} size={20} />
                       </div>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-1 text-faint" aria-hidden><path d="M7 17 17 7M8 7h9v9" /></svg>
                     </div>
-                    <div className="mt-4 text-[15px] font-semibold leading-tight tracking-[-0.015em] text-ink">{t(p.title)}</div>
+                    <div className="relative mt-4 text-[15px] font-semibold leading-tight tracking-[-0.015em] text-ink md:mt-2">{t(p.title)}</div>
                   </motion.div>
                 </Link>
               </motion.div>
@@ -134,7 +136,6 @@ export function ProductsHub() {
   );
 }
 
-export { GuardPage } from "./quiet/GuardPage";
 
 export { StripsPage } from "./quiet/StripsPage";
 
@@ -142,7 +143,6 @@ export { FloorPage } from "./quiet/FloorPage";
 
 export { ProofPage } from "./quiet/ProofPage";
 
-export { PricingPage } from "./quiet/PricingPage";
 
 function useRunMix() {
   const { t } = useI18n();
