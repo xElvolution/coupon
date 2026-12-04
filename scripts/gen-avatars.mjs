@@ -42,3 +42,8 @@ A.forEach(([name, bg, body], i) => {
 });
 console.log(ids.length, "avatars");
 fs.writeFileSync(path.resolve("src/lib/avatar-ids.json"), JSON.stringify(ids.map(([id, label]) => ({ id, label })), null, 1) + "\n");
+const art = {};
+ids.forEach(([id], i) => {
+  art[id] = fs.readFileSync(path.join(out, id + ".svg"), "utf8").trim();
+});
+fs.writeFileSync(path.resolve("src/lib/avatar-art.ts"), "export const AVATAR_SVG: Record<string, string> = " + JSON.stringify(art, null, 2) + ";\n");

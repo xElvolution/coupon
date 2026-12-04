@@ -17,7 +17,7 @@ const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const mask = (e: string) => { const [u, d = ""] = e.split("@"); return `${u.slice(0, 3)}***@${d ? "****" : ""}`; };
 const Chev = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>;
 const Check = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c8f560" strokeWidth="2.4" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
-const TABS = [["info", "My info"], ["security", "Security"], ["pref", "Preference"], ["general", "General"]] as const;
+const TABS = [["info", "My info"], ["security", "Security"], ["pref", "Preference"], ["general", "Support & legal"]] as const;
 type Tab = (typeof TABS)[number][0];
 const VERSION = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
 
@@ -121,11 +121,11 @@ export default function Settings() {
 
         <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-x-8">
         <div role="tablist" className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto lg:col-start-2 lg:row-start-1">
-          {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
+          {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} aria-label={t(l)} className={`relative h-10 min-w-0 flex-auto whitespace-nowrap rounded-full px-2 text-[12px] font-medium transition-colors sm:px-4 sm:text-[14px] ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
         </div>
 
         <div className={`${tab === "info" ? "flex" : "hidden lg:flex"} mt-6 flex-col items-center text-center lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:mt-5 lg:self-start lg:rounded-[24px] lg:bg-surface lg:px-6 lg:py-10`}>
-          <AvatarButton src={me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={112} onClick={() => setPhoto(true)} />
+          <AvatarButton src={me.avatar?.startsWith("preset:") ? me.avatar : me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={112} onClick={() => setPhoto(true)} />
           <div className="mt-4 max-w-full truncate text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">{me.name || "Your name"}</div>
           <div className="mt-0.5 max-w-full truncate text-[14.5px] text-dim">{me.username ? `@${me.username}` : addr ? short(addr) : "Add a username"}</div>
         </div>

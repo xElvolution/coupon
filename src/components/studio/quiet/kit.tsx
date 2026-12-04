@@ -12,6 +12,7 @@ import type { TxReceipt } from "@/components/useVault";
 import { StudioHeader, pressSpring } from "../ui";
 import { HeroCard } from "@/components/ui/HeroCard";
 import { useProfileOf } from "@/lib/profile";
+import { Avatar } from "@/components/profile/Avatar";
 
 /* ---------- small utilities shared by every product page ---------- */
 
@@ -152,7 +153,10 @@ export function WalletAvatar({ addr, size = 40 }: { addr: string; size?: number 
   const mine = useProfileOf(addr);
   const h = hash32(addr || "?");
   // a wallet with a saved profile picture on this device shows it instead of the orb
-  if (mine.avatarSrc) return <img src={mine.avatarSrc} alt="" width={size} height={size} className="shrink-0 rounded-full bg-surface-3 object-cover" style={{ width: size, height: size }} />; // eslint-disable-line @next/next/no-img-element
+  if (mine.avatar || mine.avatarSrc) {
+    const src = mine.avatar?.startsWith("preset:") ? mine.avatar : mine.avatarSrc;
+    return <Avatar src={src} size={size} />;
+  }
   const a = h % 360, b = (a + 40 + ((h >>> 9) % 120)) % 360;
   const x = 20 + ((h >>> 3) % 60), y = 20 + ((h >>> 11) % 60);
   const id = `wa${h.toString(36)}`;

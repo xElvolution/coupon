@@ -122,7 +122,7 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <Sheet open={open} onClose={onClose}>
       <div className="flex items-center gap-3 pr-10">
-        {me.avatarSrc || me.name || addr ? <Avatar src={me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={48} className="shadow-[0_12px_30px_-12px_rgba(200,245,96,0.8)]" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime text-bg"><Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={20} /></span>}
+        {me.avatarSrc || me.name || addr ? <Avatar src={me.avatar?.startsWith("preset:") ? me.avatar : me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={48} className="shadow-[0_12px_30px_-12px_rgba(200,245,96,0.8)]" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime text-bg"><Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={20} /></span>}
         <div className="min-w-0">
           <div className="truncate text-[16px] font-semibold text-ink">{me.name || (me.username ? `@${me.username}` : "My account")}</div>
           {addr ? (
