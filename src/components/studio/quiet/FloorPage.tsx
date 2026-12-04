@@ -85,7 +85,7 @@ function Stepper({ value, onChange }: { value: string; onChange: (s: string) => 
   const btn = "grid h-11 w-11 place-items-center rounded-full text-[20px] font-medium text-ink active:bg-surface-3";
   return (
     <span className="flex items-center">
-      <motion.button type="button" whileTap={{ scale: 0.9 }} transition={pressSpring} onClick={() => step(-1)} aria-label={t("Fewer shares")} className={btn}>−</motion.button>
+      <motion.button type="button" whileTap={{ scale: 0.9 }} transition={pressSpring} onClick={() => step(-1)} disabled={!(n > 1)} aria-label={t("Fewer shares")} className={`${btn} disabled:opacity-35`}>−</motion.button>
       <input value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" aria-label={t("Shares to cover")} placeholder="1" className="fig w-12 bg-transparent text-center text-[15px] font-medium text-ink outline-none" />
       <motion.button type="button" whileTap={{ scale: 0.9 }} transition={pressSpring} onClick={() => step(1)} aria-label={t("More shares")} className={btn}>+</motion.button>
     </span>
