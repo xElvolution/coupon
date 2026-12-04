@@ -279,6 +279,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "coupon_earn"
+version = "0.1.0"
+dependencies = [
+ "coupon_common",
+ "coupon_farm",
+ "solana-program",
+]
+
+[[package]]
+name = "coupon_farm"
+version = "0.1.0"
+dependencies = [
+ "coupon_common",
+ "solana-program",
+]
+
+[[package]]
 name = "coupon_faucet"
 version = "0.1.0"
 dependencies = [

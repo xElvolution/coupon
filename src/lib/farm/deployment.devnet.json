@@ -1,0 +1,39 @@
+{
+  "cluster": "devnet",
+  "programs": {
+    "farm": "GF92Y5n8YmRNboqhZpr5cLx9gq2516rdZETHP9QAefFP",
+    "earn": "EoPPTari2qAxrg2EZGDRWMie2UCBzKEKJvJwLM4ZqWpR"
+  },
+  "admin": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+  "treasury": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+  "feeRecipient": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+  "farms": [
+    "SPYx-p",
+    "SPYx-d",
+    "MSFTx-p",
+    "MSFTx-d",
+    "QQQx-p",
+    "QQQx-d",
+    "AAPLx-p",
+    "AAPLx-d",
+    "METAx-p",
+    "METAx-d",
+    "GOOGLx-p",
+    "GOOGLx-d",
+    "NVDAx-p",
+    "NVDAx-d",
+    "TSLAx-p",
+    "AMZNx-p"
+  ],
+  "vaults": [
+    "SPYx-p",
+    "MSFTx-p",
+    "QQQx-p",
+    "AAPLx-p",
+    "METAx-p",
+    "GOOGLx-p",
+    "NVDAx-p",
+    "TSLAx-p",
+    "AMZNx-p"
+  ]
+}

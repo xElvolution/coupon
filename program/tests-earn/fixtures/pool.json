@@ -1,0 +1,14 @@
+{
+  "pubkey": "E5NcwGFfH9WuycrrZy59jZ8FfMXbK4nXg2fqbv62xZFm",
+  "account": {
+    "lamports": 1346200,
+    "data": [
+      "Q1BOUE9PTDHGna/gSUKu1kEdlDOfhtR4Gm4P2jKGoy0DHsNDqhKAhUNUeBC1Rt0c4yRYeC9rBAA/5hEEBI3d3B5wmQUOk9akIcQAMqd1qjqTTh5hnkG7t97FBWQlZSBmyZHWXJ9NwDC+5ZEGjC13TnMQUmiRZ8i+c2CXRhA10mXxtAPVBkpAj/4=",
+      "base64"
+    ],
+    "owner": "EPCXp2gEtwa6c28x19XgM2oV9k3T5pLsUiAzEaJUc3WN",
+    "executable": false,
+    "rentEpoch": 18446744073709551615,
+    "space": 137
+  }
+}

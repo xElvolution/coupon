@@ -1,0 +1,14 @@
+{
+  "pubkey": "CYBZ8ZQc9bg4zVqMFG1A5QxpdGNoer3pxhoCHTGmN5sm",
+  "account": {
+    "lamports": 1016000,
+    "data": [
+      "Q1BOTUNGRzF6veGBjl9oUZKYRnIv3dMhtCMzX5Q+9/05CnBJq8d9mpKZrRcqD2YK3oiq6uYq9Mk5nwhnYJ4L5q/EDJL8jPaP",
+      "base64"
+    ],
+    "owner": "EPCXp2gEtwa6c28x19XgM2oV9k3T5pLsUiAzEaJUc3WN",
+    "executable": false,
+    "rentEpoch": 18446744073709551615,
+    "space": 72
+  }
+}
