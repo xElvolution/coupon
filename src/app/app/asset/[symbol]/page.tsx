@@ -20,6 +20,7 @@ import { fmtDate, untilText, type DivInfo } from "@/lib/dividends";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { PriceBand } from "@/components/studio/ui";
 import { priceStatus } from "@/lib/studio/band";
+import { MARKETS } from "@/lib/markets";
 
 function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
   const now = useNow(30_000);
@@ -341,6 +342,7 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
                   ["Dividend coupon", "Collect every dividend for 12 months. Costs a fraction of the stock.", `/app/trade?x=${a.symbol}&side=buy&kind=d`],
                   ["Price share", "Own the price moves, without the dividends.", `/app/trade?x=${a.symbol}&side=buy&kind=p`],
                   ["Long perp", "Up to 20x, longs collect dividends.", `/app/perps?m=${a.symbol}`],
+                  ...(MARKETS.some((m) => m.x === a.symbol) ? [["Provide liquidity", "Add to the share pool and earn 0.30% of every swap.", `/app/pools/${a.symbol}-p`]] : []),
                 ]
               : [
                   ["Sell dividend coupon", "Cash out future dividends today.", `/app/trade?x=${a.symbol}&side=sell&kind=d`],

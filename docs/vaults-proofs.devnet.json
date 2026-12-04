@@ -1,0 +1,96 @@
+{
+  "cluster": "devnet",
+  "generatedAt": "2026-12-04T08:23:20.567Z",
+  "tester": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+  "program": "EoPPTari2qAxrg2EZGDRWMie2UCBzKEKJvJwLM4ZqWpR",
+  "vault": "7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx",
+  "pool": "AAPL share / USDC",
+  "feeBps": 0,
+  "sharePrice": {
+    "beforeHarvest": 1,
+    "afterHarvest": 1.1999910810821188,
+    "unit": "LP per share"
+  },
+  "note": "Share price = vault LP (NAV) / shares. Harvest compounds real USDC farm rewards back into LP; perf fee is 0 by default.",
+  "steps": [
+    {
+      "step": "deposit 50 USDC into the AAPL share vault (swap half, add liquidity, stake)",
+      "sig": "2T2PHGXJqKxNygin7oRArwGhnnxEnVAYdBgeq3KwYdYs7o4XxNhBp2i9BXMch4zcojmtu9mtcfr8gjz5vnV6EYPT",
+      "solscan": "https://solscan.io/tx/2T2PHGXJqKxNygin7oRArwGhnnxEnVAYdBgeq3KwYdYs7o4XxNhBp2i9BXMch4zcojmtu9mtcfr8gjz5vnV6EYPT?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:swap side=buy d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx usdc_in=25036635 d_out=7348634 reserve_d=100042651367 reserve_usdc=339845597004",
+        "event:add_liquidity d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx d_in=7348634 usdc_in=24963362 lp=13544244",
+        "event:stake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx amount=13544244 staked=13544244 total_staked=13544244 pending=0",
+        "event:vault_deposit vault=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 side=0 amount=50000000 lp=13544244 shares=13544244 total_lp=13544244 total_shares=13544244"
+      ],
+      "at": "2026-12-04T08:23:05.000Z",
+      "vault": {
+        "lpMint": "DrBVZHeihS4QhATvXYZWK8WnWSaxiW7Y9dksJZLm8JTG",
+        "mint": "3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym",
+        "pool": "E5NcwGFfH9WuycrrZy59jZ8FfMXbK4nXg2fqbv62xZFm",
+        "farm": "6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1",
+        "feeRecipient": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+        "feeBps": 0,
+        "totalShares": "0",
+        "totalLp": "0",
+        "harvests": 0,
+        "lastHarvestTs": 0,
+        "harvestedUsdc": "0",
+        "feesUsdc": "0",
+        "createdTs": 1796371940,
+        "deposits": 0
+      }
+    },
+    {
+      "step": "sweep 10 USDC liquidation fees (source 2) into the AAPLx-p farm",
+      "sig": "4fv7KJrvTrnKwpD6B3BGB6Qrtzbt6e4uFyLH83Q1vuemLQoB8REeT6onchekzq7xPFGdtzr4kGXn5ypAVr8hmCaA",
+      "solscan": "https://solscan.io/tx/4fv7KJrvTrnKwpD6B3BGB6Qrtzbt6e4uFyLH83Q1vuemLQoB8REeT6onchekzq7xPFGdtzr4kGXn5ypAVr8hmCaA?cluster=devnet",
+      "signer": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "events": [
+        "event:sweep farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 funder=9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV usdc=10000000 source=2 total_staked=13544244 acc=790619448189"
+      ],
+      "at": "2026-12-04T08:23:08.000Z",
+      "revenueSigs": [
+        "yxSqpwaCb7W3MFM4FezuL92ecH2k1duNYrBnJw4CLXPKdzkCCgKaKxmXPDDcgh5YaS6XSgCn96eza1GQXAZgj2g",
+        "2tn3JMJvReQ4j14rQS4bUNb4s1WEwtLUdjxPiQedPPKrEsSkDNNkoLYU1w2gZz52ShJqX338SuZoHxVRwYQ66GS4",
+        "4BJB9pTHbVjgKwRbqthgc32gsmsTcp9Rhy5QR3rRpDKuQqcqfYWpABezRYamZhvwQPBQdVLhRkyp3HyY5TqHGoy1",
+        "4uCosF6dUfuDnyPiBtexEEN2NuDjo5qmf3398eBQNmEGGDbRtKdmoB2vPYoerLkigsiBhxs55EJdBZ2GrSTsXQgY",
+        "5B2GfgdvpQ8p1PoLBEMaUJsRV7vsWNzMxJhT7Ssz6CfMzchZP8UVPcRishSLU6z28XNCmHXGdX5gkVNa4RnGbTRH",
+        "5n6sfCaCRtGaVrenzWJFKQNVddF36Bu3xm2s53BYNfodNGc8aW7LavCvy4gipx7f33hQZWRZNfffDUEKgoiqEQms",
+        "S9Zj2TuSvbg66MgjC7JH6ETV58s9jxNCikh5mydP1AAL5d3iJ1H52c2woZAkFvrk3G8negnwcnuucMnfe2yVNwR",
+        "5mZW9r8WhGkosUDrVbDeNUtRWKG4EPL5YZtqEDU8R1feDy6ud5u5YoYW5husn1tVvaNWJc7e5bTMKbDpgCg6tr25",
+        "YgbDVh8Jqf99avhUpQXNVKqbW2ckg1zTh5S1HAD8h3pDJeBsYYuf5ymyEHpqEanx2Pviw4m4dCABeH2W4k22CKL",
+        "qEN7XFEcrhkiB7cogKBbyUfjtEtMeCfer7GonuuocMTeVnUEp6UDnR1gjZUinswXBAvaPe6CyE6Vu9YLivhvm6K",
+        "4rEqMQUJrn17KhUKpvAAbTqMuNQtbkLnuqbHY7Z3b794GUaMskDpTnDRmfyNdNFksngQgqnyizLSK2LEQCTXRpB5",
+        "575QPCoencYezbNw4zKsaSRaUzTViJYqzgFyHR4EeWznA11VcKvSn9poshky1AhSTT7L9B6K6tD6sBYVeDW93LNf"
+      ]
+    },
+    {
+      "step": "harvest (permissionless keeper): claim farm USDC, zap, restake",
+      "sig": "n8CZhRxSqRiXMR7Xod2eJqRuQ6UxZv1eNbH9WqVjDTAQsmN3jWxB3FpyxAqxzDWkvMcpb3pqpNGWbaULdDZDFhW",
+      "solscan": "https://solscan.io/tx/n8CZhRxSqRiXMR7Xod2eJqRuQ6UxZv1eNbH9WqVjDTAQsmN3jWxB3FpyxAqxzDWkvMcpb3pqpNGWbaULdDZDFhW?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:claim farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx usdc=10000000",
+        "event:swap side=buy d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx usdc_in=5007475 d_out=1469640 reserve_d=100048530361 reserve_usdc=339875567841",
+        "event:add_liquidity d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx d_in=1469640 usdc_in=4992525 lp=2708728",
+        "event:stake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx amount=2708728 staked=16252972 total_staked=16252972 pending=0",
+        "event:vault_harvest vault=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx caller=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 usdc=10000000 fee=0 lp=2708728 total_lp=16252972 total_shares=13544244"
+      ],
+      "at": "2026-12-04T08:23:11.000Z"
+    },
+    {
+      "step": "withdraw all 13544244 shares",
+      "sig": "4RzfiRYS5iVTTScGe3KFBHTLzk8HseYzkbMTAQY77mp6mL3wwuuSdBnFpGBP11kkz7kMW1k885pm1bLhScAbGvnE",
+      "solscan": "https://solscan.io/tx/4RzfiRYS5iVTTScGe3KFBHTLzk8HseYzkbMTAQY77mp6mL3wwuuSdBnFpGBP11kkz7kMW1k885pm1bLhScAbGvnE?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:unstake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx amount=16252972 staked=0 total_staked=0 pending=0",
+        "event:remove_liquidity d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx lp=16252972 d_out=8818165 usdc_out=29956251",
+        "event:vault_withdraw vault=7U5crgLCc4Ye2U2jFsZ1zD6ax1qrMREMRiMavdXv6vtx user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 shares=13544244 lp=16252972 token_out=8818165 usdc_out=29956251 total_lp=0 total_shares=0"
+      ],
+      "at": "2026-12-04T08:23:15.000Z"
+    }
+  ]
+}

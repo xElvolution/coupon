@@ -13,8 +13,9 @@ import { untilText } from "@/lib/dividends";
 import { Info } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { isMeme } from "@/lib/crypto-list";
+import { PoolRows } from "@/components/pools/PoolRows";
 
-type Tier = "spot" | "perps" | "stocks";
+type Tier = "spot" | "perps" | "stocks" | "pools";
 type Chip = "all" | "stocks" | "crypto" | "memes" | "dividends" | "gainers" | "losers";
 const PILLS: [Chip, string][] = [["all", "All"], ["stocks", "Stocks"], ["crypto", "Crypto"], ["memes", "Memes"], ["dividends", "Dividends"], ["gainers", "Gainers"], ["losers", "Losers"]];
 
@@ -106,12 +107,12 @@ function MarketsInner() {
   return (
     <div className="space-y-3">
       <div className="panel market-panel overflow-hidden">
-        <Tabs id="mk-tier" value={tier} onChange={(v) => { setTier(v); if (v !== "spot" && chip === "memes") setChip("all"); }} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"]] as const} />
-        <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 py-3">
+        <Tabs id="mk-tier" value={tier} onChange={(v) => { setTier(v); if (v !== "spot" && chip === "memes") setChip("all"); }} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"], ["pools", "Pools"]] as const} />
+        {tier === "pools" ? <div className="pt-2"><PoolRows /></div> : <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 py-3">
           {PILLS.filter(([k]) => (tier === "spot" || k !== "memes") && (tier !== "stocks" || (k !== "stocks" && k !== "crypto" && k !== "memes"))).map(([k, l]) => (
             <button key={k} onClick={() => setChip(k)} className={`h-9 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition-colors ${chip === k ? "bg-ink text-bg" : "chip-idle bg-white/[0.06] text-dim hover:text-ink"}`}>{l}</button>
           ))}
-        </div>
+        </div>}
         {tier === "spot" && <AssetTable rows={rows.filter((a) => a.price != null)} empty="Nothing matches this filter right now." />}
         {tier === "perps" && <div className="pt-2"><PerpRows assets={assets} chip={chip} perps={perps} onReset={() => setChip("all")} /></div>}
         {tier === "stocks" && <StockDividendRows rows={stockRows} />}

@@ -27,6 +27,7 @@ import { explorerTxUrl } from "@/lib/network";
 import { solscanTx } from "@/lib/predict/config";
 import { PERPS } from "@/lib/perps/config";
 import { PERP_SPECS } from "@/lib/perps/markets";
+import { useEarnLines } from "@/components/pools/useEarnLines";
 
 
 export default function Portfolio() {
@@ -148,6 +149,7 @@ export default function Portfolio() {
     ...(predMarkets ?? []).flatMap((m) => m.trades.filter((t) => t.wallet === me).map((t): Hist => ({ id: t.sig, at: secs(t.ts), acct: "trading", asset: m.spec.symbol, title: `Predict ${t.kind} ${t.side} ${m.spec.symbol}`, kind: "Trade", cat: "trade", sign: t.kind === "buy" ? -1 : 1, amount: usd(t.usdc), url: solscanTx(t.sig) }))),
   ].filter((h, i, xs) => xs.findIndex((y) => y.id === h.id) === i).sort((a, b) => b.at - a.at).slice(0, 60);
 
+  const earn = useEarnLines();
   // every supported asset is listed, held ones by value first, then the rest A to Z
   const order = (xs: Line[]) => [...xs].sort((a, b) => ((b.v > 0.005 ? 1 : 0) - (a.v > 0.005 ? 1 : 0)) || (a.v > 0.005 && b.v > 0.005 ? b.v - a.v : a.k.localeCompare(b.k)));
   const stocks = assets.filter((a) => a.kind === "stock");
@@ -188,7 +190,7 @@ export default function Portfolio() {
       <AssetsOverview
         ready={ready}
         address={publicKey?.toBase58() ?? null}
-        total={combinedTotal + solVal}
+        total={combinedTotal + solVal + earn.total}
         cash={usdcAll}
         accounts={[
           { id: "holdings", k: "Holdings",
@@ -208,6 +210,9 @@ export default function Portfolio() {
             help: "Stocks you split in the vault. Each stock can sit as the xStock itself, as the share part (price only), or as the coupon part (dividends only). Today's P&L uses each stock's 24 hour price change.",
             onRefresh: () => v.refresh(),
             items: vaultItems },
+          { id: "earn", k: "Liquidity & Earn", sub: `${earn.lines.length} position${earn.lines.length === 1 ? "" : "s"}`, v: earn.total, day: null,
+            help: "LP tokens you hold, LP staked in Farms (with USDC rewards pending) and Earn vault shares, valued at each pool's reserves.",
+            items: earn.lines.length ? earn.lines : [{ k: "Pools", logo: "USDC", sub: "Provide liquidity and earn fees", v: 0, href: "/app/pools", sub2: "No position" }] },
         ]}
         history={history}
       />

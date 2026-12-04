@@ -590,6 +590,11 @@ export default function ConvertDesk() {
             <DRow label={t("Rate")} value={rateLine} />
             <DRow label={t("Route")} value={vaultRoute ? "COUPON pool on Solana" : jupRoute ? "Jupiter on Solana" : "Pick a pair"} />
             {vaultRoute && <DRow label={t("Trading fee")} value={pct(FEE_BPS / 10_000, 2)} />}
+            {vaultRoute && (vaultable(pay) ? pay : rec).stock && (
+              <Link href={`/app/pools/${(vaultable(pay) ? pay : rec).stock}-${(vaultable(pay) ? pay : rec).kind === "coupon" ? "d" : "p"}`} className="list-row flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-[14px]">
+                <span className="text-dim">{t("Provide liquidity")}</span><span className="font-semibold text-lime">{t("Earn 0.30% of swaps")} ›</span>
+              </Link>
+            )}
             <div className="list-row flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-[14px]">
               <span className="text-dim">{t("Slippage tolerance")}</span>
               <span className="flex gap-1">{SLIPS.map((s) => <button key={s} aria-pressed={slip === s} onClick={() => setSlip(s)} className={`fig h-8 rounded-full px-3 text-[12px] font-semibold ${slip === s ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{pct(s, 1)}</button>)}</span>

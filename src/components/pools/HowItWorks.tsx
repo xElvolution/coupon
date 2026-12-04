@@ -1,0 +1,53 @@
+"use client";
+import { useState } from "react";
+import { PSheet } from "./kit";
+
+const TOPICS = {
+  pools: {
+    title: "How liquidity pools work",
+    body: [
+      ["Provide both sides", "A pool holds a token and USDC. You add both at the current pool price and receive LP tokens for your share of the pool."],
+      ["Earn trading fees", "Every swap pays 0.30%. The fee stays inside the pool, so each LP token is backed by a little more token and USDC after every trade. You collect it when you remove liquidity."],
+      ["Impermanent loss", "If the price moves, the pool rebalances: you end up with more of the side that fell. Compared with simply holding, that can cost you value. Fees offset it; they do not always cover it."],
+      ["Withdraw any time", "Remove part or all of your LP to get your share of both reserves back. Stake LP in a Farm to also earn protocol USDC."],
+    ],
+  },
+  farms: {
+    title: "How farms work",
+    body: [
+      ["Stake LP, earn USDC", "Stake the LP tokens of a pool. Farms pay real protocol revenue in USDC: perps trading and liquidation fees, prediction fees and floor premiums. No new tokens are printed."],
+      ["Pro rata, per second of stake", "Each sweep of revenue is split across stakers by their share of the farm at that moment (MasterChef accounting). Claim any time."],
+      ["The rate is historical", "The reward rate shown is the USDC actually distributed over the last 30 days against what is staked now. With no distributions there is no rate, only a dash."],
+      ["Built for what comes next", "Every stake carries a boost weight, so a future governance token, staking and boosts can plug in without moving positions."],
+    ],
+  },
+  earn: {
+    title: "How Earn vaults work",
+    body: [
+      ["One tap", "Deposit USDC or the share token. The vault swaps half, adds liquidity and stakes the LP in the pool's Farm in a single transaction."],
+      ["Auto compounding", "A keeper calls harvest: it claims the farm's USDC, swaps half, adds liquidity and restakes. Anyone can call it."],
+      ["Shares", "You hold vault shares. Share price = LP the vault owns / shares, so it only rises when harvests add LP. APY is realised from harvest history only."],
+      ["Withdraw", "Burn shares to unstake, remove liquidity and receive the token and USDC. A performance fee field exists and is 0 today."],
+    ],
+  },
+} as const;
+
+export function HowItWorks({ topic, label = "How it works" }: { topic: keyof typeof TOPICS; label?: string }) {
+  const [open, setOpen] = useState(false);
+  const t = TOPICS[topic];
+  return (
+    <>
+      <button onClick={() => setOpen(true)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-surface-2 px-3 text-[12.5px] font-semibold text-dim hover:text-ink">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.01" strokeLinecap="round" /></svg>{label}
+      </button>
+      <PSheet open={open} onClose={() => setOpen(false)} title={t.title}>
+        <div className="space-y-3 pb-1">
+          {t.body.map(([h, b]) => (
+            <div key={h}><div className="text-[14px] font-semibold text-ink">{h}</div><p className="mt-0.5 text-[13px] leading-relaxed text-dim">{b}</p></div>
+          ))}
+        </div>
+        <button onClick={() => setOpen(false)} className="mt-4 h-11 w-full rounded-full bg-surface-3 text-[14px] font-semibold text-ink">Got it</button>
+      </PSheet>
+    </>
+  );
+}

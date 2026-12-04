@@ -1,0 +1,76 @@
+"use client";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { usePools, PairLogo, Stat, KV, usd, amt, pct, ago, DASH, Note, txUrl } from "@/components/pools/kit";
+import { HowItWorks } from "@/components/pools/HowItWorks";
+import { StakeSheet, ClaimSheet } from "@/components/pools/FarmSheets";
+import { TxModal } from "@/components/app/ui";
+import { SOURCES, lpValue } from "@/lib/pools/core";
+import { solscanAddrUrl } from "@/lib/network";
+
+export default function FarmPage() {
+  const id = String(useParams()?.pool ?? "");
+  const { v, defs, fc, farm, reserves, user, reload } = usePools();
+  const [sheet, setSheet] = useState<"stake" | "unstake" | "claim" | null>(null);
+  const p = defs.find((d) => d.id === id);
+  if (!p) return <div className="mx-auto max-w-[880px] px-3 py-10"><Note>{defs.length ? "This farm does not exist." : "Loading farm…"} <Link className="font-semibold text-lime" href="/app/farms">All farms</Link></Note></div>;
+  const fs = farm(p.id), r = reserves(p), u = user?.[p.id];
+  const lv = r ? lpValue(r) ?? 0 : 0;
+  const total = u?.farm ? Number(u.farm.totalStaked) / 1e8 : fs ? Number(fs.totalStaked) / 1e8 : 0;
+  const staked = u?.stake?.amount ?? 0n, pending = u?.pending ?? 0n, wallet = u?.lpBal ?? 0n;
+  const share = total > 0 ? Number(staked) / 1e8 / total : 0;
+  const swept = u?.farm ? Number(u.farm.totalSwept) / 1e6 : fs?.swept ?? 0;
+  const done = () => reload(true);
+  return (
+    <div className="mx-auto w-full max-w-[880px] pb-dock">
+      <div className="flex items-center gap-2 px-3 pt-3">
+        <Link href="/app/farms" aria-label="Back to farms" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-dim hover:text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></Link>
+        <PairLogo p={p} size={30} />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[18px] font-semibold leading-6 text-ink">{p.under}{p.side === "d" ? "-D" : "-P"}/USDC Farm</h1>
+          <div className="truncate text-[12px] text-dim">Stake LP · earn USDC protocol revenue</div>
+        </div>
+        <HowItWorks topic="farms" />
+      </div>
+      <div className="mx-3 mt-3 grid grid-cols-3 gap-x-3 gap-y-2.5 rounded-[14px] bg-surface-2 px-3 py-2.5">
+        <Stat k="Total staked" v={usd(total * lv, 0)} sub={`${amt(total, 4)} LP`} />
+        <Stat k="Distributed" v={swept ? usd(swept) : DASH} sub={`${fs?.sweeps ?? 0} sweeps`} />
+        <Stat k="Reward APR (30d)" v={fs?.rewardApr ? pct(fs.rewardApr) : DASH} tone={fs?.rewardApr ? "up" : undefined} />
+        <Stat k="Last 30 days" v={fs?.reward30d != null ? usd(fs.reward30d) : DASH} />
+        <Stat k="Claimed" v={fs ? usd(fs.claimed) : DASH} />
+        <Stat k="Last sweep" v={fs?.lastSweepTs ? ago(fs.lastSweepTs) : DASH} />
+      </div>
+      <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2">
+        <div className="flex items-center justify-between"><h2 className="text-[14px] font-semibold text-ink">Your farm position</h2>{!v.owner && <span className="text-[11.5px] text-faint">Connect a wallet to see it</span>}</div>
+        <div className="divide-y divide-line">
+          <KV k="Staked LP" v={`${amt(Number(staked) / 1e8, 6)} · ${usd((Number(staked) / 1e8) * lv)}`} />
+          <KV k="Share of farm" v={pct(share, 3)} />
+          <KV k="Pending rewards" v={<span className={pending ? "text-up" : ""}>{usd(Number(pending) / 1e6, 4)}</span>} accent />
+          <KV k="Claimed so far" v={usd(Number(u?.stake?.claimed ?? 0n) / 1e6, 4)} />
+          <KV k="LP in wallet" v={amt(Number(wallet) / 1e8, 6)} />
+        </div>
+        <div className="mt-2 grid grid-cols-3 gap-2 pb-1">
+          <button onClick={() => setSheet("stake")} className="btn btn-lime h-11 rounded-full text-[14px] font-semibold">Stake</button>
+          <button onClick={() => setSheet("unstake")} className="h-11 rounded-full bg-surface-3 text-[14px] font-semibold text-ink">Unstake</button>
+          <button onClick={() => setSheet("claim")} className="h-11 rounded-full bg-surface-3 text-[14px] font-semibold text-ink">Claim</button>
+        </div>
+        {wallet === 0n && staked === 0n && <p className="pb-1.5 text-[12px] text-dim">Need LP? <Link href={`/app/pools/${p.id}`} className="font-semibold text-lime">Add liquidity to the pool</Link>.</p>}
+      </section>
+      <section className="mx-3 mt-3">
+        <div className="flex items-center justify-between"><h2 className="text-[14px] font-semibold text-ink">Revenue distributed</h2>{fs && <a className="text-[12px] text-dim hover:text-ink" href={solscanAddrUrl(fs.farm)} target="_blank" rel="noreferrer">Farm account ↗</a>}</div>
+        {fs?.history.length ? (
+          <div className="mt-1">{fs.history.map((h) => (
+            <a key={h.sig} href={txUrl(h.sig)} target="_blank" rel="noreferrer" className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line py-2 text-[12.5px] last:border-0 hover:bg-surface-2/60">
+              <span className="truncate text-dim">{SOURCES[h.source] ?? "Revenue"}</span><span className="fig font-semibold text-up">+{usd(h.usdc, 4)}</span><span className="text-[11.5px] text-faint">{ago(h.ts)} ↗</span>
+            </a>
+          ))}</div>
+        ) : <p className="mt-1 text-[12.5px] text-dim">No revenue has been swept into this farm yet, so there is no reward rate.</p>}
+      </section>
+      <StakeSheet p={p} fc={fc} mode="stake" max={wallet} lpValue={lv} open={sheet === "stake"} onClose={() => setSheet(null)} onDone={done} />
+      <StakeSheet p={p} fc={fc} mode="unstake" max={staked} lpValue={lv} open={sheet === "unstake"} onClose={() => setSheet(null)} onDone={done} />
+      <ClaimSheet p={p} fc={fc} pending={pending} open={sheet === "claim"} onClose={() => setSheet(null)} onDone={done} />
+      <TxModal tx={v.tx} onClose={v.closeTx} />
+    </div>
+  );
+}

@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { Connection } from "@solana/web3.js";
 import { getSnapshot } from "@/lib/cache";
 import { runKeeper, adminFromEnv } from "@/lib/vault/keeper";
-import { DEPLOYMENT_ALL, RPC_URL } from "@/lib/vault/deployment";
+import { DEPLOYMENT, DEPLOYMENT_ALL, RPC_URL } from "@/lib/vault/deployment";
+import { runFarmKeeper } from "@/lib/farm/keeper";
+import { FARM_DEPLOYMENT } from "@/lib/farm/deployment";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -19,6 +21,9 @@ export async function GET(req: Request) {
   const mainnet = Object.fromEntries(snap.markets.map((m) => [m.x, m.multiplier]));
   const dry = new URL(req.url).searchParams.get("dry") === "1";
   const admin = dry ? null : adminFromEnv(process.env.COUPON_ADMIN_KEY);
-  const rows = await runKeeper(new Connection(process.env.KEEPER_RPC || RPC_URL, "confirmed"), DEPLOYMENT_ALL, mainnet, admin);
-  return NextResponse.json({ at: new Date().toISOString(), signer: admin ? admin.publicKey.toBase58() : null, rows }, { headers: { "Cache-Control": "no-store" } });
+  const conn = new Connection(process.env.KEEPER_RPC || RPC_URL, "confirmed");
+  const rows = await runKeeper(conn, DEPLOYMENT_ALL, mainnet, admin);
+  // farms: sweep measured perps revenue into staked farms, then harvest Earn vaults
+  const farms = FARM_DEPLOYMENT && DEPLOYMENT ? await runFarmKeeper(conn, DEPLOYMENT, FARM_DEPLOYMENT, admin).catch((e) => [{ step: "farms", skipped: String((e as Error)?.message ?? e).slice(0, 200) }]) : [];
+  return NextResponse.json({ at: new Date().toISOString(), signer: admin ? admin.publicKey.toBase58() : null, rows, farms }, { headers: { "Cache-Control": "no-store" } });
 }

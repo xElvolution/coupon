@@ -136,3 +136,30 @@ export function parseVaultLogs(logs: string[]): VaultEvent[] {
 }
 export const SOURCES: Record<number, string> = { 1: "Perps trading fees", 2: "Liquidation fees", 3: "Prediction fees", 4: "Floor premiums" };
 export const pk = (s: string) => new PublicKey(s);
+
+// ---------- Earn vault zap quotes (mirror coupon_earn) ----------
+const isqrt = (n: bigint) => { if (n < 2n) return n; let x = BigInt(Math.floor(Math.sqrt(Number(n)))); while (x * x > n) x--; while ((x + 1n) * (x + 1n) <= n) x++; return x; };
+/** optimal swap of `a` (reserve `r` on the input side) so the remainder adds at the pool ratio */
+export const zapSwap = (a: bigint, r: bigint) => (r > 0n ? (isqrt(r * (r * 3988009n + a * 3988000n)) - 1997n * r) / 1994n : 0n);
+/** LP minted by a one sided deposit: side 0 USDC, 1 the pool token */
+export function quoteZap(side: 0 | 1, a: bigint, r: Reserves) {
+  if (a <= 0n || r.token === 0n || r.usdc === 0n || r.supply === 0n) return null;
+  if (side === 0) {
+    const s = zapSwap(a, r.usdc);
+    const out = swapOutRaw(s, r.usdc, r.token);
+    const rt = r.token - out, ru = r.usdc + s;
+    const lp = out * r.supply / rt;
+    const usdcUsed = (out * ru + rt - 1n) / rt;
+    return { swap: s, lp: usdcUsed <= a - s ? lp : ((a - s) * r.supply) / ru };
+  }
+  const s = zapSwap(a, r.token);
+  const out = swapOutRaw(s, r.token, r.usdc);
+  const rt = r.token + s, ru = r.usdc - out;
+  const tok = a - s;
+  const need = (tok * ru + rt - 1n) / rt;
+  return { swap: s, lp: need <= out ? (tok * r.supply) / rt : (out * r.supply) / ru };
+}
+function swapOutRaw(amountIn: bigint, rIn: bigint, rOut: bigint) {
+  const inFee = amountIn * BigInt(10_000 - FEE_BPS);
+  return (inFee * rOut) / (rIn * 10_000n + inFee);
+}

@@ -1,0 +1,94 @@
+{
+  "cluster": "devnet",
+  "generatedAt": "2026-12-04T08:20:32.718Z",
+  "tester": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+  "program": "EPCXp2gEtwa6c28x19XgM2oV9k3T5pLsUiAzEaJUc3WN",
+  "note": "Constant product pools with a 0.30% fee that stays in the pool for LPs. Signed by a test wallet with the app's SDK builders (src/lib/vault/sdk.ts).",
+  "steps": [
+    {
+      "step": "faucet USDC",
+      "sig": "2BWskXf8eRRq2CSWCA5oDtFrnjPbd2uhtjPaibd3WPdLJo8hUL573Rji2v4UxCgUzrEgtG2FC6LGW4jwtos49GrZ",
+      "solscan": "https://solscan.io/tx/2BWskXf8eRRq2CSWCA5oDtFrnjPbd2uhtjPaibd3WPdLJo8hUL573Rji2v4UxCgUzrEgtG2FC6LGW4jwtos49GrZ?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:drip mint=AsGSH7q37BC9Zd8P7iUxtka64dv9LimCJVysSeTZE7av user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 amount=1000000000"
+      ]
+    },
+    {
+      "step": "faucet AAPLx",
+      "sig": "5LaTC6sUX1NfBsiX1FmPeqq2mJdzVqLhQGRbYwoi3di9PdGpKPa3YX51yyikBp2mWAXTaHXFdD7ZcoDCZEUYEvx9",
+      "solscan": "https://solscan.io/tx/5LaTC6sUX1NfBsiX1FmPeqq2mJdzVqLhQGRbYwoi3di9PdGpKPa3YX51yyikBp2mWAXTaHXFdD7ZcoDCZEUYEvx9?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:drip mint=5Xq2CBi8P2WKuVKPDjw9jmb12qh2N1SMkF3Bkptpf6Xd user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 amount=10000000000"
+      ]
+    },
+    {
+      "step": "split 2 AAPLx into 2 shares + 2 coupons",
+      "sig": "4zG3y8BGWjh4x27n8QC4Qz93jKtAeJdK3zdvQJ75q5TpP1sVsLoydaWoNL2cp7fpnW1aC5yQcnJhKmypjWNvvcUC",
+      "solscan": "https://solscan.io/tx/4zG3y8BGWjh4x27n8QC4Qz93jKtAeJdK3zdvQJ75q5TpP1sVsLoydaWoNL2cp7fpnW1aC5yQcnJhKmypjWNvvcUC?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:split x=5Xq2CBi8P2WKuVKPDjw9jmb12qh2N1SMkF3Bkptpf6Xd user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 in=200000000 p=200000000 d=200000000 m=1003269012539"
+      ]
+    },
+    {
+      "step": "add liquidity AAPLx-p: 1 AAPL share + 339.650735 USDC",
+      "sig": "3BvBo4gskfu8FvVXt5YrmtBQNDpmHLSJ6G8RS8UMcTdY4adhRHB5HWiRuuG1jPpgn2mLPfzBERtNypQMxP7akGdx",
+      "solscan": "https://solscan.io/tx/3BvBo4gskfu8FvVXt5YrmtBQNDpmHLSJ6G8RS8UMcTdY4adhRHB5HWiRuuG1jPpgn2mLPfzBERtNypQMxP7akGdx?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:add_liquidity d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 d_in=100000000 usdc_in=339650735 lp=184296157"
+      ],
+      "at": "2026-12-04T08:20:20.000Z",
+      "pool": "AAPL share / USDC",
+      "reservesBefore": {
+        "token": "100000000000",
+        "usdc": "339650735000",
+        "lpSupply": "184296157040"
+      }
+    },
+    {
+      "step": "remove 50% liquidity AAPLx-p: 0.92148078 LP",
+      "sig": "UbGPrrUm1DXYz5ZZ4UuwCgsmL379mBEYfk5qr2wmNYiw6aHBPWVKjQrAojcWrBC4gnrxNUmxYMNL8kHaar8PDh3",
+      "solscan": "https://solscan.io/tx/UbGPrrUm1DXYz5ZZ4UuwCgsmL379mBEYfk5qr2wmNYiw6aHBPWVKjQrAojcWrBC4gnrxNUmxYMNL8kHaar8PDh3?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:remove_liquidity d=3GooHpXk4voe5GrkcVk69uHtSEJfPojZYKE2J7aCyAym user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 lp=92148078 d_out=49999999 usdc_out=169825366"
+      ],
+      "at": "2026-12-04T08:20:23.000Z",
+      "pool": "AAPL share / USDC"
+    },
+    {
+      "step": "add liquidity AAPLx-d: 1 AAPL coupon + 0.812766 USDC",
+      "sig": "3fKa39ELihYkFvpKJ17rERL4HPbCjfvkXCLukvzx7RoLvFiXVBTVU1KPhUQ7JN9zBctoSqyGes5MdehazWDXd3TW",
+      "solscan": "https://solscan.io/tx/3fKa39ELihYkFvpKJ17rERL4HPbCjfvkXCLukvzx7RoLvFiXVBTVU1KPhUQ7JN9zBctoSqyGes5MdehazWDXd3TW?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:claim x=5Xq2CBi8P2WKuVKPDjw9jmb12qh2N1SMkF3Bkptpf6Xd user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 raw=0 m=1003269012539",
+        "event:transfer d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm from=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 to=4ewJ14rdZD191aoNf8czXBb83drwNsHYSxV6WXXgGiJ5 amount=100000000 m=1003269012539",
+        "event:add_liquidity d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 d_in=100000000 usdc_in=812766 lp=9015149"
+      ],
+      "at": "2026-12-04T08:20:26.000Z",
+      "pool": "AAPL coupon / USDC",
+      "reservesBefore": {
+        "token": "394022452325",
+        "usdc": "3202480000",
+        "lpSupply": "35521711670"
+      }
+    },
+    {
+      "step": "remove 50% liquidity AAPLx-d: 0.04507574 LP",
+      "sig": "3AyYTKXnmgxw1dArFLNghKQ9edy6FeS5Vzc7SkyfgB5ZDUArrtBSkTMfwzSVpYt43o7daKoDjCXMKfRmeY1S4m7u",
+      "solscan": "https://solscan.io/tx/3AyYTKXnmgxw1dArFLNghKQ9edy6FeS5Vzc7SkyfgB5ZDUArrtBSkTMfwzSVpYt43o7daKoDjCXMKfRmeY1S4m7u?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:claim x=5Xq2CBi8P2WKuVKPDjw9jmb12qh2N1SMkF3Bkptpf6Xd user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 raw=0 m=1003269012539",
+        "event:transfer d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm from=4ewJ14rdZD191aoNf8czXBb83drwNsHYSxV6WXXgGiJ5 to=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 amount=49999993 m=1003269012539",
+        "event:remove_liquidity d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 lp=4507574 d_out=49999993 usdc_out=406382"
+      ],
+      "at": "2026-12-04T08:20:30.000Z",
+      "pool": "AAPL coupon / USDC"
+    }
+  ]
+}
