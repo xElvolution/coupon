@@ -6,12 +6,13 @@ import { motion } from "framer-motion";
 import { Logo as TokenLogo } from "@/components/perps/parts";
 import { HeroCard } from "@/components/ui/HeroCard";
 import { usePredictMarkets, type MarketLive } from "@/components/predict/usePredictMarkets";
-import { cents, statusOf } from "@/components/predict/format";
+import { cents, phaseFor, statusOf } from "@/components/predict/format";
 import { useTrader } from "@/components/predict/TraderProvider";
 import { usd } from "@/lib/format";
 
 type Cat = "All" | "Dividends" | "Price" | "Awaiting" | "Resolved";
 const CATS: Cat[] = ["All", "Dividends", "Price", "Awaiting", "Resolved"];
+const CAT_LABEL: Record<Cat, string> = { All: "All", Dividends: "Dividends", Price: "Price", Awaiting: "Resolving", Resolved: "Settled" };
 type SortKey = "volume" | "liquidity" | "ending" | "newest";
 
 export default function PredictionsPage() {
@@ -106,7 +107,7 @@ export default function PredictionsPage() {
             return (
               <motion.button key={c} type="button" aria-pressed={active} whileTap={{ scale: 0.95 }} onClick={() => setCat(c)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${active ? "text-bg" : "bg-surface-3 text-dim"}`}>
                 {active && <motion.span layoutId="pred-cat-pill" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 450, damping: 32 }} />}
-                <span className="relative">{c}</span>
+                <span className="relative">{CAT_LABEL[c]}</span>
               </motion.button>
             );
           })}
@@ -138,7 +139,7 @@ export default function PredictionsPage() {
 
       <div className="grid grid-cols-2 items-stretch gap-2.5 md:grid-cols-3 xl:grid-cols-4">
         {list.map((m, idx) => (
-          <Card key={m.spec.market} m={m} idx={idx} onOpen={() => router.push(`/app/predictions/${m.spec.market}`)} holding={(trader.tokens[m.yesMint] ?? 0) + (trader.tokens[m.noMint] ?? 0)} />
+          <Card key={m.spec.market} m={m} idx={idx} me={trader.owner?.toBase58()} onOpen={() => router.push(`/app/predictions/${m.spec.market}`)} holding={(trader.tokens[m.yesMint] ?? 0) + (trader.tokens[m.noMint] ?? 0)} />
         ))}
       </div>
     </div>
@@ -147,10 +148,10 @@ export default function PredictionsPage() {
 
 
 /** Compact two-up market card: logo, ticker, end date, the question, Yes odds and prices. Tap opens the market. */
-function Card({ m, idx, onOpen, holding }: { m: MarketLive; idx: number; onOpen: () => void; holding: number }) {
-  const st = statusOf(m);
+function Card({ m, idx, onOpen, holding, me }: { m: MarketLive; idx: number; onOpen: () => void; holding: number; me?: string }) {
+  const ph = phaseFor(m, me);
   const yes = Math.max(0, Math.min(1, m.price));
-  const when = st === "live" ? `ends ${new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : st === "awaiting" ? "settling" : `settled ${m.winner?.toUpperCase() ?? ""}`;
+  const when = ph.phase === "live" ? `ends ${new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : ph.label.toLowerCase();
   return (
     <motion.button type="button" onClick={onOpen} aria-label={m.spec.question}
       initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(idx * 0.03, 0.3), duration: 0.25 }} whileTap={{ scale: 0.97 }}
@@ -158,7 +159,7 @@ function Card({ m, idx, onOpen, holding }: { m: MarketLive; idx: number; onOpen:
       <div className="flex min-w-0 items-center gap-2">
         <TokenLogo symbol={m.spec.symbol} size={26} />
         <span className="pm-t min-w-0 truncate text-[13.5px] font-semibold">{m.spec.symbol.replace(/x$/, "")}</span>
-        <span className="pm-s ml-auto shrink-0 text-[11px]">{when}</span>
+        <span data-phase={ph.phase} title={ph.detail} className={`ml-auto shrink-0 text-[11px] ${ph.phase === "closing" || ph.phase === "resolving" ? "font-semibold text-ink" : ph.phase === "delayed" ? "font-semibold text-down" : ph.phase === "settled" || ph.phase === "claimed" ? "font-semibold text-up" : "pm-s"}`}>{when}</span>
       </div>
       <div className="pm-s mt-2.5 line-clamp-2 min-h-[34px] text-[12.5px] leading-snug">{m.spec.question}</div>
       <div className="mt-auto pt-3">

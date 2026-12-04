@@ -223,7 +223,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <Brand />
           <nav className="glass absolute left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-bg" : "text-dim hover:text-ink"}`}>
+              <Link key={n.href} href={n.href} className={`relative rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${active(n) ? "text-[#161615]" : "text-dim hover:text-ink"}`}>
                 {active(n) && <motion.span layoutId="nav-cap" className="absolute inset-0 rounded-full bg-lime shadow-[0_8px_24px_-8px_rgba(200,245,96,0.7)]" transition={{ type: "spring", stiffness: 480, damping: 38 }} />}
                 <span className="relative">{t(n.label)}</span>
               </Link>

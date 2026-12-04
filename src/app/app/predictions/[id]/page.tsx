@@ -15,7 +15,8 @@ import { ReceiptTick } from "@/components/ui/ReceiptTick";
 import { STOCK_THEMES } from "@/components/app/MarketArtwork";
 import { usePredictMarkets, type MarketLive } from "@/components/predict/usePredictMarkets";
 import { useTrader } from "@/components/predict/TraderProvider";
-import { cents, endLabel, endsIn, pctStr, probPath, statusOf } from "@/components/predict/format";
+import { cents, endLabel, endsIn, pctStr, phaseFor, probPath, statusOf } from "@/components/predict/format";
+import { SettlePanel } from "@/components/predict/SettlePanel";
 import { quoteSwap, minOutput, marketState } from "@/lib/predict/helpers";
 import { solscanTx, solscanAddr } from "@/lib/predict/config";
 import { useMarkets } from "@/components/useMarkets";
@@ -62,6 +63,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
   const live = snap.get(m.spec.symbol);
   const theme = STOCK_THEMES[m.spec.symbol] ?? STOCK_THEMES.SPYx;
   const st = statusOf(m);
+  const ph = phaseFor(m, t.owner?.toBase58());
   const [side, setSide] = useState<Side>(initialSide);
   const [action, setAction] = useState<Action>("Buy");
   const [amount, setAmount] = useState("10");
@@ -157,7 +159,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
   const ticket = (inSheet: boolean) => (
     <div className="space-y-3">
       {st !== "live" ? (
-        <SettlePanel m={m} yesBal={yesBal} noBal={noBal} busy={busy} onClaim={() => run("Claim", () => t.client!.send.claimWinnings(pda), (sig) => ({ title: "Claimed winnings", lines: [["Shares", `${(m.winner === "yes" ? yesBal : noBal).toFixed(2)} ${m.winner?.toUpperCase()}`], ["Paid", `${(m.winner === "yes" ? yesBal : noBal).toFixed(2)} USDC`]], sig }))} />
+        <SettlePanel m={m} me={t.owner?.toBase58()} yesBal={yesBal} noBal={noBal} busy={busy} onClaim={() => run("Claim", () => t.client!.send.claimWinnings(pda), (sig) => ({ title: "Claimed winnings", lines: [["Shares", `${(m.winner === "yes" ? yesBal : noBal).toFixed(2)} ${m.winner?.toUpperCase()}`], ["Paid", `${(m.winner === "yes" ? yesBal : noBal).toFixed(2)} USDC`]], sig }))} />
       ) : (
         <>
           <div className="flex items-center justify-between">
@@ -173,8 +175,8 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
               const p = s === "YES" ? price : 1 - price;
               const on = side === s;
               return (
-                <button key={s} type="button" onClick={() => setSide(s)} className={`flex items-center justify-between rounded-[18px] px-4 py-3 text-left transition-all ${on ? (s === "YES" ? "bg-up text-white" : "bg-down text-white") : "bg-surface-3 text-ink"}`}>
-                  <span><span className="block text-[14px] font-semibold">{action} {s}</span><span className={`text-[10px] ${on ? "opacity-80" : "text-dim"}`}>{(s === "YES" ? yesBal : noBal) > 0 ? `${(s === "YES" ? yesBal : noBal).toFixed(2)} held` : "Pays 1 USDC"}</span></span>
+                <button key={s} type="button" onClick={() => setSide(s)} className={`flex items-center justify-between rounded-[18px] px-4 py-3 text-left transition-all ${on ? (s === "YES" ? "bg-up text-bg" : "bg-down text-white") : "bg-surface-3 text-ink"}`}>
+                  <span><span className="block text-[14px] font-semibold">{action} {s}</span><span className={`text-[10px] ${on ? "opacity-95" : "text-dim"}`}>{(s === "YES" ? yesBal : noBal) > 0 ? `${(s === "YES" ? yesBal : noBal).toFixed(2)} held` : "Pays 1 USDC"}</span></span>
                   <span className="num text-[18px] font-semibold">{cents(p)}</span>
                 </button>
               );
@@ -240,7 +242,7 @@ function MarketView({ m, initialSide, reload }: { m: MarketLive; initialSide: Si
               <span className="num text-sm font-bold text-ink sm:text-base">{m.spec.symbol}</span>
               <span className="hidden truncate text-xs text-dim sm:inline">· {m.spec.kind === "price" ? "Price market · Pyth" : "Dividend market · Token-2022 multiplier"}</span>
             </div>
-            <div className="truncate text-[11px] text-dim">{st === "live" ? `Ends ${endLabel(m.endTs)} · ${endsIn(m.endTs)} left` : st === "awaiting" ? `Ended ${endLabel(m.endTs)} · settling` : `Settled ${m.winner?.toUpperCase()}`}</div>
+            <div className="truncate text-[11px] text-dim">{ph.phase === "live" ? `Ends ${endLabel(m.endTs)} · ${endsIn(m.endTs)} left` : ph.phase === "closing" ? `Closing soon · ${endsIn(m.endTs)} left` : ph.phase === "resolving" || ph.phase === "delayed" ? `Ended ${endLabel(m.endTs)} · ${ph.label}` : ph.label}</div>
           </div>
         </div>
         <a href={solscanAddr(m.spec.market)} target="_blank" rel="noreferrer" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface px-3 py-1.5 text-[12px] font-medium text-ink">
@@ -391,26 +393,6 @@ function Stat({ k, v }: { k: string; v: string }) {
     <div className="rounded-[16px] bg-surface-2 px-3 py-2.5">
       <div className="truncate text-[11.5px] text-dim">{k}</div>
       <div className="num mt-0.5 truncate text-[14px] font-semibold text-ink">{v}</div>
-    </div>
-  );
-}
-
-function SettlePanel({ m, yesBal, noBal, busy, onClaim }: { m: MarketLive; yesBal: number; noBal: number; busy: string | null; onClaim: () => void }) {
-  const win = m.winner === "yes" ? yesBal : m.winner === "no" ? noBal : 0;
-  const r = m.spec.resolution;
-  return (
-    <div className="space-y-3 text-xs">
-      <div className="display text-xl text-ink">{m.resolved ? `Settled ${m.winner?.toUpperCase()}` : "Trading closed"}</div>
-      {!m.resolved && <p className="text-dim">The market ended {endLabel(m.endTs)}. The Coupon Resolver settles it from {m.spec.kind === "price" ? "the first Pyth print at or after the end" : "the xStock multiplier on mainnet"}.</p>}
-      {r && (
-        <div className="space-y-1.5 rounded-xl border border-line bg-surface-2/40 p-3">
-          <QRow k="Source" v={r.source} />
-          <QRow k="Value" v={m.spec.kind === "price" ? usd(r.value) : r.value.toFixed(8)} />
-          <QRow k="Settle tx" v={<a className="text-lime underline" href={solscanTx(r.sig)} target="_blank" rel="noreferrer">{short(r.sig, 6, 6)}</a>} />
-        </div>
-      )}
-      {m.resolved && win > 0 && <button type="button" disabled={!!busy} onClick={onClaim} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02] disabled:opacity-60">{busy ? "Claiming…" : `Claim ${win.toFixed(2)} USDC`}</button>}
-      {m.resolved && win === 0 && <div className="text-dim">No winning shares in this wallet.</div>}
     </div>
   );
 }

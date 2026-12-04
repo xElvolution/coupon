@@ -3,21 +3,27 @@
 // Usage:
 //   bun scripts/predict-keeper.ts seed          create the market set in scripts/predict-markets.json
 //   bun scripts/predict-keeper.ts add <json>    create one market from a JSON spec
-//   bun scripts/predict-keeper.ts resolve       settle every ended market once
-//   bun scripts/predict-keeper.ts watch         settle in a loop (every 60 s)
-// Key: COUPON_RESOLVER_KEY env (JSON byte array), else .keys/resolver.json. Never printed.
+//   bun scripts/predict-keeper.ts tick          one keeper pass: resolve ended markets, reclaim seed liquidity,
+//                                               roll over the next price markets, watchdog alerts
+//   bun scripts/predict-keeper.ts resolve       same pass without the rollover
+//   bun scripts/predict-keeper.ts watch         tick in a loop (every TICK_S, 5 min)
+//   bun scripts/predict-keeper.ts dry           plan a tick without sending anything
+// Key: COUPON_RESOLVER_KEY env (JSON byte array), else COUPON_RESOLVER_KEY_FILE, else .keys/resolver.json. Never printed.
+// Logs: every line goes to stdout and, when KEEPER_LOG is set, is appended to that file. Alerts also go to KEEPER_ALERTS.
 import fs from "fs";
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import { AnchorProvider, Wallet } from "@anchor-lang/core";
 import { PmAmmClient } from "@pm-amm/sdk";
 import { PM_AMM } from "../src/lib/predict/config";
-import { pythSettlement, readMultiplier } from "../src/lib/predict/oracle";
+import { readMultiplier } from "../src/lib/predict/oracle";
+import { tick } from "../src/lib/predict/keeper";
+import { TICK_S } from "../src/lib/predict/settle";
 import { dividendQuestion, priceQuestion, rulesFor, type MarketSpec } from "../src/lib/predict/spec";
 import { MARKETS } from "../src/lib/markets";
 import { keypairSigner, sendPolling } from "../src/lib/predict/send";
 
 const REG = "src/lib/predict/registry.devnet.json";
-const raw = process.env.COUPON_RESOLVER_KEY ?? fs.readFileSync(".keys/resolver.json", "utf8");
+const raw = process.env.COUPON_RESOLVER_KEY ?? fs.readFileSync(process.env.COUPON_RESOLVER_KEY_FILE || ".keys/resolver.json", "utf8");
 const kp = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(raw)));
 if (!kp.publicKey.equals(PM_AMM.resolver)) throw new Error("resolver key does not match PM_AMM.resolver");
 const conn = new Connection(process.env.PREDICT_RPC || PM_AMM.rpc, "confirmed");
@@ -57,35 +63,21 @@ async function create(i: Input): Promise<MarketSpec> {
   return spec;
 }
 
-async function resolveAll() {
+function logLine(line: string) {
+  const l = `${new Date().toISOString()} ${line}`;
+  console.log(l);
+  if (process.env.KEEPER_LOG) fs.appendFileSync(process.env.KEEPER_LOG, l + "\n");
+  if (process.env.KEEPER_ALERTS && line.startsWith("ALERT")) fs.appendFileSync(process.env.KEEPER_ALERTS, l + "\n");
+}
+
+async function pass(opts: { dry?: boolean; noRollover?: boolean } = {}) {
   const reg = load();
-  const now = Math.floor(Date.now() / 1000);
-  for (const s of reg) {
-    if (s.resolution || s.endTs > now) continue;
-    const m = await client.fetchMarket(new PublicKey(s.market));
-    if (!m) continue;
-    let side: "yes" | "no" | null = null;
-    let value = 0, observedAt = 0, source = "", ref = "";
-    if (s.kind === "price") {
-      const p = await pythSettlement(s.feedId!, s.endTs).catch(() => null);
-      if (!p) { console.log("waiting for a Pyth print", s.marketId, s.question); continue; }
-      side = p.price > s.strike! ? "yes" : "no";
-      value = p.price; observedAt = p.publishTime; source = p.source; ref = p.ref;
-    } else {
-      const r = await readMultiplier(s.mint!, s.endTs);
-      side = r.effective > s.baseMultiplier! ? "yes" : "no";
-      value = r.effective; observedAt = r.slot; source = "xstock-multiplier"; ref = s.mint!;
-    }
-    let sig = "";
-    if (m.resolved) {
-      sig = "already-resolved";
-    } else {
-      sig = await client.send.resolveMarket(new PublicKey(s.market), side);
-    }
-    s.resolution = { side, sig, at: new Date().toISOString(), source, value, observedAt, ref };
-    save(reg);
-    console.log("resolved", s.marketId, s.question, side.toUpperCase(), value, sig);
-  }
+  const rep = await tick({ conn, signer: opts.dry ? null : kp, registry: reg, log: logLine, noRollover: opts.noRollover });
+  // keep the registry file in step when it is writable (box checkout); the chain stays the source of truth
+  if (!opts.dry && rep.resolved.length && process.env.KEEPER_WRITE_REGISTRY !== "0") save(reg);
+  logLine(`tick resolved=${rep.resolved.length} waiting=${rep.waiting.length} reclaimed=${rep.reclaimed.length} created=${rep.created.length} overdue=${rep.overdue.length} sol=${rep.balances.sol.toFixed(4)} musdc=${rep.balances.usdc.toFixed(2)}`);
+  if (process.env.KEEPER_REPORT) fs.writeFileSync(process.env.KEEPER_REPORT, JSON.stringify(rep, null, 2) + "\n");
+  return rep;
 }
 
 const cmd = process.argv[2];
@@ -98,13 +90,19 @@ if (cmd === "seed") {
   }
 } else if (cmd === "add") {
   await create(JSON.parse(process.argv[3]));
+} else if (cmd === "tick") {
+  console.log(JSON.stringify(await pass(), null, 2));
 } else if (cmd === "resolve") {
-  await resolveAll();
+  console.log(JSON.stringify(await pass({ noRollover: true }), null, 2));
+} else if (cmd === "dry") {
+  console.log(JSON.stringify(await pass({ dry: true }), null, 2));
 } else if (cmd === "watch") {
   for (;;) {
-    await resolveAll().catch((e) => console.error("resolve error", String(e).slice(0, 200)));
-    await new Promise((r) => setTimeout(r, 60_000));
+    await pass().catch((e) => logLine(`ALERT tick error ${String(e).slice(0, 200)}`));
+    // wake on the next TICK_S boundary so the UI ETA matches
+    const now = Date.now() / 1000;
+    await new Promise((r) => setTimeout(r, (TICK_S - (now % TICK_S) + 5) * 1000));
   }
 } else {
-  console.log("usage: seed | add <json> | resolve | watch");
+  console.log("usage: seed | add <json> | tick | resolve | dry | watch");
 }
