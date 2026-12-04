@@ -58,7 +58,7 @@ export function HoursChip({ kind, compact = false }: { kind: AssetKind; compact?
 }
 
 export function Spark({ data, w = 84, h = 28, up, fill = true }: { data: number[] | undefined; w?: number; h?: number; up?: boolean; fill?: boolean }) {
-  if (!data || data.length < 2) return <svg width={w} height={h} className="shrink-0"><line x1="0" x2={w} y1={h / 2} y2={h / 2} stroke="var(--color-line-2)" strokeDasharray="3 3" /></svg>;
+  if (!data || data.length < 2) return null;
   const min = Math.min(...data), max = Math.max(...data);
   const rng = max - min || 1;
   const pts = data.map((v, i) => [(i / (data.length - 1)) * w, h - 2 - ((v - min) / rng) * (h - 4)]);
@@ -146,7 +146,7 @@ export function useSparks() {
     load();
     // poll quickly while the server is still filling sparklines, then every 5 minutes
     let n = 0;
-    const fast = setInterval(() => { if (++n > 8) clearInterval(fast); load(); }, 15_000);
+    const fast = setInterval(() => { if (++n > 10) clearInterval(fast); load(); }, 4_000);
     const id = setInterval(load, 300_000);
     return () => { dead = true; clearInterval(id); clearInterval(fast); };
   }, []);

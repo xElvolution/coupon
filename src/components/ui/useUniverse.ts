@@ -62,7 +62,7 @@ export function useUniverse() {
       { symbol: "ETH", ticker: "ETH", name: "Ethereum", kind: "crypto", price: pyth.ETH?.price ?? sparks.ETH?.last ?? null, change24h: sparks.ETH?.change24h ?? null, spark: sparks.ETH?.closes, div: null, perpLive: false, priceSource: pyth.ETH ? "Pyth ETH/USD" : "GeckoTerminal WETH pool" },
       ...CRYPTO.filter((c) => cf.coins[c.symbol]).map((c) => ({
         symbol: c.symbol, ticker: c.symbol, name: c.name, kind: "crypto", price: cf.coins[c.symbol].price, change24h: cf.coins[c.symbol].change24h,
-        spark: undefined, div: null, perpLive: false, priceSource: "Jupiter",
+        spark: (sparks[c.symbol]?.closes?.length ?? 0) >= 2 ? sparks[c.symbol].closes : undefined, div: null, perpLive: false, priceSource: "Jupiter",
       })),
     ] as Asset[]).filter((a) => a.price != null);
     return { assets: [...stocks, ...crypto], loaded: !!data, perps };
