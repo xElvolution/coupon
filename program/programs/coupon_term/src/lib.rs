@@ -69,6 +69,16 @@ pub const P_INCOME_X: usize = 208; // u64 xStock income claimed into the pool, l
 pub const P_VOLUME: usize = 216; // u64 USDC volume, lifetime
 pub const P_TRADES: usize = 224; // u64
 
+/// set_terms limits: a keeper (or a stolen keeper key) cannot reprice a pool in one step.
+/// Between payouts `face` moves at most 5% per update and the payout date at most 30 days; once
+/// the next payout date has passed, `face` may drop by up to 60% (the paid dividend leaves the
+/// coupon) but never rise more than 5%. Updates are at least 6 hours apart, and `next_ts` never
+/// moves earlier, so a payout cannot be declared early to unlock the larger drop.
+pub const MAX_FACE_STEP_BPS: u64 = 500;
+pub const MAX_FACE_DROP_AFTER_PAYOUT_BPS: u64 = 6_000;
+pub const MAX_PAYOUT_SHIFT: i64 = 30 * 86_400;
+pub const TERMS_MIN_INTERVAL: i64 = 6 * 3_600;
+
 pub mod ix {
     pub const INIT_CONFIG: u8 = 0;
     pub const INIT_POOL: u8 = 1;
@@ -87,6 +97,8 @@ pub enum TermError {
     TermsExpired = 100,
     Curve = 101,
     BadTerms = 102,
+    TermsTooSoon = 103,
+    TermsStep = 104,
 }
 impl From<TermError> for ProgramError {
     fn from(e: TermError) -> Self {
@@ -171,7 +183,7 @@ fn init_config(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
     }
     let (k, b) = Pubkey::find_program_address(&[b"config"], pid);
     expect_key(config, &k)?;
-    if config.lamports() > 0 {
+    if !is_uninit(config) {
         return Err(E::AlreadyInitialized.into());
     }
     create_pda(admin, config, sys, pid, &[b"config", &[b]], CONFIG_LEN)?;
@@ -210,6 +222,35 @@ fn check_d(vmarket: &AccountInfo, dm: &AccountInfo) -> Result<coupon_vault::Mark
 fn infos<'a>(base: &[&AccountInfo<'a>], extra: &[AccountInfo<'a>]) -> Vec<AccountInfo<'a>> {
     base.iter().map(|a| (*a).clone()).chain(extra.iter().cloned()).collect()
 }
+/// The pool's reserves must be its own associated token accounts. Checking only owner and mint would
+/// let a caller pass any other account the pool PDA owns (or a fresh one created for it) as a reserve.
+fn check_reserves(pool: &Pubkey, pool_d: &AccountInfo, d: &Pubkey, pool_u: &AccountInfo, usdc: &Pubkey, pool_x: &AccountInfo, x: &Pubkey) -> ProgramResult {
+    expect_key(pool_d, &ata(pool, d))?;
+    expect_key(pool_u, &ata(pool, usdc))?;
+    expect_key(pool_x, &ata(pool, x))?;
+    Ok(())
+}
+/// Bounds on a terms update, see MAX_FACE_STEP_BPS.
+pub fn check_terms_step(old: &Terms, last_ts: i64, face: u64, payout_ts: i64, next_ts: i64, now: i64) -> Result<(), TermError> {
+    if now - last_ts < TERMS_MIN_INTERVAL {
+        return Err(TermError::TermsTooSoon);
+    }
+    if next_ts < old.next_ts {
+        return Err(TermError::TermsStep);
+    }
+    let (f, o) = (face as u128, old.face as u128);
+    if f * 10_000 > o * (10_000 + MAX_FACE_STEP_BPS as u128) {
+        return Err(TermError::TermsStep);
+    }
+    if now >= old.next_ts {
+        if f * 10_000 < o * (10_000 - MAX_FACE_DROP_AFTER_PAYOUT_BPS as u128) {
+            return Err(TermError::TermsStep);
+        }
+    } else if f * 10_000 < o * (10_000 - MAX_FACE_STEP_BPS as u128) || (payout_ts - old.payout_ts).abs() > MAX_PAYOUT_SHIFT {
+        return Err(TermError::TermsStep);
+    }
+    Ok(())
+}
 fn check_terms(face: u64, payout_ts: i64, next_ts: i64, now: i64, maturity: i64) -> ProgramResult {
     if face == 0 || payout_ts <= now || next_ts <= now || next_ts > payout_ts || payout_ts > maturity + 7 * 86_400 {
         return Err(TermError::BadTerms.into());
@@ -243,16 +284,14 @@ fn init_pool(pid: &Pubkey, a: &[AccountInfo], rest: &[u8]) -> ProgramResult {
     }
     let (pk, pb) = Pubkey::find_program_address(&[b"tpool", dm.key.as_ref()], pid);
     expect_key(pool, &pk)?;
-    if pool.lamports() > 0 {
+    if !is_uninit(pool) {
         return Err(E::AlreadyInitialized.into());
     }
     let lmi = read_mint(lp)?;
     if lmi.authority != Some(pk) || lmi.supply != 0 || lmi.decimals != X_DECIMALS {
         return Err(E::BadAccount.into());
     }
-    check_ta(pool_d, dm.key, pool.key)?;
-    check_ta(pool_u, usdc.key, pool.key)?;
-    check_ta(pool_x, x.key, pool.key)?;
+    check_reserves(pool.key, pool_d, dm.key, pool_u, usdc.key, pool_x, x.key)?;
     check_ta(alp, lp.key, admin.key)?;
     if check_ta(ad, dm.key, admin.key)? < d_amt || check_ta(au, usdc.key, admin.key)? < u_amt {
         return Err(E::Insufficient.into());
@@ -305,8 +344,10 @@ fn set_terms(pid: &Pubkey, a: &[AccountInfo], face: u64, payout_ts: i64, next_ts
         return Err(E::BadAccount.into());
     }
     let vm = coupon_vault::load_market(vmarket, &VAULT_ID)?;
-    check_terms(face, payout_ts, next_ts, now()?, vm.maturity)?;
+    let t = now()?;
+    check_terms(face, payout_ts, next_ts, t, vm.maturity)?;
     let old = read_terms(&d);
+    check_terms_step(&old, rd_i64(&d, P_TERMS_TS), face, payout_ts, next_ts, t)?;
     wr_u64(&mut d, P_FACE, face);
     wr_u64(&mut d, P_PAYOUT_TS, payout_ts as u64);
     wr_u64(&mut d, P_NEXT_TS, next_ts as u64);
@@ -357,6 +398,7 @@ fn trade<'a>(pid: &Pubkey, a: &[AccountInfo<'a>], tag: u8, amount: u64, arg2: u6
         return Err(E::Matured.into());
     }
     let extra = &a[16..];
+    check_reserves(pool.key, pool_d, dm.key, pool_u, usdc.key, pool_x, x.key)?;
     let rd = check_ta(pool_d, dm.key, pool.key)?;
     let ru = check_ta(pool_u, usdc.key, pool.key)?;
     let rx = check_ta(pool_x, x.key, pool.key)?;
@@ -482,6 +524,8 @@ fn claim_income(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
             return Err(E::BadAccount.into());
         }
     }
+    expect_key(pool_x, &ata(pool.key, x.key))?;
+    expect_key(pool_d, &ata(pool.key, dm.key))?;
     let before = check_ta(pool_x, x.key, pool.key)?;
     let claim = Instruction {
         program_id: VAULT_ID,

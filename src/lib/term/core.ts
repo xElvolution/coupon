@@ -47,6 +47,7 @@ export type TermPoolState = {
   face: number; // USDC per coupon
   payoutTs: number;
   nextTs: number;
+  termsTs: number; // last set_terms (or init): the program allows the next one 6 h later
   lnRate: number;
   scalarRoot: number;
   rd: number; // coupons in the pool

@@ -2,9 +2,13 @@
 //!
 //! A vault takes a single token (USDC or the pool's share token), zaps it into the pool (swaps the
 //! exact amount that balances the two sides, then adds liquidity), stakes the LP in the pool's
-//! farm, and books the depositor's vault shares. `harvest` (anyone can call it; the keeper does on
-//! the daily cron) claims the farm's USDC rewards, takes the configured performance fee (0 by
-//! default), zaps the rest back into LP and restakes it. Pool trading fees need no harvest: they
+//! farm, and books the depositor's vault shares. `harvest` (the admin or the vault's keeper, on the
+//! daily cron, with a `min_lp` the keeper computes off chain so it cannot be sandwiched) claims the
+//! farm's USDC rewards, takes the configured performance fee (0 by default; skipped if the fee
+//! account cannot receive), zaps exactly the harvested USDC back into LP and restakes it.
+//! Deposits are priced against NAV including rewards not yet compounded (farm pending plus
+//! claimed but idle USDC, valued in LP at the pool), so a deposit right before a harvest does not
+//! dilute holders; withdrawals pay their share of those rewards in USDC. Pool trading fees need no harvest: they
 //! stay inside the pool and raise what every LP token redeems for.
 //!
 //!   share price (in LP) = total_lp / total_shares   (rises only through harvests)
@@ -47,6 +51,7 @@ pub mod ix {
     pub const WITHDRAW: u8 = 3;
     pub const HARVEST: u8 = 4;
     pub const SET_FEE: u8 = 5;
+    pub const SET_KEEPER: u8 = 6;
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -66,9 +71,14 @@ pub struct Vault {
     pub fees_usdc: u64,
     pub created_ts: i64,
     pub deposits: u64,
+    /// may call harvest besides the admin
+    pub keeper: Pubkey,
+    /// rewards claimed into v_usdc and not yet compounded (part of NAV)
+    pub idle_usdc: u64,
 }
 // 0 tag | 8 lp | 40 mint | 72 pool | 104 farm | 136 fee_recipient | 168 fee_bps | 170 bump | 176 total_shares
 // 184 total_lp | 192 harvests | 200 last_harvest_ts | 208 harvested_usdc | 216 fees_usdc | 224 created_ts | 232 deposits
+// 240 keeper | 272 idle_usdc
 impl Vault {
     pub fn read(d: &[u8]) -> Result<Self, ProgramError> {
         if d.len() < VAULT_LEN || &d[..8] != TAG_VAULT {
@@ -90,6 +100,8 @@ impl Vault {
             fees_usdc: rd_u64(d, 216),
             created_ts: rd_i64(d, 224),
             deposits: rd_u64(d, 232),
+            keeper: rd_pk(d, 240),
+            idle_usdc: rd_u64(d, 272),
         })
     }
     pub fn write(&self, d: &mut [u8]) {
@@ -106,6 +118,15 @@ impl Vault {
         }
         d[200..208].copy_from_slice(&self.last_harvest_ts.to_le_bytes());
         d[224..232].copy_from_slice(&self.created_ts.to_le_bytes());
+        d[240..272].copy_from_slice(self.keeper.as_ref());
+        d[272..280].copy_from_slice(&self.idle_usdc.to_le_bytes());
+    }
+    /// shares for `lp` new LP against NAV = total_lp + `extra_lp` (rewards not yet compounded)
+    pub fn shares_for_nav(&self, lp: u64, extra_lp: u64) -> Result<u64, ProgramError> {
+        if self.total_shares == 0 || self.total_lp == 0 {
+            return Ok(lp);
+        }
+        to64(cd(cm(lp as u128, self.total_shares as u128)?, (self.total_lp as u128) + (extra_lp as u128))?)
     }
     /// shares minted for `lp` new LP tokens (first deposit: 1 share per LP unit)
     pub fn shares_for(&self, lp: u64) -> Result<u64, ProgramError> {
@@ -187,8 +208,9 @@ pub fn process(pid: &Pubkey, accounts: &[AccountInfo], data: &[u8]) -> ProgramRe
         ix::INIT_VAULT => init_vault(pid, accounts, rest.get(..2).map(|b| u16::from_le_bytes([b[0], b[1]])).ok_or(E::BadData)?),
         ix::DEPOSIT => deposit(pid, accounts, *rest.first().ok_or(E::BadData)?, arg_u64(&rest[1..], 0)?, arg_u64(&rest[1..], 1)?),
         ix::WITHDRAW => withdraw(pid, accounts, arg_u64(rest, 0)?, arg_u64(rest, 1)?, arg_u64(rest, 2)?),
-        ix::HARVEST => harvest(pid, accounts),
+        ix::HARVEST => harvest(pid, accounts, arg_u64(rest, 0).unwrap_or(0)),
         ix::SET_FEE => set_fee(pid, accounts, rest.get(..2).map(|b| u16::from_le_bytes([b[0], b[1]])).ok_or(E::BadData)?),
+        ix::SET_KEEPER => set_keeper(pid, accounts),
         _ => Err(E::BadData.into()),
     }
 }
@@ -246,6 +268,9 @@ fn init_vault(pid: &Pubkey, a: &[AccountInfo], fee_bps: u16) -> ProgramResult {
     }
     let (vk, vb) = Pubkey::find_program_address(&[b"vault", lp.key.as_ref()], pid);
     expect_key(vault, &vk)?;
+    expect_key(v_usdc, &ata(&vk, usdc.key))?;
+    expect_key(v_mint, &ata(&vk, mint.key))?;
+    expect_key(v_lp, &ata(&vk, lp.key))?;
     check_ta(v_usdc, usdc.key, &vk)?;
     check_ta(v_mint, mint.key, &vk)?;
     check_ta(v_lp, lp.key, &vk)?;
@@ -275,6 +300,21 @@ fn set_fee(pid: &Pubkey, a: &[AccountInfo], fee_bps: u16) -> ProgramResult {
     Ok(())
 }
 
+/// 6 set_keeper: [admin s, config, vault w, keeper]
+fn set_keeper(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
+    let [admin, config, vault, keeper, ..] = a else { return Err(ProgramError::NotEnoughAccountKeys) };
+    signer(admin)?;
+    let cfg = load_config(config, pid)?;
+    if admin.key != &cfg.admin {
+        return Err(E::Unauthorized.into());
+    }
+    let mut v = load_vault(vault, pid)?;
+    v.keeper = *keeper.key;
+    v.write(&mut vault.try_borrow_mut_data()?);
+    msg!("event:vault_keeper vault={} keeper={}", vault.key, keeper.key);
+    Ok(())
+}
+
 fn load_vault(a: &AccountInfo, pid: &Pubkey) -> Result<Vault, ProgramError> {
     if a.owner != pid {
         return Err(E::BadAccount.into());
@@ -301,6 +341,12 @@ impl<'a, 'b> Core<'a, 'b> {
         let v = load_vault(&a[0], pid)?;
         let c = Core { a };
         expect_key(c.usdc_mint(), &rd_pk(&a[1].try_borrow_data()?, 0))?;
+        // the vault's and the pool's token accounts are their associated token accounts
+        expect_key(c.v_usdc(), &ata(a[0].key, c.usdc_mint().key))?;
+        expect_key(c.v_mint(), &ata(a[0].key, &v.mint))?;
+        expect_key(c.v_lp(), &ata(a[0].key, &v.lp_mint))?;
+        expect_key(&a[10], &ata(&v.pool, &v.mint))?;
+        expect_key(&a[11], &ata(&v.pool, c.usdc_mint().key))?;
         check_ta(c.v_usdc(), c.usdc_mint().key, a[0].key)?;
         check_ta(c.v_mint(), &v.mint, a[0].key)?;
         check_ta(c.v_lp(), &v.lp_mint, a[0].key)?;
@@ -369,9 +415,28 @@ impl<'a, 'b> Core<'a, 'b> {
     fn reserves(&self) -> (u64, u64) {
         (bal(self.pool_mint()), bal(self.pool_usdc()))
     }
+    /// farm rewards earned by the vault's stake so far (streamed up to now)
+    fn pending(&self) -> Result<u64, ProgramError> {
+        let f = coupon_farm::Farm::read(&self.farm().try_borrow_data()?)?;
+        let s = match self.stake().owner == &FARM_ID { true => coupon_farm::Stake::read(&self.stake().try_borrow_data()?)?, false => return Ok(0) };
+        Ok(coupon_farm::pending_of(&s, &f, now()?))
+    }
+    /// LP worth `usdc` at the pool (a zap puts half on each side), rounded down
+    fn usdc_in_lp(&self, usdc: u64) -> Result<u64, ProgramError> {
+        let (_, ru) = self.reserves();
+        let supply = read_mint(self.lp())?.supply;
+        if ru == 0 || usdc == 0 {
+            return Ok(0);
+        }
+        to64(cd(cm(usdc as u128, supply as u128)?, 2 * ru as u128)?)
+    }
     /// Turns the vault's idle USDC (`usdc`) and share tokens (`tok`) into LP: swap to balance, add.
     /// Returns the LP minted. Leftover rounding dust stays idle for the next harvest.
-    fn zap(&self, v: &Vault, usdc: u64, tok: u64) -> Result<u64, ProgramError> {
+    /// Only `usdc` and `tok` are zapped: balances already in the vault (another holder's dust or a
+    /// donation) are excluded. Returns (LP minted, USDC of `usdc` left over).
+    fn zap(&self, v: &Vault, usdc: u64, tok: u64) -> Result<(u64, u64), ProgramError> {
+        let base_u = bal(self.v_usdc()).saturating_sub(usdc);
+        let base_t = bal(self.v_mint()).saturating_sub(tok);
         let (rp, ru) = self.reserves();
         if rp == 0 || ru == 0 {
             return Err(E::EmptyPool.into());
@@ -391,7 +456,7 @@ impl<'a, 'b> Core<'a, 'b> {
             }
         }
         let (rp, ru) = self.reserves();
-        let (ub, tb) = (bal(self.v_usdc()), bal(self.v_mint()));
+        let (ub, tb) = (bal(self.v_usdc()).saturating_sub(base_u), bal(self.v_mint()).saturating_sub(base_t));
         // share amount the USDC on hand can pair with (usdc_in rounds up in the pool's favour)
         let mut t_add = tb.min(to64(cd(cm(ub as u128, rp as u128)?, ru as u128)?)?);
         while t_add > 0 && to64(cd(cm(t_add as u128, ru as u128)? + rp as u128 - 1, rp as u128)?)? > ub {
@@ -402,7 +467,7 @@ impl<'a, 'b> Core<'a, 'b> {
         }
         let before = bal(self.v_lp());
         self.market(v, 4, t_add, ub, 1)?; // add_liquidity(token_in, usdc_max, min_lp)
-        Ok(bal(self.v_lp()) - before)
+        Ok((bal(self.v_lp()) - before, bal(self.v_usdc()).saturating_sub(base_u)))
     }
 }
 
@@ -420,19 +485,21 @@ fn deposit(pid: &Pubkey, a: &[AccountInfo], side: u8, amount: u64, min_lp: u64) 
         return Err(E::Insufficient.into());
     }
     // idle dust already in the vault belongs to every holder: zap only what this user brought
+    // NAV includes rewards not compounded yet, valued before this deposit moves the pool
+    let extra_lp = c.usdc_in_lp(c.pending()?.saturating_add(v.idle_usdc))?;
     solana_program::program::invoke(&ix_transfer(src.key, mint.key, dst.key, user.key, amount, dec), &[src.clone(), mint.clone(), dst.clone(), user.clone()])?;
-    let lp = c.zap(&v, if side == 0 { amount } else { 0 }, if side == 1 { amount } else { 0 })?;
+    let (lp, _) = c.zap(&v, if side == 0 { amount } else { 0 }, if side == 1 { amount } else { 0 })?;
     if lp < min_lp || lp == 0 {
         return Err(E::Slippage.into());
     }
     c.farm_cpi(&v, coupon_farm::ix::STAKE, lp, user)?;
-    let shares = v.shares_for(lp)?;
+    let shares = v.shares_for_nav(lp, extra_lp)?;
     if shares == 0 {
         return Err(E::ZeroAmount.into());
     }
     let (pk, pb) = Pubkey::find_program_address(&[b"pos", c.vault().key.as_ref(), user.key.as_ref()], pid);
     expect_key(pos, &pk)?;
-    if pos.lamports() == 0 {
+    if is_uninit(pos) {
         create_pda(user, pos, &rest[20], pid, &[b"pos", c.vault().key.as_ref(), user.key.as_ref(), &[pb]], POS_LEN)?;
         Position { vault: *c.vault().key, owner: *user.key, bump: pb, ..Default::default() }.write(&mut pos.try_borrow_mut_data()?);
     } else if pos.owner != pid {
@@ -478,10 +545,18 @@ fn withdraw(pid: &Pubkey, a: &[AccountInfo], shares: u64, min_t: u64, min_u: u64
     if lp == 0 {
         return Err(E::ZeroAmount.into());
     }
+    // the shares' part of rewards not compounded yet: claim the farm into idle and pay pro rata
+    if c.pending()? > 0 {
+        let u0 = bal(c.v_usdc());
+        c.farm_cpi(&v, coupon_farm::ix::CLAIM, 0, user)?;
+        v.idle_usdc = v.idle_usdc.checked_add(bal(c.v_usdc()) - u0).ok_or(E::Math)?;
+    }
+    let reward = to64(cd(cm(v.idle_usdc as u128, shares as u128)?, v.total_shares as u128)?)?;
+    v.idle_usdc -= reward;
     c.farm_cpi(&v, coupon_farm::ix::UNSTAKE, lp, user)?;
     let (u0, t0) = (bal(c.v_usdc()), bal(c.v_mint()));
     c.market(&v, 5, lp, min_t, min_u)?; // remove_liquidity(lp, min_token, min_usdc)
-    let (du, dt) = (bal(c.v_usdc()) - u0, bal(c.v_mint()) - t0);
+    let (du, dt) = (bal(c.v_usdc()) - u0 + reward, bal(c.v_mint()) - t0);
     let seeds: &[&[u8]] = &[b"vault", v.lp_mint.as_ref(), &[v.bump]];
     invoke_signed(&ix_transfer(c.v_usdc().key, c.usdc_mint().key, user_usdc.key, c.vault().key, du, USDC_DECIMALS), &[c.v_usdc().clone(), c.usdc_mint().clone(), user_usdc.clone(), c.vault().clone()], &[seeds])?;
     invoke_signed(&ix_transfer(c.v_mint().key, c.mint().key, user_tok.key, c.vault().key, dt, X_DECIMALS), &[c.v_mint().clone(), c.mint().clone(), user_tok.clone(), c.vault().clone()], &[seeds])?;
@@ -491,43 +566,60 @@ fn withdraw(pid: &Pubkey, a: &[AccountInfo], shares: u64, min_t: u64, min_u: u64
     v.total_lp -= lp;
     v.write(&mut c.vault().try_borrow_mut_data()?);
     p.write(&mut pos.try_borrow_mut_data()?);
-    msg!("event:vault_withdraw vault={} user={} shares={} lp={} token_out={} usdc_out={} total_lp={} total_shares={}", c.vault().key, user.key, shares, lp, dt, du, v.total_lp, v.total_shares);
+    msg!("event:vault_withdraw vault={} user={} shares={} lp={} token_out={} usdc_out={} reward={} total_lp={} total_shares={}", c.vault().key, user.key, shares, lp, dt, du, reward, v.total_lp, v.total_shares);
     Ok(())
 }
 
-/// 4 harvest: [caller s w, fee_usdc w (fee recipient's USDC account), ..core]
-/// Claims the farm's USDC, takes the performance fee, zaps the rest into LP and restakes it.
-fn harvest(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
-    let [caller, fee_usdc, rest @ ..] = a else { return Err(ProgramError::NotEnoughAccountKeys) };
+/// 4 harvest(min_lp): [caller s w, config, fee_usdc w (fee recipient's USDC account), ..core]
+/// Admin or the vault's keeper only, with `min_lp` from the keeper's off chain quote: a public
+/// harvest that zaps with no minimum can be sandwiched. Claims the farm's USDC, takes the
+/// performance fee (skipped when the fee account cannot receive, so a closed or frozen account never
+/// blocks compounding), zaps exactly the harvested USDC (plus rewards already idle) into LP and
+/// restakes it.
+fn harvest(pid: &Pubkey, a: &[AccountInfo], min_lp: u64) -> ProgramResult {
+    let [caller, config, fee_usdc, rest @ ..] = a else { return Err(ProgramError::NotEnoughAccountKeys) };
     signer(caller)?;
+    let cfg = load_config(config, pid)?;
     let (c, mut v) = Core::new(pid, rest)?;
+    if caller.key != &cfg.admin && (v.keeper == Pubkey::default() || caller.key != &v.keeper) {
+        return Err(E::Unauthorized.into());
+    }
     if v.total_shares == 0 {
         return Err(E::ZeroAmount.into());
     }
-    let pending = {
-        let f = coupon_farm::Farm::read(&c.farm().try_borrow_data()?)?;
-        let s = coupon_farm::Stake::read(&c.stake().try_borrow_data()?)?;
-        coupon_farm::pending_of(&s, &f)
-    };
-    if pending == 0 {
+    let pending = c.pending()?;
+    if pending == 0 && v.idle_usdc < MIN_ZAP {
         return Err(E::ZeroAmount.into()); // no farm rewards since the last harvest
     }
-    let u0 = bal(c.v_usdc());
-    c.farm_cpi(&v, coupon_farm::ix::CLAIM, 0, caller)?;
-    let claimed = bal(c.v_usdc()) - u0;
-    let fee = to64(cd(cm(claimed as u128, v.fee_bps as u128)?, 10_000)?)?;
+    let mut claimed = 0;
+    if pending > 0 {
+        let u0 = bal(c.v_usdc());
+        c.farm_cpi(&v, coupon_farm::ix::CLAIM, 0, caller)?;
+        claimed = bal(c.v_usdc()) - u0;
+    }
+    let mut fee = to64(cd(cm(claimed as u128, v.fee_bps as u128)?, 10_000)?)?;
     if fee > 0 {
-        check_ta(fee_usdc, c.usdc_mint().key, &v.fee_recipient)?;
-        let seeds: &[&[u8]] = &[b"vault", v.lp_mint.as_ref(), &[v.bump]];
-        invoke_signed(&ix_transfer(c.v_usdc().key, c.usdc_mint().key, fee_usdc.key, c.vault().key, fee, USDC_DECIMALS), &[c.v_usdc().clone(), c.usdc_mint().clone(), fee_usdc.clone(), c.vault().clone()], &[seeds])?;
+        if can_receive(fee_usdc, c.usdc_mint().key, &v.fee_recipient) {
+            let seeds: &[&[u8]] = &[b"vault", v.lp_mint.as_ref(), &[v.bump]];
+            invoke_signed(&ix_transfer(c.v_usdc().key, c.usdc_mint().key, fee_usdc.key, c.vault().key, fee, USDC_DECIMALS), &[c.v_usdc().clone(), c.usdc_mint().clone(), fee_usdc.clone(), c.vault().clone()], &[seeds])?;
+        } else {
+            msg!("fee skipped: recipient account cannot receive");
+            fee = 0;
+        }
     }
-    let idle_u = bal(c.v_usdc());
-    let idle_t = bal(c.v_mint());
-    if idle_u < MIN_ZAP && idle_t == 0 {
-        return Err(E::ZeroAmount.into()); // nothing to compound yet
+    let usdc = (claimed - fee).checked_add(v.idle_usdc).ok_or(E::Math)?;
+    if usdc < MIN_ZAP {
+        v.idle_usdc = usdc; // too little to compound yet, stays in NAV
+        v.write(&mut c.vault().try_borrow_mut_data()?);
+        msg!("event:vault_harvest vault={} caller={} usdc={} fee={} lp=0 idle={}", c.vault().key, caller.key, claimed, fee, usdc);
+        return Ok(());
     }
-    let lp = c.zap(&v, idle_u, idle_t)?;
+    let (lp, left) = c.zap(&v, usdc, 0)?;
+    if lp < min_lp || lp == 0 {
+        return Err(E::Slippage.into());
+    }
     c.farm_cpi(&v, coupon_farm::ix::STAKE, lp, caller)?;
+    v.idle_usdc = left;
     v.total_lp = v.total_lp.checked_add(lp).ok_or(E::Math)?;
     v.harvests += 1;
     v.last_harvest_ts = now()?;
@@ -543,7 +635,7 @@ mod tests {
     use super::*;
     #[test]
     fn layout_roundtrip() {
-        let v = Vault { lp_mint: Pubkey::new_unique(), mint: Pubkey::new_unique(), pool: Pubkey::new_unique(), farm: Pubkey::new_unique(), fee_recipient: Pubkey::new_unique(), fee_bps: 150, bump: 9, total_shares: 1, total_lp: 2, harvests: 3, last_harvest_ts: 4, harvested_usdc: 5, fees_usdc: 6, created_ts: 7, deposits: 8 };
+        let v = Vault { lp_mint: Pubkey::new_unique(), mint: Pubkey::new_unique(), pool: Pubkey::new_unique(), farm: Pubkey::new_unique(), fee_recipient: Pubkey::new_unique(), fee_bps: 150, bump: 9, total_shares: 1, total_lp: 2, harvests: 3, last_harvest_ts: 4, harvested_usdc: 5, fees_usdc: 6, created_ts: 7, deposits: 8, keeper: Pubkey::new_unique(), idle_usdc: 12 };
         let mut d = vec![0u8; VAULT_LEN];
         v.write(&mut d);
         assert_eq!(Vault::read(&d).unwrap(), v);

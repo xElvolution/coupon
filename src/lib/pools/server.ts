@@ -119,7 +119,7 @@ export async function loadPoolsData(): Promise<PoolsData> {
           if (days >= 1 && last.sp > first.sp) apy = Math.pow(last.sp / first.sp, 365 / days) - 1;
         }
         vaults.push({
-          id: p.id, vault: k.vault.toBase58(), totalLp, totalShares, tvl: totalLp * lv + (vs ? Number(pendingOf(vs, farm)) / 1e6 : 0), sharePrice: sp, feeBps: v.feeBps,
+          id: p.id, vault: k.vault.toBase58(), totalLp, totalShares, tvl: totalLp * lv + (vs ? Number(pendingOf(vs, farm)) / 1e6 : 0) + Number(v.idleUsdc) / 1e6, sharePrice: sp, feeBps: v.feeBps,
           harvests: v.harvests, harvestedUsdc: Number(v.harvestedUsdc) / 1e6, points, apy, createdTs: v.createdTs,
         });
       }

@@ -3,7 +3,8 @@
 //! LP mint, USDC mint, vault market) copied from devnet into the test bank.
 use base64::Engine;
 use litesvm::LiteSVM;
-use litesvm_token::CreateAccount;
+use litesvm_token::{CreateAccount, CreateAssociatedTokenAccount};
+use solana_clock::Clock;
 use solana_account::Account;
 use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
@@ -19,6 +20,7 @@ const FARM_ID: &str = "GF92Y5n8YmRNboqhZpr5cLx9gq2516rdZETHP9QAefFP";
 const EARN_ID: &str = "EoPPTari2qAxrg2EZGDRWMie2UCBzKEKJvJwLM4ZqWpR";
 const USD: u64 = 1_000_000;
 const TOK: u64 = 100_000_000;
+const WEEK: i64 = 7 * 86_400;
 const FX: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures");
 
 fn a(s: &str) -> Address { Address::from_str(s).unwrap() }
@@ -61,16 +63,19 @@ impl Env {
         };
         let admin = Keypair::new();
         svm.airdrop(&admin.pubkey(), 100_000_000_000).unwrap();
+        let mut c: Clock = svm.get_sysvar();
+        c.unix_timestamp = 1_796_400_000;
+        svm.set_sysvar(&c);
         let t = tok();
         let farm = fpda(&[b"farm", fx.lp.as_ref()]);
-        let stake_vault = CreateAccount::new(&mut svm, &admin, &fx.lp).owner(&farm).token_program_id(&t).send().unwrap();
-        let reward_vault = CreateAccount::new(&mut svm, &admin, &fx.usdc).owner(&farm).token_program_id(&t).send().unwrap();
+        let stake_vault = CreateAssociatedTokenAccount::new(&mut svm, &admin, &fx.lp).owner(&farm).token_program_id(&t).send().unwrap();
+        let reward_vault = CreateAssociatedTokenAccount::new(&mut svm, &admin, &fx.usdc).owner(&farm).token_program_id(&t).send().unwrap();
         let vault = epda(&[b"vault", fx.lp.as_ref()]);
-        let v_usdc = CreateAccount::new(&mut svm, &admin, &fx.usdc).owner(&vault).token_program_id(&t).send().unwrap();
-        let v_tok = CreateAccount::new(&mut svm, &admin, &fx.mint).owner(&vault).token_program_id(&t).send().unwrap();
-        let v_lp = CreateAccount::new(&mut svm, &admin, &fx.lp).owner(&vault).token_program_id(&t).send().unwrap();
+        let v_usdc = CreateAssociatedTokenAccount::new(&mut svm, &admin, &fx.usdc).owner(&vault).token_program_id(&t).send().unwrap();
+        let v_tok = CreateAssociatedTokenAccount::new(&mut svm, &admin, &fx.mint).owner(&vault).token_program_id(&t).send().unwrap();
+        let v_lp = CreateAssociatedTokenAccount::new(&mut svm, &admin, &fx.lp).owner(&vault).token_program_id(&t).send().unwrap();
         let fee_to = Keypair::new();
-        let fee_usdc = CreateAccount::new(&mut svm, &admin, &fx.usdc).owner(&fee_to.pubkey()).token_program_id(&t).send().unwrap();
+        let fee_usdc = CreateAssociatedTokenAccount::new(&mut svm, &admin, &fx.usdc).owner(&fee_to.pubkey()).token_program_id(&t).send().unwrap();
         let mut e = Env { svm, fx, admin, farm, stake_vault, reward_vault, vault, v_usdc, v_tok, v_lp, fee_to, fee_usdc };
         let ad = e.admin.insecure_clone();
         let ix = Instruction { program_id: a(FARM_ID), accounts: vec![s(ad.pubkey()), w(fpda(&[b"config"])), r(e.fx.usdc), r(sys())], data: vec![0] };
@@ -140,12 +145,25 @@ impl Env {
         let k = u.kp.insecure_clone();
         self.send(vec![Instruction { program_id: a(EARN_ID), accounts: acc, data: d }], &[&k])
     }
-    fn harvest(&mut self, caller: &Keypair) -> Result<Vec<String>, String> {
-        let mut acc = vec![s(caller.pubkey()), w(self.fee_usdc)];
+    fn harvest(&mut self, caller: &Keypair) -> Result<Vec<String>, String> { self.harvest_min(caller, 1) }
+    fn harvest_min(&mut self, caller: &Keypair, min_lp: u64) -> Result<Vec<String>, String> {
+        let mut acc = vec![s(caller.pubkey()), r(epda(&[b"config"])), w(self.fee_usdc)];
         acc.extend(self.core());
         let k = caller.insecure_clone();
-        self.send(vec![Instruction { program_id: a(EARN_ID), accounts: acc, data: vec![4] }], &[&k])
+        let mut d = vec![4u8];
+        d.extend_from_slice(&min_lp.to_le_bytes());
+        self.send(vec![Instruction { program_id: a(EARN_ID), accounts: acc, data: d }], &[&k])
     }
+    /// a keeper the admin allows to harvest this vault
+    fn keeper(&mut self) -> Keypair {
+        let k = Keypair::new();
+        self.svm.airdrop(&k.pubkey(), 1_000_000_000).unwrap();
+        let ad = self.admin.insecure_clone();
+        let ix = Instruction { program_id: a(EARN_ID), accounts: vec![s(ad.pubkey()), r(epda(&[b"config"])), w(self.vault), r(k.pubkey())], data: vec![6] };
+        self.send(vec![ix], &[&ad]).unwrap();
+        k
+    }
+    fn warp(&mut self, dt: i64) { let mut c: Clock = self.svm.get_sysvar(); c.unix_timestamp += dt; self.svm.set_sysvar(&c); }
     fn sweep(&mut self, u: &User, amount: u64) {
         let mut d = vec![5u8];
         d.extend_from_slice(&amount.to_le_bytes());
@@ -166,8 +184,7 @@ fn zap_stake_harvest_withdraw() {
     let mut e = Env::new(0);
     let alice = e.user(1_000 * USD, 0);
     let bob = e.user(0, 2 * TOK);
-    let keeper = Keypair::new();
-    e.svm.airdrop(&keeper.pubkey(), 1_000_000_000).unwrap();
+    let keeper = e.keeper();
     let treasury = e.user(10_000 * USD, 0);
 
     // one USDC deposit: half swapped to the share, both sides added, LP staked in the farm
@@ -188,9 +205,10 @@ fn zap_stake_harvest_withdraw() {
     // nothing earned yet: harvest refuses
     assert!(e.harvest(&keeper).is_err());
 
-    // 100 USDC of real revenue swept into the farm, then any keeper compounds it
+    // 100 USDC of real revenue swept into the farm streams over a week, then the keeper compounds it
     let price_before = e.vault_u64(184) as f64 / e.vault_u64(176) as f64;
     e.sweep(&treasury, 100 * USD);
+    e.warp(WEEK);
     let logs = e.harvest(&keeper).unwrap();
     assert!(logs.iter().any(|l| l.contains("event:vault_harvest")));
     let price_after = e.vault_u64(184) as f64 / e.vault_u64(176) as f64;
@@ -223,10 +241,10 @@ fn performance_fee_goes_to_recipient() {
     let mut e = Env::new(1_000); // 10%
     let alice = e.user(500 * USD, 0);
     let treasury = e.user(1_000 * USD, 0);
-    let keeper = Keypair::new();
-    e.svm.airdrop(&keeper.pubkey(), 1_000_000_000).unwrap();
+    let keeper = e.keeper();
     e.deposit(&alice, 0, 500 * USD, 1).unwrap();
     e.sweep(&treasury, 50 * USD);
+    e.warp(WEEK);
     e.harvest(&keeper).unwrap();
     let fee = e.bal(&e.fee_usdc);
     assert!(5 * USD - fee <= 1, "fee {fee}");
@@ -257,4 +275,116 @@ fn guards() {
     assert_eq!(e.bal(&u.usdc), 100 * USD);
     assert!(e.deposit(&u, 0, 0, 1).is_err(), "zero");
     assert!(e.deposit(&u, 0, 101 * USD, 1).is_err(), "more than held");
+}
+
+// ---------- security regressions ----------
+
+#[test]
+fn harvest_is_keeper_only_and_bounded_by_min_lp() {
+    let mut e = Env::new(0);
+    let alice = e.user(500 * USD, 0);
+    let treasury = e.user(1_000 * USD, 0);
+    e.deposit(&alice, 0, 500 * USD, 1).unwrap();
+    e.sweep(&treasury, 50 * USD);
+    e.warp(WEEK);
+    // anyone could harvest with min_out = 1 and sandwich the zap; now only the admin or keeper
+    let stranger = Keypair::new();
+    e.svm.airdrop(&stranger.pubkey(), 1_000_000_000).unwrap();
+    assert!(e.harvest(&stranger).is_err(), "stranger harvest");
+    let keeper = e.keeper();
+    // a quote the pool cannot meet (a sandwiched pool) is refused and nothing moves
+    let lp = e.vault_u64(184);
+    assert!(e.harvest_min(&keeper, u64::MAX).unwrap_err().contains("0xb"), "slippage");
+    assert_eq!(e.vault_u64(184), lp);
+    e.harvest(&keeper).unwrap();
+    assert!(e.vault_u64(184) > lp);
+    let ad = e.admin.insecure_clone();
+    e.sweep(&treasury, 50 * USD);
+    e.warp(WEEK);
+    e.harvest(&ad).unwrap();
+}
+
+#[test]
+fn deposit_before_harvest_does_not_take_pending_rewards() {
+    let mut e = Env::new(0);
+    let alice = e.user(500 * USD, 0);
+    let bob = e.user(500 * USD, 0);
+    let treasury = e.user(1_000 * USD, 0);
+    let keeper = e.keeper();
+    e.deposit(&alice, 0, 500 * USD, 1).unwrap();
+    e.sweep(&treasury, 50 * USD);
+    e.warp(WEEK); // 50 USDC earned by alice's shares, not compounded yet
+    e.deposit(&bob, 0, 500 * USD, 1).unwrap(); // right before the harvest
+    e.harvest(&keeper).unwrap();
+    let (sa, sb) = (e.shares(&alice.kp.pubkey()), e.shares(&bob.kp.pubkey()));
+    assert!(sb < sa, "bob bought in at NAV including the pending 50 USDC: {sb} vs {sa}");
+    e.withdraw(&bob, &bob.kp.pubkey(), sb).unwrap();
+    let vb = e.value(&bob);
+    assert!(vb < 500.0, "bob got {vb}, none of alice's rewards (minus swap fees)");
+    assert!(vb > 495.0, "and his deposit back {vb}");
+    e.withdraw(&alice, &alice.kp.pubkey(), sa).unwrap();
+    assert!(e.value(&alice) > 545.0, "alice keeps her 50 USDC: {}", e.value(&alice));
+}
+
+#[test]
+fn withdraw_pays_rewards_not_yet_compounded() {
+    let mut e = Env::new(0);
+    let alice = e.user(500 * USD, 0);
+    let treasury = e.user(1_000 * USD, 0);
+    e.deposit(&alice, 0, 500 * USD, 1).unwrap();
+    e.sweep(&treasury, 50 * USD);
+    e.warp(WEEK);
+    let sh = e.shares(&alice.kp.pubkey());
+    let logs = e.withdraw(&alice, &alice.kp.pubkey(), sh).unwrap();
+    assert!(logs.iter().any(|l| l.contains("reward=")));
+    assert!(e.value(&alice) > 545.0, "{}", e.value(&alice));
+}
+
+#[test]
+fn a_fee_account_that_cannot_receive_does_not_block_harvest() {
+    let mut e = Env::new(1_000);
+    let alice = e.user(500 * USD, 0);
+    let treasury = e.user(1_000 * USD, 0);
+    let keeper = e.keeper();
+    e.deposit(&alice, 0, 500 * USD, 1).unwrap();
+    e.sweep(&treasury, 50 * USD);
+    e.warp(WEEK);
+    // the recipient's USDC account is frozen (state byte 2)
+    let fu = e.fee_usdc;
+    let mut acc = e.svm.get_account(&fu).unwrap();
+    acc.data[108] = 2;
+    e.svm.set_account(fu, acc).unwrap();
+    let logs = e.harvest(&keeper).unwrap();
+    assert!(logs.iter().any(|l| l.contains("fee skipped")));
+    assert_eq!(e.bal(&e.fee_usdc), 0);
+    assert_eq!(e.vault_u64(216), 0);
+}
+
+#[test]
+fn vault_accounts_must_be_canonical_and_donations_are_not_zapped() {
+    let mut e = Env::new(0);
+    let u = e.user(100 * USD, 0);
+    // a vault owned USDC account that is not its associated account
+    let t = tok();
+    let (usdc, vault, ad) = (e.fx.usdc, e.vault, e.admin.insecure_clone());
+    let other = CreateAccount::new(&mut e.svm, &ad, &usdc).owner(&vault).token_program_id(&t).send().unwrap();
+    let real = e.v_usdc;
+    e.v_usdc = other;
+    assert!(e.deposit(&u, 0, 100 * USD, 1).unwrap_err().contains("expected"));
+    e.v_usdc = real;
+    // 10 USDC donated to the vault stays idle: a deposit zaps only what the depositor brought
+    let vu = e.v_usdc;
+    e.set_bal(&vu, 10 * USD);
+    e.deposit(&u, 0, 100 * USD, 1).unwrap();
+    assert!(e.bal(&e.v_usdc) >= 10 * USD, "donation untouched {}", e.bal(&e.v_usdc));
+}
+
+#[test]
+fn prefunded_position_address_cannot_block_deposit() {
+    let mut e = Env::new(0);
+    let u = e.user(100 * USD, 0);
+    let pk = e.pos(&u.kp.pubkey());
+    e.svm.set_account(pk, Account { lamports: 1, data: vec![], owner: sys(), executable: false, rent_epoch: 0 }).unwrap();
+    e.deposit(&u, 0, 100 * USD, 1).unwrap();
+    assert!(e.shares(&u.kp.pubkey()) > 0);
 }

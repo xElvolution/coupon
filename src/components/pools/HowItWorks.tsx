@@ -16,7 +16,7 @@ const TOPICS = {
     title: "How farms work",
     body: [
       ["Stake LP, earn USDC", "Stake the LP tokens of a pool. Farms pay real protocol revenue in USDC: perps trading and liquidation fees, prediction fees and floor premiums. No new tokens are printed."],
-      ["Pro rata, per second of stake", "Each sweep of revenue is split across stakers by their share of the farm at that moment (MasterChef accounting). Claim any time."],
+      ["Streamed over 7 days", "Each sweep of revenue is paid out per second over the next 7 days, split across stakers by their share of the farm each second. Staking just before a sweep earns only the seconds you are staked. Claim any time."],
       ["The rate is historical", "The reward rate shown is the USDC actually distributed over the last 30 days against what is staked now. With no distributions there is no rate, only a dash."],
       ["Built for what comes next", "Every stake carries a boost weight, so a future governance token, staking and boosts can plug in without moving positions."],
     ],
@@ -25,9 +25,9 @@ const TOPICS = {
     title: "How Earn vaults work",
     body: [
       ["One tap", "Deposit USDC or the share token. The vault swaps half, adds liquidity and stakes the LP in the pool's Farm in a single transaction."],
-      ["Auto compounding", "A keeper calls harvest: it claims the farm's USDC, swaps half, adds liquidity and restakes. Anyone can call it."],
-      ["Shares", "You hold vault shares. Share price = LP the vault owns / shares, so it only rises when harvests add LP. APY is realised from harvest history only."],
-      ["Withdraw", "Burn shares to unstake, remove liquidity and receive the token and USDC. A performance fee field exists and is 0 today."],
+      ["Auto compounding", "The vault keeper calls harvest: it claims the farm's streamed USDC, swaps half, adds liquidity and restakes. It sets a minimum LP from a fresh quote, so a pool moved against it makes the harvest fail instead of compounding at a bad price."],
+      ["Shares", "You hold vault shares. New shares are priced at the vault's full value, including rewards earned but not yet compounded, so a deposit right before a harvest cannot take them. APY is realised from harvest history only."],
+      ["Withdraw", "Burn shares to unstake, remove liquidity and receive the token and USDC, plus your share of rewards not yet compounded. A performance fee field exists and is 0 today."],
     ],
   },
   coupons: {

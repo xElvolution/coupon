@@ -35,6 +35,9 @@ fn cu() -> Instruction {
 }
 fn tpda(seeds: &[&[u8]]) -> Address { Address::find_program_address(seeds, &a(TERM_ID)).0 }
 fn vpda(seeds: &[&[u8]]) -> Address { Address::find_program_address(seeds, &a(VAULT_ID)).0 }
+fn ata(owner: &Address, mint: &Address) -> Address {
+    Address::find_program_address(&[owner.as_ref(), tok().as_ref(), mint.as_ref()], &a("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL")).0
+}
 fn le(v: &[u64]) -> Vec<u8> { v.iter().flat_map(|x| x.to_le_bytes()).collect() }
 
 fn fixture(name: &str) -> (Address, Account) {
@@ -67,19 +70,22 @@ impl Env {
         let pool = tpda(&[b"tpool", d.as_ref()]);
         let lp = CreateMint::new(&mut svm, &admin).authority(&pool).decimals(8).token_program_id(&tok()).send().unwrap();
         let mut e = Env { svm, admin, vm, x, p, d, usdc, metas, payer, vault_x, auth: vpda(&[b"auth"]), vcfg, pool, pool_d: Address::default(), pool_u: Address::default(), pool_x: Address::default(), lp };
-        e.pool_d = e.clone_ta("d_template", pool, 0);
-        e.pool_u = e.clone_ta("usdc_template", pool, 0);
-        e.pool_x = e.clone_ta("x_template", pool, 0);
+        // the pool's reserves are its associated token accounts (the program requires it)
+        e.pool_d = e.clone_ta_at("d_template", pool, 0, ata(&pool, &d));
+        e.pool_u = e.clone_ta_at("usdc_template", pool, 0, ata(&pool, &usdc));
+        e.pool_x = e.clone_ta_at("x_template", pool, 0, ata(&pool, &x));
         let ad = e.admin.insecure_clone();
         e.send(vec![Instruction { program_id: a(TERM_ID), accounts: vec![s(ad.pubkey()), w(tpda(&[b"config"])), r(e.usdc), r(sys())], data: vec![0] }], &[&ad]).unwrap();
         e
     }
     /// a token account cloned from a devnet template (keeps Token-2022 extensions, e.g. the hook flag)
     fn clone_ta(&mut self, template: &str, owner: Address, amount: u64) -> Address {
+        self.clone_ta_at(template, owner, amount, Keypair::new().pubkey())
+    }
+    fn clone_ta_at(&mut self, template: &str, owner: Address, amount: u64, k: Address) -> Address {
         let (_, mut acc) = fixture(template);
         acc.data[32..64].copy_from_slice(owner.as_ref());
         acc.data[64..72].copy_from_slice(&amount.to_le_bytes());
-        let k = Keypair::new().pubkey();
         self.svm.set_account(k, acc).unwrap();
         k
     }
@@ -245,4 +251,72 @@ fn guards() {
     // no buys after the coupon matures
     e.warp(400 * DAY);
     assert!(e.trade(&whale, 3, [TOK, 100 * USD, 0]).unwrap_err().contains("0x5"));
+}
+
+// ---------- security regressions ----------
+
+#[test]
+fn fake_reserve_accounts_are_rejected() {
+    let mut e = seeded(NOW, 90);
+    let u = e.user(10 * TOK, 0);
+    // a second USDC account owned by the pool PDA, holding almost nothing: passing it as the USDC
+    // reserve would make the curve read a tiny reserve (and pay out of the wrong account)
+    let pool = e.pool;
+    let fake_u = e.clone_ta("usdc_template", pool, 1);
+    let real_u = e.pool_u;
+    e.pool_u = fake_u;
+    let err = e.trade(&u, 2, [TOK, 0, 0]).unwrap_err();
+    assert!(err.contains("expected"), "fake USDC reserve must be refused: {err}");
+    e.pool_u = real_u;
+    let fake_d = e.clone_ta("d_template", pool, 1);
+    let real_d = e.pool_d;
+    e.pool_d = fake_d;
+    assert!(e.trade(&u, 2, [TOK, 0, 0]).unwrap_err().contains("expected"), "fake coupon reserve must be refused");
+    e.pool_d = real_d;
+    let fake_x = e.clone_ta("x_template", pool, 0);
+    let real_x = e.pool_x;
+    e.pool_x = fake_x;
+    assert!(e.trade(&u, 5, [1, 0, 0]).unwrap_err().contains("expected"), "fake income account must be refused");
+    e.pool_x = real_x;
+    e.trade(&u, 2, [TOK, 0, 0]).unwrap();
+}
+
+#[test]
+fn fake_reserves_are_rejected_at_init() {
+    let mut e = Env::at(NOW);
+    let pool = e.pool;
+    e.pool_u = e.clone_ta("usdc_template", pool, 0);
+    let err = e.init_pool(1_000 * TOK, 700 * USD, FACE, 150, 70, 20_000_000, 800).unwrap_err();
+    assert!(err.contains("expected"), "{err}");
+}
+
+#[test]
+fn keeper_terms_updates_are_bounded_and_spaced() {
+    let mut e = seeded(NOW, 150); // next payout in 70 days
+    let ad = e.admin.insecure_clone();
+    assert!(e.set_terms(&ad, FACE * 104 / 100, 150, 70).unwrap_err().contains("0x67"), "at most one update per 6 hours");
+    e.warp(7 * 3_600);
+    assert!(e.set_terms(&ad, FACE * 106 / 100, 150, 70).unwrap_err().contains("0x68"), "face up more than 5%");
+    assert!(e.set_terms(&ad, FACE * 94 / 100, 150, 70).unwrap_err().contains("0x68"), "face down more than 5% before a payout");
+    assert!(e.set_terms(&ad, FACE, 190, 70).unwrap_err().contains("0x68"), "payout date moved more than 30 days");
+    assert!(e.set_terms(&ad, FACE, 150, 60).unwrap_err().contains("0x68"), "next payout cannot move earlier");
+    let before = e.ln_rate();
+    e.set_terms(&ad, FACE * 104 / 100, 150, 70).unwrap();
+    assert_eq!(e.ln_rate(), before, "terms keep the implied rate");
+    assert!(e.set_terms(&ad, FACE, 150, 70).unwrap_err().contains("0x67"));
+    // the next payout passes: one dividend leaves the coupon, a larger (bounded) drop is allowed
+    e.warp(71 * DAY);
+    let f = FACE * 104 / 100;
+    assert!(e.set_terms(&ad, f * 30 / 100, 80, 20).unwrap_err().contains("0x68"), "never more than a 60% drop");
+    e.set_terms(&ad, f * 66 / 100, 80, 20).unwrap();
+    assert_eq!(e.pool_u64(176), f * 66 / 100);
+}
+
+#[test]
+fn prefunded_pool_address_cannot_block_init() {
+    let mut e = Env::at(NOW);
+    let pool = e.pool;
+    e.svm.set_account(pool, Account { lamports: 1, data: vec![], owner: sys(), executable: false, rent_epoch: 0 }).unwrap();
+    e.init_pool(1_000 * TOK, 700 * USD, FACE, 150, 70, 20_000_000, 800).unwrap();
+    assert_eq!(e.pool_u64(176), FACE);
 }

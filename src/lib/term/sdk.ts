@@ -18,7 +18,7 @@ export function readTermPool(d: Buffer, rd: bigint, ru: bigint, supply: bigint):
   if (d.length < 232 || d.subarray(0, 8).toString() !== "CPNTPOL1") return null;
   return {
     scalarRoot: Number(i128(d, 144)) / 1e18, lnRate: Number(i128(d, 160)) / 1e18, face: Number(d.readBigUInt64LE(176)) / 1e6,
-    payoutTs: Number(d.readBigInt64LE(184)), nextTs: Number(d.readBigInt64LE(192)), incomeX: Number(d.readBigUInt64LE(208)) / 1e8,
+    payoutTs: Number(d.readBigInt64LE(184)), nextTs: Number(d.readBigInt64LE(192)), termsTs: Number(d.readBigInt64LE(200)), incomeX: Number(d.readBigUInt64LE(208)) / 1e8,
     volume: Number(d.readBigUInt64LE(216)) / 1e6, trades: Number(d.readBigUInt64LE(224)),
     rd: Number(rd) / 1e8, ru: Number(ru) / 1e6, supply: Number(supply) / 1e8,
   };

@@ -1,7 +1,8 @@
 //! LiteSVM tests for coupon_farm: the built .so, real Token-2022 LP and USDC mints, and a
 //! coupon_market pool account (owned by the market program id) so init_farm's genuineness check runs.
 use litesvm::LiteSVM;
-use litesvm_token::{CreateAccount, CreateMint, MintTo};
+use litesvm_token::{CreateAccount, CreateAssociatedTokenAccount, CreateMint, MintTo};
+use solana_clock::Clock;
 use solana_account::Account;
 use solana_address::Address;
 use solana_instruction::{AccountMeta, Instruction};
@@ -15,6 +16,7 @@ const MARKET_ID: &str = "EPCXp2gEtwa6c28x19XgM2oV9k3T5pLsUiAzEaJUc3WN";
 const FARM_ID: &str = "GF92Y5n8YmRNboqhZpr5cLx9gq2516rdZETHP9QAefFP";
 const USD: u64 = 1_000_000;
 const LP: u64 = 100_000_000; // 1 LP, 8 decimals
+const WEEK: i64 = 7 * 86_400;
 
 fn a(s: &str) -> Address { Address::from_str(s).unwrap() }
 fn tok() -> Address { a(TOKEN_2022) }
@@ -37,6 +39,9 @@ impl Env {
         let usdc = CreateMint::new(&mut svm, &admin).decimals(6).token_program_id(&t).send().unwrap();
         let lp = CreateMint::new(&mut svm, &admin).decimals(8).token_program_id(&t).send().unwrap();
         let pool = Keypair::new().pubkey();
+        let mut c: Clock = svm.get_sysvar();
+        c.unix_timestamp = 1_796_400_000;
+        svm.set_sysvar(&c);
         let mut e = Env { svm, pid, admin, usdc, lp, pool, farm: Address::default(), stake_vault: Address::default(), reward_vault: Address::default() };
         e.put_pool(pool, a(MARKET_ID), lp);
         e
@@ -64,8 +69,8 @@ impl Env {
         self.farm = self.pda(&[b"farm", self.lp.as_ref()]);
         let t = tok();
         let (lp, usdc, farm) = (self.lp, self.usdc, self.farm);
-        self.stake_vault = CreateAccount::new(&mut self.svm, &admin, &lp).owner(&farm).token_program_id(&t).send().unwrap();
-        self.reward_vault = CreateAccount::new(&mut self.svm, &admin, &usdc).owner(&farm).token_program_id(&t).send().unwrap();
+        self.stake_vault = CreateAssociatedTokenAccount::new(&mut self.svm, &admin, &lp).owner(&farm).token_program_id(&t).send().unwrap();
+        self.reward_vault = CreateAssociatedTokenAccount::new(&mut self.svm, &admin, &usdc).owner(&farm).token_program_id(&t).send().unwrap();
         let ix = self.init_farm_ix(&admin.pubkey(), self.pool);
         self.send(ix, &[&admin]).unwrap();
     }
@@ -104,52 +109,57 @@ impl Env {
         let k = u.kp.insecure_clone();
         self.send(ix, &[&k])
     }
+    fn warp(&mut self, dt: i64) { let mut c: Clock = self.svm.get_sysvar(); c.unix_timestamp += dt; self.svm.set_sysvar(&c); }
     fn farm_u64(&self, o: usize) -> u64 { u64::from_le_bytes(self.svm.get_account(&self.farm).unwrap().data[o..o + 8].try_into().unwrap()) }
 }
 
 #[test]
-fn pro_rata_rewards_from_swept_usdc() {
+fn pro_rata_rewards_stream_from_swept_usdc() {
     let mut e = Env::new();
     e.init();
     let treasury = e.user(0, 10_000 * USD);
     let alice = e.user(300 * LP, 0);
     let bob = e.user(100 * LP, 0);
 
-    // revenue swept before anyone stakes is held, then credited to the first stake
+    // revenue swept before anyone stakes streams to whoever is staked over the next 7 days
     e.sweep(&treasury, 100 * USD, 1).unwrap();
-    assert_eq!(e.farm_u64(168), 100 * USD, "undistributed");
     e.mv(2, &alice, 300 * LP).unwrap();
-    assert_eq!(e.farm_u64(168), 0);
     assert_eq!(e.bal(&e.stake_vault), 300 * LP);
+    e.warp(WEEK);
+    e.claim(&alice).unwrap();
+    assert!(100 * USD - e.bal(&alice.usdc) <= 3, "alice alone {}", e.bal(&alice.usdc));
+    let a1 = e.bal(&alice.usdc);
     e.mv(2, &bob, 100 * LP).unwrap();
 
-    // 400 USDC of liquidation fees: alice 3/4, bob 1/4
+    // 400 USDC of liquidation fees over a week: alice 3/4, bob 1/4
     e.sweep(&treasury, 400 * USD, 2).unwrap();
+    e.warp(WEEK);
     e.claim(&alice).unwrap();
     e.claim(&bob).unwrap();
-    let (ga, gb) = (e.bal(&alice.usdc), e.bal(&bob.usdc));
-    assert!(400 * USD - ga <= 1, "alice {ga}");
-    assert!(100 * USD - gb <= 1, "bob {gb}");
-    assert!(ga + gb <= 500 * USD, "never pays more than was swept");
-
+    let (ga, gb) = (e.bal(&alice.usdc) - a1, e.bal(&bob.usdc));
+    assert!((300 * USD).abs_diff(ga) <= 6, "alice {ga}");
+    assert!((100 * USD).abs_diff(gb) <= 6, "bob {gb}");
+    assert!(e.bal(&alice.usdc) + gb <= 500 * USD, "never pays more than was swept");
     // claim twice with nothing new pays nothing
     assert!(e.claim(&alice).is_err());
 
-    // alice leaves half; the next sweep splits 150 : 100
+    // alice leaves half; the next sweep streams 150 : 100
     e.mv(3, &alice, 150 * LP).unwrap();
     assert_eq!(e.bal(&alice.lp), 150 * LP);
+    let (a0, b0) = (e.bal(&alice.usdc), e.bal(&bob.usdc));
     e.sweep(&treasury, 250 * USD, 3).unwrap();
+    e.warp(WEEK + 100);
     e.claim(&alice).unwrap();
     e.claim(&bob).unwrap();
-    assert!(550 * USD - e.bal(&alice.usdc) <= 2);
-    assert!(200 * USD - e.bal(&bob.usdc) <= 2);
+    assert!((150 * USD).abs_diff(e.bal(&alice.usdc) - a0) <= 6);
+    assert!((100 * USD).abs_diff(e.bal(&bob.usdc) - b0) <= 6);
 
     // full exit returns every LP token; the vault keeps only rounding dust
     e.mv(3, &alice, 150 * LP).unwrap();
     e.mv(3, &bob, 100 * LP).unwrap();
     assert_eq!(e.bal(&e.stake_vault), 0);
     assert_eq!(e.bal(&alice.lp), 300 * LP);
-    assert!(e.bal(&e.reward_vault) <= 5);
+    assert!(e.bal(&e.reward_vault) <= 20, "dust {}", e.bal(&e.reward_vault));
     assert_eq!(e.farm_u64(176), 750 * USD, "total swept");
     assert_eq!(e.farm_u64(216), 100 * USD, "by source perps");
     assert_eq!(e.farm_u64(224), 400 * USD, "by source liquidation");
@@ -164,9 +174,60 @@ fn pending_survives_unstake_and_restake() {
     let u = e.user(10 * LP, 0);
     e.mv(2, &u, 10 * LP).unwrap();
     e.sweep(&treasury, 50 * USD, 4).unwrap();
+    e.warp(WEEK);
     e.mv(3, &u, 10 * LP).unwrap(); // rewards earned before leaving stay claimable
     e.claim(&u).unwrap();
-    assert!(50 * USD - e.bal(&u.usdc) <= 1);
+    assert!(50 * USD - e.bal(&u.usdc) <= 2);
+}
+
+#[test]
+fn staking_right_before_a_sweep_cannot_take_it() {
+    // audit: permissionless sweep + instant credit let a staker sandwich every sweep
+    let mut e = Env::new();
+    e.init();
+    let treasury = e.user(0, 1_000 * USD);
+    let honest = e.user(10 * LP, 0);
+    let whale = e.user(1_000 * LP, 0);
+    e.mv(2, &honest, 10 * LP).unwrap();
+    e.warp(86_400);
+    e.mv(2, &whale, 1_000 * LP).unwrap(); // 99% of the farm, one block before the sweep
+    e.sweep(&treasury, 100 * USD, 1).unwrap();
+    e.warp(60);
+    e.mv(3, &whale, 1_000 * LP).unwrap();
+    e.claim(&whale).unwrap();
+    let took = e.bal(&whale.usdc);
+    assert!(took <= 100 * USD * 60 / WEEK as u64 + 1, "whale took {took} for one minute");
+    // the honest staker gets the rest as it streams
+    e.warp(WEEK);
+    e.claim(&honest).unwrap();
+    assert!(100 * USD - took - e.bal(&honest.usdc) <= 3);
+}
+
+#[test]
+fn farm_vaults_must_be_its_token_accounts() {
+    let mut e = Env::new();
+    let admin = e.admin.insecure_clone();
+    let ix = Instruction { program_id: e.pid, accounts: vec![s(admin.pubkey()), w(e.pda(&[b"config"])), r(e.usdc), r(sys())], data: vec![0] };
+    e.send(ix, &[&admin]).unwrap();
+    e.farm = e.pda(&[b"farm", e.lp.as_ref()]);
+    let t = tok();
+    let (lp, usdc, farm) = (e.lp, e.usdc, e.farm);
+    // owned by the farm and of the right mint, but not its associated accounts
+    e.stake_vault = CreateAccount::new(&mut e.svm, &admin, &lp).owner(&farm).token_program_id(&t).send().unwrap();
+    e.reward_vault = CreateAccount::new(&mut e.svm, &admin, &usdc).owner(&farm).token_program_id(&t).send().unwrap();
+    let ix = e.init_farm_ix(&admin.pubkey(), e.pool);
+    assert!(e.send(ix, &[&admin]).unwrap_err().contains("expected"));
+}
+
+#[test]
+fn prefunded_stake_address_cannot_block_staking() {
+    let mut e = Env::new();
+    e.init();
+    let u = e.user(10 * LP, 0);
+    let sk = e.stake_key(&u.kp.pubkey());
+    e.svm.set_account(sk, Account { lamports: 1, data: vec![], owner: sys(), executable: false, rent_epoch: 0 }).unwrap();
+    e.mv(2, &u, 10 * LP).unwrap();
+    assert_eq!(e.bal(&e.stake_vault), 10 * LP);
 }
 
 #[test]
@@ -206,8 +267,8 @@ fn farm_only_for_genuine_pool_and_admin() {
     e.farm = e.pda(&[b"farm", e.lp.as_ref()]);
     let t = tok();
     let (lp, usdc, farm) = (e.lp, e.usdc, e.farm);
-    e.stake_vault = CreateAccount::new(&mut e.svm, &admin, &lp).owner(&farm).token_program_id(&t).send().unwrap();
-    e.reward_vault = CreateAccount::new(&mut e.svm, &admin, &usdc).owner(&farm).token_program_id(&t).send().unwrap();
+    e.stake_vault = CreateAssociatedTokenAccount::new(&mut e.svm, &admin, &lp).owner(&farm).token_program_id(&t).send().unwrap();
+    e.reward_vault = CreateAssociatedTokenAccount::new(&mut e.svm, &admin, &usdc).owner(&farm).token_program_id(&t).send().unwrap();
     // a look-alike pool owned by someone else
     let fake = Keypair::new().pubkey();
     e.put_pool(fake, Keypair::new().pubkey(), lp);

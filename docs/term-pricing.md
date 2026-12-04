@@ -36,7 +36,9 @@ the payout date nears, like a bond converging to par.
   * guards: proportion <= 0.96, exchange rate >= 1 (never priced above face)
 * **Terms** (`face`, value weighted `payoutTs`, `nextTs`) are projected from each stock's own dividend
   history (cadence and size, up to maturity) in `src/lib/term/core.ts` and posted on chain by the
-  keeper (`set_terms`, rate kept continuous). `claim_income` (permissionless) claims the dividends
+  keeper (`set_terms`, rate kept continuous, bounded: at least 6 h apart, face within ±5% per update
+  or -60% after a payout date, payout moved at most 30 days; see `docs/pools-security.md`). Reserves must
+  be the pool's own associated token accounts. `claim_income` (permissionless) claims the dividends
   earned by the coupons the pool holds; LPs receive them pro rata on remove.
 * **Instructions**: init_config, init_pool, sell, buy (exact out), add, remove, set_terms,
   claim_income, set_keeper.

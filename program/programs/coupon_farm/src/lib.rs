@@ -16,8 +16,11 @@
 //!                                   reward vault (USDC), both its associated token accounts.
 //!   stake  ["stake", farm, owner]   one per staker per farm
 //!
-//! Sweeps made while nothing is staked are held as `undistributed` and credited to the first
-//! staker weight that arrives, so no swept USDC is ever stranded.
+//! Rewards stream. A sweep does not credit stakers at once: it (plus anything still streaming)
+//! is released linearly over REWARD_PERIOD (7 days, Synthetix style `reward_rate` x time). Staking
+//! just before a sweep and leaving right after earns only the seconds actually staked, so nobody
+//! can sandwich a sweep. Seconds that pass with nothing staked are held as `undistributed` and
+//! streamed again over a new period once someone stakes, so no swept USDC is ever stranded.
 
 use coupon_common::*;
 use solana_program::{
@@ -29,6 +32,9 @@ use solana_program::{
 solana_program::entrypoint!(process);
 
 pub const ACC_SCALE: u128 = 1_000_000_000_000;
+/// reward_rate is USDC raw per second scaled by RATE_SCALE
+pub const RATE_SCALE: u128 = 1_000_000_000;
+pub const REWARD_PERIOD: i64 = 7 * 86_400;
 pub const CONFIG_LEN: usize = 8 + 32 + 32 + 1;
 pub const FARM_LEN: usize = 320;
 pub const STAKE_LEN: usize = 160;
@@ -73,11 +79,15 @@ pub struct Farm {
     pub by_source: [u64; 4],
     pub boost_authority: Pubkey,
     pub bump: u8,
+    pub reward_rate: u128,
+    pub period_finish: i64,
+    pub last_update: i64,
 }
 // layout offsets (bytes)
 // 0 tag | 8 lp | 40 pool | 72 stake_vault | 104 reward_vault | 136 total_staked | 144 total_weight
 // 152 acc u128 | 168 undistributed | 176 total_swept | 184 total_claimed | 192 last_sweep_ts | 200 sweeps
-// 208 created_ts | 216 by_source[4] | 248 boost_authority | 280 bump
+// 208 created_ts | 216 by_source[4] | 248 boost_authority | 280 bump | 288 reward_rate u128
+// 304 period_finish | 312 last_update (zero on farms created before streaming: nothing streaming)
 impl Farm {
     pub fn read(d: &[u8]) -> Result<Self, ProgramError> {
         if d.len() < FARM_LEN || &d[..8] != TAG_FARM {
@@ -101,6 +111,9 @@ impl Farm {
             by_source: [rd_u64(d, 216), rd_u64(d, 224), rd_u64(d, 232), rd_u64(d, 240)],
             boost_authority: rd_pk(d, 248),
             bump: d[280],
+            reward_rate: u128at(288),
+            period_finish: rd_i64(d, 304),
+            last_update: rd_i64(d, 312),
         })
     }
     pub fn write(&self, d: &mut [u8]) {
@@ -123,14 +136,40 @@ impl Farm {
         }
         d[248..280].copy_from_slice(self.boost_authority.as_ref());
         d[280] = self.bump;
+        d[288..304].copy_from_slice(&self.reward_rate.to_le_bytes());
+        d[304..312].copy_from_slice(&self.period_finish.to_le_bytes());
+        d[312..320].copy_from_slice(&self.last_update.to_le_bytes());
     }
-    /// Credits `amount` USDC to current stakers, or holds it until someone stakes.
-    pub fn distribute(&mut self, amount: u64) -> Result<(), ProgramError> {
-        if self.total_weight == 0 {
-            self.undistributed = self.undistributed.checked_add(amount).ok_or(E::Math)?;
-            return Ok(());
+    /// Releases the stream up to `now` into `acc` (or `undistributed` when nothing is staked).
+    pub fn update(&mut self, now: i64) -> Result<(), ProgramError> {
+        let end = now.min(self.period_finish);
+        if end > self.last_update && self.reward_rate > 0 {
+            let emitted = to64(cm(self.reward_rate, (end - self.last_update) as u128)? / RATE_SCALE)?;
+            if self.total_weight == 0 {
+                self.undistributed = self.undistributed.checked_add(emitted).ok_or(E::Math)?;
+            } else {
+                self.acc = self.acc.checked_add(cd(cm(emitted as u128, ACC_SCALE)?, self.total_weight as u128)?).ok_or(E::Math)?;
+            }
         }
-        self.acc = self.acc.checked_add(cd(cm(amount as u128, ACC_SCALE)?, self.total_weight as u128)?).ok_or(E::Math)?;
+        self.last_update = self.last_update.max(now);
+        Ok(())
+    }
+    /// USDC still to be released by the current stream.
+    pub fn streaming(&self, now: i64) -> u64 {
+        if now >= self.period_finish {
+            return 0;
+        }
+        (self.reward_rate.saturating_mul((self.period_finish - now) as u128) / RATE_SCALE) as u64
+    }
+    /// Starts a new REWARD_PERIOD stream carrying `amount` plus what was still streaming and anything
+    /// held while nothing was staked.
+    pub fn notify(&mut self, amount: u64, now: i64) -> Result<(), ProgramError> {
+        self.update(now)?;
+        let total = (amount as u128) + (self.streaming(now) as u128) + (self.undistributed as u128);
+        self.undistributed = 0;
+        self.reward_rate = cm(total, RATE_SCALE)? / REWARD_PERIOD as u128;
+        self.period_finish = now + REWARD_PERIOD;
+        self.last_update = now;
         Ok(())
     }
 }
@@ -192,8 +231,10 @@ impl Stake {
     }
 }
 
-/// Pending reward of a stake against a farm, for clients and tests.
-pub fn pending_of(s: &Stake, f: &Farm) -> u64 {
+/// Pending reward of a stake against a farm at `now` (streamed up to then), for clients and CPIs.
+pub fn pending_of(s: &Stake, f: &Farm, now: i64) -> u64 {
+    let mut f = f.clone();
+    let _ = f.update(now);
     let earned = (s.weight as u128).saturating_mul(f.acc) / ACC_SCALE;
     s.pending.saturating_add(earned.saturating_sub(s.debt) as u64)
 }
@@ -282,6 +323,9 @@ fn init_farm(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
     read_mint(lp)?;
     let (fk, fb) = Pubkey::find_program_address(&[b"farm", lp.key.as_ref()], pid);
     expect_key(farm, &fk)?;
+    // the farm's vaults are its own associated token accounts
+    expect_key(stake_vault, &ata(&fk, lp.key))?;
+    expect_key(reward_vault, &ata(&fk, usdc.key))?;
     check_ta(stake_vault, lp.key, &fk)?;
     check_ta(reward_vault, usdc.key, &fk)?;
     create_pda(admin, farm, sys, pid, &[b"farm", lp.key.as_ref(), &[fb]], FARM_LEN)?;
@@ -310,7 +354,7 @@ fn move_stake(pid: &Pubkey, a: &[AccountInfo], tag: u8, amount: u64) -> ProgramR
     let dec = read_mint(lp)?.decimals;
     let (sk, sb) = Pubkey::find_program_address(&[b"stake", farm.key.as_ref(), user.key.as_ref()], pid);
     expect_key(stake, &sk)?;
-    if stake.lamports() == 0 {
+    if is_uninit(stake) {
         if tag == ix::UNSTAKE {
             return Err(E::Insufficient.into());
         }
@@ -324,6 +368,8 @@ fn move_stake(pid: &Pubkey, a: &[AccountInfo], tag: u8, amount: u64) -> ProgramR
     if &s.farm != farm.key || &s.owner != user.key {
         return Err(E::BadAccount.into());
     }
+    let t = now()?;
+    f.update(t)?;
     s.settle(f.acc)?;
     let old_w = s.weight;
     if tag == ix::STAKE {
@@ -344,11 +390,9 @@ fn move_stake(pid: &Pubkey, a: &[AccountInfo], tag: u8, amount: u64) -> ProgramR
     }
     s.reweigh(f.acc)?;
     f.total_weight = f.total_weight.checked_sub(old_w).ok_or(E::Math)?.checked_add(s.weight).ok_or(E::Math)?;
-    // swept while nobody was staked: credit it to the weight that is here now
+    // released while nobody was staked: stream it again from now, never credit it in one go
     if f.undistributed > 0 && f.total_weight > 0 {
-        let u = f.undistributed;
-        f.undistributed = 0;
-        f.distribute(u)?;
+        f.notify(0, t)?;
     }
     f.write(&mut farm.try_borrow_mut_data()?);
     s.write(&mut stake.try_borrow_mut_data()?);
@@ -375,6 +419,7 @@ fn claim(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
     if &s.farm != farm.key || &s.owner != user.key {
         return Err(E::BadAccount.into());
     }
+    f.update(now()?)?;
     s.settle(f.acc)?;
     s.debt = cd(cm(s.weight as u128, f.acc)?, ACC_SCALE)?;
     let out = s.pending;
@@ -417,7 +462,7 @@ fn sweep(pid: &Pubkey, a: &[AccountInfo], amount: u64, src: u8) -> ProgramResult
         return Err(E::Insufficient.into());
     }
     invoke(&ix_transfer(funder_usdc.key, usdc.key, reward_vault.key, funder.key, amount, USDC_DECIMALS), &[funder_usdc.clone(), usdc.clone(), reward_vault.clone(), funder.clone()])?;
-    f.distribute(amount)?;
+    f.notify(amount, now()?)?;
     f.total_swept = f.total_swept.checked_add(amount).ok_or(E::Math)?;
     f.by_source[(src - 1) as usize] = f.by_source[(src - 1) as usize].checked_add(amount).ok_or(E::Math)?;
     f.sweeps += 1;
@@ -432,7 +477,7 @@ mod tests {
     use super::*;
     #[test]
     fn layout_roundtrip() {
-        let f = Farm { lp_mint: Pubkey::new_unique(), pool: Pubkey::new_unique(), stake_vault: Pubkey::new_unique(), reward_vault: Pubkey::new_unique(), total_staked: 5, total_weight: 6, acc: 7 << 70, undistributed: 8, total_swept: 9, total_claimed: 10, last_sweep_ts: -11, sweeps: 12, created_ts: 13, by_source: [1, 2, 3, 4], boost_authority: Pubkey::new_unique(), bump: 254 };
+        let f = Farm { lp_mint: Pubkey::new_unique(), pool: Pubkey::new_unique(), stake_vault: Pubkey::new_unique(), reward_vault: Pubkey::new_unique(), total_staked: 5, total_weight: 6, acc: 7 << 70, undistributed: 8, total_swept: 9, total_claimed: 10, last_sweep_ts: -11, sweeps: 12, created_ts: 13, by_source: [1, 2, 3, 4], boost_authority: Pubkey::new_unique(), bump: 254, reward_rate: 5 << 80, period_finish: 99, last_update: -3 };
         let mut d = vec![0u8; FARM_LEN];
         f.write(&mut d);
         assert_eq!(Farm::read(&d).unwrap(), f);
@@ -442,27 +487,59 @@ mod tests {
         assert_eq!(Stake::read(&d).unwrap(), s);
     }
     #[test]
-    fn pro_rata() {
+    fn pro_rata_stream() {
+        let p = REWARD_PERIOD;
         let mut f = Farm::default();
         let mut a = Stake { boost_bps: 10_000, ..Default::default() };
         let mut b = Stake { boost_bps: 10_000, ..Default::default() };
-        f.distribute(1_000).unwrap(); // nobody staked: held
-        assert_eq!(f.undistributed, 1_000);
-        a.settle(f.acc).unwrap();
         a.amount = 300;
         a.reweigh(f.acc).unwrap();
         f.total_weight = 300;
-        let u = f.undistributed;
-        f.undistributed = 0;
-        f.distribute(u).unwrap();
-        assert!(1_000 - pending_of(&a, &f) <= 1); // floor rounding leaves dust in the vault, never overpays
+        f.notify(7_000_000, 0).unwrap(); // 7 USDC over 7 days
+        // half way: a alone earned half
+        assert!(3_500_000 - pending_of(&a, &f, p / 2) <= 3);
+        // b joins half way with a third of the weight
+        f.update(p / 2).unwrap();
         b.settle(f.acc).unwrap();
         b.amount = 100;
         b.reweigh(f.acc).unwrap();
         f.total_weight = 400;
-        f.distribute(400).unwrap();
-        assert!(1_300 - pending_of(&a, &f) <= 1);
-        assert!(100 - pending_of(&b, &f) <= 1);
-        assert!(pending_of(&a, &f) + pending_of(&b, &f) <= 1_400);
+        let (pa, pb) = (pending_of(&a, &f, p), pending_of(&b, &f, p));
+        assert!(pa.abs_diff(3_500_000 + 2_625_000) <= 4, "{pa}");
+        assert!(pb.abs_diff(875_000) <= 4, "{pb}");
+        assert!(pa + pb <= 7_000_000);
+        // nothing more after the period
+        assert_eq!(pending_of(&a, &f, p * 3), pa);
+    }
+    #[test]
+    fn stake_just_before_a_sweep_earns_only_its_seconds() {
+        let mut f = Farm::default();
+        let mut honest = Stake { boost_bps: 10_000, amount: 100, ..Default::default() };
+        honest.reweigh(f.acc).unwrap();
+        f.total_weight = 100;
+        // attacker stakes 100x the farm one second before the sweep
+        let t = 1_000;
+        f.update(t - 1).unwrap();
+        let mut whale = Stake { boost_bps: 10_000, amount: 10_000, ..Default::default() };
+        whale.reweigh(f.acc).unwrap();
+        f.total_weight += 10_000;
+        f.notify(10_000_000, t).unwrap();
+        // and leaves one minute later
+        let got = pending_of(&whale, &f, t + 60);
+        assert!(got < 10_000_000 / 10_000 + 2, "whale took {got} of 10 USDC in one minute"); // ~60/604800 of the sweep
+    }
+    #[test]
+    fn released_while_empty_is_streamed_again() {
+        let mut f = Farm::default();
+        f.notify(1_000_000, 0).unwrap();
+        f.update(REWARD_PERIOD).unwrap(); // nobody staked the whole period
+        assert!(f.undistributed >= 999_999);
+        let mut a = Stake { boost_bps: 10_000, amount: 50, ..Default::default() };
+        a.reweigh(f.acc).unwrap();
+        f.total_weight = 50;
+        f.notify(0, REWARD_PERIOD).unwrap(); // what move_stake does
+        assert_eq!(f.undistributed, 0);
+        assert!(pending_of(&a, &f, REWARD_PERIOD + 1) < 10, "not credited at once");
+        assert!(1_000_000 - pending_of(&a, &f, 2 * REWARD_PERIOD) <= 4);
     }
 }

@@ -10,7 +10,7 @@ import { CouponVault, type Deployment } from "../src/lib/vault/sdk";
 import vdep from "../src/lib/vault/deployment.devnet.json";
 import perps from "../src/lib/perps/registry.devnet.json";
 import { poolDefs, type Reserves } from "../src/lib/pools/core";
-import { FarmClient, readFarm, readStake, readVault, readVaultPos, pendingOf, type FarmDeployment } from "../src/lib/farm/sdk";
+import { FarmClient, readFarm, readStake, readVault, readVaultPos, pendingOf, harvestMinLp, type FarmDeployment } from "../src/lib/farm/sdk";
 import fdep from "../src/lib/farm/deployment.devnet.json";
 import { measurePerpsRevenue, withRetry } from "../src/lib/farm/revenue";
 
@@ -116,7 +116,11 @@ if (what === "vaults" || what === "all") {
   steps.push(...(await treasuryUsdc(amount)));
   steps.push({ ...(await send(`sweep ${rev.liquidationFees.toFixed(6).replace(/\.?0+$/, "")} USDC liquidation fees (source 2) into the ${P.id} farm`, [fc.sweepIx(admin.publicKey, P, amount, 2)], [admin])), revenueSigs: rev.sigs });
   const before = await read();
-  steps.push({ ...(await send("harvest (permissionless keeper): claim farm USDC, zap, restake", fc.harvestIx(user.publicKey, P, new PublicKey(fdep.feeRecipient)))) });
+  // harvest is keeper/admin only with a quoted min_lp (see scripts/security-proofs.ts for the keeper key run)
+  const vs = readStake(Buffer.from((await conn.getAccountInfo(fc.stake(k.farm, k.vault)))!.data))!;
+  const fm = readFarm(Buffer.from((await conn.getAccountInfo(k.farm))!.data))!;
+  const minLp = harvestMinLp(pendingOf(vs, fm), before.feeBps, before.idleUsdc, await reserves(P));
+  steps.push({ ...(await send("harvest (keeper): claim farm USDC, zap, restake", fc.harvestIx(admin.publicKey, P, new PublicKey(fdep.feeRecipient), minLp), [admin])), minLp: String(minLp) });
   const after = await read();
   const pos = readVaultPos(Buffer.from((await conn.getAccountInfo(fc.vpos(k.vault, user.publicKey)))!.data))!;
   steps.push(await send(`withdraw all ${pos.shares} shares`, fc.withdrawIx(user.publicKey, P, pos.shares, 0n, 0n)));
