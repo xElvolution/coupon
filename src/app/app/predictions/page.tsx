@@ -1,12 +1,10 @@
 "use client";
 import { SkelBar } from "@/components/ui/shell";
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { PredictGrid } from "@/components/predict/PredictCards";
-import { Logo as TokenLogo } from "@/components/perps/parts";
+import { PredictGrid, PredictStrip, usePredictTrade } from "@/components/predict/PredictCards";
 import { HeroCard } from "@/components/ui/HeroCard";
-import { usePredictMarkets, type MarketLive } from "@/components/predict/usePredictMarkets";
+import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { statusOf } from "@/components/predict/format";
 import { useTrader } from "@/components/predict/TraderProvider";
 import { usd } from "@/lib/format";
@@ -16,9 +14,9 @@ const CATS: Cat[] = ["All", "Dividends", "Price", "Awaiting", "Resolved"];
 type SortKey = "volume" | "liquidity" | "ending" | "newest";
 
 export default function PredictionsPage() {
-  const router = useRouter();
   const { markets, error } = usePredictMarkets();
   const trader = useTrader();
+  const trade = usePredictTrade();
   const [cat, setCat] = useState<Cat>("All");
   const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortKey>("ending");
@@ -75,25 +73,12 @@ export default function PredictionsPage() {
               )}
             </div>
             {dm.length > 0 && (
-              <div className="mt-5 pb-4 lg:hidden">
-                <div className="mb-2.5 flex items-center justify-between px-5">
-                  <span className="text-[13px] font-medium text-white/80">Dividend markets</span>
-                  <button onClick={() => setCat("Dividends")} className="rounded-full bg-white/10 px-3 py-1 text-[12px] text-white/70">See all</button>
-                </div>
-                <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-5">
-                  {dm.map((m, i) => (
-                    <motion.button key={m.spec.market} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }} whileTap={{ scale: 0.97 }} onClick={() => router.push(`/app/predictions/${m.spec.market}`)} className="w-[220px] shrink-0 rounded-[20px] bg-white/[0.07] p-3.5 text-left">
-                      <div className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center overflow-hidden rounded-full bg-white"><TokenLogo symbol={m.spec.symbol} size={26} /></span><span className="text-[13.5px] font-semibold text-white">{m.spec.symbol.replace(/x$/, "")}</span><span className="ml-auto text-[11px] text-white/60">ends {new Date(m.endTs * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span></div>
-                      <div className="mt-2.5 line-clamp-2 min-h-[34px] text-[12.5px] leading-snug text-white/60">{m.spec.question}</div>
-                      <div className="mt-3 flex items-baseline justify-between">
-                        <span className="num text-[22px] font-semibold leading-none tracking-[-0.03em] text-lime">{Math.round(m.price * 100)}%</span>
-                        <span className="num text-[11.5px] text-white/50">Yes {Math.round(m.price * 100)}¢ · No {Math.round((1 - m.price) * 100)}¢</span>
-                      </div>
-                      <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/10"><motion.div initial={{ width: 0 }} animate={{ width: `${m.price * 100}%` }} className="h-full rounded-full bg-lime" /></div>
-                    </motion.button>
-                  ))}
-                </div>
-              </div>
+              <PredictStrip
+                list={dm}
+                holdingOf={(m) => (trader.tokens[m.yesMint] ?? 0) + (trader.tokens[m.noMint] ?? 0)}
+                onTrade={trade.open}
+                onSeeAll={() => setCat("Dividends")}
+              />
             )}
             {dm.length === 0 && <div className="h-5" />}
           </HeroCard>
@@ -137,7 +122,8 @@ export default function PredictionsPage() {
       )}
       {markets && list.length === 0 && <div className="rounded-[24px] bg-surface p-6 text-center"><div className="text-[14px] font-semibold text-ink">{cat === "Dividends" ? "No live dividend markets" : cat === "Price" ? "No live price markets" : cat === "Awaiting" ? "Nothing waiting to settle" : cat === "Resolved" ? "No settled markets yet" : query ? `Nothing matches "${query}"` : "No markets yet"}</div><div className="mt-1 text-[12.5px] text-dim">{cat === "All" ? "New markets open every week." : "Try All to see every market."}</div>{cat !== "All" && <button type="button" onClick={() => setCat("All")} className="mt-3 h-10 rounded-full bg-surface-3 px-4 text-[13px] font-semibold text-ink">Show all</button>}</div>}
 
-      <PredictGrid list={list} holdingOf={(m) => (trader.tokens[m.yesMint] ?? 0) + (trader.tokens[m.noMint] ?? 0)} />
+      <PredictGrid list={list} holdingOf={(m) => (trader.tokens[m.yesMint] ?? 0) + (trader.tokens[m.noMint] ?? 0)} onTrade={trade.open} />
+      {trade.panel}
     </div>
   );
 }

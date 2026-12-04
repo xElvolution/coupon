@@ -48,17 +48,46 @@ export function PredictCard({ m, idx = 0, holding = 0, onTrade }: { m: MarketLiv
   );
 }
 
-/** A grid of PredictCards plus the trade panel they open. */
-export function PredictGrid({ list, holdingOf, className = "" }: { list: MarketLive[]; holdingOf?: (m: MarketLive) => number; className?: string }) {
+/** Shared Yes/No trade-panel state so the featured strip and the grid open the same ticket. */
+export function usePredictTrade() {
   const { reload } = usePredictMarkets();
-  const [sel, setSel] = useState<{ id: string; side: "YES" | "NO" } | null>(null);
-  const cur = sel ? list.find((x) => x.spec.market === sel.id) ?? null : null;
+  const [sel, setSel] = useState<{ m: MarketLive; side: "YES" | "NO" } | null>(null);
+  return {
+    open: (m: MarketLive, side: "YES" | "NO") => setSel({ m, side }),
+    panel: sel ? <MarketView key={`${sel.m.spec.market}-${sel.side}`} m={sel.m} initialSide={sel.side} reload={reload} embedded onClose={() => setSel(null)} /> : null,
+  };
+}
+
+/** A grid of PredictCards plus the trade panel they open. Pass onTrade to share the panel with a strip on the same page. */
+export function PredictGrid({ list, holdingOf, className = "", onTrade }: { list: MarketLive[]; holdingOf?: (m: MarketLive) => number; className?: string; onTrade?: (m: MarketLive, side: "YES" | "NO") => void }) {
+  const own = usePredictTrade();
+  const open = onTrade ?? own.open;
   return (
     <>
       <div className={`grid grid-cols-1 items-stretch gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4 ${className}`}>
-        {list.map((m, i) => <PredictCard key={m.spec.market} m={m} idx={i} holding={holdingOf?.(m) ?? 0} onTrade={(x, side) => setSel({ id: x.spec.market, side })} />)}
+        {list.map((m, i) => <PredictCard key={m.spec.market} m={m} idx={i} holding={holdingOf?.(m) ?? 0} onTrade={open} />)}
       </div>
-      {cur && sel && <MarketView key={`${sel.id}-${sel.side}`} m={cur} initialSide={sel.side} reload={reload} embedded onClose={() => setSel(null)} />}
+      {!onTrade && own.panel}
     </>
+  );
+}
+
+/** Horizontal featured row of dividend-market cards, shown above the filters on mobile and desktop. */
+export function PredictStrip({ list, holdingOf, onTrade, onSeeAll }: { list: MarketLive[]; holdingOf?: (m: MarketLive) => number; onTrade: (m: MarketLive, side: "YES" | "NO") => void; onSeeAll?: () => void }) {
+  if (list.length === 0) return null;
+  return (
+    <div className="mt-5 pb-4">
+      <div className="mb-2.5 flex items-center justify-between px-5">
+        <span className="text-[13px] font-medium text-white/80">Dividend markets</span>
+        {onSeeAll && <button type="button" onClick={onSeeAll} className="rounded-full bg-white/10 px-3 py-1 text-[12px] text-white/70">See all</button>}
+      </div>
+      <div className="no-scrollbar flex gap-2.5 overflow-x-auto px-5">
+        {list.map((m, i) => (
+          <div key={m.spec.market} className="w-[240px] shrink-0 sm:w-[260px] lg:w-[280px]">
+            <PredictCard m={m} idx={i} holding={holdingOf?.(m) ?? 0} onTrade={onTrade} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
