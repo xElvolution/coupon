@@ -33,20 +33,23 @@ const GECKO_EXTRA = [
   ...Object.entries(XSTOCK_GECKO).map(([symbol, gecko]) => ({ symbol, gecko })),
 ];
 
-type Spark = { closes: number[]; change7d: number | null; last: number | null; change24h: number | null };
-const FILE = path.join("/tmp", "coupon-sparks-v2.json");
+type Spark = { closes: number[]; change7d: number | null; last: number | null; change24h: number | null; volume24h: number | null; marketCap: number | null };
+const FILE = path.join("/tmp", "coupon-sparks-v3.json");
 const pools = new Map<string, string>();
 let cache: { at: number; v: Record<string, Spark>; source: string } | null = null;
 let inflight: Promise<void> | null = null;
 let fileLoaded = false;
 
-function pack(closes: number[], last?: number | null, change24h?: number | null): Spark {
+function pack(closes: number[], last?: number | null, change24h?: number | null, volume24h?: number | null, marketCap?: number | null): Spark {
   const n = closes.length;
+  const num = (x: number | null | undefined) => (x != null && isFinite(x) ? x : null);
   return {
     closes,
     change7d: n > 1 ? closes[n - 1] / closes[0] - 1 : null,
     last: last != null && isFinite(last) ? last : n ? closes[n - 1] : null,
     change24h: change24h != null && isFinite(change24h) ? change24h : n > 6 ? closes[n - 1] / closes[n - 7] - 1 : null,
+    volume24h: num(volume24h),
+    marketCap: num(marketCap),
   };
 }
 
@@ -58,6 +61,8 @@ function put(symbol: string, s: Spark) {
     change7d: s.change7d ?? prev?.change7d ?? null,
     last: s.last ?? prev?.last ?? null,
     change24h: s.change24h ?? prev?.change24h ?? null,
+    volume24h: s.volume24h ?? prev?.volume24h ?? null,
+    marketCap: s.marketCap ?? prev?.marketCap ?? null,
   };
 }
 
@@ -83,7 +88,7 @@ async function fromGecko() {
     { headers: { accept: "application/json" }, signal: AbortSignal.timeout(7000) },
   );
   if (!r.ok) throw new Error("coingecko " + r.status);
-  const rows = (await r.json()) as { id: string; current_price?: number; price_change_percentage_24h?: number; sparkline_in_7d?: { price?: number[] } }[];
+  const rows = (await r.json()) as { id: string; current_price?: number; price_change_percentage_24h?: number; total_volume?: number; market_cap?: number; sparkline_in_7d?: { price?: number[] } }[];
   if (!Array.isArray(rows)) throw new Error("coingecko shape");
   cache ??= { at: 0, v: {}, source: "" };
   let n = 0;
@@ -93,7 +98,7 @@ async function fromGecko() {
     const closes = (row.sparkline_in_7d?.price ?? []).filter((x) => typeof x === "number" && isFinite(x));
     if (closes.length < 2) continue;
     const ch = row.price_change_percentage_24h;
-    put(symbol, pack(closes, row.current_price, ch != null && isFinite(ch) ? ch / 100 : null));
+    put(symbol, pack(closes, row.current_price, ch != null && isFinite(ch) ? ch / 100 : null, row.total_volume, row.market_cap));
     n++;
   }
   if (n) cache.source = cache.source && cache.source !== "CoinGecko" ? `${cache.source}, CoinGecko` : "CoinGecko";

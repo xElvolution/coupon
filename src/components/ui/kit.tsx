@@ -17,8 +17,8 @@ export function useNow(ms = 1000) {
 
 export function AssetChip({ kind, className = "" }: { kind: AssetKind; className?: string }) {
   return (
-    <span className={`inline-flex h-[15px] items-center rounded-[4px] px-1 micro !text-[8px] ${kind === "stock" ? "bg-stock/10 text-stock/80" : "bg-crypto/10 text-crypto/80"} ${className}`}>
-      {kind === "stock" ? "STOCK" : "CRYPTO"}
+    <span className={`inline-flex h-4 items-center rounded-full px-1.5 font-sans text-[10px] font-medium normal-case leading-none ${kind === "stock" ? "bg-stock/10 text-stock/80" : "bg-surface-3 text-dim"} ${className}`}>
+      {kind === "stock" ? "Stock" : "Crypto"}
     </span>
   );
 }
@@ -139,7 +139,7 @@ export function Src({ children, tone = "faint" }: { children: React.ReactNode; t
 }
 
 export function useSparks() {
-  const [d, setD] = useState<Record<string, { closes: number[]; change7d: number | null; last: number | null; change24h: number | null }>>({});
+  const [d, setD] = useState<Record<string, { closes: number[]; change7d: number | null; last: number | null; change24h: number | null; volume24h?: number | null; marketCap?: number | null }>>({});
   useEffect(() => {
     let dead = false;
     const load = () => fetch("/api/sparks").then((r) => r.json()).then((j) => { if (!dead) setD(j.sparks ?? {}); }).catch(() => {});
