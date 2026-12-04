@@ -63,7 +63,7 @@ function LeaderCard({ l, rank, idx, onOpen, mocking }: { l: LeaderStats; rank: n
       className="pm-card flex h-full min-w-0 flex-col rounded-[20px] p-3.5 text-left">
       <div className="flex min-w-0 items-center gap-2">
         <WalletAvatar addr={l.wallet} size={28} />
-        <div className="min-w-0 flex-1"><div className="pm-t truncate text-[13.5px] font-semibold">{walletLabel(l.wallet)}</div><div className="pm-s num truncate text-[11px]">#{rank} · {l.days}d {mocking ? "· Mock" : ""}</div></div>
+        <div className="min-w-0 flex-1"><div className="pm-t truncate text-[13.5px] font-semibold">{walletLabel(l.wallet)}</div><div className="pm-s num truncate text-[11px]">{`#${rank} · ${l.days}d${mocking ? " · Mock" : ""}`}</div></div>
       </div>
       <div className="mt-2.5 text-[11px] text-dim">30d PnL</div>
       <div className={`num text-[20px] font-semibold leading-tight tracking-[-0.03em] ${up ? "text-up" : "text-down"}`}>{signed(l.pnl30)}</div>
@@ -161,7 +161,7 @@ function LeaderSheet({ l, rank, open, onClose, onMock, run, onStop }: { l: Leade
           <WalletAvatar addr={l.wallet} size={52} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[19px] font-semibold text-ink">{walletLabel(l.wallet)}</div>
-            <div className="num truncate text-[12.5px] text-dim">#{rank} by 30d PnL · trading {l.days}d · {l.markets.join(", ")}</div>
+            <div className="num truncate text-[12.5px] text-dim">{[`#${rank} by 30d PnL`, `trading ${l.days}d`, l.markets.filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</div>
           </div>
           <a href={solscanAddrUrl(l.wallet)} target="_blank" rel="noreferrer" className="cp-chip inline-flex h-9 shrink-0 items-center rounded-full px-3 text-[12px] font-semibold">Solscan ↗</a>
         </div>

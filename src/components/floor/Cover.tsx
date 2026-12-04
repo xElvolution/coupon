@@ -47,7 +47,7 @@ export function ReserveMeter({ live, onOpen }: { live: FloorLive; onOpen?: () =>
         <span className="fig text-right"><span className="font-semibold text-ink">{money(o)}</span> <span className="text-dim">{t("most owed")}</span></span>
       </div>
       <div className={`mt-1 text-[12px] ${pct == null ? "text-dim" : pct >= 1 ? "text-ink" : pct >= 0.5 ? "text-warn" : "text-down"}`}>
-        {pct == null ? t("No covers open yet") : `${t("Backed")} ${Math.floor(pct * 100)}%`} · {t("New covers are refused when the reserve is fully committed")}
+        {`${pct == null ? t("No covers open yet") : `${t("Backed")} ${Math.floor(pct * 100)}%`} · ${t("New covers are refused when the reserve is fully committed")}`}
       </div>
     </div>
   );

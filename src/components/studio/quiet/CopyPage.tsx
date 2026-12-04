@@ -223,7 +223,7 @@ function TraderCard({ l, onOpen, idx }: { l: Leader; onOpen: () => void; idx: nu
       className="pm-card flex h-full min-w-0 flex-col rounded-[20px] p-3.5 text-left">
       <div className="flex min-w-0 items-center gap-2">
         <WalletAvatar addr={l.wallet} size={28} />
-        <div className="min-w-0"><div className="pm-t truncate text-[13.5px] font-semibold">{l.alias}</div><div className="pm-s num truncate text-[11px]">#{l.rank} · {l.handle}</div></div>
+        <div className="min-w-0"><div className="pm-t truncate text-[13.5px] font-semibold">{l.alias}</div><div className="pm-s num truncate text-[11px]">{`#${l.rank} · ${l.handle}`}</div></div>
       </div>
       <div className="mt-3"><Spark data={l.spark} up={up} /></div>
       <div className="mt-auto pt-2.5">
