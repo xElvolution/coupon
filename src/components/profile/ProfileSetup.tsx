@@ -71,7 +71,7 @@ export default function ProfileSetup() {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 md:px-8">
-              <div className="micro text-center text-faint">Pick an avatar</div>
+              <div className="text-center text-[13px] font-medium text-faint">Pick an avatar</div>
               <div className="mt-3 md:max-h-[208px] md:overflow-y-auto">
                 <AvatarGrid value={current} onPick={(id) => setAvatar(`preset:${id}`)} className="grid-cols-5 sm:grid-cols-6" />
               </div>
