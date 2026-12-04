@@ -576,7 +576,7 @@ html.light .lp {
 /* on-image content always reads cream on dark, whatever the theme */
 .lp .on-dark, html.light .lp .on-dark { --lp-c1: #ece6d6; --lp-c2: rgba(236,230,214,0.82); --lp-dim: #b4ae9f; }
 .lp-c1 { color: var(--lp-c1); } .lp-c2 { color: var(--lp-c2); } .lp-dim { color: var(--lp-dim); } .lp-mute { color: var(--lp-mute); }
-.lp-h2 { font-family: var(--font-display); font-weight: 700; color: var(--lp-c1); font-size: clamp(2.15rem, 9.4vw, 4.4rem); line-height: 0.98; letter-spacing: -0.045em; }
+.lp-h2 { text-wrap: balance; font-family: var(--font-display); font-weight: 700; color: var(--lp-c1); font-size: clamp(2.15rem, 9.4vw, 4.4rem); line-height: 0.98; letter-spacing: -0.045em; }
 .lp-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(236,230,214,0.86); }
 .lp-eyebrow-plain { font-size: 10.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--lp-dim); }
 .lp-wordmark { font-family: var(--font-display); font-weight: 800; line-height: 0.82; letter-spacing: -0.075em; color: #ece6d6; padding-right: 0.06em; }

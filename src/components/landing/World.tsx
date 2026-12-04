@@ -219,7 +219,7 @@ export function Statement() {
             <p className="lp-c2 mt-2.5 max-w-[30ch] text-[14.5px] leading-[1.45]">Check any coupon against the stock&apos;s real dividend history.</p>
             <Link href="/app/replay?x=SPYx" className="lp-pill mt-4 inline-flex lp-h44 items-center gap-2 rounded-full px-5 text-[14px] font-semibold">See the proof <span aria-hidden>→</span></Link>
           </div>
-          <div className="mt-auto flex justify-center pb-6 sm:absolute sm:bottom-6 sm:right-8 sm:pb-0">
+          <div className="mt-auto flex justify-center pb-6 pt-8 sm:absolute sm:pt-0 sm:bottom-6 sm:right-8 sm:pb-0">
             <Receipt />
           </div>
         </div>

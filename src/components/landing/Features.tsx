@@ -57,7 +57,7 @@ export function FeatureGrid() {
     if (!el) return;
     const child = el.children[n] as HTMLElement | undefined;
     if (!child) return;
-    el.scrollTo({ left: child.offsetLeft - 20, behavior: reduced ? "auto" : "smooth" });
+    el.scrollTo({ left: Math.max(0, el.scrollLeft + child.getBoundingClientRect().left - el.getBoundingClientRect().left - 20), behavior: reduced ? "auto" : "smooth" });
     setI(n);
   };
 
@@ -73,7 +73,7 @@ export function FeatureGrid() {
     const kids = [...el.children] as HTMLElement[];
     let best = 0, dist = Infinity;
     kids.forEach((c, n) => {
-      const d = Math.abs(c.offsetLeft - el.scrollLeft);
+      const d = Math.abs(c.getBoundingClientRect().left - el.getBoundingClientRect().left - 20);
       if (d < dist) { dist = d; best = n; }
     });
     if (best !== i) setI(best);
