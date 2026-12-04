@@ -89,7 +89,7 @@ fn drip(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
     let now = Clock::get()?.unix_timestamp;
     let (k, b) = Pubkey::find_program_address(&[b"drip", mint.key.as_ref(), user.key.as_ref()], pid);
     expect_key(drip, &k)?;
-    if drip.lamports() == 0 {
+    if is_uninit(drip) {
         create_pda(user, drip, sys, pid, &[b"drip", mint.key.as_ref(), user.key.as_ref(), &[b]], DRIP_LEN)?;
         drip.try_borrow_mut_data()?[..8].copy_from_slice(TAG_DRIP);
     } else {

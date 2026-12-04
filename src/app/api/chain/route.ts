@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeError } from "@/lib/security";
 import { fetchScaled, fetchHistory, effectiveMultiplier, cached } from "@/lib/server-data";
 import { MARKETS, MAINNET_RPC } from "@/lib/markets";
 
@@ -36,6 +37,6 @@ export async function GET(req: Request) {
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (e) {
-    return NextResponse.json({ ok: false, error: String(e) }, { status: 502 });
+    return NextResponse.json({ ok: false, error: safeError(e) }, { status: 502 });
   }
 }

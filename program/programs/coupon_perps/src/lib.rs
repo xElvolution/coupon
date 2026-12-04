@@ -46,6 +46,14 @@ pub const PRICE_UPDATE_V2_DISC: [u8; 8] = [34, 241, 35, 99, 157, 126, 244, 205];
 pub const PRICE_SCALE: u128 = 1_000_000; // prices as 1e6 USD
 pub const FUND_SCALE: i128 = 1_000_000_000_000; // funding index per USD of notional
 pub const MAX_MARKETS: usize = 16;
+/// LP units the pool keeps once it has any (or exactly zero). A pool whose supply can be walked
+/// down to a handful of units lets a donor inflate the unit value until later deposits round to
+/// nothing; a floor of 1 LP (1e6 units) makes that attack cost more than it can take.
+pub const MIN_LP_SUPPLY: u64 = 1_000_000;
+/// Optional tail of a market account: the Token-2022 xStock mint whose ScaledUiAmount multiplier
+/// bounds what the keeper may book as a dividend.
+pub const MARKET_DIV_MINT_OFFSET: usize = MARKET_LEN;
+pub const MARKET_LEN_V2: usize = MARKET_LEN + 32;
 
 pub mod ix {
     pub const INIT_CONFIG: u8 = 0;
@@ -63,6 +71,7 @@ pub mod ix {
     pub const EXECUTE_ORDER: u8 = 12;
     pub const UPDATE_FUNDING: u8 = 13;
     pub const BOOK_DIVIDEND: u8 = 14;
+    pub const SET_DIVIDEND_MINT: u8 = 15;
 }
 
 pub mod order_kind {
@@ -87,6 +96,7 @@ pub enum PerpError {
     BadOrder = 109,
     UnverifiedPrice = 110,
     HoursClosed = 111,
+    BadParams = 112,
 }
 impl From<PerpError> for ProgramError {
     fn from(e: PerpError) -> Self {
@@ -378,15 +388,10 @@ impl Position {
         w.u8(self.bump);
     }
     fn pnl(&self, price: u64) -> i128 {
-        let value = (self.units as i128) * (price as i128) / PRICE_SCALE as i128;
-        if self.side == 0 {
-            value - self.size as i128
-        } else {
-            self.size as i128 - value
-        }
+        side_pnl(self.side, self.units, self.size, price)
     }
     fn funding(&self, m: &Market) -> i128 {
-        (self.size as i128) * (m.idx(self.side) - self.entry_idx) / FUND_SCALE
+        funding_owed(self.size, m.idx(self.side) - self.entry_idx)
     }
     fn equity(&self, m: &Market, price: u64) -> i128 {
         self.collateral as i128 + self.pnl(price) + self.funding(m)
@@ -429,6 +434,23 @@ impl Order {
         w.u64(self.nonce);
         w.i64(self.created);
     }
+}
+
+/// PnL of `units` bought for `size`, rounded in the pool's favour: a long's position value rounds
+/// down, a short's buy-back cost rounds up.
+pub fn side_pnl(side: u8, units: u64, size: u64, price: u64) -> i128 {
+    let n = (units as i128) * (price as i128);
+    let s = PRICE_SCALE as i128;
+    if side == 0 {
+        n / s - size as i128
+    } else {
+        size as i128 - (n + s - 1) / s
+    }
+}
+/// Funding on `size` for an index move, rounded down: a receiver gets the floor and a payer pays
+/// the ceiling, so rounding dust always stays with the pool.
+pub fn funding_owed(size: u64, idx_move: i128) -> i128 {
+    ((size as i128) * idx_move).div_euclid(FUND_SCALE)
 }
 
 // ---------- pyth ----------
@@ -568,6 +590,59 @@ pub fn us_cash_open(ts: i64) -> bool {
 fn pda(seeds: &[&[u8]], pid: &Pubkey) -> (Pubkey, u8) {
     Pubkey::find_program_address(seeds, pid)
 }
+
+/// Risk parameter bounds. A typo or a compromised admin key must not be able to set a fee that
+/// eats margin, a maintenance level that liquidates every position at open, an oracle window that
+/// accepts hour old prints, or a funding rate whose math overflows and freezes every market.
+pub fn validate_params(p: &Params) -> ProgramResult {
+    let ok = p.open_fee_bps <= 100
+        && p.liq_fee_bps <= 500
+        && p.maint_bps >= 10
+        && p.maint_bps <= 2_000
+        && p.liq_fee_bps <= p.maint_bps
+        && p.max_conf_bps >= 1
+        && p.max_conf_bps <= 500
+        && p.max_age >= 5
+        && p.max_age <= 300
+        && p.fund_bps_hour <= 100
+        && p.paused <= 1;
+    if !ok {
+        return Err(PE::BadParams.into());
+    }
+    Ok(())
+}
+/// The maintenance margin has to sit below the initial margin of the market's max leverage,
+/// otherwise a position opened at max leverage is liquidatable in the same block.
+fn validate_leverage(max_leverage: u8, maint_bps: u16) -> ProgramResult {
+    if max_leverage == 0 || max_leverage > 50 || (maint_bps as u32) * (max_leverage as u32) >= 10_000 {
+        return Err(PE::BadParams.into());
+    }
+    Ok(())
+}
+/// Pyth pull updates are permissionless: anyone can post any verified update that is still inside
+/// `max_age`. Without this check a trader could open on one print and close on an older or newer
+/// one of their choice inside the window (or a liquidator could pick the worst recent print).
+/// Every state change must use a print at least as new as the last one the market used.
+fn check_monotonic(m: &Market, p: &Price) -> ProgramResult {
+    if p.publish_time < m.last_price_ts {
+        msg!("price print {} is older than the market's last print {}", p.publish_time, m.last_price_ts);
+        return Err(PE::StalePrice.into());
+    }
+    Ok(())
+}
+fn mark_price(m: &mut Market, p: &Price) {
+    m.last_price = p.price;
+    m.last_price_ts = m.last_price_ts.max(p.publish_time);
+}
+/// Weekend Guard on chain: while the US cash session is closed stock liquidations are paused, so a
+/// stock market is reduce only. Opening or adding exposure (or pulling margin) then would hand
+/// traders a free option against the LP pool.
+fn check_session(m: &Market, now: i64) -> ProgramResult {
+    if is_equity_symbol(&m.symbol) && !us_cash_open(now) {
+        return Err(PE::HoursClosed.into());
+    }
+    Ok(())
+}
 fn owned(a: &AccountInfo, pid: &Pubkey) -> ProgramResult {
     if a.owner != pid {
         return Err(E::BadAccount.into());
@@ -658,6 +733,7 @@ fn pool_value(cfg: &Config, vault_bal: u64, rest: &[AccountInfo], pid: &Pubkey, 
             continue;
         }
         let p = read_pyth(&rest[i * 2 + 1], &m.feed, now, cfg.params.max_age, u16::MAX)?;
+        check_monotonic(&m, &p)?;
         pnl += m.trader_pnl(p.price);
     }
     Ok(vault_bal as i128 - cfg.total_collateral as i128 - cfg.total_escrow as i128 - pnl)
@@ -727,9 +803,8 @@ fn decrease(pos: &mut Position, m: &mut Market, cfg: &mut Config, size: u64, pri
     let full = size == pos.size;
     let units = if full { pos.units } else { to64((pos.units as u128) * (size as u128) / (pos.size as u128))? };
     let coll = if full { pos.collateral } else { to64((pos.collateral as u128) * (size as u128) / (pos.size as u128))? };
-    let value = (units as i128) * (price as i128) / PRICE_SCALE as i128;
-    let pnl = if pos.side == 0 { value - size as i128 } else { size as i128 - value };
-    let funding = (size as i128) * (m.idx(pos.side) - pos.entry_idx) / FUND_SCALE;
+    let pnl = side_pnl(pos.side, units, size, price);
+    let funding = funding_owed(size, m.idx(pos.side) - pos.entry_idx);
     let fee = bps(size, fee_bps);
     let payout = i2u(coll as i128 + pnl + funding - fee as i128);
     if pos.side == 0 {
@@ -803,6 +878,7 @@ pub fn process<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progr
         ix::EXECUTE_ORDER => execute_order(pid, a),
         ix::UPDATE_FUNDING => update_funding(pid, a),
         ix::BOOK_DIVIDEND => book_dividend(pid, a, data),
+        ix::SET_DIVIDEND_MINT => set_dividend_mint(pid, a),
         _ => Err(E::BadData.into()),
     }
 }
@@ -829,6 +905,7 @@ fn init_config<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progr
     let mut r = args(data, 32 + PARAMS_LEN)?;
     let keeper = r.pk();
     let params = read_params(&mut r);
+    validate_params(&params)?;
     create_pda(admin, config, sys, pid, &[b"config", &[cb]], CONFIG_LEN)?;
     // vault: Token-2022 account for USDC owned by auth
     let rent = Rent::get()?;
@@ -861,7 +938,8 @@ fn add_market<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progra
     let max_leverage = r.u8();
     let max_oi = r.u64();
     let multiplier = r.u64();
-    if max_leverage == 0 || max_leverage > 50 {
+    validate_leverage(max_leverage, cfg.params.maint_bps)?;
+    if max_oi == 0 || feed == [0u8; 32] {
         return Err(E::BadData.into());
     }
     let (mk, mb) = pda(&[b"market", &symbol], pid);
@@ -882,6 +960,7 @@ fn set_params<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progra
     let mut r = args(data, 32 + PARAMS_LEN)?;
     cfg.keeper = r.pk();
     cfg.params = read_params(&mut r);
+    validate_params(&cfg.params)?;
     if let Some(ma) = rest.first() {
         let mut m = load_market(ma, pid)?;
         if data.len() >= 1 + 32 + PARAMS_LEN + 9 {
@@ -889,6 +968,10 @@ fn set_params<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progra
             m.max_oi = r.u64();
         }
         save_market(ma, &m)?;
+    }
+    // the new maintenance level has to fit every listed market's leverage
+    if let Some(ma) = rest.first() {
+        validate_leverage(load_market(ma, pid)?.max_leverage, cfg.params.maint_bps)?;
     }
     save_config(config, &cfg)
 }
@@ -915,6 +998,9 @@ fn deposit_lp<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progra
     let nav = pool_value(&cfg, vault_balance(vault, usdc.key, auth.key)?, rest, pid, t)?;
     let supply = read_mint(lp)?.supply;
     let shares = if supply == 0 {
+        if amount < MIN_LP_SUPPLY {
+            return Err(PE::PoolLiquidity.into());
+        }
         amount
     } else {
         if nav <= 0 {
@@ -953,6 +1039,10 @@ fn withdraw_lp<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Progr
     let nav = pool_value(&cfg, bal, rest, pid, t)?;
     let supply = read_mint(lp)?.supply;
     if nav <= 0 || supply == 0 {
+        return Err(PE::PoolLiquidity.into());
+    }
+    let left = supply.checked_sub(shares).ok_or(E::Insufficient)?;
+    if left != 0 && left < MIN_LP_SUPPLY {
         return Err(PE::PoolLiquidity.into());
     }
     let out = to64((shares as u128) * (nav as u128) / (supply as u128))?;
@@ -1007,7 +1097,9 @@ fn open<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResul
         return Err(PE::Leverage.into());
     }
     let t = now()?;
+    check_session(&m, t)?;
     let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, cfg.params.max_conf_bps)?;
+    check_monotonic(&m, &p)?;
     let px = fill(&p, side == 0);
     if (side == 0 && px > acceptable) || (side == 1 && px < acceptable) {
         return Err(E::Slippage.into());
@@ -1017,8 +1109,7 @@ fn open<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResul
     let fee = bps(size, cfg.params.open_fee_bps);
     increase(&mut pos, &mut m, &mut cfg, size, collateral, px, p.price, t)?;
     pay_in(user_usdc, usdc, vault, user, token, collateral + fee)?;
-    m.last_price = p.price;
-    m.last_price_ts = p.publish_time;
+    mark_price(&mut m, &p);
     msg!("open side={} size={} collateral={} price={} fee={}", side, size, collateral, px, fee);
     save_position(position, &pos)?;
     save_market(market, &m)?;
@@ -1028,7 +1119,7 @@ fn open<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResul
 fn get_or_create_position<'a>(pid: &Pubkey, payer: &AccountInfo<'a>, position: &AccountInfo<'a>, market: &Pubkey, side: u8, sys: &AccountInfo<'a>) -> Result<Position, ProgramError> {
     let (pk, pb) = pos_key(market, payer.key, side, pid);
     expect_key(position, &pk)?;
-    if position.lamports() == 0 {
+    if is_uninit(position) {
         expect_key(sys, &system_program::ID)?;
         create_pda(payer, position, sys, pid, &[b"pos", market.as_ref(), payer.key.as_ref(), &[side], &[pb]], POSITION_LEN)?;
         return Ok(Position { owner: *payer.key, market: *market, side, bump: pb, ..Default::default() });
@@ -1063,6 +1154,7 @@ fn close<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResu
     let t = now()?;
     // closing never fails on wide confidence: traders can always exit
     let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, u16::MAX)?;
+    check_monotonic(&m, &p)?;
     let px = fill(&p, pos.side == 1);
     if (pos.side == 0 && px < acceptable) || (pos.side == 1 && px > acceptable) {
         return Err(E::Slippage.into());
@@ -1075,8 +1167,7 @@ fn close<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResu
     }
     pay_out(vault, usdc, user_usdc, auth, token, f.payout, pid)?;
     msg!("close side={} size={} price={} payout={} fee={}", pos.side, size, px, f.payout, f.fee);
-    m.last_price = p.price;
-    m.last_price_ts = p.publish_time;
+    mark_price(&mut m, &p);
     save_position(position, &pos)?;
     save_market(market, &m)?;
     save_config(config, &cfg)
@@ -1127,7 +1218,13 @@ fn remove_collateral<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) ->
     }
     let t = now()?;
     let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, cfg.params.max_conf_bps)?;
+    check_monotonic(&m, &p)?;
+    // an empty position (margin left after a liquidation) can always be withdrawn
+    if pos.size > 0 {
+        check_session(&m, t)?;
+    }
     m.accrue(t, cfg.params.fund_bps_hour);
+    mark_price(&mut m, &p);
     pos.collateral -= amount;
     cfg.total_collateral -= amount;
     check_leverage(&pos, &m, p.price)?;
@@ -1150,7 +1247,6 @@ fn liquidate<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     expect_key(auth, &pda(&[b"auth"], pid).0)?;
     expect_key(vault, &pda(&[b"vault"], pid).0)?;
     check_ta(liq_usdc, usdc.key, liq.key)?;
-    check_ta(owner_usdc, usdc.key, &pos.owner)?;
     if pos.size == 0 {
         return Err(E::ZeroAmount.into());
     }
@@ -1162,7 +1258,9 @@ fn liquidate<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     // Equity liquidations also honor the confidence cap; crypto may still exit on a wide print.
     let max_conf = if equity { cfg.params.max_conf_bps } else { u16::MAX };
     let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, max_conf)?;
+    check_monotonic(&m, &p)?;
     m.accrue(t, cfg.params.fund_bps_hour);
+    mark_price(&mut m, &p);
     let eq = pos.equity(&m, p.price);
     let maint = (pos.size as i128) * cfg.params.maint_bps as i128 / 10_000;
     if eq >= maint {
@@ -1174,7 +1272,18 @@ fn liquidate<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     let liq_fee = bps(size, cfg.params.liq_fee_bps).min(f.payout);
     let to_owner = f.payout - liq_fee;
     pay_out(vault, usdc, liq_usdc, auth, token, liq_fee, pid)?;
-    pay_out(vault, usdc, owner_usdc, auth, token, to_owner, pid)?;
+    // The owner cannot be allowed to block their own liquidation by closing, freezing or setting
+    // memo-required on their USDC account. If the push would fail, the remainder stays in the
+    // (now empty) position as margin the owner withdraws later with remove_collateral.
+    if to_owner > 0 {
+        if can_receive(owner_usdc, usdc.key, &pos.owner) {
+            pay_out(vault, usdc, owner_usdc, auth, token, to_owner, pid)?;
+        } else {
+            pos.collateral = to_owner;
+            cfg.total_collateral = cfg.total_collateral.checked_add(to_owner).ok_or(E::Math)?;
+            msg!("owner account cannot receive: {} kept as margin in the position", to_owner);
+        }
+    }
     msg!("liquidated side={} size={} price={} equity={} liq_fee={} owner={}", pos.side, size, p.price, eq, liq_fee, to_owner);
     save_position(position, &pos)?;
     save_market(market, &m)?;
@@ -1270,14 +1379,26 @@ fn execute_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     expect_key(usdc, &cfg.usdc)?;
     expect_key(auth, &pda(&[b"auth"], pid).0)?;
     expect_key(vault, &pda(&[b"vault"], pid).0)?;
-    check_ta(owner_usdc, usdc.key, &o.owner)?;
     let mut pos = load_position(position, pid)?;
     if pos.owner != o.owner || pos.market != o.market || pos.side != o.side {
         return Err(E::BadAccount.into());
     }
     let t = now()?;
-    let max_conf = if o.kind == order_kind::LIMIT_OPEN { cfg.params.max_conf_bps } else { u16::MAX };
+    // A take profit is never urgent, so it waits for a tight print instead of filling across a wide
+    // band; a stop loss must always be able to exit.
+    let max_conf = if o.kind == order_kind::STOP_LOSS { u16::MAX } else { cfg.params.max_conf_bps };
+    if o.kind != order_kind::LIMIT_OPEN && (pos.size == 0 || pos.opened_ts > o.created) {
+        // The position this TP/SL was placed on is gone (closed, or closed and opened again after
+        // the order): never let an old trigger act on a newer position.
+        close_account(order, owner)?;
+        msg!("order dropped: its position was closed");
+        return save_config(config, &cfg);
+    }
     let p = read_pyth(pyth, &m.feed, t, cfg.params.max_age, max_conf)?;
+    check_monotonic(&m, &p)?;
+    if o.kind == order_kind::LIMIT_OPEN {
+        check_session(&m, t)?;
+    }
     if !trigger_ok(&o, &p) {
         return Err(PE::NotTriggered.into());
     }
@@ -1291,11 +1412,7 @@ fn execute_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
         increase(&mut pos, &mut m, &mut cfg, o.size, o.collateral, px, p.price, t)?;
         msg!("limit filled side={} size={} price={}", o.side, o.size, px);
     } else {
-        if pos.size == 0 {
-            // position already gone: drop the order
-            close_account(order, owner)?;
-            return save_config(config, &cfg);
-        }
+        check_ta(owner_usdc, usdc.key, &o.owner)?;
         let size = if o.size == 0 { pos.size } else { o.size.min(pos.size) };
         let px = fill(&p, o.side == 1);
         let fee_bps = cfg.params.open_fee_bps;
@@ -1303,8 +1420,7 @@ fn execute_order<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
         pay_out(vault, usdc, owner_usdc, auth, token, f.payout, pid)?;
         msg!("{} filled side={} size={} price={} payout={}", if o.kind == order_kind::TAKE_PROFIT { "take profit" } else { "stop loss" }, o.side, size, px, f.payout);
     }
-    m.last_price = p.price;
-    m.last_price_ts = p.publish_time;
+    mark_price(&mut m, &p);
     close_account(order, owner)?;
     save_position(position, &pos)?;
     save_market(market, &m)?;
@@ -1320,10 +1436,44 @@ fn update_funding<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     save_market(market, &m)
 }
 
-/// 14 book_dividend (keeper): [keeper s, config, market w]  data: new_multiplier u64 (1e12)
+/// 15 set_dividend_mint (admin): [admin s w, config, market w, x_mint, system]
+/// Binds a stock market to its Token-2022 xStock mint (grows the market account by 32 bytes).
+/// From then on book_dividend needs that mint and can never book above its on-chain multiplier.
+fn set_dividend_mint<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
+    let [admin, config, market, x, sys, ..] = a else { return Err(E::BadAccount.into()) };
+    signer(admin)?;
+    let cfg = load_config(config, pid)?;
+    expect_key(admin, &cfg.admin)?;
+    expect_key(sys, &system_program::ID)?;
+    let m = load_market(market, pid)?;
+    let (cur, _) = read_scaled(x, now()?)?;
+    if dividend_mint(market)?.is_some() {
+        return Err(E::AlreadyInitialized.into());
+    }
+    if market.data_len() < MARKET_LEN_V2 {
+        let need = Rent::get()?.minimum_balance(MARKET_LEN_V2).saturating_sub(market.lamports());
+        if need > 0 {
+            invoke(&system_instruction::transfer(admin.key, market.key, need), &[admin.clone(), market.clone(), sys.clone()])?;
+        }
+        market.resize(MARKET_LEN_V2)?;
+    }
+    market.try_borrow_mut_data()?[MARKET_DIV_MINT_OFFSET..MARKET_LEN_V2].copy_from_slice(x.key.as_ref());
+    msg!("dividend mint bound market={} mint={} mint_multiplier={} booked={}", market.key, x.key, cur, m.multiplier);
+    Ok(())
+}
+fn dividend_mint(market: &AccountInfo) -> Result<Option<Pubkey>, ProgramError> {
+    let d = market.try_borrow_data()?;
+    if d.len() < MARKET_LEN_V2 {
+        return Ok(None);
+    }
+    let k = rd_pk(&d, MARKET_DIV_MINT_OFFSET);
+    Ok(if k == Pubkey::default() { None } else { Some(k) })
+}
+
+/// 14 book_dividend (keeper): [keeper s, config, market w, (x_mint when the market is bound)]  data: new_multiplier u64 (1e12)
 /// Longs receive and shorts pay (new / old - 1) of their notional: the dividend Backed paid into the xStock.
 fn book_dividend<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> ProgramResult {
-    let [keeper, config, market, ..] = a else { return Err(E::BadAccount.into()) };
+    let [keeper, config, market, rest @ ..] = a else { return Err(E::BadAccount.into()) };
     signer(keeper)?;
     let cfg = load_config(config, pid)?;
     if keeper.key != &cfg.keeper && keeper.key != &cfg.admin {
@@ -1337,6 +1487,18 @@ fn book_dividend<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>], data: &[u8]) -> Pro
     // a single dividend is a small step; refuse anything above 10% as a bad read
     if (new_m as u128) * 10 > (m.multiplier as u128) * 11 {
         return Err(E::BadData.into());
+    }
+    // A bound market only books what the xStock mint itself shows, so a leaked keeper key cannot
+    // walk the multiplier up 10% at a time and drain the pool through long funding.
+    if let Some(mint) = dividend_mint(market)? {
+        let x = rest.first().ok_or(E::BadAccount)?;
+        expect_key(x, &mint)?;
+        let (onchain, _) = read_scaled(x, now()?)?;
+        // read_scaled truncates the f64 multiplier; the keeper rounds its decimal form, so allow 1e-12
+        if new_m > onchain.saturating_add(1) {
+            msg!("booked multiplier {} above the mint's {}", new_m, onchain);
+            return Err(E::BadData.into());
+        }
     }
     m.accrue(now()?, cfg.params.fund_bps_hour);
     let delta = ((new_m as u128 - m.multiplier as u128) * FUND_SCALE as u128 / m.multiplier as u128) as i128;

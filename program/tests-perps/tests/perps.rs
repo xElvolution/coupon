@@ -599,3 +599,183 @@ fn open_interest_cap() {
     let (u, uta) = e.user(100_000);
     err_code(&e.open(&u, uta, 0, 1_000_001 * USD, 60_000 * USD), 103);
 }
+
+// ---------- security regressions ----------
+
+fn set_params_ix(e: &Env, fund: u32, maint: u16, market: Option<(u8, u64)>) -> Instruction {
+    let mut d = vec![2u8];
+    d.extend_from_slice(e.keeper.pubkey().as_ref());
+    d.extend(Env::params(6, 50, maint, 100, 60, fund, 0));
+    let mut accounts = vec![s(e.admin.pubkey()), w(e.pda(&[b"config"]))];
+    if let Some((lev, oi)) = market {
+        d.push(lev);
+        d.extend_from_slice(&oi.to_le_bytes());
+        accounts.push(w(e.market));
+    }
+    Instruction { program_id: e.pid, accounts, data: d }
+}
+
+#[test]
+fn prefunded_position_address_cannot_block_opening() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    // a griefer sends lamports to the victim's future position PDA
+    let pos = e.pos_key(&u.pubkey(), 0);
+    e.svm.airdrop(&pos, 1_000_000).unwrap();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    assert_eq!(e.pos(&u.pubkey(), 0), (1_000 * USD, 2 * USD, 100 * USD));
+}
+
+#[test]
+fn older_pyth_print_is_rejected_after_a_newer_one() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.warp(30);
+    // a verified print from 20 s before the open is still inside max_age but older than the open
+    let (k, n) = (e.pyth, e.now);
+    e.price_full(k, a(PYTH_RECEIVER), 600 * USD, 0, n - 50, true);
+    err_code(&e.close(&u, uta, 0, 0), 100);
+    e.price(500 * USD, 0);
+    e.close(&u, uta, 0, 0).unwrap();
+}
+
+#[test]
+fn owner_cannot_block_liquidation_by_closing_their_usdc_account() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let (liq, liq_ta) = e.user(0);
+    e.open(&u, uta, 0, 2_000 * USD, 100 * USD).unwrap();
+    e.warp(5);
+    e.price(486_250_000, 0);
+    // the owner's USDC account no longer exists (closed): the liquidation still goes through
+    let gone = Keypair::new().pubkey();
+    e.liquidate(&liq, liq_ta, &u.pubkey(), gone, 0).unwrap();
+    assert_eq!(e.bal(&liq_ta), 10 * USD);
+    // the owner's 35 USD stays as margin in the empty position and is withdrawable
+    assert_eq!(e.pos(&u.pubkey(), 0), (0, 0, 35 * USD));
+    assert_eq!(e.totals(), (35 * USD, 0));
+    let b = e.bal(&uta);
+    e.collateral_ix(false, &u, uta, 0, 35 * USD).unwrap();
+    assert_eq!(e.bal(&uta) - b, 35 * USD);
+    assert_eq!(e.totals(), (0, 0));
+}
+
+#[test]
+fn old_take_profit_does_not_fire_on_a_new_position() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 7, 1, 0, 510 * USD, 0, 0).unwrap();
+    e.warp(5);
+    e.price(500 * USD, 0);
+    e.close(&u, uta, 0, 0).unwrap();
+    e.warp(5);
+    e.price(500 * USD, 0);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.warp(5);
+    e.price(520 * USD, 0);
+    // the trigger is met, but the order belonged to the closed position: it is dropped, not filled
+    e.execute(&u.pubkey(), uta, 7, 0).unwrap();
+    assert_eq!(e.pos(&u.pubkey(), 0).0, 1_000 * USD);
+    assert!(e.svm.get_account(&e.order_key(&u.pubkey(), 7)).map(|a| a.lamports).unwrap_or(0) == 0);
+}
+
+#[test]
+fn stock_perps_are_reduce_only_outside_the_us_session() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 200 * USD).unwrap();
+    // Saturday
+    e.set_clock(T0 + 5 * 86_400);
+    e.price(500 * USD, 0);
+    err_code(&e.open(&u, uta, 0, 100 * USD, 50 * USD), 111);
+    err_code(&e.collateral_ix(false, &u, uta, 0, 10 * USD), 111);
+    e.collateral_ix(true, &u, uta, 0, 10 * USD).unwrap();
+    e.close(&u, uta, 0, 0).unwrap();
+}
+
+#[test]
+fn lp_supply_cannot_be_walked_down_to_dust() {
+    let mut e = Env::new();
+    e.init(0);
+    let (lp, lta) = e.user(10_000);
+    let llp = e.lp_account(&lp);
+    // a first deposit below 1 LP is refused
+    let ix = e.lp_ix(3, &lp, lta, llp, 999_999, 0);
+    err_code(&e.send(ix, &[&lp]), 107);
+    let ix = e.lp_ix(3, &lp, lta, llp, 10_000 * USD, 0);
+    e.send(ix, &[&lp]).unwrap();
+    // leaving 1 LP unit behind (the inflation setup) is refused; a full exit is fine
+    let ix = e.lp_ix(4, &lp, lta, llp, 10_000 * USD - 1, 0);
+    err_code(&e.send(ix, &[&lp]), 107);
+    let ix = e.lp_ix(4, &lp, lta, llp, 10_000 * USD, 0);
+    e.send(ix, &[&lp]).unwrap();
+}
+
+#[test]
+fn risk_params_are_bounded() {
+    let mut e = Env::new();
+    e.init(0);
+    let admin = e.admin.insecure_clone();
+    // funding of 10%/h overflows nothing but is far outside any sane band
+    let ix = set_params_ix(&e, 1_000, 250, None);
+    err_code(&e.send(ix, &[&admin]), 112);
+    // maintenance 6% with 20x leverage (5% initial margin) would liquidate at open
+    let ix = set_params_ix(&e, 10, 600, Some((20, 1_000_000 * USD)));
+    err_code(&e.send(ix, &[&admin]), 112);
+    let ix = set_params_ix(&e, 10, 250, Some((20, 1_000_000 * USD)));
+    e.send(ix, &[&admin]).unwrap();
+}
+
+/// a Token-2022 mint account carrying only the ScaledUiAmount extension, as the program reads it
+fn scaled_mint(e: &mut Env, mult: f64) -> Address {
+    let k = Keypair::new().pubkey();
+    let mut d = vec![0u8; 165];
+    d[44] = 8;
+    d[45] = 1;
+    d.push(1);
+    d.extend_from_slice(&25u16.to_le_bytes());
+    d.extend_from_slice(&56u16.to_le_bytes());
+    d.extend_from_slice(&[9u8; 32]);
+    d.extend_from_slice(&mult.to_le_bytes());
+    d.extend_from_slice(&0i64.to_le_bytes());
+    d.extend_from_slice(&mult.to_le_bytes());
+    e.svm.set_account(k, Account { lamports: 10_000_000, data: d, owner: tok(), executable: false, rent_epoch: 0 }).unwrap();
+    k
+}
+
+#[test]
+fn bound_market_books_no_more_than_the_mint_multiplier() {
+    let mut e = Env::new();
+    e.init(0);
+    let x = scaled_mint(&mut e, 1.003);
+    let admin = e.admin.insecure_clone();
+    let ix = Instruction { program_id: e.pid, accounts: vec![s(admin.pubkey()), r(e.pda(&[b"config"])), w(e.market), r(x), r(sys())], data: vec![15u8] };
+    e.send(ix, &[&admin]).unwrap();
+    let k = e.keeper.insecure_clone();
+    let book = |e: &mut Env, mult: u64, with_mint: bool| {
+        let mut d = vec![14u8];
+        d.extend_from_slice(&mult.to_le_bytes());
+        let mut accounts = vec![s(k.pubkey()), r(e.pda(&[b"config"])), w(e.market)];
+        if with_mint {
+            accounts.push(r(x));
+        }
+        let ix = Instruction { program_id: e.pid, accounts, data: d };
+        e.send(ix, &[&k])
+    };
+    // a leaked keeper key can no longer book a step the mint never made
+    err_code(&book(&mut e, MULT0 * 1_050 / 1_000, true), 10);
+    assert!(book(&mut e, MULT0 * 1_003 / 1_000, false).is_err());
+    book(&mut e, MULT0 * 1_003 / 1_000, true).unwrap();
+}

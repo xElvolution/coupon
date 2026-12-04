@@ -108,6 +108,23 @@ fn check_coupon(vault_market: &AccountInfo, mint: &AccountInfo) -> Result<(coupo
     }
     Ok((vm, is_d))
 }
+/// The pool's reserves are exactly its two associated token accounts. Any other token account the
+/// pool PDA happens to own (anyone can open one with the pool as owner) must never be read as a
+/// reserve: a near empty substitute would price the swap against the real reserve on the other side.
+fn check_reserves(pool: &AccountInfo, pool_d: &AccountInfo, dm: &AccountInfo, pool_u: &AccountInfo, usdc: &AccountInfo) -> Result<(u64, u64), ProgramError> {
+    if !reserve_keys_ok(pool.key, pool_d.key, dm.key, pool_u.key, usdc.key) {
+        msg!("pool reserves must be the pool's associated token accounts");
+        return Err(E::BadAccount.into());
+    }
+    Ok((check_ta(pool_d, dm.key, pool.key)?, check_ta(pool_u, usdc.key, pool.key)?))
+}
+pub fn reserve_keys_ok(pool: &Pubkey, pool_d: &Pubkey, mint: &Pubkey, pool_u: &Pubkey, usdc: &Pubkey) -> bool {
+    pool_d == &ata(pool, mint) && pool_u == &ata(pool, usdc)
+}
+/// LP units that always stay in a pool, so the LP supply can never be walked down to a few units
+/// where rounding lets one holder skim later deposits.
+pub const MIN_LP_LOCKED: u64 = 1_000;
+
 fn infos<'a>(base: &[&AccountInfo<'a>], extra: &[AccountInfo<'a>]) -> Vec<AccountInfo<'a>> {
     base.iter().map(|a| (*a).clone()).chain(extra.iter().cloned()).collect()
 }
@@ -135,8 +152,7 @@ fn init_pool(pid: &Pubkey, a: &[AccountInfo], d_amt: u64, u_amt: u64) -> Program
     if lmi.authority != Some(pk) || lmi.supply != 0 || lmi.decimals != X_DECIMALS {
         return Err(E::BadAccount.into());
     }
-    check_ta(pool_d, dm.key, pool.key)?;
-    check_ta(pool_u, usdc.key, pool.key)?;
+    check_reserves(pool, pool_d, dm, pool_u, usdc)?;
     check_ta(alp, lp.key, admin.key)?;
     if check_ta(ad, dm.key, admin.key)? < d_amt || check_ta(au, usdc.key, admin.key)? < u_amt {
         return Err(E::Insufficient.into());
@@ -154,6 +170,9 @@ fn init_pool(pid: &Pubkey, a: &[AccountInfo], d_amt: u64, u_amt: u64) -> Program
     invoke(&ix_transfer_extra(ad.key, dm.key, pool_d.key, admin.key, d_amt, X_DECIMALS, extra), &infos(&[ad, dm, pool_d, admin], extra))?;
     invoke(&ix_transfer(au.key, usdc.key, pool_u.key, admin.key, u_amt, USDC_DECIMALS), &[au.clone(), usdc.clone(), pool_u.clone(), admin.clone()])?;
     let lp_out = to64(isqrt(cm(d_amt as u128, u_amt as u128)?))?;
+    if lp_out <= MIN_LP_LOCKED {
+        return Err(E::ZeroAmount.into());
+    }
     invoke_signed(&ix_mint_to(lp.key, alp.key, pool.key, lp_out), &[lp.clone(), alp.clone(), pool.clone()], &[&[b"pool", dm.key.as_ref(), &[pb]]])?;
     msg!("event:pool_init d={} d_in={} usdc_in={} lp={}", dm.key, d_amt, u_amt, lp_out);
     Ok(())
@@ -195,8 +214,7 @@ fn trade<'a>(pid: &Pubkey, a: &[AccountInfo<'a>], tag: u8, amount: u64, arg2: u6
     if is_d && vm.maturity <= solana_program::clock::Clock::get().map(|c| c.unix_timestamp)? && (tag == ix::SWAP_BUY || tag == ix::ADD_LIQUIDITY) {
         return Err(E::Matured.into());
     }
-    let rd = check_ta(pool_d, dm.key, pool.key)?;
-    let ru = check_ta(pool_u, usdc.key, pool.key)?;
+    let (rd, ru) = check_reserves(pool, pool_d, dm, pool_u, usdc)?;
     let d_bal = check_ta(ud, dm.key, user.key)?;
     let u_bal = check_ta(uu, usdc.key, user.key)?;
     check_ta(ulp, lp.key, user.key)?;
@@ -279,6 +297,10 @@ fn trade<'a>(pid: &Pubkey, a: &[AccountInfo<'a>], tag: u8, amount: u64, arg2: u6
             if supply == 0 {
                 return Err(E::EmptyPool.into());
             }
+            if supply.saturating_sub(amount) < MIN_LP_LOCKED {
+                msg!("the last {} LP units stay in the pool", MIN_LP_LOCKED);
+                return Err(E::Insufficient.into());
+            }
             let d_out = to64(cd(cm(amount as u128, rd as u128)?, supply as u128)?)?;
             let u_out = to64(cd(cm(amount as u128, ru as u128)?, supply as u128)?)?;
             if d_out < arg2 || u_out < arg3 {
@@ -292,4 +314,41 @@ fn trade<'a>(pid: &Pubkey, a: &[AccountInfo<'a>], tag: u8, amount: u64, arg2: u6
         _ => return Err(E::BadData.into()),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use solana_program::pubkey;
+
+    #[test]
+    fn ata_matches_the_associated_token_program() {
+        // reference value from @solana/spl-token getAssociatedTokenAddressSync(mint, owner, true, TOKEN_2022)
+        let owner = pubkey!("9Q2QA1TmocSh7rDZWn8kxWGpoJHrxjDRV8NLxw2tVoVe");
+        let mint = pubkey!("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v");
+        assert_eq!(ata(&owner, &mint), pubkey!("AR9gaBvHGeQxBAajYd2epW3MMxN8p5usZ1eJsq1wvmP3"));
+    }
+
+    #[test]
+    fn substituted_reserve_is_rejected() {
+        let pool = Pubkey::new_unique();
+        let (d, u) = (Pubkey::new_unique(), Pubkey::new_unique());
+        let (rd, ru) = (ata(&pool, &d), ata(&pool, &u));
+        assert!(reserve_keys_ok(&pool, &rd, &d, &ru, &u));
+        // a second token account the pool PDA owns (anyone can open one) is not a reserve
+        let fake = Pubkey::new_unique();
+        assert!(!reserve_keys_ok(&pool, &fake, &d, &ru, &u));
+        assert!(!reserve_keys_ok(&pool, &rd, &d, &fake, &u));
+        // swapped reserves are rejected too
+        assert!(!reserve_keys_ok(&pool, &ru, &d, &rd, &u));
+    }
+
+    #[test]
+    fn why_the_reserve_check_matters() {
+        // with a 1 unit fake d reserve, selling 1 unit would pay out about half the real USDC reserve
+        let ru = 1_000_000_000_000u64;
+        assert!(swap_out(1, 1, ru).unwrap() > ru / 3);
+        // against the real reserve the same sale is worth nothing
+        assert_eq!(swap_out(1, 1_000_0000_0000, 4_100_000_000).unwrap(), 0);
+    }
 }

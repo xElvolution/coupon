@@ -12,7 +12,7 @@ export const PRICE_SCALE = 1_000_000n;
 export const IX = {
   INIT_CONFIG: 0, ADD_MARKET: 1, SET_PARAMS: 2, DEPOSIT_LP: 3, WITHDRAW_LP: 4, OPEN: 5, CLOSE: 6,
   ADD_COLLATERAL: 7, REMOVE_COLLATERAL: 8, LIQUIDATE: 9, PLACE_ORDER: 10, CANCEL_ORDER: 11,
-  EXECUTE_ORDER: 12, UPDATE_FUNDING: 13, BOOK_DIVIDEND: 14,
+  EXECUTE_ORDER: 12, UPDATE_FUNDING: 13, BOOK_DIVIDEND: 14, SET_DIVIDEND_MINT: 15,
 } as const;
 export const ORDER_KIND = { LIMIT: 0, TAKE_PROFIT: 1, STOP_LOSS: 2 } as const;
 export type Side = 0 | 1; // 0 long, 1 short
@@ -21,7 +21,7 @@ export const ERRORS: Record<number, string> = {
   1: "Wrong account", 2: "Not allowed", 3: "Math overflow", 7: "Amount is zero", 9: "Insufficient balance", 10: "Bad instruction data",
   11: "Price moved past your limit", 14: "Already initialized", 100: "Oracle price is stale", 101: "Oracle confidence too wide", 102: "Above max leverage",
   103: "Open interest cap reached", 104: "Position is healthy", 105: "Trigger price not reached", 106: "Position is liquidatable",
-  107: "Pool liquidity reserved for open positions", 108: "Trading paused", 109: "Invalid order", 110: "Oracle update not fully verified", 111: "Stock liquidations are paused while the cash market is closed",
+  107: "Pool liquidity reserved for open positions", 108: "Trading paused", 109: "Invalid order", 110: "Oracle update not fully verified", 111: "Stock perps are close only while the US market is closed", 112: "Risk parameters out of bounds",
 };
 
 export interface Params { openFeeBps: number; liqFeeBps: number; maintBps: number; maxConfBps: number; maxAge: number; fundBpsHour: number; paused: number }
@@ -113,8 +113,15 @@ export class PerpsClient {
   updateFunding(market: PublicKey) {
     return this.ix([[this.config, false, false], [market, false, true]], Buffer.from([IX.UPDATE_FUNDING]));
   }
-  bookDividend(keeper: PublicKey, market: PublicKey, multiplier: bigint) {
-    return this.ix([[keeper, true, false], [this.config, false, false], [market, false, true]], Buffer.concat([Buffer.from([IX.BOOK_DIVIDEND]), u64(multiplier)]));
+  /** `xMint` is required once the market is bound with setDividendMint: the program then refuses any step above the mint's own multiplier. */
+  bookDividend(keeper: PublicKey, market: PublicKey, multiplier: bigint, xMint?: PublicKey) {
+    const keys: [PublicKey, boolean, boolean][] = [[keeper, true, false], [this.config, false, false], [market, false, true]];
+    if (xMint) keys.push([xMint, false, false]);
+    return this.ix(keys, Buffer.concat([Buffer.from([IX.BOOK_DIVIDEND]), u64(multiplier)]));
+  }
+  /** Admin: bind a stock market to its Token-2022 xStock mint (mainnet launch step). */
+  setDividendMint(admin: PublicKey, market: PublicKey, xMint: PublicKey) {
+    return this.ix([[admin, true, true], [this.config, false, false], [market, false, true], [xMint, false, false], [SystemProgram.programId, false, false]], Buffer.from([IX.SET_DIVIDEND_MINT]));
   }
 
   // ---------- reads ----------

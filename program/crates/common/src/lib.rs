@@ -6,12 +6,12 @@ use solana_program::{
     entrypoint::ProgramResult,
     instruction::{AccountMeta, Instruction},
     msg,
-    program::invoke_signed,
+    program::{invoke, invoke_signed},
     program_error::ProgramError,
     pubkey,
     pubkey::Pubkey,
     rent::Rent,
-    system_instruction,
+    system_instruction, system_program,
     sysvar::Sysvar,
 };
 
@@ -252,13 +252,60 @@ pub fn ix_burn(acc: &Pubkey, mint: &Pubkey, owner: &Pubkey, amount: u64) -> Inst
         data,
     }
 }
+/// True for an address nobody has created yet: owned by the System Program with no data. A PDA can
+/// hold lamports before it is created (anyone can transfer SOL to any address), so "lamports == 0"
+/// is not a safe test for "not created".
+pub fn is_uninit(a: &AccountInfo) -> bool {
+    a.owner == &system_program::ID && a.data_is_empty()
+}
+/// Creates a program owned PDA. Works when the address was pre-funded by someone else (a plain
+/// `create_account` would fail and permanently block the address): it tops up rent, then
+/// allocates and assigns under the PDA's signature.
 pub fn create_pda<'a>(payer: &AccountInfo<'a>, acc: &AccountInfo<'a>, sys: &AccountInfo<'a>, pid: &Pubkey, seeds: &[&[u8]], len: usize) -> ProgramResult {
-    if acc.lamports() > 0 {
+    if !is_uninit(acc) {
         return Err(E::AlreadyInitialized.into());
     }
-    let lamports = Rent::get()?.minimum_balance(len);
-    invoke_signed(&system_instruction::create_account(payer.key, acc.key, lamports, len as u64, pid), &[payer.clone(), acc.clone(), sys.clone()], &[seeds])
+    let need = Rent::get()?.minimum_balance(len);
+    let have = acc.lamports();
+    if have == 0 {
+        return invoke_signed(&system_instruction::create_account(payer.key, acc.key, need, len as u64, pid), &[payer.clone(), acc.clone(), sys.clone()], &[seeds]);
+    }
+    if have < need {
+        invoke(&system_instruction::transfer(payer.key, acc.key, need - have), &[payer.clone(), acc.clone(), sys.clone()])?;
+    }
+    invoke_signed(&system_instruction::allocate(acc.key, len as u64), &[acc.clone(), sys.clone()], &[seeds])?;
+    invoke_signed(&system_instruction::assign(acc.key, pid), &[acc.clone(), sys.clone()], &[seeds])
 }
+/// Associated Token Account program.
+pub const ATA_PROGRAM: Pubkey = pubkey!("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
+/// Token-2022 associated token account address of `owner` for `mint`.
+pub fn ata(owner: &Pubkey, mint: &Pubkey) -> Pubkey {
+    Pubkey::find_program_address(&[owner.as_ref(), TOKEN_2022.as_ref(), mint.as_ref()], &ATA_PROGRAM).0
+}
+/// A token account that can receive a plain TransferChecked right now: Token-2022 owned, the right
+/// mint and owner, initialized (not frozen), and without the MemoTransfer extension switched on.
+/// Used before pushing funds to a third party, so the third party cannot make the push fail.
+pub fn can_receive(a: &AccountInfo, mint: &Pubkey, owner: &Pubkey) -> bool {
+    if a.owner != &TOKEN_2022 {
+        return false;
+    }
+    let Ok(d) = a.try_borrow_data() else { return false };
+    if d.len() < 165 || &rd_pk(&d, 0) != mint || &rd_pk(&d, 32) != owner || d[108] != 1 {
+        return false;
+    }
+    if d.len() > 165 {
+        if d[165] != 2 {
+            return false;
+        }
+        if let Some(m) = find_ext(&d, EXT_MEMO_TRANSFER) {
+            if m.first().copied().unwrap_or(0) != 0 {
+                return false;
+            }
+        }
+    }
+    true
+}
+pub const EXT_MEMO_TRANSFER: u16 = 8;
 pub fn expect_key(a: &AccountInfo, k: &Pubkey) -> ProgramResult {
     if a.key != k {
         msg!("expected {} got {}", k, a.key);
