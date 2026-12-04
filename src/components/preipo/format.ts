@@ -14,9 +14,9 @@ export function signedPct(p: number | null | undefined, d = 1) {
   if (p == null || !Number.isFinite(p)) return "-";
   return `${p > 0 ? "+" : p < 0 ? "-" : ""}${Math.abs(p * 100).toFixed(d)}%`;
 }
-/** Colour only beyond 5% either way: cheaper than reference reads up, richer reads down. */
+/** Discount to the reference is green, a premium is red, and moves under 1% stay neutral. */
 export function premiumTone(p: number | null | undefined) {
-  if (p == null || Math.abs(p) <= 0.05) return "text-dim";
+  if (p == null || Math.abs(p) < 0.01) return "text-dim";
   return p < 0 ? "text-up" : "text-down";
 }
 export const feePct = (bps: number | null | undefined) => (bps == null ? "-" : `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`);

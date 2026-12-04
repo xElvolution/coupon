@@ -89,6 +89,7 @@ export function PreIpoPage() {
       {data && (
         <>
           <QHero
+            dense
             label={t("Private companies, live prices")}
             aside={<button type="button" onClick={() => setWhat(true)} className="rounded-full border border-current/30 px-2.5 py-1 text-[12px] font-medium">{t("Token, not a share")}</button>}
             figure={<span className="fig">{liveItems.length}</span>}

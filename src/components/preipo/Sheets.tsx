@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Connection, VersionedTransaction } from "@solana/web3.js";
-import { BottomSheet, Logo } from "@/components/perps/parts";
+import { BottomSheet } from "@/components/perps/parts";
 import { useI18n } from "@/lib/i18n";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import { MAINNET_RPC_URL, solscanTxUrl } from "@/lib/network";
@@ -19,12 +19,42 @@ export const QUOTE_TTL_MS = 20_000;
 export const THIN_IMPACT = 0.02;
 const SLIPPAGE_BPS = 100;
 
-export function PreLogo({ item, size = 36 }: { item: Pick<PreIpoItem, "symbol" | "image" | "name">; size?: number }) {
-  if (TOKEN_LOGOS[item.symbol] || !item.image) return <Logo symbol={item.symbol} size={size} />;
+/** Brand disc colours used only when the local mark cannot be shown. */
+const PRE_MARK: Record<string, { bg: string; fg: string; letter: string }> = {
+  OPENAI: { bg: "#111111", fg: "#ece6d6", letter: "O" },
+  DATABRICKS: { bg: "#FF3621", fg: "#ffffff", letter: "D" },
+  CRUSOE: { bg: "#C8F000", fg: "#111111", letter: "C" },
+  FIGUREAI: { bg: "#111111", fg: "#ffffff", letter: "F" },
+  HIGGSFIELD: { bg: "#111111", fg: "#F5C542", letter: "H" },
+  RAMP: { bg: "#C8F000", fg: "#111111", letter: "R" },
+  ANDURIL: { bg: "#111111", fg: "#ffffff", letter: "A" },
+  ZIPLINE: { bg: "#5B4BFF", fg: "#ffffff", letter: "Z" },
+  NEURALINK: { bg: "#111111", fg: "#ffffff", letter: "N" },
+  OURA: { bg: "#2C4A7C", fg: "#ffffff", letter: "O" },
+  KALSHI: { bg: "#00B87A", fg: "#ffffff", letter: "K" },
+  POLYMARKET: { bg: "#3D5AFE", fg: "#ffffff", letter: "P" },
+  SPACEX: { bg: "#111111", fg: "#ece6d6", letter: "S" },
+  ANTHROPIC: { bg: "#191919", fg: "#ece6d6", letter: "A" },
+  XAI: { bg: "#141413", fg: "#ece6d6", letter: "X" },
+  ELEVENLABS: { bg: "#111111", fg: "#ece6d6", letter: "E" },
+};
+
+function PreLettermark({ symbol, size }: { symbol: string; size: number }) {
+  const m = PRE_MARK[symbol] ?? { bg: "#161615", fg: "#ece6d6", letter: (symbol[0] || "?").toUpperCase() };
   return (
-    // issuer logo from the PreStocks feed (https only, checked on the server)
+    <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-semibold" style={{ width: size, height: size, background: m.bg, color: m.fg, fontSize: Math.max(11, size * 0.42) }}>{m.letter}</span>
+  );
+}
+
+export function PreLogo({ item, size = 36 }: { item: Pick<PreIpoItem, "symbol" | "image" | "name">; size?: number }) {
+  const src = TOKEN_LOGOS[item.symbol] ?? (item.symbol ? `/tokens/preipo/${item.symbol}.webp` : "");
+  const [ok, setOk] = useState(!!src);
+  useEffect(() => { setOk(!!src); }, [src]);
+  if (!src || !ok) return <PreLettermark symbol={item.symbol} size={size} />;
+  return (
+    // local mark under public/tokens/preipo; lettermark if the file is missing
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={item.image} alt="" width={size} height={size} className="shrink-0 rounded-full bg-[#111] object-contain" style={{ width: size, height: size }} />
+    <img src={src} alt="" width={size} height={size} loading="eager" decoding="async" onError={() => setOk(false)} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
   );
 }
 
