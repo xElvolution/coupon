@@ -21,6 +21,9 @@ import { useTotals } from "../ui/useTotals";
 import { SkelBar } from "../ui/shell";
 import { useI18n } from "@/lib/i18n";
 import Onboarding from "./Onboarding";
+import ProfileSetup from "../profile/ProfileSetup";
+import { Avatar, MyAvatar } from "../profile/Avatar";
+import { initialOf, useProfile } from "@/lib/profile";
 
 type NavItem = { href: string; label: string; icon: string; match: string[] };
 
@@ -113,14 +116,15 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
   const { setVisible } = useWalletModal();
   const [copied, setCopied] = useState(false);
   const [hide, setHide] = useState(false);
+  const me = useProfile();
   const addr = w.publicKey?.toBase58() ?? t.owner?.toBase58() ?? null;
   const copy = () => { if (!addr) return; navigator.clipboard?.writeText(addr).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); };
   return (
     <Sheet open={open} onClose={onClose}>
       <div className="flex items-center gap-3 pr-10">
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lime text-[18px] font-bold text-bg shadow-[0_12px_30px_-12px_rgba(200,245,96,0.8)]">{addr ? addr.slice(0, 1).toUpperCase() : <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={20} />}</span>
+        {me.avatarSrc || me.name || addr ? <Avatar src={me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={48} className="shadow-[0_12px_30px_-12px_rgba(200,245,96,0.8)]" /> : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-lime text-bg"><Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={20} /></span>}
         <div className="min-w-0">
-          <div className="text-[16px] font-semibold text-ink">My account</div>
+          <div className="truncate text-[16px] font-semibold text-ink">{me.name || (me.username ? `@${me.username}` : "My account")}</div>
           {addr ? (
             <button onClick={copy} className="fig mt-0.5 inline-flex items-center gap-1.5 text-[12.5px] text-dim hover:text-ink">
               {short(addr)}
@@ -211,7 +215,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         {/* phones: avatar, search pill, bell */}
         <div className="flex h-16 items-center gap-2.5 px-3 md:hidden">
           <button onClick={() => setAccount(true)} aria-label="Account" className="hdr-btn grid h-11 w-11 shrink-0 place-items-center rounded-full">
-            <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />
+            <MyAvatar size={32} fallback={<Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />} />
           </button>
           <button onClick={() => setSearch(true)} aria-label="Search" className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-white/[0.06] px-4 text-left text-[14px] text-dim">
             <Glyph d={SEARCH} size={16} /><span className="truncate">{t("Search stocks, coupons")}</span>
@@ -233,7 +237,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <button onClick={() => setSearch(true)} aria-label="Search" className="glass grid h-10 w-10 place-items-center rounded-full text-dim transition-colors hover:text-ink"><Glyph d={SEARCH} size={18} /></button>
             <BellButton unread={unread} onClick={openN} className="glass" />
             <button onClick={() => setAccount(true)} aria-label="Account" className="glass grid h-10 w-10 place-items-center rounded-full text-dim transition-colors hover:text-ink">
-              <Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />
+              <MyAvatar size={32} fallback={<Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />} />
             </button>
             <div className="hidden xl:block"><WalletButton compact /></div>
           </div>
@@ -267,6 +271,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       </nav>
 
       <Onboarding />
+      <ProfileSetup />
       <SearchSheet open={search} onClose={() => setSearch(false)} />
       <AccountSheet open={account} onClose={() => setAccount(false)} />
       <DepositSheet open={deposit} onClose={() => setDeposit(false)} />

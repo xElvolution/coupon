@@ -1,0 +1,98 @@
+[
+ {
+  "id": "a01",
+  "label": "ticket"
+ },
+ {
+  "id": "a02",
+  "label": "coin-face"
+ },
+ {
+  "id": "a03",
+  "label": "arcs"
+ },
+ {
+  "id": "a04",
+  "label": "rosette"
+ },
+ {
+  "id": "a05",
+  "label": "buddy"
+ },
+ {
+  "id": "a06",
+  "label": "halves"
+ },
+ {
+  "id": "a07",
+  "label": "steps"
+ },
+ {
+  "id": "a08",
+  "label": "pointy"
+ },
+ {
+  "id": "a09",
+  "label": "dots"
+ },
+ {
+  "id": "a10",
+  "label": "waves"
+ },
+ {
+  "id": "a11",
+  "label": "robot"
+ },
+ {
+  "id": "a12",
+  "label": "capsule"
+ },
+ {
+  "id": "a13",
+  "label": "peaks"
+ },
+ {
+  "id": "a14",
+  "label": "candles"
+ },
+ {
+  "id": "a15",
+  "label": "ghost"
+ },
+ {
+  "id": "a16",
+  "label": "bloom"
+ },
+ {
+  "id": "a17",
+  "label": "quarters"
+ },
+ {
+  "id": "a18",
+  "label": "leaves"
+ },
+ {
+  "id": "a19",
+  "label": "stack"
+ },
+ {
+  "id": "a20",
+  "label": "grin"
+ },
+ {
+  "id": "a21",
+  "label": "rise"
+ },
+ {
+  "id": "a22",
+  "label": "gaze"
+ },
+ {
+  "id": "a23",
+  "label": "diamonds"
+ },
+ {
+  "id": "a24",
+  "label": "planet"
+ }
+]
