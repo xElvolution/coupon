@@ -38,22 +38,27 @@ const GROUPS: { title: string; items: { href: string; title: string; icon: FlatN
     { href: "/app/floor", title: "Dividend Floor", icon: "lock" },
     { href: "/app/preipo", title: "Pre-IPO coupons", icon: "gift" },
     { href: "/app/copilot", title: "COUPON Copilot", icon: "spark" },
+    { href: "/app/borrow", title: "Coupon Loans", icon: "lock" },
   ] },
   { title: "Trade", items: [
     { href: "/app/strips", title: "Coupon Strips", icon: "split" },
     { href: "/app/strategies", title: "Strategy Blocks", icon: "layers" },
     { href: "/app/leverage", title: "Capped Leverage", icon: "perps" },
     { href: "/app/div-predict", title: "Dividend Predict", icon: "predict" },
+    { href: "/app/trade/orders", title: "Order Desk", icon: "list" },
   ] },
   { title: "Safety", items: [
     { href: "/app/guard", title: "Weekend Guard", icon: "shield" },
     { href: "/app/pricing", title: "Pyth Pricing", icon: "pulse" },
     { href: "/app/margin", title: "One Margin", icon: "grid" },
     { href: "/app/proof", title: "Live Proof Board", icon: "list" },
+    { href: "/app/alerts", title: "Alerts", icon: "bell" },
   ] },
   { title: "Social", items: [
     { href: "/app/copy", title: "Copy a Portfolio", icon: "copy" },
     { href: "/app/leaderboard", title: "Holder Leaderboard", icon: "trophy" },
+    { href: "/app/competitions", title: "Competitions", icon: "spark" },
+    { href: "/app/whats-new", title: "What's new", icon: "pulse" },
   ] },
 ];
 

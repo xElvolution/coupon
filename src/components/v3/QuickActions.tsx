@@ -9,6 +9,9 @@ const ITEMS: { href: string; title: string; icon: FlatName }[] = [
   { href: "/app/autopilot", title: "Autopilot", icon: "earn" },
   { href: "/app/split", title: "Split", icon: "split" },
   { href: "/app/predictions", title: "Predict", icon: "predict" },
+  { href: "/app/borrow", title: "Borrow", icon: "lock" },
+  { href: "/app/trade/orders", title: "Orders", icon: "list" },
+  { href: "/app/alerts", title: "Alerts", icon: "bell" },
   { href: "/app/products", title: "More", icon: "more" },
 ];
 
@@ -17,7 +20,7 @@ export function QuickActions() {
   const { t } = useI18n();
   return (
     <motion.div
-      className="mx-auto grid max-w-[420px] grid-cols-4 gap-x-3 px-1"
+      className="mx-auto grid max-w-[420px] grid-cols-4 gap-x-3 gap-y-3 px-1"
       initial="hidden"
       animate="show"
       variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.08 } } }}

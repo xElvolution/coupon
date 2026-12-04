@@ -10,6 +10,7 @@ import { CouponGlyph, Src, useNow } from "@/components/ui/kit";
 import { NextPayouts, upcoming } from "@/components/dividends/parts";
 import { Logo } from "@/components/perps/parts";
 import { fmtDate, untilText } from "@/lib/dividends";
+import { DividendAlerts } from "@/components/alerts/DividendAlerts";
 
 type Ev = { at: number; symbol: string; ticker: string; kind: "paid" | "scheduled" | "estimated"; pct: number | null; usd: number | null };
 
@@ -111,6 +112,7 @@ export default function DividendsPage() {
         </div>
         <div className="space-y-3">
           <NextPayouts assets={assets} limit={8} title="Coming up" />
+          <DividendAlerts assets={assets} />
           {divMkts.length > 0 && (
             <div className="panel overflow-hidden">
               <div className="panel-h"><span className="text-[13px] font-semibold text-ink">Dividend markets</span><Link href="/app/predictions?f=dividend" className="text-[11px] text-dim hover:text-lime">All ›</Link></div>

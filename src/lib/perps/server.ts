@@ -31,6 +31,8 @@ export function perpsConn() {
 export interface PerpTrade { sig: string; ts: number; symbol: string; kind: "open" | "close" | "liquidation" | "limit" | "take profit" | "stop loss" | "trailing stop" | "limit close"; side: "long" | "short"; size: number; price: number; wallet: string; signer?: string; nonce?: string }
 /** order lifecycle events that are not fills: placed, edited, cancelled by the owner, cancelled with the position (one cancels the other), or dropped as stale */
 export interface PerpOrderEvent { sig: string; ts: number; symbol: string; owner: string; kind: "placed" | "edited" | "cancelled" | "cancelled with position" | "stale removed"; orderKind?: number; nonce?: string; count?: number; trigger?: number }
+/** funding: a position's settlement (skew funding and dividend carry since its last change), a market accrual, or a dividend booking */
+export interface PerpFunding { sig: string; ts: number; symbol: string; kind: "settled" | "accrued" | "dividend"; owner?: string; side?: "long" | "short"; amount?: number; longPer1k?: number; shortPer1k?: number }
 export interface PerpMarketLive {
   symbol: string; name: string; underlying: string; category: string; kind: "xstock" | "crypto"; pythSymbol: string; mint: string; feedId: string;
   market: string; priceAccount: string;
@@ -46,10 +48,11 @@ export interface PerpsState {
   markets: PerpMarketLive[];
   trades: PerpTrade[];
   orderEvents?: PerpOrderEvent[];
+  funding?: PerpFunding[];
   error?: string;
 }
 
-const tradeCache = new Map<string, { fills: PerpTrade[]; events: PerpOrderEvent[] }>();
+const tradeCache = new Map<string, { fills: PerpTrade[]; events: PerpOrderEvent[]; funding: PerpFunding[] }>();
 const posOwner = new Map<string, string>();
 
 /** who owns the position each top level perps instruction touches, in order (keeper fills name the owner) */
@@ -83,7 +86,8 @@ function parseLogs(sig: string, ts: number, logs: string[], keys: string[], mark
   const symbol = keys.map((k) => markets.get(k)).find(Boolean);
   const fills: PerpTrade[] = [];
   const events: PerpOrderEvent[] = [];
-  if (!symbol) return { fills, events };
+  const funding: PerpFunding[] = [];
+  if (!symbol) return { fills, events, funding };
   const num = (l: string, k: string) => Number(l.match(new RegExp(`${k}=(-?\\d+)`))?.[1] ?? 0);
   const str = (l: string, k: string) => l.match(new RegExp(`${k}=(\\d+)`))?.[1];
   let idx = -1;
@@ -99,6 +103,10 @@ function parseLogs(sig: string, ts: number, logs: string[], keys: string[], mark
       fills.push({ sig, ts, symbol, kind, side: num(l, "side") === 0 ? "long" : "short", size: num(l, "size") / 1e6, price: num(l, "price") / 1e6, wallet: who, signer: keys[0], nonce: str(l, "nonce") });
       continue;
     }
+    if (l.startsWith("funding settled")) { funding.push({ sig, ts, symbol, kind: "settled", owner: who, side: num(l, "side") === 0 ? "long" : "short", amount: num(l, "amount") / 1e6 }); continue; }
+    // index deltas are per USD of notional at 1e12: per $1,000 that is delta / 1e9
+    if (l.startsWith("funding accrued")) { funding.push({ sig, ts, symbol, kind: "accrued", longPer1k: num(l, "long") / 1e9, shortPer1k: num(l, "short") / 1e9 }); continue; }
+    if (l.startsWith("dividend booked")) { const d = num(l, "per_notional_1e12") / 1e9; funding.push({ sig, ts, symbol, kind: "dividend", longPer1k: d, shortPer1k: -d }); continue; }
     const base = { sig, ts, symbol, owner: who };
     if (l.startsWith("order placed")) events.push({ ...base, kind: "placed", orderKind: num(l, "kind"), nonce: str(l, "nonce"), trigger: num(l, "trigger") / 1e6 });
     else if (l.startsWith("order edited")) events.push({ ...base, kind: "edited", nonce: str(l, "nonce"), trigger: num(l, "trigger") / 1e6 });
@@ -107,7 +115,7 @@ function parseLogs(sig: string, ts: number, logs: string[], keys: string[], mark
   }
   // a plain cancel (tag 11) logs nothing: record it from the instruction
   owners.filter((o) => o.tag === 11).forEach((o) => events.push({ sig, ts, symbol, owner: o.owner, kind: "cancelled" }));
-  return { fills, events };
+  return { fills, events, funding };
 }
 
 async function trades(conn: Connection, programId: PublicKey, markets: Map<string, string>) {
@@ -124,6 +132,7 @@ async function trades(conn: Connection, programId: PublicKey, markets: Map<strin
   return {
     fills: sigs.flatMap((s) => tradeCache.get(s.signature)?.fills ?? []),
     events: sigs.flatMap((s) => tradeCache.get(s.signature)?.events ?? []),
+    funding: sigs.flatMap((s) => tradeCache.get(s.signature)?.funding ?? []),
   };
 }
 
@@ -172,7 +181,7 @@ async function build(): Promise<PerpsState> {
     ]);
     const bySym = new Map<string, MarketState>(markets.map((m) => [m.symbol, m]));
     const mkMap = new Map(reg.markets.map((m) => [m.market, m.symbol]));
-    const { fills: tr, events } = await trades(conn, client.programId, mkMap);
+    const { fills: tr, events, funding } = await trades(conn, client.programId, mkMap);
     const dayAgo = Date.now() / 1000 - 86400;
     let traderPnl = 0;
     const live: PerpMarketLive[] = reg.markets.flatMap((r, i) => {
@@ -201,7 +210,7 @@ async function build(): Promise<PerpsState> {
     return {
       ...base, live: true, params: cfg.params,
       pool: { vault: v, collateral: coll, escrow: esc, traderPnl, nav, lpSupply: supply, sharePrice: supply > 0 ? nav / supply : 1 },
-      markets: live, trades: tr.slice(0, 120), orderEvents: events.slice(0, 120),
+      markets: live, trades: tr.slice(0, 120), orderEvents: events.slice(0, 120), funding: funding.slice(0, 200),
     };
   } catch (e) {
     return { ...base, error: String(e).slice(0, 200) };

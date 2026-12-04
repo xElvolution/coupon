@@ -13,6 +13,8 @@ import { usePerpsAccount, usePerpsState } from "./usePerps";
 import { positionView } from "./view";
 import { CloseSheet, OpenOrders, OrderHistory, ProtectionList, ProtectionPanel, SlippageControl, Toasts, TpSlField, closeAll, closeIx, reverse, useOrderToasts, useSlippage } from "./OrderTools";
 import { acceptablePrice, protectionOf } from "@/lib/perps/orders";
+import { AccountHealth, FundingHistory, MarketStatus, WhatsNewToast } from "./AccountTools";
+import { useAlertRules } from "@/components/alerts/useAlerts";
 import { CandleChart } from "./CandleChart";
 import { TFS, useCandles, type Tf } from "./useCandles";
 import { BottomSheet, GREEN, Logo, RED, TxSheet, fmtCompact, fmtPx, fmtUsd, signed, timeAgo, type TxView } from "./parts";
@@ -42,7 +44,7 @@ export default function PerpsTerminal() {
   const [tf, setTf] = useState<Tf>("1h");
   const [picker, setPicker] = useState(false);
   const [sheet, setSheet] = useState<null | Side>(null);
-  const [tab, setTab] = useState<"positions" | "orders" | "history" | "fills" | "assets" | "info">("positions");
+  const [tab, setTab] = useState<"positions" | "orders" | "history" | "fills" | "funding" | "assets" | "info">("positions");
   const [mview, setMview] = useState<"chart" | "quotes" | "dividends" | "info">("chart");
   const [tx, setTx] = useState<TxView>({ state: "idle" });
   const liveM = s?.markets.find((x) => x.symbol === symbol);
@@ -138,12 +140,13 @@ export default function PerpsTerminal() {
 
   const tabsEl = (
     <div className="panel">
-      <Tabs id="perp-acct" value={tab} onChange={setTab} items={[["positions", `Positions${mine.length ? ` (${mine.length})` : ""}`], ["orders", `Open orders${myOrders.length ? ` (${myOrders.length})` : ""}`], ["history", "Order history"], ["fills", "Trade history"], ["assets", "Assets"], ["info", "Contract"]] as const} />
+      <Tabs id="perp-acct" value={tab} onChange={setTab} items={[["positions", `Positions${mine.length ? ` (${mine.length})` : ""}`], ["orders", `Open orders${myOrders.length ? ` (${myOrders.length})` : ""}`], ["history", "Order history"], ["fills", "Trade history"], ["funding", "Funding"], ["assets", "Assets"], ["info", "Contract"]] as const} />
       <div className="p-2 sm:p-3">
         {tab === "positions" && <Positions s={s} acct={acct} run={run} />}
         {tab === "orders" && <OpenOrders s={s} acct={acct} run={run} />}
         {tab === "history" && <OrderHistory trades={s.trades} events={s.orderEvents ?? []} owner={acct.owner?.toBase58()} />}
         {tab === "fills" && <Fills trades={s.trades} owner={acct.owner?.toBase58()} />}
+        {tab === "funding" && <FundingHistory s={s} acct={acct} />}
         {tab === "assets" && <Pool s={s} acct={acct} run={run} />}
         {tab === "info" && <Contract s={s} m={m} />}
       </div>
@@ -176,6 +179,8 @@ export default function PerpsTerminal() {
         </div>
       </div>
 
+      <MarketStatus s={s} m={m} />
+
       {/* mobile view switch */}
       <div role="tablist" className="ap ap-rule flex gap-6 border-b lg:hidden">
         {([["chart", "Chart"], ["quotes", "Order book"], ["dividends", stock ? "Dividends" : "Funding"], ["info", "Info"]] as const).map(([k, l]) => (
@@ -196,6 +201,7 @@ export default function PerpsTerminal() {
         </div>
         <div className="hidden space-y-2.5 lg:block">
           <div className="panel p-3"><Ticket s={s} m={m} acct={acct} run={run} asset={asset} /></div>
+          <AccountHealth s={s} acct={acct} />
           <DividendFunding m={m} asset={asset} now={now} />
         </div>
       </div>
@@ -210,11 +216,13 @@ export default function PerpsTerminal() {
       <BottomSheet open={sheet !== null} onClose={() => setSheet(null)}>
         <div className="mb-3 flex items-center gap-2"><Logo symbol={m.symbol} size={22} /><span className="num text-sm font-bold text-ink">{m.underlying}-PERP</span><span className="num ml-auto text-sm text-ink">{fmtPx(m.price)}</span></div>
         <Ticket s={s} m={m} acct={acct} asset={asset} run={async (l, f) => { await run(l, f); setSheet(null); }} initialSide={sheet ?? 0} />
+        <div className="mt-3"><AccountHealth s={s} acct={acct} /></div>
       </BottomSheet>
 
       {pairSheet}
       <TxSheet tx={tx} onClose={() => setTx({ state: "idle" })} />
       <Toasts toasts={toasts.toasts} dismiss={toasts.dismiss} />
+      <WhatsNewToast />
     </div>
   );
 }
@@ -327,6 +335,9 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
   const [margin, setMargin] = useState("100");
   const [lev, setLev] = useState(10);
   const [limit, setLimit] = useState("");
+  const [scale, setScale] = useState(false);
+  const [scaleTo, setScaleTo] = useState("");
+  const [scaleN, setScaleN] = useState(3);
   const [tpsl, setTpsl] = useState(false);
   const [tpN, setTpN] = useState(0);
   const [slN, setSlN] = useState(0);
@@ -334,14 +345,42 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
   const [reduceAmt, setReduceAmt] = useState("");
   const [slipBps, setSlipBps] = useSlippage();
   const [confirm, setConfirm] = useState(false);
+  const [sizeMode, setSizeMode] = useState<"margin" | "usd" | "coin">("margin");
+  const [sizeIn, setSizeIn] = useState("");
   useEffect(() => setSide(initialSide), [initialSide]);
   useEffect(() => setLimit(m.price.toFixed(2)), [m.symbol]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const p = s.params!;
   const long = side === 0;
   const fill = kind === "limit" ? Number(limit) || 0 : long ? m.price + m.conf : Math.max(0, m.price - m.conf);
-  const M = Math.max(0, Number(margin) || 0);
+  const sizeN = Math.max(0, Number(sizeIn) || 0);
+  const M = sizeMode === "margin" ? Math.max(0, Number(margin) || 0) : sizeMode === "usd" ? sizeN / lev : fill > 0 ? (sizeN * fill) / lev : 0;
   const size = M * lev;
+  const maxMargin = Math.max(0, (acct.balance ?? 0) / (1 + (lev * s.params!.openFeeBps) / 10_000));
+  const pctOf = maxMargin > 0 ? Math.min(100, Math.round((M / maxMargin) * 100)) : 0;
+  /** sets the size field from a share of what is available, in the field's own unit */
+  const setPct = (f: number) => {
+    const mg = Math.floor(maxMargin * f * 100) / 100;
+    if (sizeMode === "margin") setMargin(String(mg));
+    else if (sizeMode === "usd") setSizeIn(String(Math.floor(mg * lev * 100) / 100));
+    else setSizeIn(fill > 0 ? String(Math.floor(((mg * lev) / fill) * 1e4) / 1e4) : "");
+  };
+  const switchMode = (k: "margin" | "usd" | "coin") => {
+    if (k === sizeMode) return;
+    if (k === "margin") setMargin(M ? String(Math.floor(M * 100) / 100) : "");
+    else if (k === "usd") setSizeIn(size ? String(Math.floor(size * 100) / 100) : "");
+    else setSizeIn(size && fill > 0 ? String(Math.floor((size / fill) * 1e4) / 1e4) : "");
+    setSizeMode(k);
+  };
+  const scaleOn = scale && kind === "limit" && !reduce;
+  const ladder = (() => {
+    const a = Number(limit) || 0, b = Number(scaleTo) || 0;
+    if (!scaleOn || !(a > 0) || !(b > 0)) return [] as number[];
+    return Array.from({ length: scaleN }, (_, i) => a + ((b - a) * i) / (scaleN - 1));
+  })();
+  const curPos = acct.positions.find((x) => x.side === side && x.market.toBase58() === m.market);
+  const otherPos = acct.positions.find((x) => x.side !== side && x.market.toBase58() === m.market);
+  const curView = curPos ? positionView(curPos, m, s) : null;
   const fee = (size * p.openFeeBps) / 10_000;
   const unitsN = fill > 0 ? size / fill : 0;
   const maint = (size * p.maintBps) / 10_000;
@@ -349,12 +388,12 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
   const bal = acct.balance ?? 0;
   const fundH = long ? m.fundingLongHour : m.fundingShortHour;
   const divCarry = long ? "receive" : "pay";
-  const target = reduce && kind === "limit" ? acct.positions.find((x) => x.side === (long ? 1 : 0) && x.market.toBase58() === m.market) : undefined;
+  const target = reduce ? acct.positions.find((x) => x.side === (long ? 1 : 0) && x.market.toBase58() === m.market) : undefined;
   const targetUsd = target ? Number(target.size) / 1e6 : 0;
   const reduceN = Math.min(targetUsd, Number(reduceAmt) || targetUsd);
-  const reduceOnly = reduce && kind === "limit";
+  const reduceOnly = reduce;
   const oiLeft = m.maxOi - (long ? m.longOi : m.shortOi);
-  const problem = !acct.owner ? null : reduceOnly ? (!target ? `No ${long ? "short" : "long"} to reduce` : !(Number(limit) > 0) ? "Enter a limit price" : !(reduceN > 0) ? "Enter a size" : null) : M <= 0 ? "Enter margin" : M + fee > bal ? "Not enough USDC" : size > oiLeft ? "Open interest cap" : kind === "limit" && !(Number(limit) > 0) ? "Enter a limit price"
+  const problem = !acct.owner ? null : reduceOnly ? (!target ? `No ${long ? "short" : "long"} to reduce` : kind === "limit" && !(Number(limit) > 0) ? "Enter a limit price" : !(reduceN > 0) ? "Enter a size" : null) : M <= 0 ? "Enter margin" : M + fee > bal ? "Not enough USDC" : size > oiLeft ? "Open interest cap" : kind === "limit" && !(Number(limit) > 0) ? "Enter a limit price" : scaleOn && ladder.length < 2 ? "Enter the last price"
     : tpsl && tpN > 0 && (long ? tpN <= fill : tpN >= fill) ? "Take profit is on the wrong side" : tpsl && slN > 0 && (long ? slN >= fill || slN <= liq : slN <= fill || slN >= liq) ? "Stop loss must sit between entry and liquidation" : null;
 
   const submit = () => run(`${long ? "Long" : "Short"} ${m.symbol} ${lev}x`, async () => {
@@ -364,6 +403,11 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
     const sizeR = BigInt(Math.round(size * 1e6)), collR = BigInt(Math.round(M * 1e6));
     const nonce = BigInt(Date.now()) * 10n;
     let ixs;
+    if (reduceOnly && target && kind === "market") {
+      const full = reduceN >= targetUsd;
+      const sig = await acct.send([closeIx(acct, s, m, target, full ? 0n : BigInt(Math.round(reduceN * 1e6)), slipBps)]);
+      return { sig, receipt: { title: `${m.symbol} ${long ? "short" : "long"} reduced`, symbol: m.symbol, tone: "neutral" as const, lines: [["Reduced", full ? "Entire position" : fmtUsd(reduceN)], ["Est. exit", fmtPx(fill)], ["Max slippage", `${(slipBps / 100).toFixed(2)}%`]] as [string, string][] } };
+    }
     if (reduceOnly && target) {
       const full = reduceN >= targetUsd;
       ixs = [perpsClient.placeOrder(owner, market, usdc, acct.ata!, nonce, ORDER_KIND.LIMIT_CLOSE, target.side, BigInt(Math.round(Number(limit) * 1e6)), full ? 0n : BigInt(Math.round(reduceN * 1e6)), 0n)];
@@ -375,6 +419,9 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
       ixs = [perpsClient.open(owner, market, price, usdc, acct.ata!, side, sizeR, collR, acceptable)];
       if (tpsl && tpN > 0) ixs.push(perpsClient.placeOrder(owner, market, usdc, acct.ata!, nonce + 1n, ORDER_KIND.TAKE_PROFIT, side, BigInt(Math.round(tpN * 1e6)), 0n, 0n));
       if (tpsl && slN > 0) ixs.push(perpsClient.placeOrder(owner, market, usdc, acct.ata!, nonce + 2n, ORDER_KIND.STOP_LOSS, side, BigInt(Math.round(slN * 1e6)), 0n, 0n));
+    } else if (scaleOn) {
+      // a ladder of limit opens from the first price to the last, equal size and margin each, in one transaction
+      ixs = ladder.map((px, i) => perpsClient.placeOrder(owner, market, usdc, acct.ata!, nonce + BigInt(i), ORDER_KIND.LIMIT, side, BigInt(Math.round(px * 1e6)), sizeR / BigInt(ladder.length), collR / BigInt(ladder.length)));
     } else {
       ixs = [perpsClient.placeOrder(owner, market, usdc, acct.ata!, nonce, ORDER_KIND.LIMIT, side, BigInt(Math.round(Number(limit) * 1e6)), sizeR, collR)];
     }
@@ -382,8 +429,8 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
     return {
       sig,
       receipt: {
-        title: kind === "market" ? `${long ? "Long" : "Short"} ${m.symbol} opened` : `Limit ${long ? "buy" : "sell"} placed`, symbol: m.symbol, tone: long ? "long" : "short",
-        lines: [["Size", fmtUsd(size)], ["Margin", fmtUsd(M)], ["Leverage", `${lev}x`], [kind === "market" ? "Est. entry" : "Limit price", fmtPx(fill)], ["Fee", fmtUsd(fee)], ["Est. liquidation", fmtPx(liq)], ...(kind === "market" ? [["Max slippage", `${(slipBps / 100).toFixed(2)}%`] as [string, string]] : []), ...(kind === "market" && tpsl && tpN > 0 ? [["Take profit", fmtPx(tpN)] as [string, string]] : []), ...(kind === "market" && tpsl && slN > 0 ? [["Stop loss", fmtPx(slN)] as [string, string]] : [])],
+        title: kind === "market" ? `${long ? "Long" : "Short"} ${m.symbol} opened` : scaleOn ? `${ladder.length} scaled limit ${long ? "buys" : "sells"} placed` : `Limit ${long ? "buy" : "sell"} placed`, symbol: m.symbol, tone: long ? "long" : "short",
+        lines: [["Size", fmtUsd(size)], ["Margin", fmtUsd(M)], ["Leverage", `${lev}x`], [kind === "market" ? "Est. entry" : scaleOn ? "Prices" : "Limit price", scaleOn ? ladder.map((x) => fmtPx(x)).join(", ") : fmtPx(fill)], ["Fee", fmtUsd(fee)], ["Est. liquidation", fmtPx(liq)], ...(kind === "market" ? [["Max slippage", `${(slipBps / 100).toFixed(2)}%`] as [string, string]] : []), ...(kind === "market" && tpsl && tpN > 0 ? [["Take profit", fmtPx(tpN)] as [string, string]] : []), ...(kind === "market" && tpsl && slN > 0 ? [["Stop loss", fmtPx(slN)] as [string, string]] : [])],
       },
     };
   });
@@ -415,24 +462,63 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
           {FAUCET_ENABLED && <FaucetButton acct={acct} />}
         </span>
       </div>
+      <div className="flex items-center justify-between text-[11px]">
+        <span className="text-dim">Position</span>
+        <span className="num text-ink">{curView ? `${long ? "Long" : "Short"} ${fmtUsd(curView.size)} · ${curView.units.toFixed(4)} ${m.underlying}` : otherPos ? <span className="text-dim">{long ? "Short" : "Long"} {fmtUsd(Number(otherPos.size) / 1e6)} open</span> : "None"}</span>
+      </div>
       {kind === "market" && <div className="flex justify-end"><SlippageControl bps={slipBps} onChange={setSlipBps} /></div>}
       {kind === "limit" && (
-        <Field label="Limit price (USD)" value={limit} onChange={setLimit} hint={reduceOnly ? (long ? "buys back at or below" : "sells at or above") : long ? "fills at or below" : "fills at or above"} />
+        <Field label={scaleOn ? "From price (USD)" : "Limit price (USD)"} value={limit} onChange={setLimit} hint={reduceOnly ? (long ? "buys back at or below" : "sells at or above") : long ? "fills at or below" : "fills at or above"} />
       )}
-      {kind === "limit" && (
-        <label className="flex items-center gap-2 text-[11px] text-dim">
+      {scaleOn && (
+        <div className="grid grid-cols-[1fr_auto] gap-1.5">
+          <Field label="To price (USD)" value={scaleTo} onChange={setScaleTo} hint={ladder.length ? `${ladder.length} orders, avg ${fmtPx(ladder.reduce((x, y) => x + y, 0) / ladder.length)}` : undefined} />
+          <div className="flex items-center gap-0.5 rounded-lg border border-line-2 px-1">
+            {[2, 3, 4, 5].map((n) => <button key={n} onClick={() => setScaleN(n)} aria-label={`${n} orders`} className={`num h-8 w-7 rounded text-[11px] font-semibold ${scaleN === n ? "bg-surface-3 text-lime" : "text-dim"}`}>{n}</button>)}
+          </div>
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-dim">
+        <label className="flex min-h-[28px] items-center gap-2">
           <input type="checkbox" checked={reduce} onChange={(e) => setReduce(e.target.checked)} className="accent-[#c8f560]" />
           Reduce only
-          <Info title="Reduce only" size={13}><p>A reduce only limit order can only shrink your {long ? "short" : "long"} on this market. It never opens a new position or flips your side, and it is cancelled if that position closes.</p></Info>
-          {reduceOnly && <span className="num ml-auto text-faint">{target ? `${long ? "Short" : "Long"} ${fmtUsd(targetUsd)}` : `No ${long ? "short" : "long"} open`}</span>}
+          <Info title="Reduce only" size={13}><p>A reduce only order can only shrink your {long ? "short" : "long"} on this market. It never opens a new position or flips your side{kind === "limit" ? ", and it is cancelled if that position closes" : ""}.</p></Info>
         </label>
-      )}
+        {kind === "limit" && !reduce && (
+          <label className="flex min-h-[28px] items-center gap-2">
+            <input type="checkbox" checked={scale} onChange={(e) => { setScale(e.target.checked); if (e.target.checked && !scaleTo) setScaleTo((m.price * (long ? 0.98 : 1.02)).toFixed(m.price < 10 ? 4 : 2)); }} className="accent-[#c8f560]" />
+            Scale
+            <Info title="Scaled limit orders" size={13}><p>Splits the order into 2 to 5 equal limit orders spread evenly from the first price to the last. Each one escrows its share of the margin and fills on its own.</p></Info>
+          </label>
+        )}
+        {kind === "market" && !reduce && (
+          <label className="flex min-h-[28px] items-center gap-2">
+            <input type="checkbox" checked={tpsl} onChange={(e) => setTpsl(e.target.checked)} className="accent-[#c8f560]" />
+            TP / SL
+          </label>
+        )}
+        {reduceOnly && <span className="num ml-auto text-faint">{target ? `${long ? "Short" : "Long"} ${fmtUsd(targetUsd)}` : `No ${long ? "short" : "long"} open`}</span>}
+      </div>
       {reduceOnly ? (
         <Field label="Reduce size (USD)" value={reduceAmt} onChange={setReduceAmt} hint={target ? `max ${fmtUsd(targetUsd)}` : undefined} right={<button onClick={() => setReduceAmt(targetUsd ? String(targetUsd) : "")} className="text-[10px] font-bold text-lime">MAX</button>} />
       ) : <>
-      <Field label="Margin (USDC)" value={margin} onChange={setMargin} right={<button onClick={() => setMargin(String(Math.max(0, Math.floor((bal / (1 + (lev * p.openFeeBps) / 10_000)) * 100) / 100)))} className="text-[10px] font-bold text-lime">MAX</button>} />
-      <div className="grid grid-cols-4 gap-1">
-        {[0.25, 0.5, 0.75, 1].map((f) => <button key={f} onClick={() => setMargin(String(Math.max(0, Math.floor(((bal * f) / (1 + (lev * p.openFeeBps) / 10_000)) * 100) / 100)))} className="num h-7 rounded-md border border-line-2 text-[10.5px] text-dim hover:border-lime/40 hover:text-ink">{f * 100}%</button>)}
+      <Field
+        label={sizeMode === "margin" ? "Margin (USDC)" : sizeMode === "usd" ? "Size (USD order value)" : `Size (${m.underlying})`}
+        value={sizeMode === "margin" ? margin : sizeIn}
+        onChange={sizeMode === "margin" ? setMargin : setSizeIn}
+        hint={sizeMode === "margin" ? `size ${fmtUsd(size)}` : `margin ${fmtUsd(M)}`}
+        right={
+          <span className="flex items-center gap-1.5">
+            <select aria-label="Size unit" value={sizeMode} onChange={(e) => switchMode(e.target.value as "margin" | "usd" | "coin")} className="rounded-md border border-line-2 bg-surface-3 px-1 py-0.5 text-[10px] font-semibold text-ink outline-none">
+              <option value="margin">Margin</option><option value="usd">USD</option><option value="coin">{m.underlying}</option>
+            </select>
+            <button onClick={() => setPct(1)} className="text-[10px] font-bold text-lime">MAX</button>
+          </span>
+        }
+      />
+      <div>
+        <input type="range" min={0} max={100} step={1} value={pctOf} onChange={(e) => setPct(Number(e.target.value) / 100)} style={{ ["--fill" as string]: `${pctOf}%` }} className="w-full" aria-label="Percent of available" />
+        <div className="mt-0.5 flex justify-between">{[0, 25, 50, 75, 100].map((f) => <button key={f} onClick={() => setPct(f / 100)} className={`num text-[10.5px] ${pctOf === f ? "text-lime" : "text-faint hover:text-ink"}`}>{f}%</button>)}</div>
       </div>
       <AnimatePresence initial={false}>
         {tpsl && kind === "market" && (
@@ -444,21 +530,33 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
         )}
       </AnimatePresence>
       </>}
+      {reduceOnly ? (
       <div className="space-y-1.5 rounded-xl border border-line bg-bg/50 p-2.5 text-[11px]">
+        <KV k="Reduces" v={target ? `${long ? "short" : "long"} by ${fmtUsd(reduceN)}` : "·"} />
+        <KV k={kind === "market" ? `Est. exit (${long ? "ask" : "bid"})` : "Limit price"} v={fmtPx(kind === "market" ? fill : Number(limit) || 0)} />
+        {kind === "market" && <KV k="Max slippage" v={`${(slipBps / 100).toFixed(2)}%`} />}
+        <KV k={`Fee ${(p.openFeeBps / 100).toFixed(2)}%`} v={fmtUsd((reduceN * p.openFeeBps) / 10_000)} />
+      </div>
+      ) : (
+      <div className="space-y-1.5 rounded-xl border border-line bg-bg/50 p-2.5 text-[11px]">
+        <KV k="Liquidation price" v={<span className="text-warn">{fmtPx(liq)}</span>} />
+        <KV k="Order value" v={`${fmtUsd(size)} · ${unitsN.toFixed(4)} ${m.underlying}`} />
+        <KV k="Margin required" v={fmtUsd(M)} />
+        {kind === "market" && <KV k="Slippage est. / max" v={`${((m.conf / Math.max(m.price, 1e-9)) * 100).toFixed(3)}% / ${(slipBps / 100).toFixed(2)}%`} />}
+        <KV k={`Fees ${(p.openFeeBps / 100).toFixed(2)}% open + close`} v={`${fmtUsd(fee)} + ${fmtUsd(fee)}`} />
+        <KV k="Funding, next hour" v={<span className={fundH >= 0 ? "text-up" : "text-down"}>{fundH >= 0 ? "receive" : "pay"} {fmtUsd(Math.abs(size * fundH), 4)}</span>} />
         <KV k="Cost" v={`${fmtUsd(M + fee)}`} />
         <KV k="Max at this leverage" v={fmtUsd(Math.min(oiLeft, (bal / (1 + (lev * p.openFeeBps) / 10_000)) * lev), 0)} />
-        <KV k="Position size" v={`${fmtUsd(size)} · ${unitsN.toFixed(4)} ${m.underlying}`} />
         <KV k={kind === "market" ? `Est. entry (${long ? "ask" : "bid"})` : "Entry"} v={fmtPx(fill)} />
-        <KV k="Liquidation price" v={<span className="text-warn">{fmtPx(liq)}</span>} />
-        <KV k={`Fee ${(p.openFeeBps / 100).toFixed(2)}%`} v={fmtUsd(fee)} />
         <KV k="Funding now" v={<span className={fundH >= 0 ? "text-up" : "text-down"}>{signed(fundH * 100, 4)}%/h</span>} />
         {m.kind === "xstock" && <KV k="Dividends" v={<span className="text-lime">You {divCarry} each payout{asset?.div?.next ? `, next in ${untilText(asset.div.next.at)}` : ""}</span>} />}
       </div>
+      )}
       {!acct.owner ? (
         <div className="h-11 rounded-xl bg-surface-2 text-center text-xs leading-[44px] text-dim">Preparing your trading wallet…</div>
       ) : (
         <button disabled={!!problem} onClick={() => setConfirm(true)} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-up text-[#0A0B0D] hover:brightness-110" : "bg-down text-white hover:brightness-110"}`}>
-          {problem ?? (kind === "market" ? `${long ? "Long" : "Short"} ${m.symbol} ${lev}x` : reduceOnly ? `Place reduce only ${long ? "buy" : "sell"}` : `Place limit ${long ? "buy" : "sell"}`)}
+          {problem ?? (reduceOnly && kind === "market" ? `Reduce ${long ? "short" : "long"} at market` : kind === "market" ? `${long ? "Long" : "Short"} ${m.symbol} ${lev}x` : reduceOnly ? `Place reduce only ${long ? "buy" : "sell"}` : `Place limit ${long ? "buy" : "sell"}`)}
         </button>
       )}
       <BottomSheet always open={confirm} onClose={() => setConfirm(false)} title="Confirm order">
@@ -536,13 +634,20 @@ function Positions({ s, acct, run }: { s: PerpsState; acct: Account; run: Run })
   const [manage, setManage] = useState<string | null>(null);
   const [closing, setClosing] = useState<string | null>(null);
   const [slipBps] = useSlippage();
+  const [sideF, setSideF] = useState<"all" | "long" | "short">("all");
+  const alerts = useAlertRules();
+  const liqAlert = alerts.rules.find((r) => r.kind === "liq");
   if (!acct.positions.length) return <Empty text="No open positions. Pick a side in the order ticket." />;
   const bySym = new Map(s.markets.map((m) => [m.market, m]));
   const closingP = acct.positions.find((p) => p.address.toBase58() === closing);
   const closingM = closingP ? bySym.get(closingP.market.toBase58()) : undefined;
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-end gap-2 px-1">
+      <div className="flex flex-wrap items-center justify-end gap-2 px-1">
+        <div className="mr-auto flex rounded-md border border-line-2 p-0.5 text-[10.5px]">
+          {(["all", "long", "short"] as const).map((k) => <button key={k} onClick={() => setSideF(k)} className={`rounded px-2 py-0.5 capitalize ${sideF === k ? "bg-surface-3 text-ink" : "text-dim"}`}>{k}</button>)}
+        </div>
+        <button onClick={() => (liqAlert ? alerts.remove(liqAlert.id) : alerts.add({ id: "liq-default", kind: "liq", pct: 10 }))} className={`h-7 rounded-lg border px-2.5 text-[11px] font-semibold ${liqAlert ? "border-lime/50 text-lime" : "border-line-2 text-dim hover:text-ink"}`} aria-pressed={!!liqAlert}>{liqAlert ? `Liq. alert at ${(liqAlert as { pct: number }).pct}%` : "Liquidation alert"}</button>
         <span className="num text-[10.5px] text-faint">Market closes use {(slipBps / 100).toFixed(2)}% max slippage</span>
         <button data-tap="perp-close-all" onClick={() => closeAll(acct, s, run, slipBps)} className="h-7 rounded-lg border border-line-2 px-2.5 text-[11px] font-semibold text-dim hover:border-down/60 hover:text-down">Close all</button>
       </div>
@@ -550,7 +655,7 @@ function Positions({ s, acct, run }: { s: PerpsState; acct: Account; run: Run })
       <div className="hidden grid-cols-[1.3fr_1fr_1fr_1fr_1fr_1fr_1.2fr_auto] gap-2 px-2 text-[10px] text-faint md:grid">
         <span>Market</span><span>Size</span><span>Entry</span><span>Mark</span><span>Liq.</span><span>Margin</span><span>PnL (ROE)</span><span className="w-[230px] text-right">Actions</span>
       </div>
-      {acct.positions.map((p) => {
+      {acct.positions.filter((p) => sideF === "all" || (sideF === "long") === (p.side === 0)).map((p) => {
         const m = bySym.get(p.market.toBase58());
         const v = positionView(p, m, s);
         if (!m || !v) return null;
@@ -585,7 +690,7 @@ function Positions({ s, acct, run }: { s: PerpsState; acct: Account; run: Run })
               </div>
             </div>
             <div className="num mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 px-0.5 text-[10px] text-faint">
-              <span>Funding {fmtUsd(v.funding, 4)}</span><span>Units {v.units.toFixed(4)}</span><span>Opened {timeAgo(p.openedTs)} ago</span>
+              <span>Value {fmtUsd(v.units * v.mark)}</span><span>Funding {v.funding >= 0 ? "received" : "paid"} {fmtUsd(Math.abs(v.funding), 4)}</span><span>Units {v.units.toFixed(4)}</span><span>Opened {timeAgo(p.openedTs)} ago</span>
             </div>
             {prot.length > 0 && manage !== key && <div className="mt-1.5"><ProtectionList orders={prot} s={s} m={m} p={p} acct={acct} run={run} /></div>}
             <AnimatePresence>{manage === key && <ProtectionPanel s={s} m={m} p={p} acct={acct} run={run} liq={v.liq} />}</AnimatePresence>

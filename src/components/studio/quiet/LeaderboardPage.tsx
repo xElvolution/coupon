@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useState } from "react";
 import { motion } from "framer-motion";
@@ -154,6 +155,10 @@ export function LeaderboardPage() {
       {!isLoading && !isError && (
         <>
           <QSeg id="lb" value={tab} onPick={setTab} items={[{ id: "holders", label: t("Holders") }, { id: "predictors", label: t("Predictors") }]} />
+          <Link href="/app/competitions" className="flex items-center justify-between gap-3 rounded-[20px] bg-surface px-4 py-3 text-[13px] hover:bg-surface-2">
+            <span><span className="block font-semibold text-ink">{t("Trading competitions")}</span><span className="block text-[12px] text-dim">{t("Coming soon. Get notified when the first one opens.")}</span></span>
+            <span className="shrink-0 text-lime">›</span>
+          </Link>
           {tab === "holders" && (ranked.length ? (
             <>
               <Podium rows={ranked} mine={mine} title={myHolder ? `${t("You are")} #${myRank + 1}` : t("Top books")} sub={`${ranked.length} ${t("wallets")}`} />

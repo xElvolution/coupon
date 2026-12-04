@@ -840,6 +840,9 @@ fn increase(pos: &mut Position, m: &mut Market, cfg: &mut Config, size: u64, col
     }
     // settle funding into margin first
     let f = pos.funding(m);
+    if f != 0 {
+        msg!("funding settled side={} amount={}", pos.side, f);
+    }
     let c = pos.collateral as i128 + f;
     if c < 0 {
         return Err(PE::Liquidatable.into());
@@ -895,6 +898,9 @@ fn decrease(pos: &mut Position, m: &mut Market, cfg: &mut Config, size: u64, pri
     let coll = if full { pos.collateral } else { to64((pos.collateral as u128) * (size as u128) / (pos.size as u128))? };
     let pnl = side_pnl(pos.side, units, size, price);
     let funding = funding_owed(size, m.idx(pos.side) - pos.entry_idx);
+    if funding != 0 {
+        msg!("funding settled side={} amount={}", pos.side, funding);
+    }
     let fee = bps(size, fee_bps);
     let payout = i2u(coll as i128 + pnl + funding - fee as i128);
     if pos.side == 0 {
@@ -1729,7 +1735,9 @@ fn update_funding<'a>(pid: &Pubkey, a: &'a [AccountInfo<'a>]) -> ProgramResult {
     let [config, market, ..] = a else { return Err(E::BadAccount.into()) };
     let cfg = load_config(config, pid)?;
     let mut m = load_market(market, pid)?;
+    let (l0, s0) = (m.idx_long, m.idx_short);
     m.accrue(now()?, cfg.params.fund_bps_hour);
+    msg!("funding accrued long={} short={} oi_long={} oi_short={}", m.idx_long - l0, m.idx_short - s0, m.long_size, m.short_size);
     save_market(market, &m)
 }
 
