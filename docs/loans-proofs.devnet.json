@@ -1,0 +1,133 @@
+{
+  "cluster": "devnet",
+  "at": "2026-12-04T08:36:30.633Z",
+  "market": "AAPLx",
+  "programs": {
+    "lend": "AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H",
+    "desk": "4P61LXcsAz7rGiinUPJY9hhc58PUpZAGWTwScnREzimL",
+    "vault": "9Q2QA1TmocSh7rDZWn8kxWGpoJHrxjDRV8NLxw2tVoVe",
+    "market": "EPCXp2gEtwa6c28x19XgM2oV9k3T5pLsUiAzEaJUc3WN"
+  },
+  "keeper": "7Eje7PKMdZwPJvPKgEseSywjHerwCY5rNixhCRbpUo4",
+  "wallets": {
+    "borrower": "2MsDyCaBYGKMQh9pxxZvRrpShvbkSwhZGmwLRgVgLWvx",
+    "trader": "9JJokA6htnu4PZ1pZBpWCbn7pbV9tZc4j66CYPAW4tmA",
+    "liquidator": "9P6j6GiH2QhmTH3mTDNjf5ze7g9tPuLV4peGzreTHgvs"
+  },
+  "note": "Every signature is a transaction against the deployed coupon_lend, coupon_vault and coupon_market programs. Rows without a signature are rejected transactions the check expected (simulated, never landed). Harvest and income sales were sent by the keeper key.",
+  "status": "all checks passed",
+  "flows": [
+    {
+      "step": "split 400 AAPLx into shares and coupons",
+      "sig": "2VDpym8zr29rxbzTNUsVs21gWRqNj7fs3twVCyYQsshYLSv5evMWBdGwRdNQcrBqDVLhZii6MQBg5qenrzShcE4t",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "open loan (loan account and escrow token accounts)",
+      "sig": "sDGnhF5jU7Tkw3k4T1AowAnxfCzZF6GQwChUKWq6mKpuV5zakPJLHQYDxhRjdsCts7Bz4Y7SCKNcC182oqavDcJ",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "lock 200.0000 AAPLx coupons as collateral",
+      "sig": "5Q1Xfsr3UjnoXVxdy5c6fq86PKu2jD1dewbizmbZgww1jJPEpSZ5roHAsn86tA3B1M2CKoGs4mUNt36Mx3e5FFR9",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "borrow above the 50% limit ($87.78) is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 42"
+    },
+    {
+      "step": "borrow $73.15 USDC at 90% of the limit",
+      "sig": "3QCae9TZxYSwq73nAncmPJhGNeV6AXAaTukw6Fi74DjLb83jQzNFVhJi6ba42JVRuXzVYUTnQuschZ8B25tjDXNv",
+      "by": "borrower wallet",
+      "detail": "coupon price used $0.8128"
+    },
+    {
+      "step": "withdrawing most collateral while in debt is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 42"
+    },
+    {
+      "step": "dividend booked: AAPLx multiplier bump",
+      "sig": "2GVxGgyL4RAYosCoRqC3ngDCs57Ewhfh3EBawiWznoiYYmV9eidLFiSotPg6urPSyzYoG11QA272LbPKTfJ99ynH",
+      "by": "admin",
+      "detail": "replays the mainnet AAPLx multiplier 1.0032690125398187 -> 1.0038023030588032 (its real dividend)"
+    },
+    {
+      "step": "keeper harvest: claim the escrow's coupon income and split it",
+      "sig": "5Qm1hqAtXFHHkqKZN57xJ6xW6PUbry5RJRN9m3NFrmWu7L1mqqbExAVAo2vnPZULbVhhTgR28NRjfdTJyo6c8Rjw",
+      "by": "keeper"
+    },
+    {
+      "step": "keeper sell_income (shares) through the share pool, USDC repays the loan",
+      "sig": "5MCK6gM83fRA6RanevNYHW4fLQDstyKoehr93U97Y4HAcCqWdAGiQ4o48Pk6tqzXUTuGsgZibq6Z6icXJXNG3Hwk",
+      "by": "keeper"
+    },
+    {
+      "step": "keeper sell_income (coupons) through the coupon pool, USDC repays the loan",
+      "sig": "4JwQKQj2p9XhmvmwPCZ699Df6ue7onLDe7SCRJT8s9y4Ur2ezaYmV98Dkkz9b2UgNmtvhDo6mG8mthNeSQk1U9CD",
+      "by": "keeper"
+    },
+    {
+      "step": "result: dividends repaid",
+      "by": "check",
+      "detail": "claimed 0.1063 AAPLx, repaid $36.09, debt $73.15 -> $37.06"
+    },
+    {
+      "step": "repay $12.35 by hand",
+      "sig": "2wRoZM28LJQuSNWJvHviDnkYQEBJors2oR3j1xkQb2Z1w723GFDtVj8kPCKsLnPhETCq44j3B3pGSeVSGALgq49y",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "withdraw a little collateral within the limit",
+      "sig": "Cu94ipgMtaoKRRRueKXvwc9YpSAuQN5cpNMZobVDQTvjecpHX65qW16oQdSUSBYeRck2mdPhQ2rQTJvcdCZ1Hwd",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "liquidating a healthy loan is rejected",
+      "by": "liquidator wallet",
+      "detail": "rejected with custom error 43"
+    },
+    {
+      "step": "admin lowers the liquidation threshold to 12.79% (loan is at 16.00%)",
+      "sig": "2qpfaJULSZLxsB4K4PVz1DbRvwQe6mSDszc1RzTkrnmJQWd1GVP33k3uv8rqnXStVYuW4z9mDj5RjvfQELNFWBpy",
+      "by": "admin"
+    },
+    {
+      "step": "liquidator repays half the debt and receives coupons plus the 5% bonus",
+      "sig": "3rGW8PfZCpmM5dvqK5Frq9N9ABvAKXzg3bcF4fGF9Afiw72zQuXJZnx8bpHqe9aenSDd5qBXT7kpK3F9otoEbKJ7",
+      "by": "liquidator wallet"
+    },
+    {
+      "step": "result: liquidation",
+      "by": "check",
+      "detail": "debt $24.70 -> $12.35, liquidator received 15.9588 coupons"
+    },
+    {
+      "step": "admin restores ltv 50% and liquidation 65%",
+      "sig": "4zbxtiJj3UB1poNtep2YeR9UeS3oM4pgirpQHqEJvrdofxdX27xKLkUhyuGJf4Mr479GZcGfa3UppfUf2NsemJBt",
+      "by": "admin"
+    },
+    {
+      "step": "repay the rest (u64 max repays everything)",
+      "sig": "2xTjrSj5H8RU6QWVuJgE3K1BTJ14xHyRTcUDjhHaZEfGxjsEULToogFVjNb6rMBtrRE1sBHHYVxcafZ2L3WqoPMS",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "close the loan: collateral and leftovers back, escrow accounts closed",
+      "sig": "5M4oTJcicFi976SKTuMmaFHJ83wUwAFUDWjS3UWC1je66EKCocMqrM5XzZYzdG6JXPBkbzuoSa6vR81XENzdUBWu",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "lender deposit 500 USDC",
+      "sig": "2RG8QGEMHkVoh1cRtiKvv3E5YEhvKDkun15UM2CBFijqgVN6AbrVToBjd9zvw4D5AWCTcJminJsRxXdE2ZEVdhQo",
+      "by": "liquidator wallet"
+    },
+    {
+      "step": "lender withdraws its shares at NAV",
+      "sig": "3ogFJSjtpKk7N6fYij1cskgMuHwwKGzkqVF6h7CSiZQqyUU6VFXHqiYjKe225nKK5DBCujne2XVwsUnyvSHxcj3C",
+      "by": "liquidator wallet"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "cluster": "devnet",
+  "lend": "AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H",
+  "desk": "4P61LXcsAz7rGiinUPJY9hhc58PUpZAGWTwScnREzimL",
+  "keeper": "7Eje7PKMdZwPJvPKgEseSywjHerwCY5rNixhCRbpUo4",
+  "lendMarkets": [
+    "SPYx",
+    "MSFTx",
+    "QQQx",
+    "AAPLx",
+    "METAx",
+    "GOOGLx",
+    "NVDAx"
+  ],
+  "alts": {
+    "SPYx": "AUMZbERY2mBb9232YNekoBeX4UvpHXWuWhSSPRdLchkG",
+    "MSFTx": "61HgCiUGa31QkGc6AdoqZweHKcdoULxhbMXbC2UzjeYF",
+    "QQQx": "CuarhZXzSxAxMDMCRQ1XjBBrfSb6e1iwNAENqm7mkH6t",
+    "AAPLx": "CuBA5idPrWH86mhGwfhvrY5bZuLp3KvMSPnqUsTyBQk4",
+    "METAx": "5NmeTDpHJxiqDNA5kLyeHVuyAm7npngfELxex3fDpREw",
+    "GOOGLx": "7YZzDgxDhRRxtdnSnBuikWdeuqr7xiC5aGc3RzFDqKU3",
+    "NVDAx": "E6JujoMMyeFiHAkFqc45qPNgxH2WNCcMA2ayt6VkYzj3"
+  },
+  "rate": {
+    "baseBps": 200,
+    "slopeBps": 1000,
+    "jumpBps": 10000,
+    "kinkBps": 8000
+  },
+  "risk": {
+    "ltvBps": 5000,
+    "liqBps": 6500,
+    "bonusBps": 500
+  }
+}

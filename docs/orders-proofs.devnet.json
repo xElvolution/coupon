@@ -1,0 +1,151 @@
+{
+  "cluster": "devnet",
+  "at": "2026-12-04T08:39:31.728Z",
+  "market": "AAPLx",
+  "programs": {
+    "lend": "AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H",
+    "desk": "4P61LXcsAz7rGiinUPJY9hhc58PUpZAGWTwScnREzimL",
+    "vault": "9Q2QA1TmocSh7rDZWn8kxWGpoJHrxjDRV8NLxw2tVoVe",
+    "market": "EPCXp2gEtwa6c28x19XgM2oV9k3T5pLsUiAzEaJUc3WN"
+  },
+  "keeper": "7Eje7PKMdZwPJvPKgEseSywjHerwCY5rNixhCRbpUo4",
+  "wallets": {
+    "borrower": "2MsDyCaBYGKMQh9pxxZvRrpShvbkSwhZGmwLRgVgLWvx",
+    "trader": "9JJokA6htnu4PZ1pZBpWCbn7pbV9tZc4j66CYPAW4tmA",
+    "liquidator": "9P6j6GiH2QhmTH3mTDNjf5ze7g9tPuLV4peGzreTHgvs"
+  },
+  "note": "Every signature is a transaction against the deployed coupon_desk and coupon_market programs. Fills were sent by the keeper key. Rows without a signature are rejected transactions the check expected.",
+  "status": "all checks passed",
+  "flows": [
+    {
+      "step": "trader splits 600 AAPLx",
+      "sig": "2VYWfmNTZpmwDNF35kFYZ5ZrZNoDKAbh7SkQWrWaj8uFUfaHRvR7deXyjvY5XpTAPuCnqxSpTgdqicK1pnZU9uER",
+      "by": "trader wallet"
+    },
+    {
+      "step": "limit buy shares with $400 at $329.47 (3% under the pool)",
+      "sig": "2dSvJ1DZYhTKSLSRDUuFGFLBvxnmUFBQCute67WFPSrzkXxka7xeNvJ8HKf4Jj7Kqb1bCuBLeeRX4GjDMqfFGMKo",
+      "by": "trader wallet"
+    },
+    {
+      "step": "keeper fill before the price crosses is rejected by the limit",
+      "by": "keeper",
+      "detail": "rejected with custom error 11"
+    },
+    {
+      "step": "market sell pushes the share price under the limit",
+      "sig": "4ELZ1HaGzTuQiFqqwmPJPSkAWZUxqyDqQZBqrji5S65YuaiXTdu8LSeznucGVrki8Cwi33GwMmyoZonvAjQVWxRq",
+      "by": "trader wallet"
+    },
+    {
+      "step": "pool share price",
+      "by": "check",
+      "detail": "$339.66 -> $323.32"
+    },
+    {
+      "step": "keeper fills the limit buy",
+      "sig": "5WtYAJhgDh882EYvZVBvr9hZcH7azHgjDDJDDpo9dyBdJMR2m8ooWZMbAjSzVN1t5VwzRkXm5KbLn1t1PzsaDuZ3",
+      "by": "keeper"
+    },
+    {
+      "step": "result: limit",
+      "by": "check",
+      "detail": "paid $400 for 1.2320 shares, $324.68 each, limit $329.47"
+    },
+    {
+      "step": "market buy brings the share price back",
+      "sig": "4sqvunx4b1WBTJgY4zwhNdCGgqNiqH32ohsKq8epRm2i5n8rj5GAZRsDgcevikpaxuaWmNz2Fc37Nfoa18qMNs43",
+      "by": "trader wallet"
+    },
+    {
+      "step": "limit sell 20 coupons at $0.9753 (20% over the pool)",
+      "sig": "4y6GKpbgh6hWcjSe4FhTCRgjYwUMjkHBgU23qpXZJFHgJa5Zt4xXz6FBPPwaruwKJzgWesLoxpLucQVzWTDtbM6P",
+      "by": "trader wallet"
+    },
+    {
+      "step": "fill under the sell limit is rejected",
+      "by": "keeper",
+      "detail": "rejected with custom error 11"
+    },
+    {
+      "step": "cancel the limit sell: coupons return",
+      "sig": "34Uv7ZvWEu9Kr42NctMeGhSqbE1ezH6M2mMFcJqSxET9epP4rQydNTs2HPzottses4iX5Eibj7128cBEtaBTamEZ",
+      "by": "trader wallet"
+    },
+    {
+      "step": "TWAP buy coupons with $300 in 3 slices, 60 s apart",
+      "sig": "2zBtZcacxAeoZ7gEkVbMMckPygfz1P6vEeADY9HaMemgi62vF8mA5QWB9F73gZ899VaAYRYaZ6XMaa3YgHPRodTa",
+      "by": "trader wallet"
+    },
+    {
+      "step": "a wallet that is not the keeper cannot fill an unguarded TWAP",
+      "by": "trader wallet",
+      "detail": "rejected with custom error 48"
+    },
+    {
+      "step": "keeper fills TWAP slice 1",
+      "sig": "NUq3Fs6MvCJPz6EHqDNBsjSwKk91JMSsdNK5NF6zeFy69zjyG3tpVyiKiLjDoYTYBJ4VfqRyUxcEH3Me6d6Ao3j",
+      "by": "keeper"
+    },
+    {
+      "step": "slice 2 before its time is rejected",
+      "by": "keeper",
+      "detail": "rejected with custom error 40"
+    },
+    {
+      "step": "keeper fills TWAP slice 2",
+      "sig": "5bgiDZap85zxyqq2cBAgFRb7oNMfWmHVnWCY7vVeQDuHFBTv18m1oXV6854KsgiCS9vs3emmtSdxyVt2XNvEmxQ2",
+      "by": "keeper"
+    },
+    {
+      "step": "keeper fills TWAP slice 3",
+      "sig": "tKCadMJ6wXjoNXUsX2rXgDciunN1vW116Ma494ZJ3TLJRWUbPukMn7N1Nra2Y8A4JV618C65DRBe8jdiVU62kYQ",
+      "by": "keeper"
+    },
+    {
+      "step": "result: TWAP",
+      "by": "check",
+      "detail": "3 slices of $100 bought 336.5617 coupons"
+    },
+    {
+      "step": "recurring buy: $50 of shares every week for 4 weeks ($200 escrowed)",
+      "sig": "3PZB2BAJtnJKbvK9j35iUMFXK7WRkubky6Pt4acARgJSLKReLpC5yVZVxeEFkdLetSckniJ2EGaefDc8jzh2CpG2",
+      "by": "trader wallet"
+    },
+    {
+      "step": "keeper runs week 1",
+      "sig": "3fzb9cFgdWazMj8i7iPhL2yZLzVMGCkKTL7zoKjbjq5qpaShnp4pD7tj711HfejqP8M7S8eyZWNjHezsJawSDzPN",
+      "by": "keeper"
+    },
+    {
+      "step": "week 2 cannot run early",
+      "by": "keeper",
+      "detail": "rejected with custom error 40"
+    },
+    {
+      "step": "cancel the plan: the unspent $150 returns",
+      "sig": "5SaWHtkv3bFEPFhjHqgJgekn75nZZ6h8hYot2iWtqAMqyVAQytaBmCBtDSxH7HbcmrM47xzweESQMTDt8w1mauSc",
+      "by": "trader wallet"
+    },
+    {
+      "step": "close finished order 1796373394179",
+      "sig": "4MrgiBjZzJQceDZ43Npj8XdtNMKcxTBoxaGZNadRWVrdQyvaYTjyDtbHKVB553SffoCG9pDhKZ5ujqdQCWzh2jK7",
+      "by": "trader wallet"
+    },
+    {
+      "step": "close finished order 1796373394180",
+      "sig": "4Wwx9Y4LLzdxLkL1FqajppZZHX27Wj8jRQJUeJ4M7Kn1zKvSWmrvHHKoazwfq4vBa5Z5cwiVvAURYuHXPETa6NWc",
+      "by": "trader wallet"
+    },
+    {
+      "step": "close finished order 1796373394181",
+      "sig": "5HynAY4EP6JHEu4K69UyueSpAnc33paHeQPQpKqhZpTF4XZYU4PZrS5SqtP9f18Bkz3sxVii2ZShLZncQTU19Mzg",
+      "by": "trader wallet"
+    },
+    {
+      "step": "close finished order 1796373394182",
+      "sig": "5b3iwQPrexHTmjcv9hjV83CjHjoZN5abyoAq5Uqd91MRkyMET3h9ZJ7nRsUXM5eKr5cxWkFXC7x36jRnTN8FN4kK",
+      "by": "trader wallet"
+    }
+  ]
+}

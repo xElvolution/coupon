@@ -14,3 +14,6 @@ program/local-price-feed/target/
 
 .env
 .env.local
+
+program/pro/target/
+.deploy/*.localnet.json

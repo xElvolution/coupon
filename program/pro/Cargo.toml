@@ -1,0 +1,16 @@
+# Lending (coupon_lend) and order desk (coupon_desk) programs. A separate workspace so they build
+# and deploy on their own: they only read coupon_vault and coupon_market accounts and call them by CPI.
+[workspace]
+resolver = "2"
+members = ["pro_common", "coupon_lend", "coupon_desk"]
+
+[workspace.dependencies]
+solana-program = "2.2"
+coupon_common = { path = "../crates/common" }
+pro_common = { path = "pro_common" }
+
+[profile.release]
+overflow-checks = true
+lto = "fat"
+codegen-units = 1
+opt-level = "z"
