@@ -7,6 +7,7 @@ import { HowItWorks } from "@/components/pools/HowItWorks";
 import { StakeSheet, ClaimSheet } from "@/components/pools/FarmSheets";
 import { TxModal } from "@/components/app/ui";
 import { SOURCES, lpValue } from "@/lib/pools/core";
+import { FarmSweepChart, HowRewardsPaid } from "@/components/pools/EarnCharts";
 import { solscanAddrUrl } from "@/lib/network";
 
 export default function FarmPage() {
@@ -73,8 +74,13 @@ export default function FarmPage() {
             </div>
             {wallet === 0n && staked === 0n && <p className="pb-1.5 text-[12px] text-dim">Need LP? <Link href={`/app/pools/${p.id}`} className="font-semibold text-lime">Add liquidity to the pool</Link>.</p>}
           </section>
-          <section className="mx-3 mt-3 md:mx-0">
+          <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2.5 md:mx-0">
             <div className="flex items-center justify-between"><h2 className="text-[14px] font-semibold text-ink">Revenue distributed</h2>{fs && <a className="text-[12px] text-dim hover:text-ink" href={solscanAddrUrl(fs.farm)} target="_blank" rel="noreferrer">Farm account ↗</a>}</div>
+            <div className="mt-2"><FarmSweepChart history={fs?.history ?? []} /></div>
+          </section>
+          <div className="mx-3 mt-3 md:mx-0"><HowRewardsPaid /></div>
+          <section className="mx-3 mt-3 md:mx-0">
+            <h2 className="text-[14px] font-semibold text-ink">Sweeps</h2>
             {fs?.history.length ? (
               <div className="mt-1">{fs.history.map((h) => (
                 <a key={h.sig} href={txUrl(h.sig)} target="_blank" rel="noreferrer" className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 border-b border-line py-2 text-[12.5px] last:border-0 hover:bg-surface-2/60">

@@ -251,13 +251,13 @@ export function oraclePrice(m: MarketSnapshot | undefined | null): number | null
   return live ?? pyth ?? null;
 }
 
-/** Muted unless the pool mid is more than 2% from the oracle. */
+/** Muted unless the pool mid is more than 2% from the oracle. Divergence uses a warning tone either way; it is not a gain or a loss. */
 export function VsOracle({ price, oracle, className }: { price: number | null | undefined; oracle: number | null | undefined; className?: string }) {
   if (price == null || oracle == null || !(oracle > 0)) return null;
   const d = (price - oracle) / oracle;
   const label = `${d > 0 ? "+" : ""}${(d * 100).toFixed(1)}%`;
   const hot = Math.abs(d) > 0.02;
-  const tone = hot ? (d > 0 ? "text-up" : "text-down") : "text-faint";
+  const tone = hot ? "text-warn" : "text-faint";
   return <div className={`text-[11.5px] leading-4 ${tone} ${className ?? ""}`}>vs oracle {label}</div>;
 }
 

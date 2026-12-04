@@ -7,23 +7,9 @@ import { HowItWorks } from "@/components/pools/HowItWorks";
 import { DepositSheet, WithdrawSheet } from "@/components/pools/VaultSheets";
 import { TxModal } from "@/components/app/ui";
 import { harvestCycle, lpValue } from "@/lib/pools/core";
+import { SpChart, VaultStrategy } from "@/components/pools/EarnCharts";
 import { pendingOf } from "@/lib/farm/sdk";
 import { solscanAddrUrl } from "@/lib/network";
-
-function SpChart({ pts }: { pts: { ts: number; sp: number }[] }) {
-  if (pts.length < 2) return <p className="py-6 text-center text-[12px] text-dim">{pts.some((p) => p.sp > 1) ? "One harvest so far. The chart fills in as harvests land." : "No harvests yet. The chart starts at the first harvest."}</p>;
-  const W = 320, H = 110, xs = pts.map((p) => p.ts), ys = pts.map((p) => p.sp);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const X = (t: number) => (x1 === x0 ? 0 : ((t - x0) / (x1 - x0)) * W), Y = (v: number) => (y1 === y0 ? H / 2 : H - 6 - ((v - y0) / (y1 - y0)) * (H - 12));
-  const d = pts.map((p, i) => i === 0 ? `M${X(p.ts).toFixed(1)},${Y(p.sp).toFixed(1)}` : `L${X(p.ts).toFixed(1)},${Y(pts[i - 1].sp).toFixed(1)} L${X(p.ts).toFixed(1)},${Y(p.sp).toFixed(1)}`).join(" ");
-  const area = `${d} L${X(pts[pts.length - 1].ts).toFixed(1)},${H} L${X(pts[0].ts).toFixed(1)},${H} Z`;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-[110px] w-full" preserveAspectRatio="none" role="img" aria-label="Share price after each harvest, stepping up only">
-      <path d={area} fill="currentColor" className="text-up/10" />
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="2" className="text-up" vectorEffect="non-scaling-stroke" />
-    </svg>
-  );
-}
 
 export default function VaultPage() {
   const id = String(useParams()?.pool ?? "");
@@ -81,10 +67,11 @@ export default function VaultPage() {
             <Stat k="Compounded" v={vs ? usd(vs.harvestedUsdc) : DASH} />
             <Stat k="Perf. fee" v={vs ? `${vs.feeBps / 100}%` : DASH} />
           </div>
-          <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2 md:mx-0">
+          <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2.5 md:mx-0">
             <div className="flex items-center justify-between text-[12px]"><span className="font-semibold text-ink">Share price from harvests</span>{vs && <a className="text-dim hover:text-ink" href={solscanAddrUrl(vs.vault)} target="_blank" rel="noreferrer">Vault account ↗</a>}</div>
-            {empty ? <Note>No deposits yet. First depositor gets share price 1.00</Note> : <SpChart pts={chartPts} />}
+            <SpChart pts={chartPts} empty={empty} />
           </section>
+          <div className="mx-3 mt-3 md:mx-0"><VaultStrategy p={p} feeBps={vs?.feeBps ?? state?.feeBps} /></div>
           <section className="mx-3 mt-3 rounded-[14px] border border-line px-3 py-2 md:hidden">
             <div className="flex items-center justify-between"><h2 className="text-[14px] font-semibold text-ink">Your vault position</h2>{!v.owner && <span className="text-[11.5px] text-faint">Connect a wallet to see it</span>}</div>
             <div className="divide-y divide-line">
