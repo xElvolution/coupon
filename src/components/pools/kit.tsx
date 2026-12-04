@@ -139,7 +139,7 @@ export function KV({ k, v, accent }: { k: React.ReactNode; v: React.ReactNode; a
 }
 
 export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return <button onClick={onClick} className={`h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors ${on ? "bg-ink text-bg" : "bg-surface-2 text-dim hover:text-ink"}`}>{children}</button>;
+  return <button aria-pressed={on} onClick={onClick} className={`h-8 shrink-0 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors ${on ? "bg-ink text-bg" : "bg-surface-2 text-dim hover:text-ink"}`}>{children}</button>;
 }
 
 /** Pools | Farms | Earn switcher at the top of each list */
