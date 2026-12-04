@@ -331,7 +331,30 @@ export default function InvitePage() {
         >
           {t("Connect to get your link")}
         </motion.button>
-      ) : (
+      ) : null}
+      {!connected && (
+        <section className="mt-8">
+          <div className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t("How it works")}</div>
+          <div className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-3 overflow-x-auto px-1 pb-1">
+            {STEPS.map((s, i) => (
+              <motion.div
+                key={s.t}
+                initial={{ y: 14, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.16 + i * 0.06 }}
+                className="ref-tile w-[148px] shrink-0 snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
+              >
+                <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-lime/25 bg-lime/10 text-lime">
+                  <Glyph d={s.ico} size={18} />
+                </span>
+                <div className="mt-3 text-[13px] font-semibold text-ink">{t(s.t)}</div>
+                <p className="mt-1 text-[12px] leading-5 text-dim">{t(s.d)}</p>
+              </motion.div>
+            ))}
+          </div>
+        </section>
+      )}
+      {!connected ? null : (
         <>
           <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.1 }} className="mt-5">
             <div className="flex items-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.04] px-3.5 py-3">

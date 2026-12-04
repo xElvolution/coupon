@@ -200,6 +200,15 @@ export default function Settings() {
           )}
         </div>
 
+        {(tab === "info" || tab === "security") && (
+          <div className="mt-4 rounded-[24px] bg-surface px-4">
+            <Row label={t("Theme")} value={t(theme === "light" ? "Light" : theme === "system" ? "System" : "Dark")} onClick={() => setSheet("theme")} />
+            <Row label={t("Language")} value={LANGS.find((l) => l.id === lang)?.native ?? "English"} onClick={() => setSheet("lang")} />
+            <Row label="Help and FAQ" onClick={() => setSheet("faq")} />
+            <Row label="About" value={`Version ${VERSION}`} onClick={() => setSheet("about")} />
+          </div>
+        )}
+
         <button onClick={logout} className="mt-8 h-[54px] w-full rounded-full border border-white/25 text-[16px] font-semibold text-ink active:scale-[0.99]">{t("Log out")}</button>
         {msg && <div className="mt-3 text-center text-[13px] text-lime">{msg}</div>}
       </div>
