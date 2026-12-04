@@ -790,12 +790,20 @@ function Skeleton() {
   return <div className="space-y-3">{[80, 360, 200].map((h, i) => <div key={i} className="animate-pulse rounded-2xl border border-line bg-surface/50" style={{ height: h }} />)}</div>;
 }
 function NotLive({ s, error }: { s: PerpsState; error: string | null }) {
+  const busy = /429|Too Many|timeout|fetch failed|ECONN/i.test(`${s.error ?? ""} ${error ?? ""}`);
   return (
-    <div className="mx-auto max-w-xl rounded-2xl border border-line bg-surface/60 p-6 text-center">
-      <div className="micro text-lime">Perpetuals</div>
-      <h1 className="mt-2 text-2xl font-semibold text-ink">The perps program is not reachable right now</h1>
-      <p className="mt-2 text-sm text-dim">Cluster: {s.cluster}. {error ?? "No markets are listed in the registry yet."}</p>
-      <Link href="/app/predictions" className="btn btn-line mt-5 inline-flex h-10 items-center px-4">Trade predictions meanwhile</Link>
+    <div className="ap mx-auto max-w-xl pt-6 text-center">
+      <div className="ap-chip mx-auto grid h-14 w-14 place-items-center rounded-full" aria-hidden>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 17l5-5 4 4 8-8" /><path d="M15 8h5v5" /></svg>
+      </div>
+      <h1 className="ap-v mt-4 text-[22px] font-semibold tracking-[-0.02em]">{busy ? "Perps are reconnecting" : "Perps are not listed yet"}</h1>
+      <p className="ap-k mx-auto mt-2 max-w-[320px] text-[13.5px] leading-relaxed">
+        {busy ? `The ${s.cluster} network is busy, so live marks are paused for a moment. This page retries on its own.` : `No markets are in the ${s.cluster} registry yet. Spot and predictions trade now.`}
+      </p>
+      <div className="mt-5 flex justify-center gap-2">
+        <button type="button" onClick={() => window.location.reload()} className="ap-chip-on h-11 rounded-full px-5 text-[14px] font-semibold">Try again</button>
+        <Link href="/app/markets" className="ap-chip inline-flex h-11 items-center rounded-full px-5 text-[14px] font-semibold">Markets</Link>
+      </div>
     </div>
   );
 }

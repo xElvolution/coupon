@@ -91,7 +91,13 @@ let inflight: Promise<PerpsState> | null = null;
 export async function perpsState(): Promise<PerpsState> {
   if (cache && Date.now() - cache.at < 2500) return cache.v;
   if (inflight) return cache?.v ?? inflight;
-  inflight = build().then((v) => { cache = { at: Date.now(), v }; inflight = null; return v; }).catch((e) => { inflight = null; throw e; });
+  // An RPC hiccup (429, timeout) must not replace a good read: keep the last live state for up to 2 minutes.
+  inflight = build().then((v) => {
+    const keep = !v.live && v.error && cache?.v.live && Date.now() - cache.v.at < 120_000;
+    if (!keep) cache = { at: Date.now(), v };
+    inflight = null;
+    return keep ? cache!.v : v;
+  }).catch((e) => { inflight = null; throw e; });
   return cache?.v ?? inflight;
 }
 
