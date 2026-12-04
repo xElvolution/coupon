@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { usePools, EarnNav, PairLogo, Stat, usd, pct, amt, DASH, Note } from "@/components/pools/kit";
+import { usePools, EarnNav, PairLogo, Stat, usd, pct, spAmt, DASH, Note } from "@/components/pools/kit";
 import { HowItWorks } from "@/components/pools/HowItWorks";
-import { lpValue } from "@/lib/pools/core";
+import { harvestCycle, lpValue } from "@/lib/pools/core";
 
 export default function EarnPage() {
   const { defs, vaultStat, reserves, user, data } = usePools();
@@ -11,9 +11,10 @@ export default function EarnPage() {
     const lv = r ? lpValue(r) ?? 0 : 0;
     const totalLp = u?.vault ? Number(u.vault.totalLp) / 1e8 : vs?.totalLp ?? 0;
     const totalShares = u?.vault ? Number(u.vault.totalShares) / 1e8 : vs?.totalShares ?? 0;
-    const sp = totalShares > 0 ? totalLp / totalShares : null;
+    const sp = totalShares > 0 ? totalLp / totalShares : 1;
     const mine = u?.vaultPos ? Number(u.vaultPos.shares) / 1e8 : 0;
-    return { p, vs, tvl: totalLp * lv, sp, mineUsd: sp ? mine * sp * lv : 0, growth: vs?.points.length ? vs.points[vs.points.length - 1].sp - 1 : null };
+    const growth = totalShares > 0 ? (harvestCycle(vs?.points ?? [], vs?.createdTs ?? 0).current.rows.at(-1)?.after ?? 1) - 1 : null;
+    return { p, vs, tvl: totalLp * lv, sp, mineUsd: mine * sp * lv, growth: growth && growth > 0 ? growth : null };
   }).filter((x) => x.vs || user?.[x.p.id]?.vault);
   const mine = rows.reduce((t, r) => t + r.mineUsd, 0);
   return (
@@ -44,12 +45,12 @@ export default function EarnPage() {
             </span>
           </span>
           <span className="fig text-right text-[13.5px] font-medium text-ink">{usd(tvl, 0)}</span>
-          <span className="fig text-right text-[13px] text-dim">{sp ? amt(sp, 4) : DASH}</span>
+          <span className="fig text-right text-[13px] text-dim">{spAmt(sp)}</span>
           <span className={`fig text-right text-[13.5px] font-medium ${vs?.apy ? "text-up" : "text-faint"}`}>{vs?.apy ? pct(vs.apy, 1) : DASH}</span>
         </Link>
       ))}
       {!rows.length && <div className="px-3 py-6"><Note>{data ? "No vaults are deployed on this network yet." : "Loading vaults…"}</Note></div>}
-      <p className="px-3 pt-3 text-[11px] leading-relaxed text-faint">Vaults run on share pools. Share price is LP per share and only moves when a harvest compounds farm USDC. APY is realised from harvest history (at least a day of it); otherwise a dash. The perps house pool stays on the <Link href="/app/perps" className="text-dim underline">perps page</Link>.</p>
+      <p className="px-3 pt-3 text-[11px] leading-relaxed text-faint">Vaults run on share pools. Share price is LP per share, starts at 1.00, and only rises when a harvest compounds farm USDC. An empty vault shows 1.00, the price the first depositor gets. APY is realised from the current harvest cycle (at least a day of it); otherwise a dash. The perps house pool stays on the <Link href="/app/perps" className="text-dim underline">perps page</Link>.</p>
     </div>
   );
 }

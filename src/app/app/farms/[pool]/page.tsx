@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { usePools, PairLogo, Stat, KV, usd, amt, pct, ago, DASH, Note, txUrl } from "@/components/pools/kit";
+import { usePools, PairLogo, PairName, Stat, KV, usd, amt, pct, ago, feeAprLabel, DASH, Note, txUrl } from "@/components/pools/kit";
 import { HowItWorks } from "@/components/pools/HowItWorks";
 import { StakeSheet, ClaimSheet } from "@/components/pools/FarmSheets";
 import { TxModal } from "@/components/app/ui";
@@ -28,16 +28,16 @@ export default function FarmPage() {
         <Link href="/app/farms" aria-label="Back to farms" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-dim hover:text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></Link>
         <PairLogo p={p} size={30} />
         <div className="min-w-0 flex-1">
-          <h1 className="text-[18px] font-semibold leading-6 text-ink">{p.under}{p.side === "d" ? "-D" : "-P"}/USDC Farm</h1>
-          <div className="truncate text-[12px] text-dim">Stake LP · earn USDC protocol revenue</div>
+          <h1 className="flex flex-wrap items-baseline gap-1 text-[16px] font-semibold leading-6 text-ink sm:text-[18px]"><PairName p={p} className="text-[16px] leading-6 sm:text-[18px]" /><span className="whitespace-nowrap">Farm</span></h1>
+          <div className="line-clamp-2 text-[12px] leading-4 text-dim">Stake LP · earn USDC protocol revenue</div>
         </div>
         <HowItWorks topic="farms" />
       </div>
       <div className="mx-3 mt-3 grid grid-cols-3 gap-x-3 gap-y-2.5 rounded-[14px] bg-surface-2 px-3 py-2.5">
         <Stat k="Total staked" v={usd(total * lv, 0)} sub={`${amt(total, 4)} LP`} />
-        <Stat k="Distributed" v={swept ? usd(swept) : DASH} sub={`${fs?.sweeps ?? 0} sweeps`} />
-        <Stat k="Reward APR (30d)" v={fs?.rewardApr ? pct(fs.rewardApr) : DASH} tone={fs?.rewardApr ? "up" : undefined} />
-        <Stat k="Last 30 days" v={fs?.reward30d != null ? usd(fs.reward30d) : DASH} />
+        <Stat k="Distributed" v={usd(swept)} sub={`${fs?.sweeps ?? 0} sweeps`} />
+        <Stat k="Reward APR (30d)" v={feeAprLabel(fs?.rewardApr)} tone={fs?.rewardApr ? "up" : undefined} />
+        <Stat k="Last 30 days" v={fs?.reward30d != null ? usd(fs.reward30d) : (fs ? usd(0) : DASH)} />
         <Stat k="Claimed" v={fs ? usd(fs.claimed) : DASH} />
         <Stat k="Last sweep" v={fs?.lastSweepTs ? ago(fs.lastSweepTs) : DASH} />
       </div>

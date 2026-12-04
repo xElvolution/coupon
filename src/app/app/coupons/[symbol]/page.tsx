@@ -63,8 +63,8 @@ export default function CouponPage() {
         <Link href="/app/coupons" aria-label="Back to coupons" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-dim hover:text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></Link>
         <TokenDot m={marketOf(m)} size={30} badge="d" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-[18px] font-semibold leading-6 text-ink">{under} coupon</h1>
-          <div className="truncate text-[12px] text-dim">{m.name} dividends{maturity ? ` until ${maturity}` : ""}</div>
+          <h1 className="whitespace-nowrap text-[16px] font-semibold leading-6 text-ink sm:text-[18px]">{under} coupon</h1>
+          <div className="line-clamp-2 text-[12px] leading-4 text-dim">{m.name} dividends{maturity ? ` until ${maturity}` : ""}</div>
         </div>
         <HowItWorks topic="coupons" />
       </div>

@@ -134,6 +134,26 @@ export function parseVaultLogs(logs: string[]): VaultEvent[] {
   }
   return out;
 }
+/** Share price only rises with harvests. A drop means the vault was emptied and restarted at 1.00. */
+export function harvestCycle<T extends { ts: number; sp: number }>(points: T[], createdTs: number) {
+  type Row = T & { before: number; after: number };
+  const cycles: { startTs: number; rows: Row[] }[] = [];
+  let rows: Row[] = [], startTs = createdTs, prev = 1;
+  for (const p of points) {
+    if (p.sp + 1e-12 < prev) {
+      if (rows.length) cycles.push({ startTs, rows });
+      rows = [];
+      startTs = p.ts;
+      prev = 1;
+    }
+    const before = prev, after = Math.max(p.sp, before);
+    rows.push({ ...p, before, after });
+    prev = after;
+  }
+  if (rows.length) cycles.push({ startTs, rows });
+  return { cycles, current: cycles[cycles.length - 1] ?? { startTs, rows: [] as Row[] }, rows: cycles.flatMap((c) => c.rows), lastSp: prev };
+}
+
 export const SOURCES: Record<number, string> = { 1: "Perps trading fees", 2: "Liquidation fees", 3: "Prediction fees", 4: "Floor premiums" };
 export const pk = (s: string) => new PublicKey(s);
 

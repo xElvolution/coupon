@@ -28,6 +28,11 @@ export const usd = (n: number | null | undefined, d?: number) => {
   return `${n < 0 ? "-" : ""}$${a.toLocaleString("en-US", { minimumFractionDigits: dd, maximumFractionDigits: dd })}`;
 };
 export const amt = (n: number | null | undefined, d = 4) => (n == null || !isFinite(n) ? DASH : n.toLocaleString("en-US", { maximumFractionDigits: d }));
+export const spAmt = (n: number | null | undefined) => {
+  if (n == null || !isFinite(n)) return DASH;
+  const s = n.toFixed(4);
+  return s.endsWith("00") ? n.toFixed(2) : s;
+};
 export const pct = (n: number | null | undefined, d = 2) => (n == null || !isFinite(n) ? DASH : `${(n * 100).toFixed(d)}%`);
 export const ago = (ts: number) => {
   const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));
@@ -123,6 +128,19 @@ export function PairLogo({ p, size = 34 }: { p: PoolDef; size?: number }) {
     </span>
   );
 }
+
+/** Base ticker stays whole; the quote asset is secondary and never ellipsized. */
+export function PairName({ p, suffix, className }: { p: PoolDef; suffix?: string; className?: string }) {
+  return (
+    <span className={`inline-flex items-baseline gap-1 ${className ?? ""}`}>
+      <span className="whitespace-nowrap font-semibold text-ink">{p.under}{p.side === "d" ? "-D" : "-P"}</span>
+      <span className="whitespace-nowrap text-[11px] font-medium text-dim">/ USDC{suffix ?? ""}</span>
+    </span>
+  );
+}
+
+export const feeAprCls = (apr: number | null | undefined) => (apr ? "text-up" : "text-faint");
+export const feeAprLabel = (apr: number | null | undefined) => (apr ? pct(apr) : "0.00%");
 
 export function Stat({ k, v, sub, tone }: { k: string; v: React.ReactNode; sub?: React.ReactNode; tone?: "up" | "down" }) {
   return (

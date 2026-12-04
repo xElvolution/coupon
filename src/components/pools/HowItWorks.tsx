@@ -17,7 +17,7 @@ const TOPICS = {
     body: [
       ["Stake LP, earn USDC", "Stake the LP tokens of a pool. Farms pay real protocol revenue in USDC: perps trading and liquidation fees, prediction fees and floor premiums. No new tokens are printed."],
       ["Streamed over 7 days", "Each sweep of revenue is paid out per second over the next 7 days, split across stakers by their share of the farm each second. Staking just before a sweep earns only the seconds you are staked. Claim any time."],
-      ["The rate is historical", "The reward rate shown is the USDC actually distributed over the last 30 days against what is staked now. With no distributions there is no rate, only a dash."],
+      ["The rate is historical", "The reward rate shown is the USDC actually distributed over the last 30 days against what is staked now. With no distributions, or with nothing staked, the rate is 0.00%."],
       ["Built for what comes next", "Every stake carries a boost weight, so a future governance token, staking and boosts can plug in without moving positions."],
     ],
   },
@@ -48,8 +48,8 @@ export function HowItWorks({ topic, label = "How it works" }: { topic: keyof typ
   const t = TOPICS[topic];
   return (
     <>
-      <button onClick={() => setOpen(true)} className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 px-3 text-[12.5px] font-semibold text-dim hover:text-ink">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.01" strokeLinecap="round" /></svg>{label}
+      <button onClick={() => setOpen(true)} aria-label={label} className="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-surface-2 text-[12.5px] font-semibold text-dim hover:text-ink sm:w-auto sm:px-3">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 7.5v.01" strokeLinecap="round" /></svg><span className="hidden sm:inline">{label}</span>
       </button>
       <PSheet open={open} onClose={() => setOpen(false)} title={t.title}>
         <div className="space-y-3 pb-1">

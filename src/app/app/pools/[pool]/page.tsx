@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { usePools, useOwnerLiquidity, usePoolActivity, feesEarned, PairLogo, Stat, KV, usd, amt, pct, DASH, Note, ActivityRow } from "@/components/pools/kit";
+import { usePools, useOwnerLiquidity, usePoolActivity, feesEarned, PairLogo, PairName, Stat, KV, usd, amt, pct, feeAprLabel, DASH, Note, ActivityRow } from "@/components/pools/kit";
 import { HowItWorks } from "@/components/pools/HowItWorks";
 import { AddSheet, RemoveSheet } from "@/components/pools/LiquiditySheets";
 import { TxModal } from "@/components/app/ui";
@@ -36,8 +36,8 @@ export default function PoolPage() {
         <Link href="/app/pools" aria-label="Back to pools" className="-ml-2 grid h-11 w-11 place-items-center rounded-full text-dim hover:text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></Link>
         <PairLogo p={p} size={30} />
         <div className="min-w-0 flex-1">
-          <h1 className="flex items-center gap-1.5 text-[18px] font-semibold leading-6 text-ink">{p.under}{p.side === "d" ? "-D" : "-P"}/USDC <span className="rounded-[4px] bg-surface-3 px-1 text-[10px] font-semibold text-dim">0.30%</span></h1>
-          <div className="truncate text-[12px] text-dim">{p.pair}</div>
+          <h1 className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[16px] font-semibold leading-6 text-ink sm:text-[18px]"><PairName p={p} className="text-[16px] leading-6 sm:text-[18px]" /><span className="rounded-[4px] bg-surface-3 px-1 text-[10px] font-semibold text-dim">0.30%</span></h1>
+          <div className="truncate text-[12px] leading-4 text-dim">{p.pair}</div>
         </div>
         <HowItWorks topic="pools" />
       </div>
@@ -50,7 +50,7 @@ export default function PoolPage() {
         <Stat k="TVL" v={usd(tvl, 0)} />
         <Stat k="24h volume" v={st?.vol24h == null ? DASH : usd(st.vol24h, 0)} />
         <Stat k="24h fees" v={st?.fees24h == null ? DASH : usd(st.fees24h)} />
-        <Stat k="Fee APR (7d)" v={st?.feeApr ? pct(st.feeApr) : DASH} tone={st?.feeApr ? "up" : undefined} />
+        <Stat k="Fee APR (7d)" v={feeAprLabel(st?.feeApr)} tone={st?.feeApr ? "up" : undefined} />
         <Stat k="Fee tier" v="0.30%" />
         <Stat k="LP supply" v={r ? amt(Number(r.supply) / 1e8, 2) : DASH} />
       </div>

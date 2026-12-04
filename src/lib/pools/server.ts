@@ -1,13 +1,13 @@
 // Server side reads for Pools, Farms and Earn vaults: live account state plus history parsed from
 // program logs (swaps, adds, removes, sweeps, harvests). Every number here comes from chain data;
-// anything without history is returned as null so the UI shows a dash instead of a guess.
+// anything without history is returned as null so the UI can show a zero or an empty state instead of a guess.
 import { Connection, PublicKey, type ConfirmedSignatureInfo } from "@solana/web3.js";
 import { CouponVault } from "../vault/sdk";
 import { DEPLOYMENT, RPC_URL } from "../vault/deployment";
 import { FARM_DEPLOYMENT } from "../farm/deployment";
 import { FarmClient, readFarm, readVault, readStake, pendingOf } from "../farm/sdk";
 import { withRetry } from "../farm/revenue";
-import { poolDefs, parsePoolLogs, parseFarmLogs, parseVaultLogs, priceOf, tvlOf, lpValue, type PoolDef, type Reserves } from "./core";
+import { poolDefs, parsePoolLogs, parseFarmLogs, parseVaultLogs, harvestCycle, priceOf, tvlOf, lpValue, type PoolDef, type Reserves } from "./core";
 
 export type Activity = { kind: string; user: string; token: number; usdc: number; lp?: number; sig: string; ts: number };
 export type PoolStat = {
@@ -82,8 +82,8 @@ export async function loadPoolsData(): Promise<PoolsData> {
     pools.push({
       id: p.id, reserves: { token: String(r.token), usdc: String(r.usdc), supply: String(r.supply) }, price: priceOf(r), tvl, lpValue: lpValue(r),
       vol24h: v24, fees24h: v24 == null ? null : v24 * 0.003, swaps24h: n24, vol7d: v7,
-      // fee APR only from realised 7 day swap fees; no swaps in the window means no rate
-      feeApr: v7 && tvl > 0 ? ((v7 * 0.003) / tvl) * (365 / 7) : null,
+      // fee APR from realised 7 day swap fees; 0 when the window is complete and had no swaps
+      feeApr: v7 != null && tvl > 0 ? ((v7 * 0.003) / tvl) * (365 / 7) : v7 === 0 ? 0 : null,
       lastTs,
     });
 
@@ -111,12 +111,12 @@ export async function loadPoolsData(): Promise<PoolsData> {
         const totalLp = Number(v.totalLp) / 1e8, totalShares = Number(v.totalShares) / 1e8;
         const sp = totalShares > 0 ? totalLp / totalShares : null;
         let apy: number | null = null;
-        if (points.length >= 1) {
-          // realised: share price growth from the first deposit (1.0) to the last harvest, annualised
-          const first = { ts: v.createdTs, sp: 1 };
-          const last = points[points.length - 1];
-          const days = (last.ts - first.ts) / DAY;
-          if (days >= 1 && last.sp > first.sp) apy = Math.pow(last.sp / first.sp, 365 / days) - 1;
+        if (totalShares > 0 && points.length >= 1) {
+          // realised from the current share-price cycle only (a full withdrawal restarts at 1.00)
+          const cycle = harvestCycle(points, v.createdTs).current;
+          const last = cycle.rows[cycle.rows.length - 1];
+          const days = last ? (last.ts - cycle.startTs) / DAY : 0;
+          if (last && days >= 1 && last.after > 1) apy = Math.pow(last.after / 1, 365 / days) - 1;
         }
         vaults.push({
           id: p.id, vault: k.vault.toBase58(), totalLp, totalShares, tvl: totalLp * lv + (vs ? Number(pendingOf(vs, farm)) / 1e6 : 0) + Number(v.idleUsdc) / 1e6, sharePrice: sp, feeBps: v.feeBps,

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { usePools, EarnNav, PairLogo, Chip, Stat, usd, pct, DASH, Note } from "@/components/pools/kit";
+import { usePools, EarnNav, PairLogo, PairName, Chip, Stat, usd, feeAprCls, feeAprLabel, DASH, Note } from "@/components/pools/kit";
 import { HowItWorks } from "@/components/pools/HowItWorks";
 import { SOURCES, lpValue } from "@/lib/pools/core";
 
@@ -54,17 +54,17 @@ export default function FarmsPage() {
           <span className="flex min-w-0 items-center gap-2.5">
             <PairLogo p={p} size={30} />
             <span className="min-w-0">
-              <span className="block truncate text-[14.5px] font-semibold leading-5 text-ink">{p.under}{p.side === "d" ? "-D" : "-P"}/USDC LP</span>
+              <PairName p={p} suffix=" LP" className="text-[14.5px] leading-5" />
               <span className="block truncate text-[11.5px] leading-4 text-dim">{mine > 0 || pending > 0 ? <span className="text-lime">You: {usd(mineUsd)}{pending ? ` · ${usd(pending, 4)} pending` : ""}</span> : "Earns USDC"}</span>
             </span>
           </span>
           <span className="fig text-right text-[13.5px] font-medium text-ink">{usd(stakedUsd, 0)}</span>
-          <span className="fig hidden text-right text-[13.5px] text-dim sm:block">{swept ? usd(swept) : DASH}</span>
-          <span className={`fig text-right text-[13.5px] font-medium ${fs?.rewardApr ? "text-up" : "text-faint"}`}>{fs?.rewardApr ? pct(fs.rewardApr) : DASH}</span>
+          <span className="fig hidden text-right text-[13.5px] text-dim sm:block">{usd(swept)}</span>
+          <span className={`fig text-right text-[13.5px] font-medium ${feeAprCls(fs?.rewardApr)}`}>{feeAprLabel(fs?.rewardApr)}</span>
         </Link>
       ))}
       {!shown.length && <div className="px-3 py-6"><Note>{f === "mine" ? "You are not staked in any farm. Add liquidity to a pool, then stake its LP here." : rows.length ? "No farms match this filter." : "Loading farms…"}</Note></div>}
-      <p className="px-3 pt-3 text-[11px] leading-relaxed text-faint">Reward APR = USDC actually distributed to a farm over the last 30 days, annualised against the value staked now. A dash means nothing was distributed in that window. Rewards are swept from measured perps trading and liquidation fees; prediction fees and floor premiums plug into the same farm sources.</p>
+      <p className="px-3 pt-3 text-[11px] leading-relaxed text-faint">Reward APR = USDC actually distributed to a farm over the last 30 days, annualised against the value staked now. Farms with no distributions in that window, or with nothing staked, show 0.00%. Rewards are swept from measured perps trading and liquidation fees; prediction fees and floor premiums plug into the same farm sources.</p>
     </div>
   );
 }
