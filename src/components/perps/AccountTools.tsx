@@ -2,11 +2,10 @@
 /** Account health, funding history and the market status strip for the perps terminal. */
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
 import type { PerpFunding, PerpMarketLive, PerpsState } from "@/lib/perps/server";
 import { perpsTx } from "@/lib/perps/config";
 import { CouponGlyph } from "@/components/ui/kit";
-import { Portal, fmtUsd, timeAgo } from "./parts";
+import { fmtUsd, timeAgo } from "./parts";
 import type { usePerpsAccount } from "./usePerps";
 import { positionView } from "./view";
 
@@ -130,26 +129,19 @@ export function MarketStatus({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
 
 const NEWS_KEY = "coupon.whatsnew.seen";
 export const NEWS_VERSION = "2026-12-orders";
-/** one toast per release, linking to the release notes */
-export function WhatsNewToast() {
+/** slim inline banner per release, dismissed into localStorage so it stays gone */
+export function WhatsNewBanner() {
   const [show, setShow] = useState(false);
   useEffect(() => { try { if (localStorage.getItem(NEWS_KEY) !== NEWS_VERSION) setShow(true); } catch { /* none */ } }, []);
   const done = () => { setShow(false); try { localStorage.setItem(NEWS_KEY, NEWS_VERSION); } catch { /* none */ } };
+  if (!show) return null;
   return (
-    <Portal>
-      <AnimatePresence>
-        {show && (
-          <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 16, opacity: 0 }} className="fixed inset-x-0 bottom-[calc(140px+env(safe-area-inset-bottom))] z-[94] mx-auto max-w-[420px] px-3 lg:bottom-6 lg:left-auto lg:right-6 lg:mx-0">
-            <div className="flex items-start gap-2.5 rounded-2xl border border-line-2 bg-surface p-3 shadow-lg">
-              <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-lime" />
-              <span className="min-w-0 flex-1 text-[12px] leading-snug text-dim"><span className="block text-[13px] font-semibold text-ink">New order types</span>Partial and trailing stops, close by limit, reverse, scaled limits and a max slippage setting.</span>
-              <Link href="/app/whats-new" onClick={done} className="shrink-0 text-[12px] font-semibold text-lime">See</Link>
-              <button onClick={done} aria-label="Dismiss what's new" className="text-faint hover:text-ink">✕</button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </Portal>
+    <div className="flex items-center gap-2 rounded-xl border border-line-2 bg-surface-2 px-3 py-2 text-[12px] leading-snug">
+      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-lime" />
+      <span className="min-w-0 flex-1 text-dim"><span className="font-semibold text-ink">New order types. </span>Partial and trailing stops, close by limit, reverse, scaled limits and a max slippage setting.</span>
+      <Link href="/app/whats-new" onClick={done} className="shrink-0 font-semibold text-lime">See</Link>
+      <button type="button" onClick={done} aria-label="Dismiss what's new" className="shrink-0 px-1 text-faint hover:text-ink">✕</button>
+    </div>
   );
 }
 

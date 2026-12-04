@@ -262,7 +262,7 @@ export function ProtectionPanel({ s, m, p, acct, run, liq }: { s: PerpsState; m:
     if (sl > 0) ixs.push(perpsClient.placeOrder(acct.owner!, p.market, usdc, acct.ata!, n + 2n, ORDER_KIND.STOP_LOSS, p.side, px6(sl), partSize, 0n));
     const sig = await acct.send(ixs);
     setReset((r) => r + 1);
-    return { sig, receipt: { title: "TP / SL placed", symbol: m.symbol, tone: "neutral", lines: [["Size", scope === "all" ? "Entire position" : `${pct}% · ${fmtUsd(partUsd)}`], ["Take profit", tp > 0 ? `${fmtPx(tp)} · est. ${fmtUsd(pnlAt(p.side, v.entry, partUsd, tp))}` : "·"], ["Stop loss", sl > 0 ? `${fmtPx(sl)} · est. ${fmtUsd(pnlAt(p.side, v.entry, partUsd, sl))}` : "·"], ["One cancels the other", "Yes, when the position closes"]] } };
+    return { sig, receipt: { title: "TP / SL placed", symbol: m.symbol, tone: "neutral", lines: [["Size", scope === "all" ? "Entire position" : `${pct}% · ${fmtUsd(partUsd)}`], ["Take profit", tp > 0 ? `${fmtPx(tp)} · est. ${fmtUsd(pnlAt(p.side, v.entry, partUsd, tp))}` : "Not set"], ["Stop loss", sl > 0 ? `${fmtPx(sl)} · est. ${fmtUsd(pnlAt(p.side, v.entry, partUsd, sl))}` : "Not set"], ["One cancels the other", "Yes, when the position closes"]] } };
   });
   const D = Number(dist) || 0, A = Number(act) || 0;
   const trailBad = !(D > 0) || (tmode === "pct" && D > 50) || (A > 0 && (long ? A <= m.price * 0.5 : A >= m.price * 2));
