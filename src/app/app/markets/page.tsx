@@ -1,17 +1,17 @@
 "use client";
+import { PageSkeleton } from "@/components/ui/shell";
 import Link from "next/link";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { useUniverse, type Asset } from "@/components/ui/useUniverse";
-import { DivChip, HoursChip, Seg, Src, Tabs } from "@/components/ui/kit";
+import { DivChip, Seg, Src, Tabs } from "@/components/ui/kit";
 import { AI_NAMES, AssetTable, PctPill, fmtPrice } from "@/components/ui/MarketList";
 import { Logo, fmtCompact } from "@/components/perps/parts";
 import { PERP_SPECS } from "@/lib/perps/markets";
 import { untilText } from "@/lib/dividends";
 import { Info } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
-import { HeroCard } from "@/components/ui/HeroCard";
 import { isMeme } from "@/lib/crypto-list";
 
 type Tier = "spot" | "perps" | "stocks";
@@ -102,28 +102,9 @@ function MarketsInner() {
   const [chip, setChip] = useState<Chip>((sp.get("chip") as Chip) || "all");
   const rows = useMemo(() => applyChip(assets, chip), [assets, chip]);
   const stockRows = useMemo(() => applyChip(assets.filter((a) => a.kind === "stock"), chip === "crypto" || chip === "stocks" ? "all" : chip), [assets, chip]);
-  const payers = assets.filter((a) => a.div?.payer);
-  const avgYield = payers.length ? payers.reduce((s, a) => s + a.div!.yield, 0) / payers.length : 0;
 
   return (
     <div className="space-y-3">
-      <HeroCard>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[14px] text-white/60">Average dividend yield</span>
-          <span className="flex items-center gap-3"><HoursChip kind="stock" compact /><HoursChip kind="crypto" compact /></span>
-        </div>
-        <div className="mt-3 flex items-baseline gap-2">
-          {payers.length ? (
-            <><span className="display tab-num text-[52px] leading-none text-white">{(avgYield * 100).toFixed(2)}</span>
-            <span className="text-[20px] font-medium text-white/50">% a year</span></>
-          ) : <span className="block h-[52px] w-44 animate-pulse rounded-2xl bg-white/[0.08]" />}
-        </div>
-        <div className="mt-2.5 text-[14px] text-white/55">{payers.length ? `${payers.length} stocks pay dividends · ${assets.length} markets live` : "Reading dividend history"}</div>
-        <motion.div whileTap={{ scale: 0.97 }} className="mt-5">
-          <Link href="/app/dividends" className="flex h-[50px] items-center justify-center rounded-full bg-lime text-[15.5px] font-semibold text-[#121a02]">See payout calendar</Link>
-        </motion.div>
-      </HeroCard>
-
       <div className="panel market-panel overflow-hidden">
         <Tabs id="mk-tier" value={tier} onChange={(v) => { setTier(v); if (v !== "spot" && chip === "memes") setChip("all"); }} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"]] as const} />
         <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 py-3">
@@ -147,5 +128,5 @@ function MarketsInner() {
 }
 
 export default function Markets() {
-  return <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-surface" />}><MarketsInner /></Suspense>;
+  return <Suspense fallback={<PageSkeleton />}><MarketsInner /></Suspense>;
 }

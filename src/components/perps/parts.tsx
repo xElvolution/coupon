@@ -19,7 +19,7 @@ export function Portal({ children }: { children: React.ReactNode }) {
 function Monogram({ symbol, size }: { symbol: string; size: number }) {
   const letter = (symbol.replace(/x$/, "")[0] || "?").toUpperCase();
   return (
-    <span aria-hidden className="grid shrink-0 place-items-center rounded-full border border-lime/25 bg-lime/15 font-bold text-lime" style={{ width: size, height: size, fontSize: Math.max(10, size * 0.42) }}>{letter}</span>
+    <span aria-hidden data-fallback="logo" data-sym={symbol} className="grid shrink-0 place-items-center rounded-full border border-lime/25 bg-lime/15 font-bold text-lime" style={{ width: size, height: size, fontSize: Math.max(10, size * 0.42) }}>{letter}</span>
   );
 }
 

@@ -7,7 +7,6 @@ import { useI18n } from "@/lib/i18n";
 const TABS = [
   ["/app/trade", "Convert"],
   ["/app/split", "Split"],
-  ["/app/perps", "Perps"],
 ] as const;
 
 /** the Trade tab's own switcher: simple convert, split, then pro perps */

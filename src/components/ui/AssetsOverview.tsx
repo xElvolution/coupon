@@ -10,6 +10,10 @@ import { Info, Sheet } from "@/components/v3/ui";
 import { EmptyArt } from "@/components/ui/EmptyArt";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { HeroCard } from "@/components/ui/HeroCard";
+import { AccountCard, ListCard, ListRow, ScrollCards, SectionHeader, SkelBar } from "@/components/ui/shell";
+import { useUniverse } from "@/components/ui/useUniverse";
+import { Donut } from "@/components/ui/Donut";
+import { usd } from "@/components/studio/ui";
 
 export type Line = { k: string; sub: string; v: number; href: string; logo?: string; pnl?: number | null; sub2?: string };
 export type Account = { id: string; k: string; sub: string; v: number; day: number | null; avail?: number; inUse?: number; help: string; items: Line[]; onRefresh?: () => void; reader?: boolean; listTitle?: string };
@@ -311,8 +315,47 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
 const Wordmark = () => <span className="text-[11px] font-semibold tracking-[0.2em] text-lime/80">COUPON</span>;
 
 /** Assets: one balance card, then Accounts; History opens from the icon in the card */
-export function AssetsOverview({ address, total, cash, accounts, history }: {
-  address: string | null; total: number; cash: number; accounts: Account[]; history: Hist[];
+
+const PAPER_RING = ["#C8F560", "#161615", "#8E8E87", "#5B5B56", "#C4C4BE"];
+
+function Allocation({ accounts, hide }: { accounts: Account[]; hide: boolean }) {
+  const segs = accounts.filter((a) => a.v > 0.005).map((a, i) => ({ label: a.k, value: a.v, color: PAPER_RING[i % PAPER_RING.length] }));
+  const sum = segs.reduce((n, s) => n + s.value, 0);
+  if (sum < 0.01) return null;
+  const $ = (n: number) => (hide ? "••••" : usd(n, 0));
+  return (
+    <section className="mt-8">
+      <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Allocation</h2>
+      <div className="mt-3 flex items-center gap-5 rounded-[22px] bg-surface p-4">
+        <div className="relative h-[120px] w-[120px] shrink-0">
+          <Donut size={120} stroke={14} total={sum} segments={segs} track="#ECEBE6" delay={0.1} />
+          <div className="absolute inset-0 grid place-items-center text-center">
+            <div className="fig text-[13px] font-semibold text-ink">{$(sum)}</div>
+          </div>
+        </div>
+        <ul className="min-w-0 flex-1 space-y-2.5">
+          {segs.map((s) => (
+            <li key={s.label}>
+              <div className="flex items-center justify-between gap-2 text-[13px]">
+                <span className="flex min-w-0 items-center gap-2 text-dim">
+                  <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} />
+                  <span className="truncate">{s.label}</span>
+                </span>
+                <span className="fig shrink-0 font-semibold text-ink">{$(s.value)}</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-3">
+                <span className="block h-full rounded-full" style={{ width: `${(s.value / sum) * 100}%`, background: s.color }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function AssetsOverview({ ready = true, address, total, cash, accounts, history }: {
+  ready?: boolean; address: string | null; total: number; cash: number; accounts: Account[]; history: Hist[];
 }) {
   const w = useWallet();
   const hint = useLoginHint();
@@ -331,10 +374,10 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
   if (!on) {
     const returning = !!hint;
     return (
-      <div className="relative mx-auto flex min-h-[calc(100dvh-190px)] max-w-[640px] flex-col items-center px-6 pb-4 pt-6 text-center">
+      <div className="relative mx-auto flex max-w-[640px] flex-col items-center gap-5 px-5 pb-4 pt-4 text-center">
         {/* warm lime glow at the top of the screen */}
         <div className="welcome-glow pointer-events-none fixed inset-x-0 top-0 -z-0 h-[460px]" style={{ background: "radial-gradient(ellipse 85% 100% at 50% 0%, rgba(200,245,96,0.34) 0%, rgba(150,175,50,0.16) 38%, rgba(10,13,17,0) 72%)" }} />
-        <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center">
+        <div className="relative z-10 w-full">
           <HeroCard className="w-full" pad="px-6 pb-8 pt-7" net="bottom">
           <div className="flex flex-col items-center">
           <div className="text-[14px] font-medium text-white/60">{returning ? "Welcome back" : "Welcome to"}</div>
@@ -359,6 +402,17 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
           <button onClick={() => (returning ? w.openConnect(hint!.method) : w.openConnect())} className="btn btn-lime h-[56px] w-full rounded-full text-[16px] font-semibold">{returning ? "Quick login" : "Connect wallet"}</button>
           {returning && <button onClick={() => w.openConnect()} className="mt-5 text-[14px] font-medium text-dim hover:text-ink">Use other account</button>}
         </div>
+        <HoldChips />
+        {!returning && (
+          <div className="relative z-10 w-full text-left">
+            <SectionHeader title="One balance for" />
+            <ListCard>
+              <ListRow href="/app/split" logo="SPYx" title="Stocks and their income" sub="Split a stock into the share and its coupon" hint="›" />
+              <ListRow href="/app/trade" logo="SOL" title="Crypto, around the clock" sub="Buy and sell any time" hint="›" />
+              <ListRow href="/app/predictions" logo="QQQx" title="Predictions" sub="Yes or No on dividends and prices" hint="›" />
+            </ListCard>
+          </div>
+        )}
       </div>
     );
   }
@@ -381,8 +435,17 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
               </button>
               </div>
             </div>
-            <div className="display tab-num mt-3 text-[48px] leading-none text-ink">{$(total)}</div>
-            <div className="fig mt-2.5 text-[14px] text-dim">Cash {$(cash)}</div>
+            {ready ? (
+              <>
+                <div className="display tab-num mt-3 text-[48px] leading-none text-ink">{$(total)}</div>
+                <div className="fig mt-2.5 text-[14px] text-dim">Cash {$(cash)}</div>
+              </>
+            ) : (
+              <div aria-label="Loading balance" className="mt-3">
+                <SkelBar tone="dark" w={190} h={46} className="rounded-2xl" />
+                <SkelBar tone="dark" w={110} h={13} className="mt-3.5" />
+              </div>
+            )}
           </>
         <div className="mt-5 flex justify-between">
           {ACTS.map((a) => {
@@ -398,6 +461,7 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
       </section>
 
       <>
+          <Allocation accounts={accounts} hide={hide} />
           <section className="mt-8 pb-8">
 <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Accounts</h2>
             <div className="q-group mt-3 overflow-hidden rounded-[24px] bg-surface">
@@ -413,6 +477,31 @@ export function AssetsOverview({ address, total, cash, accounts, history }: {
           <ReaderSheet open={reader} onClose={() => setReader(false)} initial={address} />
           <HistoryPage open={histOpen} onClose={() => setHistOpen(false)} rows={history} initialAcct={histAcct} onDeposit={openDeposit} />
         </>
+    </div>
+  );
+}
+
+/** signed out: live prices of what one balance can hold */
+function HoldChips() {
+  const { assets } = useUniverse();
+  const pick = ["SPYx", "NVDAx", "AAPLx", "SOL", "BTC", "ETH"].map((s) => assets.find((a) => a.symbol === s)).filter((a): a is NonNullable<typeof a> => !!a && a.price != null);
+  if (!pick.length) return null;
+  return (
+    <div className="relative z-10 w-full text-left">
+      <SectionHeader title="What you can hold" href="/app/markets" link="See all" />
+      <ScrollCards label="What you can hold">
+        {pick.map((a) => (
+          <AccountCard
+            key={a.symbol}
+            href={`/app/asset/${a.symbol}`}
+            logo={a.symbol}
+            name={a.ticker}
+            amount={`$${a.price! >= 1000 ? a.price!.toLocaleString("en-US", { maximumFractionDigits: 0 }) : a.price!.toFixed(2)}`}
+            change={a.change24h != null ? <span className={a.change24h >= 0 ? "text-up" : "text-down"}>{`${a.change24h >= 0 ? "+" : ""}${(a.change24h * 100).toFixed(2)}% today`}</span> : undefined}
+            action={a.div && a.div.yield > 0 ? `${(a.div.yield * 100).toFixed(2)}% yield` : a.kind === "crypto" ? "Trades 24/7" : undefined}
+          />
+        ))}
+      </ScrollCards>
     </div>
   );
 }

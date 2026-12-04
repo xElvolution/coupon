@@ -11,9 +11,14 @@ export function useStudio(pollMs = 12_000) {
     const load = () => {
       fetch("/api/studio", { cache: "no-store" })
         .then((r) => r.json())
-        .then((j) => { if (!live) return; if (j?.error) setError(String(j.error)); else { setData(j); setError(null); } })
-        .catch((e) => { if (live) setError(String(e)); })
-        .finally(() => { if (live) setLoading(false); });
+        .then((j) => {
+          if (!live) return;
+          // the server is still building its first payload: keep the loader and ask again shortly
+          if (j?.pending) { setTimeout(() => live && load(), 3_000); return; }
+          if (j?.error) setError(String(j.error)); else { setData(j); setError(null); }
+          setLoading(false);
+        })
+        .catch((e) => { if (live) { setError(String(e)); setLoading(false); } });
     };
     load();
     const id = setInterval(load, pollMs);

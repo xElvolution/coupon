@@ -50,6 +50,10 @@ export interface WalletState {
   sendTransaction: (tx: AnyTx, connection: Connection, opts?: SendOptions) => Promise<string>;
   disconnect: () => Promise<void>;
   openConnect: (method?: LoginHint["method"]) => void;
+  /** the sign-in session has been read (Privy ready) */
+  authReady: boolean;
+  /** signed in with Privy */
+  authed: boolean;
 }
 
 /** What the sign in screen remembers about the last person who logged in here: how, and a masked label. Never the raw email or handle. */
@@ -75,6 +79,7 @@ const OFF: WalletState = {
   sendTransaction: async () => { throw new Error("Connect a wallet first"); },
   disconnect: async () => {},
   openConnect: () => {},
+  authReady: true, authed: false,
 };
 const Ctx = createContext<WalletState>(OFF);
 
@@ -207,8 +212,9 @@ function PrivyBridge({ children }: { children: React.ReactNode }) {
     sendTransaction: send,
     disconnect,
     openConnect,
+    authReady: ready, authed: ready && authenticated,
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [account, address, authenticated, sign, signAll, send, disconnect, openConnect]);
+  }), [account, address, authenticated, ready, sign, signAll, send, disconnect, openConnect]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

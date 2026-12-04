@@ -11,6 +11,7 @@ import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
 import FlatIcon from "./FlatIcon";
 import { NetGrid } from "@/components/ui/NetGrid";
+import { SkelBar } from "@/components/ui/shell";
 import { Eye, Info, money, useHidden } from "./ui";
 import { useI18n } from "@/lib/i18n";
 
@@ -27,13 +28,14 @@ export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: b
 }
 
 /** The home focal piece, compact: a glass coupon. Main half holds your money, the stub holds your next dividend. */
-export function HeroTicket({ total, openPnl, projected, claimable, assets }: { total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
+export function HeroTicket({ ready = true, total, openPnl, projected, claimable, assets }: { ready?: boolean; total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
   const { t, lang } = useI18n();
   const { hide, toggle } = useHidden();
   const w = useWallet();
   const { setVisible } = useWalletModal();
   const now = useNow(30_000);
   const next = upcoming(assets)[0];
+  const top = assets.filter((a) => (a.div?.yield ?? 0) > 0).sort((x, y) => (y.div?.yield ?? 0) - (x.div?.yield ?? 0))[0];
   const mx = useMotionValue(0);
   const gx = useTransform(mx, [-0.5, 0.5], ["0%", "100%"]);
   const glare = useTransform(gx, (g) => `radial-gradient(600px circle at ${g} 0%, rgba(255,255,255,0.10), transparent 45%)`);
@@ -64,19 +66,40 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
             {/* main */}
             <div className="flex flex-1 flex-col items-start px-5 pb-4 pt-5 text-left md:py-8">
               <div className="flex items-center gap-1 text-[14px] text-white/60">
-                {t("Total assets")}
+                {w.connected || !top ? t("Total assets") : t("Top dividend yield")}
                 {w.connected && <Eye hide={hide} onClick={toggle} />}
               </div>
               {w.connected ? (
                 <>
-                  <div className="display tab-num mt-3 text-[48px] leading-none text-white sm:text-[52px]"><CountUp v={total} hide={hide} /></div>
-                  <div className="mt-2.5 flex items-center gap-2 text-[13px]">
-                    <span className="text-white/50">{t("Open P&L")}</span>
-                    <span className={`fig font-semibold ${openPnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${openPnl >= 0 ? "+" : "-"}$${Math.abs(openPnl).toFixed(2)}`}</span>
-                  </div>
+                  {ready ? (
+                    <>
+                      <div className="display tab-num mt-3 text-[48px] leading-none text-white sm:text-[52px]"><CountUp v={total} hide={hide} /></div>
+                      <div className="mt-2.5 flex items-center gap-2 text-[13px]">
+                        <span className="text-white/50">{t("Open P&L")}</span>
+                        <span className={`fig font-semibold ${openPnl >= 0 ? "text-up" : "text-down"}`}>{hide ? "••••" : `${openPnl >= 0 ? "+" : "-"}$${Math.abs(openPnl).toFixed(2)}`}</span>
+                      </div>
+                    </>
+                  ) : (
+                    <div aria-label="Loading balance" className="mt-3">
+                      <SkelBar tone="dark" w={190} h={46} className="rounded-2xl" />
+                      <SkelBar tone="dark" w={130} h={13} className="mt-3" />
+                    </div>
+                  )}
                 </>
               ) : (
+                <>
+                {top?.div && (
+                  <Link href={`/app/asset/${top.symbol}`} className="mt-3 block">
+                    <div className="display tab-num text-[48px] leading-none text-white sm:text-[52px]">{(top.div.yield * 100).toFixed(2)}<span className="text-[28px] text-white/70">%</span></div>
+                    <div className="mt-2 flex items-center gap-2 text-[13px] text-white/60">
+                      <Logo symbol={top.symbol} size={18} />
+                      <span className="font-semibold text-white">{top.ticker}</span>
+                      <span>{t("trailing 12 months, paid on chain")}</span>
+                    </div>
+                  </Link>
+                )}
                 <button onClick={() => setVisible(true)} className="mt-4 flex h-[50px] w-full items-center justify-center rounded-full bg-lime text-[15.5px] font-semibold text-[#121a02] md:w-auto md:px-8">{t("Connect wallet")}</button>
+                </>
               )}
             </div>
             {/* perforation */}
@@ -104,7 +127,7 @@ export function HeroTicket({ total, openPnl, projected, claimable, assets }: { t
                   <div className="display tab-num text-[26px] leading-none text-lime md:text-[30px]">{untilText(next.next.at, now, lang)}</div>
                 </Link>
               ) : <div className="mt-2 h-8 w-32 animate-pulse rounded-xl bg-white/[0.04]" />}
-              {w.connected && (
+              {w.connected && ready && (
                 <div className="mt-3 flex w-full justify-between text-[12.5px] md:mt-4 md:w-auto md:gap-5">
                   <div className="flex gap-1.5 md:block"><span className="text-faint">{t("Ready")}</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(claimable, hide)}</span></div>
                   <div className="flex gap-1.5 md:block"><span className="text-faint">{t("12 mo. Est.")}</span><span className="fig font-semibold text-ink md:mt-0.5 md:block">{money(projected, hide)}</span></div>

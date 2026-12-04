@@ -1,6 +1,7 @@
 "use client";
 import { useMemo } from "react";
-import { motion, useReducedMotion, useTime, useTransform } from "framer-motion";
+import { motion, useTime, useTransform } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 
 function gcd(a: number, b: number): number { return b ? gcd(b, a % b) : a; }
 function rosette(c: number, R: number, r: number, d: number, steps = 700) {
@@ -34,7 +35,7 @@ export function Mesh({ size = 320, opacity = 0.16, color = "#C8F560", core = 0.4
       <motion.svg viewBox="0 0 400 400" width={size} height={size} className="absolute inset-0" style={{ rotate: rotB, opacity: opacity * 0.7 }}>
         {inner.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.45} />)}
       </motion.svg>
-      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size * core, height: size * core, background: "radial-gradient(circle at 50% 50%, #0E0E0D 55%, rgba(14,14,13,0) 72%)" }} />
+      {core > 0 && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size * core, height: size * core, background: "radial-gradient(circle at 50% 50%, #0E0E0D 55%, rgba(14,14,13,0) 72%)" }} />}
     </div>
   );
 }
@@ -45,11 +46,13 @@ export function DotGrid({ opacity = 0.05 }: { opacity?: number }) {
 }
 
 /** The animated net that sits in the corner of every charcoal hero. */
-export function NetGrid({ className = "", size = 320, place = "corner" }: { className?: string; size?: number; place?: "corner" | "bottom" }) {
+export function NetGrid({ className = "", size = 320, place = "corner" }: { className?: string; size?: number; place?: "corner" | "bottom" | "subtle" }) {
+  const subtle = place === "subtle";
+  const s = subtle ? Math.min(size, 240) : size;
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
-      <DotGrid />
-      <Mesh size={size} opacity={0.17} style={place === "corner" ? { right: -size * 0.42, top: -size * 0.4 } : { right: -size * 0.45, bottom: -size * 0.5 }} />
+      <DotGrid opacity={subtle ? 0.03 : 0.05} />
+      <Mesh size={s} opacity={subtle ? 0.08 : 0.17} core={subtle ? 0 : 0.42} style={place === "bottom" ? { right: -s * 0.45, bottom: -s * 0.5 } : { right: -s * (subtle ? 0.55 : 0.42), top: -s * (subtle ? 0.55 : 0.4) }} />
     </div>
   );
 }

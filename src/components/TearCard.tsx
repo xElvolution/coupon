@@ -91,7 +91,7 @@ export default function TearCard() {
               <Rosette size={260} className="pointer-events-none absolute -right-20 -top-10 text-share" opacity={0.12} rings={4} />
               <div className="relative flex items-center justify-between">
                 <span className="flex items-center gap-2">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={TOKEN_LOGOS.SPYx} alt="SPYx" width={20} height={20} className="inline-block rounded-full" style={{ width: 20, height: 20 }} /><span className="micro text-share">Tokenized stock</span></span>
-                <span className="num text-[10px] text-white/45">Live</span>
+                <span className="num text-[10px] text-white/60">Live</span>
               </div>
               <div className="relative mt-5 h-[64px] sm:h-[78px]">
                 <div className={`display absolute inset-0 text-[60px] leading-none transition-all duration-700 sm:text-[76px] ${torn ? "translate-y-2 opacity-0" : "opacity-100"}`}>SPYx</div>
@@ -132,7 +132,7 @@ export default function TearCard() {
                 <Stub key={i} label={mo.label} year={mo.year} div={bumpMonths.has(mo.m)} active={i === active} className="h-[44px] md:h-[46px]" />
               ))}
             </div>
-            <div className="relative mt-2 flex items-center justify-end gap-1.5 whitespace-nowrap px-1 text-[9px] text-white/45"><span className="h-1.5 w-1.5 rounded-full bg-lime" /><span>Paid last year</span></div>
+            <div className="relative mt-2 flex items-center justify-end gap-1.5 whitespace-nowrap px-1 text-[9px] text-white/60"><span className="h-1.5 w-1.5 rounded-full bg-lime" /><span>Paid last year</span></div>
             <div className="relative mt-2 flex items-end justify-between px-1">
               <div>
                 <div className="micro !text-[9px] text-dim">Cash today</div>

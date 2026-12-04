@@ -1,5 +1,6 @@
 "use client";
 import { AssetsOverview, type Hist, type Line } from "@/components/ui/AssetsOverview";
+import { useSettled } from "@/components/ui/shell";
 import { useWalletTokens } from "@/lib/useWalletTokens";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { useEffect, useState } from "react";
@@ -40,6 +41,7 @@ export default function Portfolio() {
   const [perpMsg, setPerpMsg] = useState<string | null>(null);
   const { markets: predMarkets } = usePredictMarkets();
   const trader = useTrader();
+  const ready = useSettled(v.loaded && predMarkets != null && perps != null && trader.status !== "loading");
   const me = trader.owner?.toBase58();
   // real outcome positions: pm-AMM YES/NO balances of the trading wallet, cost basis from its own fills
   const predPositions = (predMarkets ?? []).flatMap((m) =>
@@ -184,6 +186,7 @@ export default function Portfolio() {
   return (
     <div className="pb-dock" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
       <AssetsOverview
+        ready={ready}
         address={publicKey?.toBase58() ?? null}
         total={combinedTotal + solVal}
         cash={usdcAll}

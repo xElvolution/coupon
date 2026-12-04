@@ -132,7 +132,7 @@ export default function Settings() {
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
       <div className="mx-auto max-w-[640px] px-5 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_auto] items-center">
-          <button aria-label="Back" onClick={() => router.back()} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
+          <button aria-label="Back" onClick={() => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app"))} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
           <div className="text-center text-[17px] font-semibold text-ink">User Center</div>
           <div className="flex items-center text-dim">
             <button aria-label="Theme" onClick={() => setSheet("theme")} className="grid h-9 w-9 place-items-center rounded-full hover:text-ink"><Glyph d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z" /></button>
@@ -149,8 +149,8 @@ export default function Settings() {
           </div>
         )}
 
-        <div className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto">
-          {TABS.map(([k, l]) => <button key={k} onClick={() => setTab(k)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
+        <div role="tablist" className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto">
+          {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`relative h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
         </div>
 
         <div className="mt-4 rounded-[24px] bg-surface px-4">
@@ -199,6 +199,15 @@ export default function Settings() {
             </>
           )}
         </div>
+
+        {(tab === "info" || tab === "security") && (
+          <div className="mt-4 rounded-[24px] bg-surface px-4">
+            <Row label={t("Theme")} value={t(theme === "light" ? "Light" : theme === "system" ? "System" : "Dark")} onClick={() => setSheet("theme")} />
+            <Row label={t("Language")} value={LANGS.find((l) => l.id === lang)?.native ?? "English"} onClick={() => setSheet("lang")} />
+            <Row label="Help and FAQ" onClick={() => setSheet("faq")} />
+            <Row label="About" value={`Version ${VERSION}`} onClick={() => setSheet("about")} />
+          </div>
+        )}
 
         <button onClick={logout} className="mt-8 h-[54px] w-full rounded-full border border-white/25 text-[16px] font-semibold text-ink active:scale-[0.99]">{t("Log out")}</button>
         {msg && <div className="mt-3 text-center text-[13px] text-lime">{msg}</div>}

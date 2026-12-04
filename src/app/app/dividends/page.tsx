@@ -79,7 +79,7 @@ export default function DividendsPage() {
                 const evs = d ? byDay.get(key(d)) ?? [] : [];
                 const today = d && key(d) === key(new Date(now));
                 return (
-                  <button key={i} disabled={!d} onClick={() => d && setPicked(key(d))} className={`min-h-[64px] border-b border-r border-line p-1 text-left align-top sm:min-h-[84px] ${d ? "hover:bg-surface-2/60" : "bg-bg/30"} ${picked && d && key(d) === picked ? "bg-surface-2" : ""}`}>
+                  <button key={i} disabled={!d} aria-pressed={!!(picked && d && key(d) === picked)} onClick={() => d && setPicked(key(d))} className={`min-h-[64px] border-b border-r border-line p-1 text-left align-top sm:min-h-[84px] ${d ? "hover:bg-surface-2/60" : "bg-bg/30"} ${picked && d && key(d) === picked ? "bg-surface-2" : ""}`}>
                     {d && <div className={`num text-[11px] ${today ? "inline-grid h-5 w-5 place-items-center rounded-full bg-lime font-bold text-bg" : "text-dim"}`}>{d.getDate()}</div>}
                     <div className="mt-0.5 space-y-0.5">
                       {evs.slice(0, 3).map((e) => (

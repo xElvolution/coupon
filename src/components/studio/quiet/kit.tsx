@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { Logo } from "@/components/perps/parts";
 import { useI18n } from "@/lib/i18n";
 import { usSession, type Session } from "@/lib/hours";
@@ -139,27 +140,47 @@ export function RollNum({ value, prefix = "$", suffix = "", decimals, className 
 
 /* ---------- identity ---------- */
 
-const FUND_HUE: Record<string, string> = { SPY: "#1F5C45", QQQ: "#6B3FA0" };
-
-/** Round coin per ticker. SPY and QQQ have no clean token logo, so they get a solid fund coin. */
+/** Fund and stock coins always use the real token logo (SPY and QQQ use their xStock icons). */
 export function Coin({ under, size = 40 }: { under: string; size?: number }) {
-  const hue = FUND_HUE[under];
-  if (hue) {
-    return (
-      <span className="grid shrink-0 place-items-center rounded-full font-bold tracking-tight text-white" style={{ width: size, height: size, background: hue, fontSize: Math.max(8, size * 0.28) }} aria-hidden>
-        {under}
-      </span>
-    );
-  }
   return <Logo symbol={under} size={size} />;
 }
 
-/** Plain monochrome avatar: the first two characters of the wallet. */
+/** Wallet avatar: a deterministic gradient orb from the address (no text). */
+function hash32(str: string) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function WalletAvatar({ addr, size = 40 }: { addr: string; size?: number }) {
+  const h = hash32(addr || "?");
+  const a = h % 360, b = (a + 40 + ((h >>> 9) % 120)) % 360;
+  const x = 20 + ((h >>> 3) % 60), y = 20 + ((h >>> 11) % 60);
+  const id = `wa${h.toString(36)}`;
   return (
-    <span className="grid shrink-0 place-items-center rounded-full bg-surface-3 font-semibold text-ink" style={{ width: size, height: size, fontSize: Math.max(11, size * 0.32) }} aria-hidden>
-      {addr.slice(0, 2)}
-    </span>
+    <svg width={size} height={size} viewBox="0 0 40 40" className="shrink-0 rounded-full" aria-hidden>
+      <defs>
+        <radialGradient id={id} cx={`${x}%`} cy={`${y}%`} r="85%">
+          <stop offset="0" stopColor={`hsl(${a} 78% 66%)`} />
+          <stop offset="0.55" stopColor={`hsl(${b} 62% 44%)`} />
+          <stop offset="1" stopColor={`hsl(${(b + 30) % 360} 55% 22%)`} />
+        </radialGradient>
+      </defs>
+      <circle cx="20" cy="20" r="20" fill={`url(#${id})`} />
+      <circle cx="20" cy="20" r="19.5" fill="none" stroke="rgba(255,255,255,0.14)" />
+    </svg>
+  );
+}
+
+/** One pill track, adjacent segments, a sliding thumb. */
+export function QSeg<T extends string>({ value, items, onPick, id }: { value: T; items: { id: T; label: ReactNode }[]; onPick: (v: T) => void; id: string }) {
+  return (
+    <div role="tablist" className="q-seg relative mx-auto grid w-full max-w-[360px] rounded-full p-1" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
+      {items.map((it) => {
+        const on = it.id === value;
+        return (
+          <button key={it.id} type="button" role="tab" aria-selected={on} onClick={() => { haptic(10); onPick(it.id); }} className="relative flex min-h-[44px] items-center justify-center rounded-full text-[14px] font-semibold">
+            {on && <motion.span layoutId={`seg-${id}`} className="q-seg-thumb absolute inset-0 rounded-full" transition={{ type: "spring", stiffness: 520, damping: 40 }} />}
+            <span className={`relative ${on ? "q-seg-on" : "q-seg-off"}`}>{it.label}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -172,7 +193,7 @@ export function QPage({ title, info, children, cta }: { title: string; info: Rea
       <div className="mt-4 space-y-8">{children}</div>
       {cta ? (
         <>
-          <div className="-mb-28 h-10 md:mb-0 md:h-6" aria-hidden />
+          <div className="q-cta-room" aria-hidden />
           <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:static md:inset-auto md:bottom-auto md:pointer-events-auto">
             <div className="pointer-events-none h-12 bg-gradient-to-t from-bg to-transparent md:hidden" />
             <div className="pointer-events-auto mx-auto max-w-[1440px] bg-bg px-3 pt-1 pb-[calc(7.75rem+env(safe-area-inset-bottom))] md:bg-transparent md:px-0 md:pt-2 md:pb-0">{cta}</div>

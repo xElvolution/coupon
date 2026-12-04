@@ -7,7 +7,8 @@ import { Connection, VersionedTransaction } from "@solana/web3.js";
 import { TOKEN_PROGRAM_ID, TOKEN_2022_PROGRAM_ID } from "@solana/spl-token";
 import { Info, Sheet } from "@/components/v3/ui";
 import { Logo } from "@/components/perps/parts";
-import { NetGrid } from "@/components/ui/NetGrid";
+import { HeroCard } from "@/components/ui/HeroCard";
+import { ListCard, ListRow, SectionHeader } from "@/components/ui/shell";
 import TradeTabs from "@/components/ui/TradeTabs";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import { useMarkets } from "@/components/useMarkets";
@@ -150,6 +151,15 @@ function Pill({ t, onClick }: { t: Tok; onClick: () => void }) {
       <span className="text-[14px] font-semibold text-ink">{t.symbol.replace(/x$/, t.kind === "stock" ? "" : "") || t.symbol}</span>
       <span className="text-faint"><Glyph d="M6 9l6 6 6-6" size={14} /></span>
     </button>
+  );
+}
+
+function DRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="list-row flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-[14px]">
+      <span className="text-dim">{label}</span>
+      <span className="fig truncate text-right font-medium text-ink">{value}</span>
+    </div>
   );
 }
 
@@ -473,14 +483,21 @@ export default function ConvertDesk() {
     return (ia < 0 ? 1000 : ia) - (ib < 0 ? 1000 : ib);
   });
 
+  const rateLine = out > 0 && n > 0 ? `1 ${pay.symbol} = ${units(out / n, 6)} ${rec.symbol}` : payPx != null && recPx != null && recPx > 0 ? `1 ${pay.symbol} = ${units(payPx / recPx, 6)} ${rec.symbol}` : "Enter an amount";
+  const changeOf = (tk: Tok) => {
+    if (tk.kind !== "stock" && tk.kind !== "crypto") return null;
+    const a = assets.find((x) => x.symbol === tk.symbol || x.symbol === tk.logo);
+    return a?.change24h ?? null;
+  };
+  const popular = [...STOCK_TILES.slice(0, 2), "SOL", "BTC"].map((sym) => findTok(sym)).filter((tk): tk is Tok => !!tk && tk.id !== getId).slice(0, 4);
+
   const Box = ({ side }: { side: "pay" | "get" }) => {
     const tok = side === "pay" ? pay : rec;
     const showAmt = side === "pay" ? amt : (out > 0 ? units(out, tok.decimals > 6 ? 6 : 4) : "0");
     const val = side === "pay" ? payVal : outVal;
     const bal = balOf(tok);
     return (
-      <div className={side === "pay" ? "coupon-hero on-dark relative overflow-hidden rounded-[28px] p-5 pb-6" : "relative rounded-[24px] bg-surface p-5"}>
-        {side === "pay" && <NetGrid size={280} />}
+      <div className={side === "pay" ? "relative pb-5" : "relative pt-5"}>
         <div className="relative flex items-center justify-between text-[14px] text-dim">
           <span>{side === "pay" ? t("You pay") : t("You get")}</span>
           <span className="fig text-[13px]">{t("Balance")} {prettyBal(bal)}</span>
@@ -526,7 +543,7 @@ export default function ConvertDesk() {
         <div className="mt-3 flex justify-center">
           <div className="flex gap-1 rounded-full bg-surface-3 p-1">
             {([["d", "Dividend coupon"], ["p", "Price share"]] as const).map(([k, l]) => (
-              <button key={k} onClick={() => setKind(k)} className={`relative h-9 rounded-full px-4 text-[13px] font-semibold ${kind === k ? "text-ink" : "text-dim"}`}>
+              <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)} className={`relative h-9 rounded-full px-4 text-[13px] font-semibold ${kind === k ? "text-ink" : "text-dim"}`}>
                 {kind === k && <motion.span layoutId="cv-kind" className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.08)]" />}
                 <span className="relative">{t(l)}</span>
               </button>
@@ -534,13 +551,17 @@ export default function ConvertDesk() {
           </div>
         </div>
 
-        <div className="relative mt-4 space-y-1.5">
+        <HeroCard className="mt-4" pad="p-5" net="corner">
           <Box side="pay" />
-          <motion.button type="button" whileTap={{ rotate: 180, scale: 0.9 }} onClick={flip} aria-label="Switch direction" className="absolute left-1/2 top-1/2 z-10 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 border-bg bg-surface text-ink">
-            <Glyph d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
-          </motion.button>
+          <div className="relative flex items-center">
+            <span className="h-px flex-1 bg-white/12" />
+            <motion.button type="button" whileTap={{ rotate: 180, scale: 0.9 }} onClick={flip} aria-label="Switch direction" className="mx-3 grid h-11 w-11 place-items-center rounded-full border border-white/15 bg-white/10 text-white">
+              <Glyph d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3" />
+            </motion.button>
+            <span className="h-px flex-1 bg-white/12" />
+          </div>
           <Box side="get" />
-        </div>
+        </HeroCard>
 
         {mode === "limit" && (
           <div className="mt-3 rounded-[24px] bg-surface p-5">
@@ -550,10 +571,7 @@ export default function ConvertDesk() {
           </div>
         )}
 
-        <div className="mt-3 space-y-1 px-1 text-[12.5px]">
-          {mode === "market" && <div className="flex justify-between"><span className="text-dim">{t("Rate")}</span><span className="fig text-ink">{out > 0 && n > 0 ? `1 ${pay.symbol} = ${units(out / n, 6)} ${rec.symbol}` : ""}</span></div>}
-          {qErr && mode === "market" && jupRoute && <div className="text-down">{qErr}</div>}
-        </div>
+        {qErr && mode === "market" && jupRoute && <div className="mt-3 px-1 text-[12.5px] text-down">{qErr}</div>}
 
         <div className="mt-4">
           {vaultRoute && mode === "market" ? (
@@ -566,14 +584,42 @@ export default function ConvertDesk() {
         </div>
         {note && <div className="mt-2 text-center text-[13px] text-lime">{note}</div>}
 
-        <details className="group mt-3 rounded-[20px] bg-surface px-4 py-3 text-[13px]">
-          <summary className="cursor-pointer list-none text-dim marker:hidden">{t("Settings")} <span className="float-right transition-transform group-open:rotate-180">⌄</span></summary>
-          <div className="mt-2 flex items-center justify-between gap-3">
-            <span className="text-dim">{t("Slippage tolerance")}</span>
-            <span className="flex gap-1">{SLIPS.map((s) => <button key={s} onClick={() => setSlip(s)} className={`fig h-7 rounded-full border px-2.5 text-[11px] ${slip === s ? "border-ink bg-ink text-bg" : "border-transparent bg-surface-3 text-dim"}`}>{pct(s, 1)}</button>)}</span>
+        <div className="mt-8">
+          <SectionHeader title={t("Details")} />
+          <ListCard>
+            <DRow label={t("Rate")} value={rateLine} />
+            <DRow label={t("Route")} value={vaultRoute ? "COUPON pool on Solana" : jupRoute ? "Jupiter on Solana" : "Pick a pair"} />
+            {vaultRoute && <DRow label={t("Trading fee")} value={pct(FEE_BPS / 10_000, 2)} />}
+            <div className="list-row flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-[14px]">
+              <span className="text-dim">{t("Slippage tolerance")}</span>
+              <span className="flex gap-1">{SLIPS.map((s) => <button key={s} aria-pressed={slip === s} onClick={() => setSlip(s)} className={`fig h-8 rounded-full px-3 text-[12px] font-semibold ${slip === s ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{pct(s, 1)}</button>)}</span>
+            </div>
+          </ListCard>
+        </div>
+
+        {popular.length > 0 && (
+          <div className="mt-8">
+            <SectionHeader title={t("Popular pairs")} />
+            <ListCard>
+              {popular.map((tk) => {
+                const px = priceOf(tk);
+                const ch = changeOf(tk);
+                return (
+                  <ListRow
+                    key={tk.id}
+                    logo={tk.logo}
+                    title={`USDC → ${tk.symbol}`}
+                    sub={tk.name}
+                    value={px != null ? usd(px) : undefined}
+                    hint={ch != null ? `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%` : undefined}
+                    tone={ch == null ? undefined : ch >= 0 ? "up" : "down"}
+                    onClick={() => { setPayId("usdc"); setGetId(tk.id); setAmt(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+                  />
+                );
+              })}
+            </ListCard>
           </div>
-          {vaultRoute && <div className="mt-1.5 flex justify-between text-dim"><span>{t("Trading fee")}</span><span className="fig">{pct(FEE_BPS / 10_000, 2)}</span></div>}
-        </details>
+        )}
 
         {mode === "limit" && (
           <div className="mt-5 pb-24">

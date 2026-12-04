@@ -1,12 +1,16 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useReducedMotion } from "@/lib/reduced-motion";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { Logo } from "@/components/perps/parts";
 import { fmtPrice } from "@/components/ui/MarketList";
 import { LEGAL } from "@/lib/legal";
 import { HeroCard } from "@/components/ui/HeroCard";
+import { RollNum } from "@/components/studio/quiet/kit";
+import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
+import { useSparks } from "@/components/ui/kit";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const rise = { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "0px 0px -10% 0px" }, transition: { duration: 0.5, ease } };
@@ -19,18 +23,17 @@ function MiniRow({ sym, name, price, ch, onClick, active }: { sym: string; name:
       <Logo symbol={sym} size={32} />
       <div className="min-w-0 flex-1">
         <div className="text-[14px] font-semibold text-white">{sym.replace(/x$/, "")}</div>
-        <div className="truncate text-[11.5px] text-white/45">{name}</div>
+        <div className="truncate text-[11.5px] text-white/60">{name}</div>
       </div>
       <div className="text-right">
         <div className="fig text-[14px] text-white">{price != null ? fmtPrice(price) : <span className="inline-block h-4 w-14 animate-pulse rounded bg-white/10" />}</div>
-        <div className={`fig text-[11.5px] ${ch == null ? "text-white/40" : ch >= 0 ? "text-up" : "text-down"}`}>{pct(ch)}</div>
+        <div className={`fig text-[11.5px] ${ch == null ? "text-white/60" : ch >= 0 ? "text-up" : "text-down"}`}>{pct(ch)}</div>
       </div>
     </Comp>
   );
 }
 
 const PILLARS = ["stocks", "crypto", "perps", "income", "predict"] as const;
-type Pillar = (typeof PILLARS)[number];
 
 export function FeatureGrid() {
   const { assets } = useUniverse();
@@ -38,17 +41,23 @@ export function FeatureGrid() {
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
-  const stocks = assets.filter((a) => a.kind === "stock" && a.price != null).slice(0, 3);
-  const coins = assets.filter((a) => a.kind !== "stock" && a.price != null).slice(0, 3);
-  const perp = assets.find((a) => a.symbol === "SOL") ?? assets.find((a) => a.kind !== "stock" && a.price != null);
+  const stocks = assets.filter((a) => a.kind === "stock" && a.price != null);
+  const coins = assets.filter((a) => a.kind !== "stock" && a.price != null);
+  const stock = stocks[0];
+  const coin = coins[0];
+  const perp = assets.find((a) => a.symbol === "SOL") ?? coins[0];
   const payer = assets.find((a) => a.div?.payer && a.div.yield > 0);
+  const { markets: pm } = usePredictMarkets(30_000);
+  const sparks = useSparks();
+  const odds = (pm ?? []).filter((m) => !m.resolved && m.endTs * 1000 > Date.now()).sort((x, y) => (x.spec.kind === "dividend" ? 0 : 1) - (y.spec.kind === "dividend" ? 0 : 1) || x.endTs - y.endTs)[0];
+  const yes = odds ? Math.round(Math.max(0, Math.min(1, odds.price)) * 100) : null;
 
   const go = (n: number) => {
     const el = scroller.current;
     if (!el) return;
     const child = el.children[n] as HTMLElement | undefined;
     if (!child) return;
-    el.scrollTo({ left: child.offsetLeft - 20, behavior: reduced ? "auto" : "smooth" });
+    el.scrollTo({ left: Math.max(0, el.scrollLeft + child.getBoundingClientRect().left - el.getBoundingClientRect().left - 20), behavior: reduced ? "auto" : "smooth" });
     setI(n);
   };
 
@@ -62,20 +71,16 @@ export function FeatureGrid() {
     const el = scroller.current;
     if (!el) return;
     const kids = [...el.children] as HTMLElement[];
-    const mid = el.scrollLeft + el.clientWidth * 0.4;
     let best = 0, dist = Infinity;
     kids.forEach((c, n) => {
-      const d = Math.abs(c.offsetLeft - el.scrollLeft);
+      const d = Math.abs(c.getBoundingClientRect().left - el.getBoundingClientRect().left - 20);
       if (d < dist) { dist = d; best = n; }
     });
     if (best !== i) setI(best);
-    void mid;
   };
 
-  const card = "relative h-[360px] w-[min(312px,calc(100vw-72px))] shrink-0 snap-start";
-
   return (
-    <section id="features" className="relative py-20 sm:py-28">
+    <section id="features" className="relative scroll-mt-24 py-10 sm:py-24">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <motion.div {...rise} className="max-w-3xl">
           <div className="micro !text-[10px] text-lime">Everything in one app</div>
@@ -94,86 +99,168 @@ export function FeatureGrid() {
         style={{ scrollPaddingInline: 20 }}
         aria-label="Product carousel"
       >
-        <div className={card}>
-          <HeroCard className="h-full" pad="p-5">
-            <div className="text-[13px] font-medium text-white/55">Stocks</div>
-            <div className="display mt-2 text-[36px] leading-none text-white">{stocks[0]?.price != null ? fmtPrice(stocks[0].price) : "-"}</div>
-            <div className="mt-1 text-[13px] text-white/50">{stocks[0] ? `${stocks[0].symbol.replace(/x$/, "")} · live` : "Reading prices"}</div>
-            <div className="mt-5 divide-y divide-white/10">
-              {stocks.length ? stocks.map((a) => <MiniRow key={a.symbol} sym={a.symbol} name={a.name} price={a.price} ch={a.change24h} />) : [0, 1, 2].map((k) => <div key={k} className="my-2 h-10 animate-pulse rounded-xl bg-white/10" />)}
+        <PillCard>
+          <CardHead label="Stocks" logo={stock?.symbol} name={stock ? stock.symbol.replace(/x$/, "") : "Stocks"} />
+          <CardPrice value={stock?.price} change={stock?.change24h} />
+          <CardSpark data={(stock && sparks[stock.symbol]?.closes) || stock?.spark} price={stock?.price} change={stock?.change24h} />
+          <CardAction href="/app/markets">See stocks</CardAction>
+        </PillCard>
+        <PillCard>
+          <CardHead label="Crypto · 24/7" logo={coin?.symbol} name={coin?.symbol ?? "Crypto"} />
+          <CardPrice value={coin?.price} change={coin?.change24h} />
+          <CardSpark data={(coin && sparks[coin.symbol]?.closes) || coin?.spark} price={coin?.price} change={coin?.change24h} />
+          <CardAction href="/app/trade">Trade crypto</CardAction>
+        </PillCard>
+        <PillCard>
+          <div className="flex items-center justify-between">
+            <CardHead label="Perps" logo={perp?.symbol} name={perp ? `${perp.symbol}-PERP` : "Perps"} bare />
+            <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/70">10x</span>
+          </div>
+          <CardPrice value={perp?.price} change={perp?.change24h} />
+          <CardSpark data={(perp && sparks[perp.symbol]?.closes) || perp?.spark} price={perp?.price} change={perp?.change24h} />
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Link href="/app/perps" className="grid h-11 place-items-center rounded-full bg-[#c8f560] text-[13.5px] font-semibold text-[#121a02]">Long</Link>
+            <Link href="/app/perps" className="grid h-11 place-items-center rounded-full bg-white text-[13.5px] font-semibold text-[#161615]">Short</Link>
+          </div>
+        </PillCard>
+        <PillCard>
+          <div className="text-[13px] font-medium text-white/60">Income</div>
+          <div className="mt-2 flex items-baseline gap-1.5">
+            {payer?.div ? <RollNum value={payer.div.yield * 100} prefix="" suffix="%" decimals={2} className="display text-[40px] leading-none text-white" /> : <span className="display text-[40px] leading-none text-white">-</span>}
+          </div>
+          <div className="mt-1 text-[13px] text-white/60">{payer ? `${payer.symbol.replace(/x$/, "")} yield, last 12 months` : "Trailing yield"}</div>
+          {/* split diagram: one stock becomes a share and a coupon */}
+          <div className="mt-4 flex flex-1 flex-col justify-center" aria-label="One stock splits into a share and a coupon">
+            <div className="flex items-center gap-2 rounded-[14px] bg-white/10 px-3 py-2">
+              <Logo symbol={payer?.symbol ?? "SPYx"} size={22} />
+              <span className="text-[13px] font-semibold text-white">{payer ? payer.symbol : "SPYx"}</span>
+              <span className="ml-auto text-[12px] text-white/60">1 stock</span>
             </div>
-          </HeroCard>
-        </div>
-
-        <div className={card}>
-          <HeroCard className="h-full" pad="p-5">
-            <div className="text-[13px] font-medium text-white/55">Crypto · 24/7</div>
-            <div className="display mt-2 text-[36px] leading-none text-white">{coins[0]?.price != null ? fmtPrice(coins[0].price) : "-"}</div>
-            <div className="mt-1 text-[13px] text-white/50">{coins[0] ? `${coins[0].symbol} · live` : "Reading prices"}</div>
-            <div className="mt-5 divide-y divide-white/10">
-              {coins.length ? coins.map((a) => <MiniRow key={a.symbol} sym={a.symbol} name={a.name} price={a.price} ch={a.change24h} />) : [0, 1, 2].map((k) => <div key={k} className="my-2 h-10 animate-pulse rounded-xl bg-white/10" />)}
-            </div>
-          </HeroCard>
-        </div>
-
-        <div className={card}>
-          <HeroCard className="h-full" pad="p-5">
-            <div className="flex items-center justify-between">
-              <div className="text-[13px] font-medium text-white/55">Perps</div>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/70">10x</span>
-            </div>
-            <div className="mt-5 flex items-center gap-2">
-              {perp && <Logo symbol={perp.symbol} size={28} />}
-              <div className="text-[15px] font-semibold text-white">{perp ? `${perp.symbol}-PERP` : "Perps"}</div>
-            </div>
-            <div className="display mt-3 text-[44px] leading-none text-white">{perp?.price != null ? fmtPrice(perp.price) : "-"}</div>
-            <div className={`mt-2 fig text-[14px] ${ (perp?.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>{pct(perp?.change24h) || "Live funding in the app"}</div>
-            <div className="mt-auto absolute inset-x-5 bottom-5 grid grid-cols-2 gap-2">
-              <span className="grid h-11 place-items-center rounded-full bg-lime text-[13.5px] font-semibold text-[#121a02]">Long</span>
-              <span className="grid h-11 place-items-center rounded-full bg-white text-[13.5px] font-semibold text-[#161615]">Short</span>
-            </div>
-          </HeroCard>
-        </div>
-
-        <div className={card}>
-          <HeroCard className="h-full" pad="p-5">
-            <div className="text-[13px] font-medium text-white/55">Income</div>
-            <div className="display mt-2 text-[44px] leading-none text-white">{payer?.div ? `${(payer.div.yield * 100).toFixed(2)}%` : "Coupon"}</div>
-            <div className="mt-1 text-[13px] text-white/50">{payer ? `${payer.symbol.replace(/x$/, "")} trailing yield` : "Split a stock into share and coupon"}</div>
-            <div className="mt-8 flex items-center gap-3">
-              <div className="grid h-[72px] w-[64px] place-items-center rounded-2xl bg-white/10">
-                <div className="text-center"><Logo symbol="SPYx" size={26} /><div className="mt-1 text-[11px] font-semibold text-white">Share</div></div>
+            <svg viewBox="0 0 260 26" className="h-[26px] w-full" aria-hidden>
+              <path d="M130 0 V8 M130 8 C130 18 65 12 65 26 M130 8 C130 18 195 12 195 26" fill="none" stroke="rgba(255,255,255,0.35)" strokeWidth="1.5" strokeDasharray="3 3" />
+            </svg>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-[14px] bg-white/10 px-3 py-2.5">
+                <div className="text-[13px] font-semibold text-white">Share</div>
+                <div className="mt-0.5 text-[11.5px] text-white/60">Keeps the price</div>
               </div>
-              <span className="text-lime">→</span>
-              <div className="space-y-2">
-                <div className="rounded-xl bg-white/10 px-3 py-2 text-[12px] font-semibold text-white">Share · price</div>
-                <div className="rounded-xl bg-lime px-3 py-2 text-[12px] font-semibold text-[#121a02]">Coupon · income</div>
+              <div className="rounded-[14px] bg-[#c8f560] px-3 py-2.5">
+                <div className="text-[13px] font-semibold text-[#121a02]">Coupon</div>
+                <div className="mt-0.5 text-[11.5px] text-[#121a02]/75">Earns the income</div>
               </div>
             </div>
-          </HeroCard>
-        </div>
-
-        <div className={card}>
-          <HeroCard className="h-full" pad="p-5">
-            <div className="text-[13px] font-medium text-white/55">Predict</div>
-            <div className="mt-4 text-[18px] font-semibold leading-snug text-white">Will the next dividend land on time?</div>
-            <div className="mt-8 grid grid-cols-2 gap-2">
-              <span className="grid h-12 place-items-center rounded-full bg-lime text-[14px] font-semibold text-[#121a02]">Yes</span>
-              <span className="grid h-12 place-items-center rounded-full bg-white/12 text-[14px] font-semibold text-white">No</span>
+          </div>
+          <CardAction href="/app/split">Split a stock</CardAction>
+        </PillCard>
+        <PillCard>
+          <div className="flex items-center justify-between text-[13px] font-medium text-white/60">
+            <span>Predict</span>
+            {odds && <span className="text-[12px]">{odds.spec.symbol.replace(/x$/, "")}</span>}
+          </div>
+          <div className="mt-3 line-clamp-3 text-[17px] font-semibold leading-snug text-white">{odds ? odds.spec.question : "Markets on dividends and prices, settled on chain."}</div>
+          {!odds && (
+            <ol className="mt-4 space-y-2 text-[13px] text-white/75">
+              {["Pick a question", "Buy Yes or No", "Settles on chain"].map((x, i) => (
+                <li key={x} className="flex items-center gap-2.5"><span className="grid h-6 w-6 place-items-center rounded-full bg-white/10 text-[11px] font-semibold text-white">{i + 1}</span>{x}</li>
+              ))}
+            </ol>
+          )}
+          <div className="mt-auto pt-5">
+            {odds && <>
+            <div className="mb-1.5 flex justify-between text-[12px] font-semibold">
+              <span className="text-[#c8f560]">Yes {yes != null ? `${yes}%` : ""}</span>
+              <span className="text-white/75">No {yes != null ? `${100 - yes}%` : ""}</span>
             </div>
-            <p className="mt-6 text-[13px] leading-5 text-white/55">Trade Yes or No on real dividend and price events, then cash out when it settles.</p>
-          </HeroCard>
-        </div>
+            <div className="flex h-2 gap-1 overflow-hidden rounded-full">
+              {yes != null ? (
+                <>
+                  <motion.span className="h-full rounded-full bg-[#c8f560]" initial={{ width: 0 }} whileInView={{ width: `${yes}%` }} viewport={{ once: true }} transition={{ duration: 0.55, ease }} />
+                  <span className="h-full flex-1 rounded-full bg-white/80" />
+                </>
+              ) : null}
+            </div>
+            </>}
+            <div className={`${odds ? "mt-4" : ""} grid grid-cols-2 gap-2`}>
+              <Link href={odds ? `/app/predictions/${odds.spec.market}` : "/app/predictions"} className="grid h-11 place-items-center rounded-full bg-[#c8f560] text-[13.5px] font-semibold text-[#121a02]">Yes</Link>
+              <Link href={odds ? `/app/predictions/${odds.spec.market}` : "/app/predictions"} className="grid h-11 place-items-center rounded-full bg-white text-[13.5px] font-semibold text-[#161615]">No</Link>
+            </div>
+          </div>
+        </PillCard>
       </div>
 
       <div className="mt-5 flex items-center justify-center gap-1.5">
         {PILLARS.map((p, n) => (
           <button key={p} aria-label={p} onClick={() => { setPaused(true); go(n); }} className="grid h-6 place-items-center px-0.5">
-            <span className={`block h-1.5 rounded-full transition-all ${n === i ? "w-5 bg-[#161615]" : "w-1.5 bg-[#161615]/25"}`} />
+            <span className={`block h-1.5 rounded-full transition-all ${n === i ? "w-5 bg-ink" : "w-1.5 bg-ink/25"}`} />
           </button>
         ))}
       </div>
     </section>
+  );
+}
+
+function PillCard({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex w-[min(300px,calc(100vw-72px))] shrink-0 snap-start">
+      <HeroCard className="h-[320px] w-full" pad="p-5" net="subtle">
+        <div className="flex h-full flex-col">{children}</div>
+      </HeroCard>
+    </div>
+  );
+}
+
+function CardHead({ label, logo, name, bare = false }: { label: string; logo?: string; name: string; bare?: boolean }) {
+  const row = (
+    <>
+      <div className="text-[13px] font-medium text-white/55">{label}</div>
+      <div className="mt-3 flex items-center gap-2">
+        {logo && <Logo symbol={logo} size={24} />}
+        <div className="text-[15px] font-semibold text-white">{name}</div>
+      </div>
+    </>
+  );
+  return bare ? <div className="min-w-0">{row}</div> : <div>{row}</div>;
+}
+
+function CardPrice({ value, change }: { value?: number | null; change?: number | null }) {
+  const up = (change ?? 0) >= 0;
+  return (
+    <div className="mt-3 flex items-end justify-between gap-3">
+      <div className="display text-[36px] leading-none text-white">
+        {value != null ? <RollNum value={value} prefix="$" decimals={value >= 1000 ? 0 : 2} className="display text-[36px] leading-none text-white" /> : "-"}
+      </div>
+      <div className={`pb-1 fig text-[14px] font-semibold ${change == null ? "text-white/60" : up ? "text-up" : "text-down"}`}>
+        {change == null ? "" : `${up ? "+" : ""}${(change * 100).toFixed(2)}%`}
+      </div>
+    </div>
+  );
+}
+
+function CardSpark({ data }: { data?: number[]; price?: number | null; change?: number | null }) {
+  const series = data && data.length >= 2 ? data : null;
+  const W = 260, H = 56;
+  if (!series) return <div className="mt-4 min-h-14 flex-1 animate-pulse rounded-xl bg-white/5" />;
+  const min = Math.min(...series), max = Math.max(...series), rng = max - min || 1;
+  const pts = series.map((v, i) => [(i / (series.length - 1)) * W, H - 4 - ((v - min) / rng) * (H - 8)]);
+  const d = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join(" ");
+  const up = series[series.length - 1] >= series[0];
+  const c = up ? "var(--color-up)" : "var(--color-down)";
+  const area = `${d} L${W} ${H} L0 ${H} Z`;
+  const gid = up ? "cs-up" : "cs-dn";
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="mt-4 min-h-14 w-full flex-1" preserveAspectRatio="none" aria-hidden>
+      <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity="0.28" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
+      <motion.path d={area} fill={`url(#${gid})`} stroke="none" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: 0.2 }} />
+      <motion.path d={d} fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }} />
+    </svg>
+  );
+}
+
+function CardAction({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} className="mt-4 grid h-11 place-items-center rounded-full bg-[#c8f560] text-[13.5px] font-semibold text-[#121a02]">
+      {children}
+    </Link>
   );
 }
 
@@ -193,7 +280,7 @@ export function LiveMarkets() {
   const chips = [["all", "All"], ["stocks", "Stocks"], ["crypto", "Crypto"], ["gainers", "Gainers"]] as const;
 
   return (
-    <section id="markets" className="relative mx-auto max-w-7xl px-5 pb-20 sm:px-8 sm:pb-28">
+    <section id="markets" className="relative mx-auto max-w-7xl scroll-mt-24 px-5 py-10 sm:px-8 sm:pb-28">
       <motion.div {...rise}>
         <div className="micro !text-[10px] text-lime">Live markets</div>
         <h2 className="display mt-4 text-[clamp(2.1rem,9vw,3.8rem)] leading-[1]">Prices that never sleep.</h2>
@@ -213,7 +300,7 @@ export function LiveMarkets() {
               </div>
               <div className={`pb-1 text-right fig text-[16px] font-semibold ${(active.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>
                 {pct(active.change24h) || "-"}
-                <div className="mt-1 text-[11px] font-medium text-white/45">24h</div>
+                <div className="mt-1 text-[11px] font-medium text-white/60">24h</div>
               </div>
             </button>
           )}
@@ -247,9 +334,11 @@ export function LiveMarkets() {
 
 export function SiteFooterLinks() {
   return (
-    <div className="mx-auto mt-10 flex max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-line px-6 pt-6 text-[13px] text-dim">
-      <div className="flex flex-wrap gap-x-6 gap-y-2">{Object.entries(LEGAL).map(([k, v]) => <Link key={k} href={`/legal/${k}`} className="hover:text-ink">{v.title}</Link>)}</div>
-      <span className="text-faint">Trading involves risk. You can lose what you put in.</span>
+    <div className="mx-auto mt-5 max-w-6xl border-t border-line px-5 pt-3 sm:px-8">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-faint">
+        <span>© {new Date().getFullYear()} COUPON. Trading involves risk.</span>
+        <div className="flex flex-wrap gap-x-4">{Object.entries(LEGAL).map(([k, v]) => <Link key={k} href={`/legal/${k}`} className="hover:text-ink">{v.title}</Link>)}</div>
+      </div>
     </div>
   );
 }

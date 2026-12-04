@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { NetGrid } from "./NetGrid";
 
 /** The one charcoal hero per screen: tonal dark surface, animated net, white type. */
-export function HeroCard({ children, className = "", pad = "p-5", net = "corner", onClick }: { children: ReactNode; className?: string; pad?: string; net?: "corner" | "bottom" | "none"; onClick?: () => void }) {
+export function HeroCard({ children, className = "", pad = "p-5", net = "corner", onClick }: { children: ReactNode; className?: string; pad?: string; net?: "corner" | "bottom" | "none" | "subtle"; onClick?: () => void }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
@@ -14,7 +14,7 @@ export function HeroCard({ children, className = "", pad = "p-5", net = "corner"
       className={`coupon-hero on-dark relative overflow-hidden rounded-[28px] text-white ${pad} ${className}`}
     >
       {net !== "none" && <NetGrid place={net} />}
-      <div className="relative">{children}</div>
+      <div className="relative h-full">{children}</div>
     </motion.div>
   );
 }

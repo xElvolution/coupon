@@ -106,9 +106,9 @@ export function CandleChart({
         )}
         {showMa && (
           <>
-            <span className="text-[#F5A623]">MA7:{active?.ma7.toFixed(2)}</span>
-            <span className="text-[#38BDF8]">MA14:{active?.ma14.toFixed(2)}</span>
-            <span className="text-[#c8f560]">MA28:{active?.ma28.toFixed(2)}</span>
+            <span className="ma-7">MA7:{active?.ma7.toFixed(2)}</span>
+            <span className="ma-14">MA14:{active?.ma14.toFixed(2)}</span>
+            <span className="ma-28">MA28:{active?.ma28.toFixed(2)}</span>
           </>
         )}
         <span className="ml-auto text-faint hidden sm:inline">{symbol} · {source}</span>
