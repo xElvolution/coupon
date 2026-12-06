@@ -1,0 +1,283 @@
+{
+  "at": "2026-12-04T09:28:31.759Z",
+  "cluster": "devnet",
+  "summary": {
+    "program": "2phh7ZLPS5GRdyXZmE9RpsrWdgoAD61nQUg7NYMr1Tcp",
+    "config": "5RhmvEhTM5BKtYEArAA6szTBBDTr1FXq8vhTZoMg3t4h",
+    "vault": "ET2MpieAFNmtHjKeZsu55Fwgk1DUfeKCQn7nkfVCsCwv",
+    "keeper": "FXsDNCbkpCrmPebTXKXUbYMY5hZzkmz4SftKBca4Xb9q",
+    "testMint": "B8GsKZ5opynKDAjRi27xNRgG7CU19rRYH3JfUMJEwet5",
+    "reserveUsdc": "899.58",
+    "outstandingUsdc": "5.00",
+    "openCovers": 1,
+    "pending": {
+      "cover": "BzXVDF2PbVWnRJMYJzzWATuuGKzVBfPHs4FZZHdpF43f",
+      "settleableFrom": "2026-12-06T16:36:51.000Z"
+    }
+  },
+  "proofs": [
+    {
+      "step": "fund FXsD with SOL",
+      "sig": "3GQe272snCqiNBYobhGoSauRhqtHSbqQcWgEQK4eWR9g5PjLXXQYnnY7kRBba2JJp2bjf18ZLzmzmgGNvhiFRmEa",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "fund Q5UF with SOL",
+      "sig": "3TLAmstnr3St3Hfj92JoUoHkw8VBiM6eGbFcr5ZtcK2wQuS4ktCxC9jS7jEf3R7KEgxXRv7VL7TQZZCDfzT9rswN",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "fund TRUZ with SOL",
+      "sig": "4tswtfSH5JsaA4w7SFC5gEkaaraia2eGSq88QqvkVFgavV3r34mogZtdf8jWCfjaiLcCPSJJ6SAyBJcSH8qcjdoA",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "floor: init",
+      "sig": "5iJ5hGRPiKRQB9gTi8zMUpvGqvGHQRmzcebqmKBkSww8pJWxX8fmPYhguWWzUGPu7HzoWqX7dDkBmhJNE21xQWcy",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add SPYx",
+      "sig": "4irZSrp2aypXeZDKR1Pswcyog7GBihvNZPqDM1caph2UJ6LKQnR8TWxyEiSzr2oUYkJwnWV4a8gDE8LPbrsuWb9a",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add MSFTx",
+      "sig": "48ScsGqc7oDpBTHVGc2XY7xYXzBGHwid9nkA1B2EjNP2Do2gHGb7fBRZ2x8215hRo4m1UHvAAjGGHLbqyiMaEPn",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add QQQx",
+      "sig": "4DTkFR5sqDHs8APPaxyHTQejy6maCmrccWFv9YSRhJhAAczum3L7DFQ42AFjwCsJZ498ptikAaJN31EPKHrdBWoR",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add AAPLx",
+      "sig": "2fWcxcBeNvzzNp3gkXp4V7bEkEmNBjVm8yqpTd3xFgZ4X4mEbsBsckBUCrqRRB4nqYLkYJaXGag8snQF1dCEa9qw",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add METAx",
+      "sig": "3wbTpeifSnsi3s8LQ5yweYpo3zpvjYW7S98KhwborTjacH4SKaZb6Lsfx5MBAPV7wymko4UtEsGhh5vpni9L2zuX",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add GOOGLx",
+      "sig": "2VYM2uJLoZU8XeAWeamJUVmYA8AVMwBRZQbCUiZf17AzbaEgtYFcCchaChBzBhwRCinpiCkkLzeDWoq4nBvswBkp",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add NVDAx",
+      "sig": "4rQahjMBpsTE7yaCJvjUwsmueZzhwtiCws7hnbffWQXEdPPdm7oRGiy3J6aZXv7ENrW8oawn1LEpupenQm9YurjG",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add TSLAx",
+      "sig": "3ME5yWtv9FAPrSRVatWJ5v1SnKxJCmNCTsWfwaEVRNzxRydm6VPTwzUcLyNBjJx5MSVH83jpqaqHS5dFzKnrQXY1",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "series: add AMZNx",
+      "sig": "5RAthd1PDjM2JSvDQD7Z1g8dtgc9SttQ3LscKMeWrrisAMLZdFuzpecZvvUQPdGUkUkNFRHsdUHieNrknmefjCXV",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "TESTx: create proof-only mint",
+      "sig": "124vkm6TYbZQv6DhbocALdzEVfDVaJLVLuaUfKXn8nYezx3fBYUWFMYmrXuZHPZKufsmnSzbpoVYqnsUQW86GuNm",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true,
+      "note": "proof-only mint, not listed in the app"
+    },
+    {
+      "step": "series: add TESTx",
+      "sig": "5bKoghR3p9BXKHQS5uiYiVHHvHxBg5v7W9HHg7juvjvEAd4H3HMYxSd6rg1jzMJRANxHESEktJLKLGweYARTTP7i",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "reserve: mint 2000 USDC to admin",
+      "sig": "FSNVoGxH8SdFHjy8zGZ2VnrceQkxvk9BXAwJkAfnA2D43jz2NWAvHaJbQm35BSdGjdFrNprPWjEibNqp3ZSubM4",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "reserve: fund floor vault 2000 USDC",
+      "sig": "5BREWEpuNNJBUFHJiJwFrNmV1Vu1yTGininEW6AHxbgw2FYVVCSfF3173wRa6PSqT7k4nDpsPe8WDM7HtKwx6YWh",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "tester: mint 200 USDC for fees",
+      "sig": "2DvLvjicNieiSnEyS8TjskpawtoujB486vwVbAhgguJh9CMvL1exZuzNkRDD6RFpranLYnCZMNshHNNdVGpa78JE",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": true
+    },
+    {
+      "step": "TESTx: admin anchor price $100",
+      "sig": "4DBkxTFGWF3hV2BkVoZ8W39EGS57ZtW8tJbkQmyxvaK5YS1kMgdURJAXZZbLYBbw5GaLSdkC7aFXxkBCRod1kViJ",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true,
+      "note": "proof-only price"
+    },
+    {
+      "step": "TESTx: set_series ex +7h, max floor $1.00, fee 5%",
+      "sig": "64QwApkjyqkTGgkyXFvpRCdsqDrfTEoo2CDA4EZXYX3UgkC9n2uCq5PyTaWgZFJN7BPfP3dmbjCuXWXocBENWvac",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true
+    },
+    {
+      "step": "refuse: 1 hour cover between dividends",
+      "sig": "32dMQbsd5cZ6yp23h9rpnhF1czkN2iJ1YjRBG9WUXQhHFvMEVBmAYuhXau1ao7GnN7TrCr3sUY8jREhpGsmCh7SW",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": false,
+      "note": "refused on chain: 25 End date out of range"
+    },
+    {
+      "step": "refuse: floor above the series cap",
+      "sig": "44RMP27BBbgMgsrrQQgjgWRSY9gvBe3aoLjHPg2kPfADZ4gwzSmQXBfoZn6WVctww2MgiwP8YZgsqcY8VejrKUXG",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": false,
+      "note": "refused on chain: 29 Floor is above this stock's limit"
+    },
+    {
+      "step": "refuse: keeper price 30% from anchor",
+      "sig": "5cuqkwd3v2zjFGgZ2HuKvxWPj5MzBa97NheHdTnXwE9pdpB1E1TjC2Z4EZJyGHCL3LXAD2AhBJQcENFbzEnThy78",
+      "by": "FXsDNCbkpCrmPebTXKXUbYMY5hZzkmz4SftKBca4Xb9q",
+      "ok": false,
+      "note": "refused on chain: 23 Price moved too far in one update"
+    },
+    {
+      "step": "tester: buy cover TESTx floor $1.00 x 10",
+      "sig": "2jmPsM22EjZABJkxthw4tkzxQam7deKNm2YFQwLNbVi4r9GfJMCNTo3pd33LnKc8H8L4Lup4sJhSuET4yj2boCgu",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": true
+    },
+    {
+      "step": "accept: cover sized to the free reserve + $1 (max $1991.50)",
+      "sig": "4iXbn3oXBBfVvDr2Mx4oJPh6vCVZzfQxVejzxAvAKbfnohb7nhmzEXseVYNTQggxmh8PBVYESvFuUUdwhzJrapnT",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": true,
+      "note": "fee $99.58 lands in the vault first, so reserve + fee still backs every open cover"
+    },
+    {
+      "step": "refuse: cover at 2x the free reserve (free $98.58)",
+      "sig": "5r94B1jx8CiPN2NacHzLTHudFnNNDi9gTE5dW4ZNp6gKzxZeU6cjVJqRjgG2hj4aJkgNFa9ypf8nDm9DXtxPPwRC",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": false,
+      "note": "refused on chain: 20 The reserve cannot back this cover right now"
+    },
+    {
+      "step": "TESTx: multiplier to 1.004",
+      "sig": "244nFc4G2Vw9UQUYtDamLYwaPA1teWs1ffSGYhvdWSPcToXsdJQ8vD7HRpEFFxZqVA4rgSgVpbm6dW7oWVPpFjWm",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true,
+      "note": "proof-only mint"
+    },
+    {
+      "step": "keeper: post TESTx price $100",
+      "sig": "2iCbg7y3LkHUPDoGQkf2JCakcQKfpznKdiRSwX6QdFLLJp4Q7BC6Ca9x2NfRc17qKEUwggfp7m1xUrqDfjnwAcWb",
+      "by": "FXsDNCbkpCrmPebTXKXUbYMY5hZzkmz4SftKBca4Xb9q",
+      "ok": true
+    },
+    {
+      "step": "stranger: settle tester's $1.00 x 10 cover (permissionless)",
+      "sig": "1VUVsDuEs9FDbJKmmDsgX19C21L7gjqZUd3aRSiecP8vRMEfn3a2GbeJVZiFLost7zhQQnghcZuFANXWHEhyBWn",
+      "by": "TRUZi9SKsu8HWgNgjVUh5xUdQmn73DirZnn4DLaFpTG",
+      "ok": true,
+      "note": "owner received $6.00 = (floor $1.00 - dividend $0.40) x 10 shares"
+    },
+    {
+      "step": "stranger: settle tester's large cover (permissionless)",
+      "sig": "4aP93VfbyGUC8xuCAm2BocKbAC53kZED8imgyGGvLnTNWPZiRz4UNWBpeJiYisHhJ7whqg3ZxajQg13RzysPp4Pb",
+      "by": "TRUZi9SKsu8HWgNgjVUh5xUdQmn73DirZnn4DLaFpTG",
+      "ok": true,
+      "note": "owner received $1194.90 = (floor $1.00 - dividend $0.40) x 1991.5 shares"
+    },
+    {
+      "step": "refuse: settle the same cover twice",
+      "sig": "3gu9S7BkUwgPM4pVyMx4bHrQxMC5THq6XFvyvBhfT1j7X6du6b1LT67dRqsHXQqhgnSFKFR9R698kvnBjxs1njTt",
+      "by": "TRUZi9SKsu8HWgNgjVUh5xUdQmn73DirZnn4DLaFpTG",
+      "ok": false,
+      "note": "refused on chain: 27 Already settled"
+    },
+    {
+      "step": "tester: buy cover TESTx floor $0.30 x 10",
+      "sig": "4psZJCdoYgABsomWTRuvYC5BcdEqkUrTnqH9HZcRDdiVk8o1TEJQhZFwbZZ586y987dqACTfoHkQynQQ3ZsRDWiG",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": true
+    },
+    {
+      "step": "TESTx: multiplier to 1.008",
+      "sig": "4d5r8y8cUgdumqxSpmTpKZyNmJNiLyqVcYv41TWVUqoYWRa6YJPMtWFErMFSnJkKULjDsUDKm2oq5iQ2ABgNH1Da",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true,
+      "note": "proof-only mint"
+    },
+    {
+      "step": "keeper: post TESTx price $100",
+      "sig": "y5kYA3U6HykAvFmtWVnpviy2ANXyPVfpCzszuGV5D6fGj2nLuFKUu9VQPvPNeP2QgtvZXVL639uMasUDm6kDMGc",
+      "by": "FXsDNCbkpCrmPebTXKXUbYMY5hZzkmz4SftKBca4Xb9q",
+      "ok": true
+    },
+    {
+      "step": "keeper: settle cover (dividend above floor)",
+      "sig": "2FU2F1xpSrHMF6RGenxaJ2JJcwjzitF8uyCVJoYJLvW5t5rzxnjVfrNsBk8ucJDdCaLdGHex1JTnsDKLQ51MS8G6",
+      "by": "FXsDNCbkpCrmPebTXKXUbYMY5hZzkmz4SftKBca4Xb9q",
+      "ok": true,
+      "note": "dividend $0.40 >= floor $0.30, payout $0.00"
+    },
+    {
+      "step": "tester: buy cover TESTx floor $1.00 x 5",
+      "sig": "2D5esoaDPSTGqZdGT5to1AurgGSuCj2UXBoy4VieRTWP7KSJo39f7rQ41D1KiV9s9t5DbQeAew4G6YJ4sZM563F8",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": true
+    },
+    {
+      "step": "TESTx: multiplier to 2.016",
+      "sig": "VR3JTyfsAeZWufgCyr6BCA1sd83xix2zmTSGhH684Qs3o6Zk33g7Z8qscBdZnGR1vCBp4UsLi9wRU2bpc17BKdf",
+      "by": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "ok": true,
+      "note": "proof-only mint"
+    },
+    {
+      "step": "stranger: settle cover after a 2 for 1 split",
+      "sig": "2JiZRSbmnurUCm651zqQg3hGVecXpiZx17MKsjJoKy8CKSwvdouB9huPvU4iWJszK8cxxURrSiAkQaoG9KYmQ3Ge",
+      "by": "TRUZi9SKsu8HWgNgjVUh5xUdQmn73DirZnn4DLaFpTG",
+      "ok": true,
+      "note": "state 2 (corporate action), fee $0.25 refunded $0.25"
+    },
+    {
+      "step": "tester: buy cover TESTx floor $0.50 x 10 (no dividend case)",
+      "sig": "24U7R6ySTxNRtvgy8mrRQtLgKzaf542BZ1U14uXp6YpoGn7LmMMxZn6BsTSjC7HiMXfEEaxPBntD6Cg1dKdHMGN4",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": true
+    },
+    {
+      "step": "refuse: settle the no-dividend cover before the ex-date plus grace",
+      "sig": "3QkXWtrHr2yvZuBTgsB34P7TDqYTivxAF2gQUK5Z6jzB5kkRKRH49Cs9WJHgPzG1csWmDsHGdDtF1GoZVp1tQkeP",
+      "by": "TRUZi9SKsu8HWgNgjVUh5xUdQmn73DirZnn4DLaFpTG",
+      "ok": false,
+      "note": "refused on chain: 21 Nothing to settle yet"
+    },
+    {
+      "step": "tester: buy cover SPYx floor $0.50 x 1 (live series terms)",
+      "sig": "2cb7TPdGd7RCVJ5GHveq4g8XWttrmswaus2PBuUWGMWEUoP9JGW9xzJHFLpfuTgKd9wi9v9jrv2FufULcG4jJUfu",
+      "by": "Q5UF6ub1TGTYSv3sjR3vYZVktTUAHLVp19s4CHSZp1n",
+      "ok": true,
+      "note": "ends 2027-02-01T14:45:00.000Z"
+    }
+  ]
+}

@@ -222,18 +222,22 @@ export function QCta({ children, onClick, href, disabled, note }: { children: Re
 }
 
 /** Hero: the charcoal card with the animated net, a label, one big tabular figure and one line. */
-export function QHero({ label, figure, unit, sentence, aside, children }: { label: ReactNode; figure: ReactNode; unit?: ReactNode; sentence?: ReactNode; aside?: ReactNode; children?: ReactNode }) {
+export function QHero({ label, figure, unit, sentence, aside, children, dense = false }: { label: ReactNode; figure: ReactNode; unit?: ReactNode; sentence?: ReactNode; aside?: ReactNode; children?: ReactNode; dense?: boolean }) {
   return (
-    <HeroCard>
-      <div className="flex items-center justify-between gap-3">
-        <div className="min-w-0 text-[14px] text-white/60">{label}</div>
-        {aside}
+    <HeroCard pad={dense ? "px-5 py-3.5" : "p-5"}>
+      <div className={dense ? "lg:flex lg:items-end lg:justify-between lg:gap-8" : ""}>
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0 text-[14px] text-white/60">{label}</div>
+            {aside}
+          </div>
+          <div className={`mt-2 flex flex-wrap items-baseline gap-x-2 ${dense ? "lg:mt-1.5" : "mt-3"}`}>
+            <div className={`display tab-num leading-none text-white ${dense ? "text-[40px] lg:text-[42px]" : "text-[52px]"}`}>{figure}</div>
+            {unit && <span className="text-[18px] font-medium text-white/50">{unit}</span>}
+          </div>
+        </div>
+        {sentence && <div className={`text-[14px] leading-snug text-white/55 ${dense ? "mt-2 lg:mt-0 lg:max-w-[26rem] lg:pb-0.5 lg:text-right" : "mt-2.5"}`}>{sentence}</div>}
       </div>
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-2">
-        <div className="display tab-num text-[52px] leading-none text-white">{figure}</div>
-        {unit && <span className="text-[18px] font-medium text-white/50">{unit}</span>}
-      </div>
-      {sentence && <div className="mt-2.5 text-[14px] leading-snug text-white/55">{sentence}</div>}
       {children}
     </HeroCard>
   );

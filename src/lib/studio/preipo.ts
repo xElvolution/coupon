@@ -1,8 +1,5 @@
-/** Official PreStocks mints on Solana (Token-2022). Prices come from Jupiter; multipliers from the mint. */
-export const PREIPO = [
-  { symbol: "OPENAI", name: "OpenAI", mint: "PreweJYECqtQwBtpxHL171nL2K6umo692gT7Q3rpgF", sector: "AI" },
-  { symbol: "SPACEX", name: "SpaceX", mint: "PreANxuXjsy2pvisWWMNB6YaJNzr7681wJJr2rHsfTh", sector: "Aerospace" },
-  { symbol: "ANTHROPIC", name: "Anthropic", mint: "Pren1FvFX6J3E4kXhJuCiAD5aDmGEb7qJRncwA8Lkhw", sector: "AI" },
-] as const;
+import { PREIPO_CATALOG } from "@/lib/preipo/catalog";
 
-export type PreIpoDef = (typeof PREIPO)[number];
+/** PreStocks mints COUPON reads (Token-2022). Source of truth: src/lib/preipo/catalog.ts. */
+export const PREIPO = PREIPO_CATALOG.filter((p) => p.mint).map((p) => ({ symbol: p.symbol, name: p.name, mint: p.mint, sector: p.tab, status: p.status }));
+export type PreIpoRow = (typeof PREIPO)[number];

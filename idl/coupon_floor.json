@@ -41,14 +41,158 @@
           "isSigner": false
         }
       ],
-      "args": [],
+      "args": [
+        {
+          "name": "keeper",
+          "type": "32"
+        },
+        {
+          "name": "maxAge",
+          "type": "u32"
+        },
+        {
+          "name": "maxMoveBps",
+          "type": "u16"
+        },
+        {
+          "name": "grace",
+          "type": "u32"
+        },
+        {
+          "name": "cutoff",
+          "type": "u32"
+        },
+        {
+          "name": "maxDivBps",
+          "type": "u16"
+        }
+      ],
       "discriminant": {
         "type": "u8",
         "value": 0
       }
     },
     {
-      "name": "buyFloor",
+      "name": "setParams",
+      "accounts": [
+        {
+          "name": "admin",
+          "isMut": false,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": true,
+          "isSigner": false
+        }
+      ],
+      "args": [
+        {
+          "name": "keeper",
+          "type": "32"
+        },
+        {
+          "name": "maxAge",
+          "type": "u32"
+        },
+        {
+          "name": "maxMoveBps",
+          "type": "u16"
+        },
+        {
+          "name": "paused",
+          "type": "u8"
+        },
+        {
+          "name": "grace",
+          "type": "u32"
+        },
+        {
+          "name": "cutoff",
+          "type": "u32"
+        },
+        {
+          "name": "maxDivBps",
+          "type": "u16"
+        }
+      ],
+      "discriminant": {
+        "type": "u8",
+        "value": 1
+      }
+    },
+    {
+      "name": "addSeries",
+      "accounts": [
+        {
+          "name": "admin",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "series",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "xMint",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "sys",
+          "isMut": false,
+          "isSigner": false
+        }
+      ],
+      "args": [
+        {
+          "name": "symbol",
+          "type": "8"
+        }
+      ],
+      "discriminant": {
+        "type": "u8",
+        "value": 2
+      }
+    },
+    {
+      "name": "postPrice",
+      "accounts": [
+        {
+          "name": "keeperOrAdmin",
+          "isMut": false,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "series",
+          "isMut": true,
+          "isSigner": false
+        }
+      ],
+      "args": [
+        {
+          "name": "priceMicro",
+          "type": "u64"
+        }
+      ],
+      "discriminant": {
+        "type": "u8",
+        "value": 3
+      }
+    },
+    {
+      "name": "buyCover",
       "accounts": [
         {
           "name": "user",
@@ -57,7 +201,7 @@
         },
         {
           "name": "config",
-          "isMut": false,
+          "isMut": true,
           "isSigner": false
         },
         {
@@ -76,8 +220,18 @@
           "isSigner": false
         },
         {
-          "name": "position",
+          "name": "cover",
           "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "series",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "xMint",
+          "isMut": false,
           "isSigner": false
         },
         {
@@ -93,11 +247,7 @@
       ],
       "args": [
         {
-          "name": "symbol",
-          "type": "bytes8"
-        },
-        {
-          "name": "floorMicro",
+          "name": "floor",
           "type": "u64"
         },
         {
@@ -119,11 +269,71 @@
       ],
       "discriminant": {
         "type": "u8",
-        "value": 1
+        "value": 4
       }
     },
     {
-      "name": "payShortfall",
+      "name": "settle",
+      "accounts": [
+        {
+          "name": "anyone",
+          "isMut": false,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "auth",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "vault",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "usdc",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "ownerUsdc",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "cover",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "series",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "xMint",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "token",
+          "isMut": false,
+          "isSigner": false
+        }
+      ],
+      "args": [],
+      "discriminant": {
+        "type": "u8",
+        "value": 5
+      }
+    },
+    {
+      "name": "withdrawExcess",
       "accounts": [
         {
           "name": "admin",
@@ -151,12 +361,7 @@
           "isSigner": false
         },
         {
-          "name": "userUsdc",
-          "isMut": true,
-          "isSigner": false
-        },
-        {
-          "name": "position",
+          "name": "dst",
           "isMut": true,
           "isSigner": false
         },
@@ -168,13 +373,51 @@
       ],
       "args": [
         {
-          "name": "actualMicro",
+          "name": "amount",
           "type": "u64"
         }
       ],
       "discriminant": {
         "type": "u8",
-        "value": 2
+        "value": 6
+      }
+    },
+    {
+      "name": "setSeries",
+      "accounts": [
+        {
+          "name": "admin",
+          "isMut": false,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "series",
+          "isMut": true,
+          "isSigner": false
+        }
+      ],
+      "args": [
+        {
+          "name": "nextExTs",
+          "type": "i64"
+        },
+        {
+          "name": "maxFloorMicro",
+          "type": "u64"
+        },
+        {
+          "name": "feeBps",
+          "type": "u16"
+        }
+      ],
+      "discriminant": {
+        "type": "u8",
+        "value": 7
       }
     }
   ],
@@ -182,17 +425,17 @@
     {
       "code": 1,
       "name": "BadAccount",
-      "msg": "Account mismatch. Refresh and try again."
+      "msg": "An account did not match"
     },
     {
       "code": 2,
       "name": "Unauthorized",
-      "msg": "Not authorized for this action."
+      "msg": "Not allowed to do that"
     },
     {
       "code": 3,
       "name": "Math",
-      "msg": "Math overflow."
+      "msg": "Number out of range"
     },
     {
       "code": 4,
@@ -212,7 +455,7 @@
     {
       "code": 7,
       "name": "ZeroAmount",
-      "msg": "Enter an amount above zero."
+      "msg": "Amount is zero"
     },
     {
       "code": 8,
@@ -227,7 +470,7 @@
     {
       "code": 10,
       "name": "BadData",
-      "msg": "Malformed instruction."
+      "msg": "Bad instruction data"
     },
     {
       "code": 11,
@@ -247,12 +490,72 @@
     {
       "code": 14,
       "name": "AlreadyInitialized",
-      "msg": "Already initialized."
+      "msg": "Already exists"
+    },
+    {
+      "code": 20,
+      "name": "E20",
+      "msg": "The reserve cannot back this cover right now"
+    },
+    {
+      "code": 21,
+      "name": "E21",
+      "msg": "Nothing to settle yet"
+    },
+    {
+      "code": 22,
+      "name": "E22",
+      "msg": "The share price is out of date"
+    },
+    {
+      "code": 23,
+      "name": "E23",
+      "msg": "Price moved too far in one update"
+    },
+    {
+      "code": 24,
+      "name": "E24",
+      "msg": "New covers are paused"
+    },
+    {
+      "code": 25,
+      "name": "E25",
+      "msg": "End date out of range"
+    },
+    {
+      "code": 26,
+      "name": "E26",
+      "msg": "Fee is below the minimum"
+    },
+    {
+      "code": 27,
+      "name": "E27",
+      "msg": "Already settled"
+    },
+    {
+      "code": 28,
+      "name": "E28",
+      "msg": "No share price yet"
+    },
+    {
+      "code": 29,
+      "name": "E29",
+      "msg": "Floor is above this stock's limit"
+    },
+    {
+      "code": 30,
+      "name": "E30",
+      "msg": "Covers for this stock are closed until the next dividend is priced"
+    },
+    {
+      "code": 31,
+      "name": "E31",
+      "msg": "A dividend is already scheduled on this stock"
     }
   ],
   "metadata": {
     "origin": "shank",
-    "address": "HU26fcL5xBKQNN8R5efyGkZZN2MgCHymCJBfJquw4XUu",
+    "address": "2phh7ZLPS5GRdyXZmE9RpsrWdgoAD61nQUg7NYMr1Tcp",
     "encoding": "u8 tag, then little endian args; no Anchor discriminators"
   }
 }

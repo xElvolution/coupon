@@ -15,6 +15,7 @@ import { useVault } from "@/components/useVault";
 import { useSparks } from "@/components/ui/kit";
 import { useStudio } from "../useStudio";
 import { buildCopyBuys } from "../buildTx";
+import { PerpsCopy } from "@/components/copy/PerpsCopy";
 import { pct, usd } from "../ui";
 import {
   Coin, QChips, QCta, QEmpty, QError, QFact, QGroup, QLoading, QPage, QRisks, QRow, QSection, QSeg, WalletAvatar,
@@ -222,7 +223,7 @@ function TraderCard({ l, onOpen, idx }: { l: Leader; onOpen: () => void; idx: nu
       className="pm-card flex h-full min-w-0 flex-col rounded-[20px] p-3.5 text-left">
       <div className="flex min-w-0 items-center gap-2">
         <WalletAvatar addr={l.wallet} size={28} />
-        <div className="min-w-0"><div className="pm-t truncate text-[13.5px] font-semibold">{l.alias}</div><div className="pm-s num truncate text-[11px]">#{l.rank} · {l.handle}</div></div>
+        <div className="min-w-0"><div className="pm-t truncate text-[13.5px] font-semibold">{l.alias}</div><div className="pm-s num truncate text-[11px]">{`#${l.rank} · ${l.handle}`}</div></div>
       </div>
       <div className="mt-3"><Spark data={l.spark} up={up} /></div>
       <div className="mt-auto pt-2.5">
@@ -297,6 +298,9 @@ export function CopyPage({ initial }: { initial?: string } = {}) {
   const edge = useEdge();
   const connected = w.connected || edge === "connected";
   const busy = v.tx.state === "signing" || v.tx.state === "confirming";
+  const [tab, setTab] = useState<"portfolio" | "perps">("portfolio");
+  useEffect(() => { if (new URLSearchParams(window.location.search).get("tab") === "perps") setTab("perps"); }, []);
+  const pickTab = (x: "portfolio" | "perps") => { setTab(x); const u = new URL(window.location.href); if (x === "perps") u.searchParams.set("tab", "perps"); else u.searchParams.delete("tab"); window.history.replaceState(null, "", u.toString()); };
   const h = shown.find((x) => x.wallet === pick) ?? null;
   const list = useMemo(() => [...shown].sort((a, b) => sort === "held" ? b.holdings - a.holdings : sort === "income" ? b.monthly - a.monthly : (b.change7d ?? -9) - (a.change7d ?? -9)), [shown, sort]);
 
@@ -317,8 +321,11 @@ export function CopyPage({ initial }: { initial?: string } = {}) {
     <QPage
       title="Copy a Portfolio"
       info={<><p>{t("Leaders are the largest coupon and share holders, read live from the vault mints.")}</p><p>{t("Copy buys the same coupon mix, scaled to your amount. Coupons can expire at zero if no dividend is paid.")}</p></>}
-      cta={!isLoading && !isError && !shown.length ? <QCta href="/app/autopilot">{t("Build your own mix")}</QCta> : isError ? <QCta onClick={() => window.location.reload()}>{t("Try again")}</QCta> : undefined}
+      cta={tab === "perps" ? undefined : !isLoading && !isError && !shown.length ? <QCta href="/app/autopilot">{t("Build your own mix")}</QCta> : isError ? <QCta onClick={() => window.location.reload()}>{t("Try again")}</QCta> : undefined}
     >
+      <QSeg id="cp-tab" value={tab} onPick={pickTab} items={[{ id: "portfolio", label: t("Coupon portfolios") }, { id: "perps", label: t("Perps traders") }]} />
+      {tab === "perps" && <PerpsCopy />}
+      {tab === "portfolio" && <>
       {isLoading && <QLoading label={t("Reading leader wallets")} />}
       {isError && <QError label={t("Copy a Portfolio")} title={t("Leaders are unavailable")} message={t("Leader wallets did not respond. Retrying in a moment.")} />}
       {!isLoading && !isError && !shown.length && <QEmpty title={t("No leaders yet")} message={t("Wallets show up here once they hold coupons.")} />}
@@ -338,6 +345,7 @@ export function CopyPage({ initial }: { initial?: string } = {}) {
           </QRisks>
         </>
       )}
+      </>}
       {h && (
         <BottomSheet always open={profile} onClose={() => setProfile(false)}>
           <TraderProfile compact l={h} onCopy={() => { setProfile(false); setSheet(true); }} />

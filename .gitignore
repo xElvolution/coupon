@@ -17,5 +17,6 @@ program/local-price-feed/target/
 program/tests-farm/target/
 program/tests-earn/target/
 program/tests-term/target/
+program/tests-floor/target/
 program/pro/target/
 .deploy/*.localnet.json

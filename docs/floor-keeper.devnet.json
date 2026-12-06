@@ -1,0 +1,115 @@
+{
+  "at": "2026-12-04T09:28:58.607Z",
+  "rows": [
+    {
+      "kind": "terms",
+      "symbol": "GOOGLx",
+      "action": "updated",
+      "sig": "N9G7xTFkTVpeo4s6mF3QekFC8fwMjEPzbnpUeHJz28WyZUPDFSB1GNjn4m1sfdnoWgVCBxCtWtuTyT5Vc4aXEHx",
+      "detail": "ex 1804108800 max floor 0.09 fee 500bps"
+    },
+    {
+      "kind": "price",
+      "symbol": "GOOGLx",
+      "action": "anchored",
+      "sig": "5bpqzP83eUntVU8Z1taVUYU9FLWfPs57B9B9iZaQxVDDSDJGWdk8g27WtzE1r1qDykHezwLAyBixdVzUpLjKmrMb",
+      "detail": "285.59949984746106"
+    },
+    {
+      "kind": "price",
+      "symbol": "NVDAx",
+      "action": "anchored",
+      "sig": "SDTe4oP92jvFdMNs8dEZxQNBVpRK6ocXAPBBzecbUSEgLUf84AiB9SDpJYzD5LhHUeinbrZe87uBdBQJ7ZBDPiZ",
+      "detail": "144.45191792308069"
+    },
+    {
+      "kind": "price",
+      "symbol": "TSLAx",
+      "action": "anchored",
+      "sig": "2xveB1ve9SM27KAzF2CSvSBnSNpDjAN7doV2JabNaenNn9bMvukc6MuyJ7nbBuEnpPAZuPwrzFpq9tNeE171kEUP",
+      "detail": "412.8481049487555"
+    },
+    {
+      "kind": "terms",
+      "symbol": "AAPLx",
+      "action": "updated",
+      "sig": "wdYLgVMzeRTQfApiMnRUUA2eBmQHYHZbJx6PyGdGoqz9cjsYJGWtQHdkMwqdoVUkE1PS2hNNp2qjHy1MVJnDuFv",
+      "detail": "ex 1802309400 max floor 0.14 fee 500bps"
+    },
+    {
+      "kind": "price",
+      "symbol": "AAPLx",
+      "action": "anchored",
+      "sig": "mqxcJ47ndWnsbXVS6VzZM57SepPH6xDEBrDFz6vJZzai9hm3B5SrZxDKVhdPcqUMXUy8wZfSFCS2NAcYnHvCpxh",
+      "detail": "347.7186710116347"
+    },
+    {
+      "kind": "price",
+      "symbol": "AMZNx",
+      "action": "anchored",
+      "sig": "26ajNBG5xfmP4R3afxGS3hpXBTWuB6THMc7BbD9RPqdVJqWS1VuXKZJQqZnQJ2egd75egVtVoVfEdAKSbRPWsPaH",
+      "detail": "255.49102035207426"
+    },
+    {
+      "kind": "terms",
+      "symbol": "QQQx",
+      "action": "updated",
+      "sig": "2dfbWVKQvocouKmefGr5rZdyaecC1m7V4sHGW7s7d2zqP6q5u4FNmyRPRz6np4fjLsGQ9A981pW3TGG2oaqS62ZB",
+      "detail": "ex 1797375600 max floor 0.38 fee 500bps"
+    },
+    {
+      "kind": "price",
+      "symbol": "QQQx",
+      "action": "anchored",
+      "sig": "4DhRBcknpMsn4jdUMFyGKDndcn5QVjoinFER3zb9S83us1Bvi7x9VW3MNTQuvqVCUnBi5efuUrMBqLhh2CyWfjKD",
+      "detail": "658.9131979996945"
+    },
+    {
+      "kind": "price",
+      "symbol": "TESTx",
+      "action": "no live price"
+    },
+    {
+      "kind": "terms",
+      "symbol": "METAx",
+      "action": "updated",
+      "sig": "478Ex6sw6naSN9GQMBL8Pv52329nfb7Qq5zUhM8KhsEnZNT9Mv7qF3kLpTQogYSsP24W7BiT1QkXcfmVy3TQjjsD",
+      "detail": "ex 1797811800 max floor 0.27 fee 500bps"
+    },
+    {
+      "kind": "price",
+      "symbol": "METAx",
+      "action": "anchored",
+      "sig": "24KV3QDjirGDmJVWfGYD4J2t5LUX7fW2c6teWUgPxWfuaR8Vu11kzMz2VsakdddhNYX5JrUg5QtAbYpmY3oqxK1o",
+      "detail": "617.0506527527526"
+    },
+    {
+      "kind": "terms",
+      "symbol": "MSFTx",
+      "action": "updated",
+      "sig": "z2RDGxjBTPcq3WopfBmE2npNwda7oibZmtatExyrBqZMWUc1Ztmj1cNEkyQRaGJjAfBmtPrJNe9bgiW5HmCtReX",
+      "detail": "ex 1802914200 max floor 0.33 fee 500bps"
+    },
+    {
+      "kind": "price",
+      "symbol": "MSFTx",
+      "action": "anchored",
+      "sig": "4imwa5aY5V8bjSeKL6WoFCNoEzsschZTyoWtznke8tK9f2pNGRbcoufN63qfrK56dx3jQcVeMZfkG61dbcvwb9BM",
+      "detail": "457.24964743943514"
+    },
+    {
+      "kind": "terms",
+      "symbol": "SPYx",
+      "action": "updated",
+      "sig": "63uK9GS16izKsTTcCCK5Dcf8y8m9R9iaf4kk9UoHuHU3kHPWcp5GjUmkmn9fz4AQwk3LN2hzj5AfNmjgixeCMdNC",
+      "detail": "ex 1801316700 max floor 0.78 fee 500bps"
+    },
+    {
+      "kind": "price",
+      "symbol": "SPYx",
+      "action": "anchored",
+      "sig": "4Q2EBcoZ7uvyRHxcwqSQJqEmcyqfkPsPZGmg5yaZgp8oWWZDtMM8XtTB4zXmQV8TRNmQNS9RJ2WiT9mzFgQSSk2r",
+      "detail": "732.1491239435375"
+    }
+  ]
+}

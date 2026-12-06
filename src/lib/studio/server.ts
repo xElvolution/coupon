@@ -197,6 +197,7 @@ export async function buildStudio(): Promise<StudioPayload> {
       name: p.name,
       mint: p.mint,
       sector: p.sector,
+      status: p.status,
       price: prePrices[p.mint]?.price ?? null,
       multiplier: sc?.multiplier ?? null,
       yield: yieldPct,

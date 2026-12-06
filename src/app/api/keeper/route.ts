@@ -7,6 +7,7 @@ import { runFarmKeeper } from "@/lib/farm/keeper";
 import { FARM_DEPLOYMENT } from "@/lib/farm/deployment";
 import { runTermKeeper } from "@/lib/term/keeper";
 import { TERM_DEPLOYMENT } from "@/lib/term/deployment";
+import { runFloorKeeper } from "@/lib/floor/keeper";
 import { secretEquals } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
@@ -33,5 +34,11 @@ export async function GET(req: Request) {
   const farms = FARM_DEPLOYMENT && DEPLOYMENT ? await runFarmKeeper(conn, DEPLOYMENT, FARM_DEPLOYMENT, admin, { keeper }).catch((e) => [{ step: "farms", skipped: String((e as Error)?.message ?? e).slice(0, 200) }]) : [];
   // time aware coupon pools: claim dividend income after a payout, refresh terms from the calendar
   const term = TERM_DEPLOYMENT && DEPLOYMENT ? await runTermKeeper(conn, DEPLOYMENT, TERM_DEPLOYMENT, snap, admin).catch((e) => [{ step: "term", market: "*", skipped: String((e as Error)?.message ?? e).slice(0, 200) }]) : [];
-  return NextResponse.json({ at: new Date().toISOString(), signer: admin ? admin.publicKey.toBase58() : null, rows, farms, term }, { headers: { "Cache-Control": "no-store" } });
+  // Dividend Floor: series terms and anchors need the admin, prices the floor keeper (FLOOR_KEEPER_KEY);
+  // settling due covers is permissionless and uses whichever key is present.
+  const floorKeeper = dry ? null : adminFromEnv(process.env.FLOOR_KEEPER_KEY);
+  const floor = DEPLOYMENT
+    ? await runFloorKeeper(conn, DEPLOYMENT, snap, { admin, keeper: floorKeeper, settler: floorKeeper ?? admin }).catch((e) => [{ kind: "terms" as const, symbol: "-", action: "error", detail: e instanceof Error ? e.message : String(e) }])
+    : [];
+  return NextResponse.json({ at: new Date().toISOString(), signer: admin ? admin.publicKey.toBase58() : null, rows, farms, term, floor }, { headers: { "Cache-Control": "no-store" } });
 }

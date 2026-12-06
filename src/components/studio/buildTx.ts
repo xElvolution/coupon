@@ -56,18 +56,27 @@ export function buildCopyBuys(v: CouponVault, owner: PublicKey, legs: { x: strin
   return ixs;
 }
 
-export function buildFloorBuy(owner: PublicKey, usdc: PublicKey, symbol: string, floorUsd: number, sharesUi: number, feeUsd: number, maturitySec: number): TransactionInstruction[] {
+/** Buy a Dividend Floor cover on a series, priced by the series' on-chain fee rate. */
+export function buildFloorBuy(owner: PublicKey, usdc: PublicKey, xMint: PublicKey, floorUsd: number, sharesUi: number, feeBps: number, maturitySec: number): TransactionInstruction[] {
   const fl = new FloorClient();
   const userUsdc = getAssociatedTokenAddressSync(usdc, owner, true, TOKEN_2022);
   const shares = toRaw(sharesUi, X_DECIMALS);
   const floorMicro = toRaw(floorUsd, USDC_DECIMALS);
-  let fee = toRaw(feeUsd, USDC_DECIMALS);
-  const min = onchainMinFeeMicro(floorMicro, shares);
-  if (fee < min) fee = min;
+  const fee = onchainMinFeeMicro(floorMicro, shares, feeBps);
   const nonce = BigInt(Date.now());
   return [
     createAssociatedTokenAccountIdempotentInstruction(owner, userUsdc, owner, usdc, TOKEN_2022),
-    fl.buyFloor(owner, usdc, userUsdc, symbol, floorMicro, shares, BigInt(maturitySec), fee, nonce),
+    fl.buyCover(owner, usdc, userUsdc, xMint, floorMicro, shares, BigInt(maturitySec), fee, nonce),
+  ];
+}
+
+/** Settle a due cover. Anyone may sign; the payout goes to the cover owner's USDC account. */
+export function buildFloorSettle(signer: PublicKey, usdc: PublicKey, owner: PublicKey, cover: PublicKey, xMint: PublicKey): TransactionInstruction[] {
+  const fl = new FloorClient();
+  const ownerUsdc = getAssociatedTokenAddressSync(usdc, owner, true, TOKEN_2022);
+  return [
+    createAssociatedTokenAccountIdempotentInstruction(signer, ownerUsdc, owner, usdc, TOKEN_2022),
+    fl.settle(signer, usdc, ownerUsdc, cover, xMint),
   ];
 }
 
