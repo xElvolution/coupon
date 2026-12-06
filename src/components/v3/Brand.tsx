@@ -6,8 +6,8 @@ import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
 /** Stoq mark. `split` nudges the stepped tail outward, kept for callers that animate it on hover. */
 export function Mark({ size = 30, split = 0 }: { size?: number; split?: number }) {
   return (
-    <span className="tick inline-grid place-items-center" style={{ transform: `translateX(${split * 0.3}px)`, transition: "transform .5s cubic-bezier(.16,1,.3,1)" }}>
-      <StoqGlyph size={size} />
+    <span className="inline-grid place-items-center" style={{ transform: `translateX(${split * 0.3}px)`, transition: "transform .5s cubic-bezier(.16,1,.3,1)" }}>
+      <StoqGlyph size={size} className="tick" />
     </span>
   );
 }

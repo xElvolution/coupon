@@ -92,11 +92,10 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
                 {top?.div && (
                   <Link href={`/app/asset/${top.symbol}`} className="mt-3 block w-full">
                     <div className="display tab-num text-[48px] leading-none text-white sm:text-[52px]">{(top.div.yield * 100).toFixed(2)}<span className="text-[28px] text-white/70">%</span></div>
-                    <div className="mt-2 flex items-center gap-2 text-[13px]">
+                    <div className="mt-2 flex w-full items-center gap-2 text-[13px] leading-5 text-white/60">
                       <Logo symbol={top.symbol} size={18} />
-                      <span className="font-semibold text-white">{top.ticker}</span>
+                      <span className="min-w-0 flex-1">{top.ticker} {t("trailing 12 months, paid on chain")}</span>
                     </div>
-                    <div className="mt-1 w-full text-[13px] leading-5 text-white/60">{t("trailing 12 months, paid on chain")}</div>
                   </Link>
                 )}
                 <button onClick={() => setVisible(true)} className="mt-4 inline-flex h-[50px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-lime px-8 text-[15.5px] font-semibold text-[#ffffff]">{t("Connect wallet")}</button>
