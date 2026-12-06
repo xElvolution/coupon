@@ -10,7 +10,7 @@ import { useMarkets } from "@/components/useMarkets";
 import { useVault, posOf } from "@/components/useVault";
 import { ActionButton } from "@/components/app/ActionButton";
 import TradeTabs from "@/components/ui/TradeTabs";
-import { AmountField, GasNote, Row, Seg, TestNote, TickerChips, TxModal } from "@/components/app/ui";
+import { AmountField, GasNote, Row, TestNote, TickerChips, TxModal } from "@/components/app/ui";
 import { StrataDepth } from "@/components/brand/Strata";
 import { units, pct } from "@/lib/format";
 import { X_DECIMALS, fromRaw, shareValue, toRaw } from "@/lib/vault/sdk";
@@ -68,14 +68,17 @@ function SplitInner() {
   return (
     <div className="pb-10 md:pb-0">
       <TradeTabs />
-      <div className="-mt-1 mb-4 flex items-center justify-center gap-1 text-[13px] text-dim">One stock, two parts<Info title="How split works" size={15}><p>Split one stock into a price share that follows the stock and a dividend coupon that collects its dividends for 12 months.</p><p>Keep one, sell the other, or put them back together any time.</p></Info></div>
+      <div className="-mt-1 mb-4 flex flex-col items-center gap-2">
+        <div className="flex items-center justify-center gap-1 text-[13px] text-dim">One stock, two parts<Info title="How split works" size={15}><p>Split one stock into a price share that follows the stock and a dividend coupon that collects its dividends for 12 months.</p><p>Keep one, sell the other, or put them back together any time.</p></Info></div>
+        <div className="flex items-center gap-1.5 text-[13px]" role="group" aria-label="Split or recombine">
+          <button type="button" aria-pressed={mode === "split"} onClick={() => setMode("split")} className={`rounded-full px-3 py-1 ${mode === "split" ? "bg-surface-3 font-semibold text-ink" : "text-dim"}`}>Split this stock</button>
+          <span className="text-faint" aria-hidden>·</span>
+          <button type="button" aria-pressed={mode === "redeem"} onClick={() => setMode("redeem")} className={`rounded-full px-3 py-1 ${mode === "redeem" ? "bg-surface-3 font-semibold text-ink" : "text-dim"}`}>Recombine</button>
+        </div>
+      </div>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:mt-6 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
         <div className="card min-w-0 rounded-[28px] p-4 sm:p-7">
-          <div className="flex items-center justify-center gap-2">
-            <Seg options={[["split", "Split"], ["redeem", "Recombine"]]} value={mode} onChange={setMode} />
-            
-          </div>
-          <div className="mt-3.5 sm:mt-5"><TickerChips markets={listed} value={x} onChange={setX} /></div>
+          <div className="sm:mt-0"><TickerChips markets={listed} value={x} onChange={setX} /></div>
           <div className="mt-3.5 sm:mt-5">
             <AmountField label={mode === "split" ? `Deposit ${x}` : `Return p${x} + d${x}`} value={amt} onChange={setAmt} max={max} suffix={mode === "split" ? x : `p+d`} />
           </div>

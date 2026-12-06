@@ -59,8 +59,8 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
     <div className="relative mx-auto w-full max-w-[760px]">
       <motion.div onPointerMove={onMove} onPointerLeave={() => mx.set(0)} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="relative">
         <div ref={tk} className="hero-strata on-dark relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(150deg,rgba(26,12,50,0.92),rgba(13,6,26,0.94)_45%,rgba(11,5,22,0.96))] shadow-[0_30px_80px_-40px_rgba(153,69,255,0.3)]">
-          <NetGrid />
-          <div className="holo absolute inset-0 opacity-40 mix-blend-screen" />
+          <NetGrid className="md:hidden" />
+          <div className="holo absolute inset-0 opacity-40 mix-blend-screen md:hidden" />
           <motion.div className="absolute inset-0" style={{ background: glare }} />
           <div className="sweep absolute inset-0" />
           <div className="relative flex flex-col md:flex-row">
@@ -90,16 +90,16 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
               ) : (
                 <>
                 {top?.div && (
-                  <Link href={`/app/asset/${top.symbol}`} className="mt-3 block">
+                  <Link href={`/app/asset/${top.symbol}`} className="mt-3 block w-full">
                     <div className="display tab-num text-[48px] leading-none text-white sm:text-[52px]">{(top.div.yield * 100).toFixed(2)}<span className="text-[28px] text-white/70">%</span></div>
-                    <div className="mt-2 flex items-center gap-2 text-[13px] text-white/60">
+                    <div className="mt-2 flex items-center gap-2 text-[13px]">
                       <Logo symbol={top.symbol} size={18} />
                       <span className="font-semibold text-white">{top.ticker}</span>
-                      <span>{t("trailing 12 months, paid on chain")}</span>
                     </div>
+                    <div className="mt-1 w-full text-[13px] leading-5 text-white/60">{t("trailing 12 months, paid on chain")}</div>
                   </Link>
                 )}
-                <button onClick={() => setVisible(true)} className="mt-4 flex h-[50px] w-full items-center justify-center rounded-full bg-lime text-[15.5px] font-semibold text-[#ffffff] md:w-auto md:px-8">{t("Connect wallet")}</button>
+                <button onClick={() => setVisible(true)} className="mt-4 inline-flex h-[50px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-lime px-8 text-[15.5px] font-semibold text-[#ffffff]">{t("Connect wallet")}</button>
                 </>
               )}
             </div>

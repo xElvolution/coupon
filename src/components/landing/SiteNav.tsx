@@ -18,8 +18,8 @@ export default function SiteNav() {
     <header className={`lp-hdr on-dark fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${solid ? "lp-hdr-solid" : ""}`}>
       <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between px-4 sm:px-8">
         <Link href="/" className="flex min-h-11 items-center gap-2 text-[#f5f1fd]" aria-label="Stoq Finance home">
-          <StoqGlyph size={26} />
-          <StoqWordmark height={28} />
+          <StoqGlyph size={26} className="tick" />
+          <StoqWordmark height={28} className="tick-word" />
         </Link>
         <nav className="lp-hdr-links hidden items-center gap-8 text-[13.5px] font-medium md:flex">
           <a href="/#how" className="lp-link">How it works</a>

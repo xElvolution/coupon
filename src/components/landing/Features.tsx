@@ -33,7 +33,7 @@ function MiniRow({ sym, name, price, ch, onClick, active }: { sym: string; name:
   );
 }
 
-const PILLARS = ["stocks", "crypto", "perps", "income", "predict"] as const;
+const PILLARS = ["stocks", "crypto", "perps", "split", "income", "predict"] as const;
 
 export function FeatureGrid() {
   const { assets } = useUniverse();
@@ -122,6 +122,12 @@ export function FeatureGrid() {
             <Link href="/app/perps" className="grid h-11 place-items-center rounded-full bg-[#9945ff] text-[13.5px] font-semibold text-[#ffffff]">Long</Link>
             <Link href="/app/perps" className="grid h-11 place-items-center rounded-full bg-white text-[13.5px] font-semibold text-[#110a26]">Short</Link>
           </div>
+        </PillCard>
+        <PillCard>
+          <div className="text-[13px] font-medium text-white/60">Split</div>
+          <div className="mt-3 flex justify-start"><StrataMotif size={72} /></div>
+          <p className="mt-3 text-[15px] font-semibold leading-snug text-white">Split a stock into a price share and a dividend coupon, or put them back together any time.</p>
+          <div className="mt-auto"><CardAction href="/app/split">Split a stock</CardAction></div>
         </PillCard>
         <PillCard>
           <div className="text-[13px] font-medium text-white/60">Income</div>

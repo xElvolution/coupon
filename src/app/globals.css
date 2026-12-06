@@ -98,6 +98,8 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .spin-slow { animation: spin60 60s linear infinite; }
 @keyframes tick { 0%, 88%, 100% { transform: rotate(0); } 92% { transform: rotate(-14deg); } 96% { transform: rotate(8deg); } }
 .tick { animation: tick 4s ease-in-out infinite; transform-origin: 50% 60%; }
+@keyframes tick-word { 0%, 88%, 100% { transform: rotate(0); } 92% { transform: rotate(-5deg); } 96% { transform: rotate(3deg); } }
+.tick-word { animation: tick-word 4s ease-in-out infinite; transform-origin: 82% 55%; display: inline-block; }
 
 input[type="range"] { -webkit-appearance: none; appearance: none; background: transparent; width: 100%; }
 input[type="range"]::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, var(--color-lime) var(--fill, 20%), var(--color-line-2) var(--fill, 20%)); }
@@ -122,7 +124,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .marquee, .live-dot, .spin-slow, .tick { animation: none !important; }
+  .marquee, .live-dot, .spin-slow, .tick, .tick-word { animation: none !important; }
 }
 
 /* shimmer placeholder, replaced by the cached value */

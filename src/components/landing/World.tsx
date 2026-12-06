@@ -10,7 +10,7 @@ import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { RollNum } from "@/components/studio/quiet/kit";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { Mark } from "@/components/v3/Brand";
-import { StoqWordmark } from "@/components/brand/Stoq";
+import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
 import { fmtPrice } from "@/components/ui/MarketList";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -79,7 +79,11 @@ export function WorldHero() {
         <NetGrid place="bottom" />
       </div>
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col px-5 pt-[92px] sm:px-8 sm:pt-[110px]">
-        <h1 className="hero-mark lp-wordmark flex justify-center overflow-hidden text-[23.5vw] sm:text-[min(19vw,15.5rem)]" aria-label="Stoq">
+        <div className="flex justify-center">
+          <StoqGlyph size={44} className="tick sm:hidden" />
+          <StoqGlyph size={56} className="tick hidden sm:block" />
+        </div>
+        <h1 className="hero-mark lp-wordmark mt-3 flex justify-center overflow-hidden text-[23.5vw] sm:text-[min(19vw,15.5rem)]" aria-label="Stoq">
           {"Stoq".split("").map((c, i) => <span key={i} aria-hidden className="inline-block">{c}</span>)}
         </h1>
         <p className="hero-line lp-c2 mx-auto mt-3 text-center text-[15px] font-semibold tracking-[-0.01em]">Stocks, perps and the income they pay. On Solana.</p>

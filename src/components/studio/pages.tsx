@@ -10,7 +10,6 @@ import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { HeroCard } from "@/components/ui/HeroCard";
-import { Mesh } from "@/components/ui/NetGrid";
 import { buildAutopilot } from "./buildTx";
 import { blendYield, receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
@@ -101,7 +100,7 @@ export function ProductsHub() {
       {GROUPS.map((g, gi) => (
         <section key={g.title}>
           <h2 className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t(g.title)}</h2>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
             {g.items.map((p, i) => (
               <motion.div
                 key={p.href}
@@ -113,11 +112,8 @@ export function ProductsHub() {
                   <motion.div
                     whileTap={{ scale: 0.96 }}
                     transition={pressSpring}
-                    className="product-tile relative flex min-h-[116px] flex-col justify-between overflow-hidden rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2 md:min-h-0 md:gap-3"
+                    className="product-tile relative flex flex-col justify-between overflow-hidden rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2"
                   >
-                    <div aria-hidden className="product-net pointer-events-none absolute inset-y-0 right-0 hidden w-[60%] md:block" style={{ maskImage: "linear-gradient(to left, #000 0%, transparent 100%)", WebkitMaskImage: "linear-gradient(to left, #000 0%, transparent 100%)" }}>
-                      <Mesh size={300} opacity={0.22} color="currentColor" core={0} style={{ right: -90, top: "50%", marginTop: -150 }} />
-                    </div>
                     <div className="relative flex items-start justify-between">
                       <div className="product-chip grid h-11 w-11 place-items-center rounded-[14px] bg-[#110a26] text-white">
                         <FlatIcon name={p.icon} size={20} />
