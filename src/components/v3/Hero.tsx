@@ -11,6 +11,7 @@ import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
 import FlatIcon from "./FlatIcon";
 import { NetGrid } from "@/components/ui/NetGrid";
+import { StrataDepth } from "@/components/brand/Strata";
 import { SkelBar } from "@/components/ui/shell";
 import { Eye, Info, money, useHidden } from "./ui";
 import { useI18n } from "@/lib/i18n";
@@ -27,7 +28,7 @@ export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: b
   return <span className={className}>{money(n, hide, d)}</span>;
 }
 
-/** The home focal piece, compact: a glass coupon. Main half holds your money, the stub holds your next dividend. */
+/** The home focal piece: one deep purple card. Your money up top, Strata depth bands, then your next dividend. */
 export function HeroTicket({ ready = true, total, openPnl, projected, claimable, assets }: { ready?: boolean; total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
   const { t, lang } = useI18n();
   const { hide, toggle } = useHidden();
@@ -57,7 +58,7 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
   return (
     <div className="relative mx-auto w-full max-w-[760px]">
       <motion.div onPointerMove={onMove} onPointerLeave={() => mx.set(0)} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="relative">
-        <div ref={tk} className="hero-ticket coupon-hero on-dark relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(150deg,rgba(28,36,26,0.92),rgba(12,16,20,0.94)_45%,rgba(10,13,17,0.96))] shadow-[0_30px_80px_-40px_rgba(200,245,96,0.3)]">
+        <div ref={tk} className="hero-strata on-dark relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(150deg,rgba(26,12,50,0.92),rgba(13,6,26,0.94)_45%,rgba(11,5,22,0.96))] shadow-[0_30px_80px_-40px_rgba(153,69,255,0.3)]">
           <NetGrid />
           <div className="holo absolute inset-0 opacity-40 mix-blend-screen" />
           <motion.div className="absolute inset-0" style={{ background: glare }} />
@@ -98,14 +99,13 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
                     </div>
                   </Link>
                 )}
-                <button onClick={() => setVisible(true)} className="mt-4 flex h-[50px] w-full items-center justify-center rounded-full bg-lime text-[15.5px] font-semibold text-[#121a02] md:w-auto md:px-8">{t("Connect wallet")}</button>
+                <button onClick={() => setVisible(true)} className="mt-4 flex h-[50px] w-full items-center justify-center rounded-full bg-lime text-[15.5px] font-semibold text-[#ffffff] md:w-auto md:px-8">{t("Connect wallet")}</button>
                 </>
               )}
             </div>
-            {/* perforation */}
-            <div ref={perf} className="relative mx-5 md:mx-0 md:my-6">
-              <div className="perf-line md:hidden" />
-              <div className="dash-v hidden h-full md:block" />
+            {/* Strata: order book depth as terraced bands */}
+            <div ref={perf} className="relative px-5 md:w-[34%] md:self-end md:px-0 md:pb-6">
+              <StrataDepth height={58} className="block md:h-[120px]" />
             </div>
             {/* stub: the dividend */}
             <div className="flex flex-col items-start px-5 pb-5 pt-3.5 text-left md:w-[300px] md:py-8">

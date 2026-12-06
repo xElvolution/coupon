@@ -1,4 +1,4 @@
-/** What a Coupon prediction market is about and how the Coupon Resolver settles it. */
+/** What a Coupon prediction market is about and how the Stoq Resolver settles it. */
 export type MarketKind = "price" | "dividend";
 
 export interface Resolution {
@@ -53,6 +53,6 @@ export function dividendQuestion(symbol: string, endTs: number) {
 
 export function rulesFor(s: Pick<MarketSpec, "kind" | "symbol" | "strike" | "endTs" | "feedId" | "baseMultiplier" | "mint">) {
   if (s.kind === "price")
-    return `Resolves YES if the Pyth ${s.symbol}/USD price with the first publish time at or after ${fmtEnd(s.endTs)} is above $${s.strike}. Pyth feed ${s.feedId}. Settled by the Coupon Resolver; the Pyth print, publish time and source are published with the resolution.`;
+    return `Resolves YES if the Pyth ${s.symbol}/USD price with the first publish time at or after ${fmtEnd(s.endTs)} is above $${s.strike}. Pyth feed ${s.feedId}. Settled by the Stoq Resolver; the Pyth print, publish time and source are published with the resolution.`;
   return `Resolves YES if the effective Token-2022 ScaledUiAmount multiplier of the ${s.symbol} mint on Solana mainnet (${s.mint}) is above ${s.baseMultiplier} at ${fmtEnd(s.endTs)}. Backed raises the multiplier on every dividend, so YES means a dividend was paid into the token.`;
 }

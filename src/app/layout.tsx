@@ -11,19 +11,19 @@ export const dynamic = "force-dynamic";
 const FONTS = ["geist-variable", "bricolage-grotesque-latin-wdth-normal", "figtree-latin-wght-normal", "martian-mono-latin-wght-normal"];
 
 export const metadata: Metadata = {
-  title: "COUPON · Trade, earn and borrow on stocks and crypto",
+  title: "Stoq Finance · Trade, earn and borrow on stocks and crypto",
   description: "Trade stocks and crypto, open perps, split a stock's dividends into coupons you can sell, earn from pools and vaults, borrow, and predict payouts. All on Solana.",
   openGraph: {
-    title: "COUPON · Trade, earn and borrow on stocks and crypto",
+    title: "Stoq Finance · Trade, earn and borrow on stocks and crypto",
     description: "Trade stocks and crypto, open perps, split a stock's dividends into coupons you can sell, earn from pools and vaults, borrow, and predict payouts.",
-    siteName: "COUPON",
+    siteName: "Stoq Finance",
     type: "website",
   },
-  twitter: { card: "summary", title: "COUPON · Trade, earn and borrow on stocks and crypto", description: "Trade stocks and crypto, perps, dividend coupons, earn, borrow and predict. On Solana." },
+  twitter: { card: "summary", title: "Stoq Finance · Trade, earn and borrow on stocks and crypto", description: "Trade stocks and crypto, perps, dividend coupons, earn, borrow and predict. On Solana." },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f2f1ed", colorScheme: "dark light" };
-const THEME_BOOT = `(function(){try{var K="coupon.theme",V="coupon.theme.v2",C="coupon.cache",CV="coupon-ui-2026-12-04-b";if(!localStorage.getItem(K)&&!localStorage.getItem(V)){localStorage.setItem(K,"system");}else if(!localStorage.getItem(V)){localStorage.setItem(V,"1");}var t=localStorage.getItem(K)||"system";var mode=t==="system"?(window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):t;var d=document.documentElement;if(mode==="light")d.classList.add("light");else d.classList.remove("light");d.setAttribute("data-theme",mode);d.setAttribute("data-ui",CV);var lang=localStorage.getItem("coupon.lang")||"en";d.lang=lang;d.dir=lang==="ar"?"rtl":"ltr";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",mode==="light"?"#f2f1ed":"#141413");if(localStorage.getItem(C)!==CV){localStorage.setItem(C,CV);try{if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})});if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});}catch(e){}}}catch(e){}})();`;
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0e0820", colorScheme: "dark" };
+const THEME_BOOT = `(function(){try{var K="coupon.theme",V="coupon.theme.v2",C="coupon.cache",CV="stoq-ui-2026-12-06-a";if(!localStorage.getItem(K)&&!localStorage.getItem(V)){localStorage.setItem(K,"system");}else if(!localStorage.getItem(V)){localStorage.setItem(V,"1");}var t=localStorage.getItem(K)||"system";var mode="dark";var d=document.documentElement;if(mode==="light")d.classList.add("light");else d.classList.remove("light");d.setAttribute("data-theme",mode);d.setAttribute("data-ui",CV);var lang=localStorage.getItem("coupon.lang")||"en";d.lang=lang;d.dir=lang==="ar"?"rtl":"ltr";var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",mode==="light"?"#eee8f7":"#0e0820");if(localStorage.getItem(C)!==CV){localStorage.setItem(C,CV);try{if(window.caches)caches.keys().then(function(k){k.forEach(function(x){caches.delete(x)})});if(navigator.serviceWorker)navigator.serviceWorker.getRegistrations().then(function(r){r.forEach(function(x){x.unregister()})});}catch(e){}}}catch(e){}})();`;
 
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

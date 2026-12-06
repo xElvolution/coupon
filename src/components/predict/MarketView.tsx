@@ -196,9 +196,9 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
           </div>
           {err && <div className="rounded-[16px] bg-down/10 px-3.5 py-2.5 text-[13px] text-down">{err}</div>}
           {t.usdc < 1 && action === "Buy" ? (
-            <button type="button" disabled={t.status === "funding"} onClick={async () => { const r = await t.fund(); if (!r.ok) setErr(r.msg); }} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02] disabled:opacity-60">{t.status === "funding" ? "Funding your wallet…" : "Get assets"}</button>
+            <button type="button" disabled={t.status === "funding"} onClick={async () => { const r = await t.fund(); if (!r.ok) setErr(r.msg); }} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#ffffff] disabled:opacity-60">{t.status === "funding" ? "Funding your wallet…" : "Get assets"}</button>
           ) : (
-            <button type="button" disabled={!quote || insufficient || !!busy || !t.client || amt <= 0} onClick={submitTrade} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02] transition-all active:scale-[0.98] disabled:opacity-50">
+            <button type="button" disabled={!quote || insufficient || !!busy || !t.client || amt <= 0} onClick={submitTrade} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#ffffff] transition-all active:scale-[0.98] disabled:opacity-50">
               {busy ? `Signing ${busy}…` : insufficient ? "Not enough balance" : `${action} ${side} · ${amt.toFixed(2)} ${action === "Buy" ? "USDC" : side}`}
             </button>
           )}
@@ -216,8 +216,8 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
       <Portal>
       <AnimatePresence>
         {receipt && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(22,22,20,0.4)] p-3 backdrop-blur-md" onClick={closeReceipt}>
-            <motion.div initial={{ scale: 0.94, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }} onClick={(e) => e.stopPropagation()} className="coupon-hero on-dark relative w-full max-w-md overflow-hidden rounded-[36px] p-6 text-white">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(18,8,34,0.4)] p-3 backdrop-blur-md" onClick={closeReceipt}>
+            <motion.div initial={{ scale: 0.94, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }} onClick={(e) => e.stopPropagation()} className="stoq-hero on-dark relative w-full max-w-md overflow-hidden rounded-[36px] p-6 text-white">
               <NetGrid size={360} place="bottom" />
               <div className="relative flex flex-col items-center pt-2 text-center">
                 <ReceiptTick />
@@ -228,7 +228,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
               <div className="relative mt-5 space-y-2.5 rounded-[22px] bg-white/[0.06] p-4 text-[13.5px]">{receipt.lines.map(([k, v]) => <QRow key={k} k={k} v={v} />)}</div>
               <div className="relative mt-4 text-[12px] text-white/60">Transaction signature</div>
               <a href={solscanTx(receipt.sig)} target="_blank" rel="noreferrer" className="num relative mt-1 block break-all text-[11.5px] text-white/80 underline">{receipt.sig}</a>
-              <button type="button" onClick={closeReceipt} className="relative mt-5 h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02]">Done</button>
+              <button type="button" onClick={closeReceipt} className="relative mt-5 h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#ffffff]">Done</button>
             </motion.div>
           </motion.div>
         )}
@@ -247,7 +247,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
         <Portal>
           <AnimatePresence>
             {!receipt && (
-              <motion.div key="bd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(22,22,20,0.34)] backdrop-blur-[6px] lg:items-stretch lg:justify-end" onClick={onClose}>
+              <motion.div key="bd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(18,8,34,0.34)] backdrop-blur-[6px] lg:items-stretch lg:justify-end" onClick={onClose}>
                 <motion.div role="dialog" aria-label={`Trade ${m.spec.question}`} initial={desk ? { x: 48, opacity: 0 } : { y: "100%" }} animate={{ x: 0, y: 0, opacity: 1 }} exit={desk ? { x: 48, opacity: 0 } : { y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }} onClick={(e) => e.stopPropagation()}
                   className="trade-panel max-h-[92svh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-surface p-4 pb-6 lg:max-h-none lg:h-full lg:w-[440px] lg:max-w-none lg:rounded-none lg:rounded-l-[28px] lg:p-6">
                   <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-2 lg:hidden" />
@@ -336,7 +336,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
                   {st === "live" && (
                     <div className="flex flex-wrap items-center gap-2">
                       <input value={lpAmt} onChange={(e) => setLpAmt(e.target.value.replace(/[^0-9.]/g, ""))} className="num h-9 w-24 rounded-lg border border-line-2 bg-bg px-2 text-right text-ink outline-none" />
-                      <button type="button" disabled={!!busy || !t.client} onClick={() => run("Add liquidity", () => t.client!.send.depositLiquidity(pda, Number(lpAmt)), (sig) => ({ title: "Liquidity added", lines: [["Deposited", `${Number(lpAmt).toFixed(2)} USDC`]], sig }))} className="h-9 rounded-lg bg-lime px-3 font-semibold text-bg disabled:opacity-50">Add USDC</button>
+                      <button type="button" disabled={!!busy || !t.client} onClick={() => run("Add liquidity", () => t.client!.send.depositLiquidity(pda, Number(lpAmt)), (sig) => ({ title: "Liquidity added", lines: [["Deposited", `${Number(lpAmt).toFixed(2)} USDC`]], sig }))} className="h-9 rounded-lg bg-lime px-3 font-semibold text-white disabled:opacity-50">Add USDC</button>
                       {lp && lp.shares > 0 && <button type="button" disabled={!!busy} onClick={() => run("Remove liquidity", () => t.client!.send.withdrawLiquidity(pda, lp.raw as never), (sig) => ({ title: "Liquidity removed", lines: [["LP shares", lp.shares.toFixed(4)]], sig }))} className="h-9 rounded-lg border border-line-2 px-3 font-semibold text-ink disabled:opacity-50">Withdraw all</button>}
                       {lp && lp.shares > 0 && <button type="button" disabled={!!busy} onClick={() => run("Claim LP residuals", () => t.client!.send.claimLpResiduals(pda), (sig) => ({ title: "LP residuals claimed", lines: [], sig }))} className="h-9 rounded-lg border border-line-2 px-3 font-semibold text-ink disabled:opacity-50">Claim LP shares</button>}
                     </div>
@@ -370,11 +370,11 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
       {st === "live" && (
         <Portal>
           <div className="fixed inset-x-0 above-dock z-30 px-3 lg:hidden">
-            <div className="flex items-center gap-2 rounded-full bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(22,22,20,0.35)] ring-1 ring-line">
-              <button type="button" onClick={() => { setSide("YES"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-lime px-4 font-semibold text-[#121a02]">
+            <div className="flex items-center gap-2 rounded-full bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(18,8,34,0.35)] ring-1 ring-line">
+              <button type="button" onClick={() => { setSide("YES"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-lime px-4 font-semibold text-[#ffffff]">
                 <span className="text-[14px]">Buy Yes</span><span className="num text-[15px] font-semibold">{cents(price)}</span>
               </button>
-              <button type="button" onClick={() => { setSide("NO"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-[#161615] px-4 font-semibold text-white">
+              <button type="button" onClick={() => { setSide("NO"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-[#110a26] px-4 font-semibold text-white">
                 <span className="text-[14px]">Buy No</span><span className="num text-[15px] font-semibold">{cents(1 - price)}</span>
               </button>
             </div>
@@ -385,7 +385,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
       <Portal>
         <AnimatePresence>
           {sheet && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(22,22,20,0.34)] p-2 backdrop-blur-[6px] sm:items-center sm:p-4" onClick={() => setSheet(false)}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(18,8,34,0.34)] p-2 backdrop-blur-[6px] sm:items-center sm:p-4" onClick={() => setSheet(false)}>
               <motion.div initial={{ y: "100%", opacity: 0.5 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "100%", opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[40px] bg-surface p-5 pb-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]">
                 <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line-2 sm:hidden" />
                 <div className="mb-3 line-clamp-2 text-center text-[15px] font-semibold text-ink">{m.spec.question}</div>
@@ -425,7 +425,7 @@ function SettlePanel({ m, yesBal, noBal, busy, onClaim }: { m: MarketLive; yesBa
   return (
     <div className="space-y-3 text-xs">
       <div className="display text-xl text-ink">{m.resolved ? `Settled ${m.winner?.toUpperCase()}` : "Trading closed"}</div>
-      {!m.resolved && <p className="text-dim">The market ended {endLabel(m.endTs)}. The Coupon Resolver settles it from {m.spec.kind === "price" ? "the first Pyth print at or after the end" : "the xStock multiplier on mainnet"}.</p>}
+      {!m.resolved && <p className="text-dim">The market ended {endLabel(m.endTs)}. The Stoq Resolver settles it from {m.spec.kind === "price" ? "the first Pyth print at or after the end" : "the xStock multiplier on mainnet"}.</p>}
       {r && (
         <div className="space-y-1.5 rounded-xl border border-line bg-surface-2/40 p-3">
           <QRow k="Source" v={r.source} />
@@ -433,7 +433,7 @@ function SettlePanel({ m, yesBal, noBal, busy, onClaim }: { m: MarketLive; yesBa
           <QRow k="Settle tx" v={<a className="text-lime underline" href={solscanTx(r.sig)} target="_blank" rel="noreferrer">{short(r.sig, 6, 6)}</a>} />
         </div>
       )}
-      {m.resolved && win > 0 && <button type="button" disabled={!!busy} onClick={onClaim} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02] disabled:opacity-60">{busy ? "Claiming…" : `Claim ${win.toFixed(2)} USDC`}</button>}
+      {m.resolved && win > 0 && <button type="button" disabled={!!busy} onClick={onClaim} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#ffffff] disabled:opacity-60">{busy ? "Claiming…" : `Claim ${win.toFixed(2)} USDC`}</button>}
       {m.resolved && win === 0 && <div className="text-dim">No winning shares in this wallet.</div>}
     </div>
   );
@@ -513,7 +513,7 @@ function Rules({ m }: { m: MarketLive }) {
         <QRow k="Ends" v={endLabel(m.endTs)} />
         {m.spec.resolution && <QRow k="Settled" v={`${m.spec.resolution.side.toUpperCase()} from ${m.spec.resolution.source}`} />}
       </div>
-      <div className="flex justify-end"><Info title="Settlement" size={14}><p>Settlement runs through the Coupon Resolver, the authority of every Coupon market. It publishes the oracle value, its timestamp and the settle transaction with each result.</p></Info></div>
+      <div className="flex justify-end"><Info title="Settlement" size={14}><p>Settlement runs through the Stoq Resolver, the authority of every Coupon market. It publishes the oracle value, its timestamp and the settle transaction with each result.</p></Info></div>
     </div>
   );
 }
@@ -548,12 +548,12 @@ function ProbChart({ pts }: { pts: { t: number; p: number }[] }) {
           setHover(idx);
         }}>
         <defs>
-          <linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#C8F560" stopOpacity="0.28" /><stop offset="100%" stopColor="#C8F560" stopOpacity="0" /></linearGradient>
+          <linearGradient id="pg" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#9945FF" stopOpacity="0.28" /><stop offset="100%" stopColor="#9945FF" stopOpacity="0" /></linearGradient>
         </defs>
         {[0.25, 0.5, 0.75].map((g) => <line key={g} x1={P} x2={W - P} y1={Y(g)} y2={Y(g)} stroke="rgba(255,255,255,0.06)" strokeDasharray="4 4" />)}
         <path d={area} fill="url(#pg)" />
-        <path d={d} fill="none" stroke="#C8F560" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
-        {h && <circle cx={X(h.t)} cy={Y(h.p)} r="4" fill="#C8F560" />}
+        <path d={d} fill="none" stroke="#9945FF" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
+        {h && <circle cx={X(h.t)} cy={Y(h.p)} r="4" fill="#9945FF" />}
       </svg>
       <div className="mt-1 flex justify-between text-[10px] text-faint"><span>Seed</span><span>Each step is a real fill</span><span>Now</span></div>
     </div>

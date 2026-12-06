@@ -53,7 +53,7 @@ export default function DepositSheet({ open, onClose }: { open: boolean; onClose
       <AnimatePresence>
         {open && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 backdrop-blur-[6px] sm:items-center" onClick={onClose}>
-            <motion.div role="dialog" aria-label="Deposit" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} onClick={(e) => e.stopPropagation()} className="coupon-sheet max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-line-2 bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[32px]">
+            <motion.div role="dialog" aria-label="Deposit" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 30, opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} onClick={(e) => e.stopPropagation()} className="stoq-sheet max-h-[88vh] w-full max-w-md overflow-y-auto rounded-t-[28px] border border-line-2 bg-surface p-5 pb-[calc(20px+env(safe-area-inset-bottom))] sm:rounded-[32px]">
               <div className="flex items-center justify-between">
                 <div className="text-[18px] font-semibold text-ink">{assets ? "Get assets" : "Deposit"}</div>
                 <button onClick={assets ? () => setAssets(false) : onClose} aria-label={assets ? "Back" : "Close"} className="grid h-10 w-10 place-items-center rounded-full bg-surface-3 text-ink">

@@ -7,7 +7,7 @@ import { CRYPTO_LOGO } from "@/lib/crypto-list";
 import { short } from "@/lib/format";
 import { perpsTx, PERPS } from "@/lib/perps/config";
 
-export const GREEN = "#2BD9A0";
+export const GREEN = "#D4BBFF";
 export const RED = "#FF5A6E";
 
 export function Portal({ children }: { children: React.ReactNode }) {
@@ -84,7 +84,7 @@ export function TxSheet({ tx, onClose }: { tx: TxView; onClose: () => void }) {
                   <div className="p-6">
                     <div className="flex items-center justify-between">
                       <span className="micro text-lime">Confirmed</span>
-                      <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 420, damping: 14 }} className="flex h-8 w-8 items-center justify-center rounded-full bg-lime text-bg">✓</motion.span>
+                      <motion.span initial={{ scale: 0, rotate: -40 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 420, damping: 14 }} className="flex h-8 w-8 items-center justify-center rounded-full bg-lime text-white">✓</motion.span>
                     </div>
                     <div className="mt-3 flex items-center gap-2.5 text-xl font-semibold text-ink"><Logo symbol={tx.receipt.symbol} size={26} />{tx.receipt.title}</div>
                     <div className="mt-4 divide-y divide-line text-sm">

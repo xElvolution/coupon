@@ -24,9 +24,9 @@ export function DividendBanner({ assets, markets }: { assets: Asset[]; markets: 
       <Link key="d" href="/app/dividends" className="block h-full">
         <div className="flex h-full items-center gap-4">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-bg/70"><CouponGlyph size={12} /> EARN DIVIDENDS</div>
-            <div className="mt-1 text-[22px] font-bold leading-tight text-bg sm:text-[26px]">Next payout in {untilText(first.next.at, now)}</div>
-            <div className="mt-1 text-[12.5px] text-bg/75">{first.a.ticker} · {first.next.kind === "scheduled" ? "scheduled on chain" : "estimated from its past payouts"} · {(first.d.yield * 100).toFixed(2)}% a year</div>
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white/80"><CouponGlyph size={12} /> Earn dividends</div>
+            <div className="mt-1 text-[22px] font-bold leading-tight text-white sm:text-[26px]">Next payout in {untilText(first.next.at, now)}</div>
+            <div className="mt-1 text-[12.5px] text-white/80">{first.a.ticker} · {first.next.kind === "scheduled" ? "scheduled on chain" : "estimated from its past payouts"} · {(first.d.yield * 100).toFixed(2)}% a year</div>
           </div>
           <div className="flex -space-x-2">{up.slice(0, 4).map((u) => <Logo key={u.a.symbol} symbol={u.a.symbol} size={34} />)}</div>
         </div>
@@ -34,15 +34,15 @@ export function DividendBanner({ assets, markets }: { assets: Asset[]; markets: 
     ),
     divMkt && (
       <Link key="p" href={`/app/predictions/${divMkt.spec.market}`} className="block h-full">
-        <div className="text-[11px] font-semibold text-bg/70">DIVIDEND MARKETS</div>
-        <div className="mt-1 text-[20px] font-bold leading-tight text-bg sm:text-[24px]">{divMkt.spec.question.replace(/\?$/, "")}?</div>
-        <div className="mt-1 text-[12.5px] text-bg/75">Crowd says {Math.round(divMkt.price * 100)}% yes · settled by the stock’s own on chain dividend</div>
+        <div className="text-[11px] font-semibold text-white/80">Dividend markets</div>
+        <div className="mt-1 text-[20px] font-bold leading-tight text-white sm:text-[24px]">{divMkt.spec.question.replace(/\?$/, "")}?</div>
+        <div className="mt-1 text-[12.5px] text-white/80">Crowd says {Math.round(divMkt.price * 100)}% yes · settled by the stock’s own on chain dividend</div>
       </Link>
     ),
     <Link key="f" href="/app/perps" className="block h-full">
-      <div className="text-[11px] font-semibold text-bg/70">PERPS THAT PAY</div>
-      <div className="mt-1 text-[20px] font-bold leading-tight text-bg sm:text-[24px]">Long a stock perp, collect its dividend</div>
-      <div className="mt-1 text-[12.5px] text-bg/75">Booked on chain the moment the stock pays. Stock perps open as their price feeds go live; SOL trades now.</div>
+      <div className="text-[11px] font-semibold text-white/80">Perps that pay</div>
+      <div className="mt-1 text-[20px] font-bold leading-tight text-white sm:text-[24px]">Long a stock perp, collect its dividend</div>
+      <div className="mt-1 text-[12.5px] text-white/80">Booked on chain the moment the stock pays. Stock perps open as their price feeds go live; SOL trades now.</div>
     </Link>,
   ].filter(Boolean) as React.ReactNode[];
   const [i, setI] = useState(0);
@@ -54,7 +54,7 @@ export function DividendBanner({ assets, markets }: { assets: Asset[]; markets: 
   return (
     <div>
       <div className="sheen relative h-[118px] overflow-hidden rounded-2xl bg-lime px-4 py-3.5 sm:h-[124px] sm:px-5">
-        <svg className="pointer-events-none absolute -right-6 -top-8 h-[180px] w-[260px] opacity-25" viewBox="0 0 260 180" fill="none" stroke="#07090c" strokeWidth="1">
+        <svg className="pointer-events-none absolute -right-6 -top-8 h-[180px] w-[260px] opacity-25" viewBox="0 0 260 180" fill="none" stroke="#070413" strokeWidth="1">
           {Array.from({ length: 14 }).map((_, k) => <path key={k} d={`M0 ${40 + k * 9} C 70 ${10 + k * 9}, 150 ${90 + k * 7}, 260 ${30 + k * 10}`} />)}
         </svg>
         <AnimatePresence mode="wait">

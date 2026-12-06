@@ -14,65 +14,65 @@ export interface ArtworkTheme {
 
 export const STOCK_THEMES: Record<string, ArtworkTheme> = {
   SPYx: {
-    primary: "#c8f560",
-    secondary: "#1F5C45",
-    glow: "rgba(200, 245, 96, 0.28)",
+    primary: "#9945ff",
+    secondary: "#3D1F5C",
+    glow: "rgba(153,69,255, 0.28)",
     pattern: "grid-wave",
     tagline: "S&P 500 Index · 500 US Large-Cap Equities",
   },
   NVDAx: {
-    primary: "#76B900",
-    secondary: "#193800",
-    glow: "rgba(118, 185, 0, 0.32)",
+    primary: "#5C00B9",
+    secondary: "#1c0038",
+    glow: "rgba(92,0,185, 0.32)",
     pattern: "prism",
     tagline: "NVIDIA Corp · AI & Accelerated Computing",
   },
   AAPLx: {
-    primary: "#E2E8F0",
-    secondary: "#334155",
-    glow: "rgba(226, 232, 240, 0.25)",
+    primary: "#E7DEF4",
+    secondary: "#403553",
+    glow: "rgba(231,222,244, 0.25)",
     pattern: "rings",
     tagline: "Apple Inc · Consumer Silicon & Services",
   },
   MSFTx: {
     primary: "#38BDF8",
     secondary: "#1E3A8A",
-    glow: "rgba(56, 189, 248, 0.28)",
+    glow: "rgba(56,189,248, 0.28)",
     pattern: "bars",
     tagline: "Microsoft Corp · Cloud & Enterprise AI",
   },
   TSLAx: {
     primary: "#F43F5E",
     secondary: "#7F1D1D",
-    glow: "rgba(244, 63, 94, 0.28)",
+    glow: "rgba(244,63,94, 0.28)",
     pattern: "pulse",
     tagline: "Tesla Inc · Autonomy, Energy & Robotics",
   },
   METAx: {
     primary: "#60A5FA",
     secondary: "#1D4ED8",
-    glow: "rgba(96, 165, 250, 0.28)",
+    glow: "rgba(96,165,250, 0.28)",
     pattern: "orbit",
     tagline: "Meta Platforms · Social Graph & Llama AI",
   },
   GOOGLx: {
     primary: "#FBBF24",
     secondary: "#9A3412",
-    glow: "rgba(251, 191, 36, 0.26)",
+    glow: "rgba(251,191,36, 0.26)",
     pattern: "rings",
     tagline: "Alphabet Inc · Search, Cloud & DeepMind",
   },
   QQQx: {
-    primary: "#2DD4BF",
-    secondary: "#115E59",
-    glow: "rgba(45, 212, 191, 0.28)",
+    primary: "#802DD4",
+    secondary: "#37115E",
+    glow: "rgba(128,45,212, 0.28)",
     pattern: "grid-wave",
     tagline: "Nasdaq 100 · Global Tech Leaders",
   },
   AMZNx: {
     primary: "#F59E0B",
     secondary: "#78350F",
-    glow: "rgba(245, 158, 11, 0.26)",
+    glow: "rgba(245,158,11, 0.26)",
     pattern: "bars",
     tagline: "Amazon.com · AWS & Global Commerce",
   },
@@ -116,18 +116,18 @@ export function MarketArtwork({
   const up = !change24h || !change24h.startsWith("-");
 
   return (
-    <div className={`coupon-hero on-dark relative w-full select-none overflow-hidden text-white ${height}`}>
+    <div className={`stoq-hero on-dark relative w-full select-none overflow-hidden text-white ${height}`}>
       <NetGrid size={260} />
       {/* probability path */}
       <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] w-full" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden>
         <defs>
           <linearGradient id={`pa-${symbol}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#C8F560" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#C8F560" stopOpacity="0" />
+            <stop offset="0%" stopColor="#9945FF" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#9945FF" stopOpacity="0" />
           </linearGradient>
         </defs>
         <path d={`${line} L300,60 L0,60 Z`} fill={`url(#pa-${symbol})`} />
-        <motion.path d={line} fill="none" stroke="#C8F560" strokeWidth="1.8" strokeLinecap="round" vectorEffect="non-scaling-stroke"
+        <motion.path d={line} fill="none" stroke="#9945FF" strokeWidth="1.8" strokeLinecap="round" vectorEffect="non-scaling-stroke"
           initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} />
       </svg>
 
@@ -139,7 +139,7 @@ export function MarketArtwork({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={logo} alt={symbol} className="h-full w-full object-cover" />
               ) : (
-                <span className="num text-[10px] font-bold text-[#161615]">{symbol}</span>
+                <span className="num text-[10px] font-bold text-[#110a26]">{symbol}</span>
               )}
             </div>
             <div className="min-w-0">

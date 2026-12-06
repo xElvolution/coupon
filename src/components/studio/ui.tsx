@@ -144,7 +144,7 @@ export function Pills<T extends string>({ value, onChange, items }: { value: T; 
           whileTap={{ scale: 0.95 }}
           transition={pressSpring}
           onClick={() => onChange(it.id)}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold ${value === it.id ? "bg-lime text-bg shadow-[0_8px_20px_-8px_rgba(200,245,96,0.85)]" : "bg-white/[0.05] text-dim"}`}
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold ${value === it.id ? "bg-lime text-white shadow-[0_8px_20px_-8px_rgba(153,69,255,0.85)]" : "bg-white/[0.05] text-dim"}`}
         >
           {it.logo ? <Logo symbol={it.logo} size={16} /> : null}
           {it.label}

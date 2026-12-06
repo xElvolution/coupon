@@ -102,9 +102,9 @@ export function useWalletModal() {
 const CONFIG: PrivyClientConfig = {
   appearance: {
     theme: "dark",
-    accentColor: "#c8f560",
-    logo: "/coupon-logo.png",
-    landingHeader: "Connect to COUPON",
+    accentColor: "#9945ff",
+    logo: "/stoq-logo.png",
+    landingHeader: "Connect to Stoq",
     walletChainType: "solana-only",
     walletList: ["phantom", "solflare", "backpack", "detected_solana_wallets"],
     showWalletLoginFirst: false,

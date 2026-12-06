@@ -43,7 +43,7 @@ export function QuickActions() {
             >
               <FlatIcon name={it.icon} size={22} />
               {it.badge && (
-                <span className="absolute -end-1.5 -top-1.5 rounded-full bg-lime px-1.5 py-px text-[9px] font-semibold leading-tight text-[#121a02] ring-2 ring-bg">
+                <span className="absolute -end-1.5 -top-1.5 rounded-full bg-lime px-1.5 py-px text-[9px] font-semibold leading-tight text-[#ffffff] ring-2 ring-bg">
                   {t(it.badge)}
                 </span>
               )}

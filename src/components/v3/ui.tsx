@@ -24,7 +24,7 @@ export function Sheet({ open, onClose, title, header, children, wide = false, ta
             transition={{ type: "spring", stiffness: 420, damping: 36 }}
             drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.35 }} onDragEnd={(_, i) => i.offset.y > 110 && onClose()}
             onClick={(e) => e.stopPropagation()}
-            className={`${opaque ? "sheet-opaque" : "glass-strong"} coupon-sheet relative flex ${tall ? "h-[92svh] max-h-[92svh]" : "max-h-[86svh]"} w-full flex-col overflow-hidden rounded-t-[28px] pt-3 md:rounded-[32px] ${wide ? "md:max-w-[560px]" : "md:max-w-[440px]"}`}
+            className={`${opaque ? "sheet-opaque" : "glass-strong"} stoq-sheet relative flex ${tall ? "h-[92svh] max-h-[92svh]" : "max-h-[86svh]"} w-full flex-col overflow-hidden rounded-t-[28px] pt-3 md:rounded-[32px] ${wide ? "md:max-w-[560px]" : "md:max-w-[440px]"}`}
           >
             <div className="shrink-0 px-5">
               <div className="sheet-grip mx-auto mb-3 h-[5px] w-12 rounded-full bg-white/35 md:hidden" />
@@ -93,7 +93,7 @@ export function Segment<T extends string>({ value, onChange, items, id, size = "
 export function Orb({ label, d, href, onClick, soon, primary }: { label: string; d: string; href?: string; onClick?: () => void; soon?: boolean; primary?: boolean }) {
   const body = (
     <motion.span whileHover={{ y: -3 }} whileTap={{ scale: 0.92 }} className="flex flex-col items-center gap-2">
-      <span className={`relative grid h-[54px] w-[54px] place-items-center rounded-full ${primary ? "bg-lime text-bg shadow-[0_12px_30px_-10px_rgba(200, 245, 96,0.7)]" : "glass text-ink"} ${soon ? "opacity-50" : ""}`}>
+      <span className={`relative grid h-[54px] w-[54px] place-items-center rounded-full ${primary ? "bg-lime text-white shadow-[0_12px_30px_-10px_rgba(153,69,255,0.7)]" : "glass text-ink"} ${soon ? "opacity-50" : ""}`}>
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
         {soon && <span className="absolute -bottom-1 rounded-full bg-surface-3 px-1.5 text-[8.5px] font-bold text-dim">SOON</span>}
       </span>
@@ -125,7 +125,7 @@ export function Eye({ hide, onClick }: { hide: boolean; onClick: () => void }) {
 }
 
 export const money = (n: number | null | undefined, hide = false, d = 2) => (hide ? "••••••" : n == null || !isFinite(n) ? "" : `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`);
-export const pctS = (n: number | null | undefined, d = 2) => (n == null ? "" : `${n >= 0 ? "+" : ""}${(n * 100).toFixed(d)}%`);
+export const pctS = (n: number | null | undefined, d = 2) => (n == null ? "" : `${n >= 0 ? "\u25B2\u2009" : ""}${(n * 100).toFixed(d)}%`);
 
 export function Card({ children, className = "", ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={`card-v3 rounded-[24px] border border-white/[0.07] bg-white/[0.025] ${className}`} {...rest}>{children}</div>;

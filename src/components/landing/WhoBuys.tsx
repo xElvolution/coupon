@@ -95,7 +95,7 @@ export default function WhoBuys() {
               className={`relative h-10 min-w-[96px] rounded-full px-5 text-[14px] font-semibold capitalize ${side === k ? "text-white" : "text-dim"}`}
             >
               {side === k && (
-                <motion.span layoutId="side-pill" className="absolute inset-0 rounded-full bg-[#161615]" transition={{ type: "spring", stiffness: 420, damping: 32 }} />
+                <motion.span layoutId="side-pill" className="absolute inset-0 rounded-full bg-[#110a26]" transition={{ type: "spring", stiffness: 420, damping: 32 }} />
               )}
               <span className="relative">{k}</span>
             </button>

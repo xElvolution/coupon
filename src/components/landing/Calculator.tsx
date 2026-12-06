@@ -69,7 +69,7 @@ export default function Calculator() {
                   <span className="display text-xl">pSPYx</span>
                 </motion.div>
                 <div className="perf-v h-20 w-0" />
-                <motion.div initial={{ x: 0, rotate: 0 }} animate={{ x: played ? 18 : 0, rotate: played ? 3 : 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className={`flex h-20 w-28 flex-col justify-between rounded-r-xl border p-3 ${played ? "border-lime bg-lime text-bg shadow-[0_0_40px_-6px_rgba(200, 245, 96,.5)]" : "border-lime/30 bg-[#12170e] text-lime"}`}>
+                <motion.div initial={{ x: 0, rotate: 0 }} animate={{ x: played ? 18 : 0, rotate: played ? 3 : 0 }} transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }} className={`flex h-20 w-28 flex-col justify-between rounded-r-xl border p-3 ${played ? "border-lime bg-lime text-white shadow-[0_0_40px_-6px_rgba(153,69,255,.5)]" : "border-lime/30 bg-[#10071e] text-lime"}`}>
                   <span className="micro !text-[8px]">Coupon</span>
                   <span className="display text-xl">dSPYx</span>
                 </motion.div>

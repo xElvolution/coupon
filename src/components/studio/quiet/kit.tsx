@@ -149,7 +149,8 @@ export function Coin({ under, size = 40 }: { under: string; size?: number }) {
 function hash32(str: string) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function WalletAvatar({ addr, size = 40 }: { addr: string; size?: number }) {
   const h = hash32(addr || "?");
-  const a = h % 360, b = (a + 40 + ((h >>> 9) % 120)) % 360;
+  // hues stay in the blue to violet to magenta band so no avatar reads green
+  const a = 200 + (h % 140), b = 200 + ((a - 200 + 30 + ((h >>> 9) % 80)) % 140), c3 = 200 + ((b - 200 + 20) % 140);
   const x = 20 + ((h >>> 3) % 60), y = 20 + ((h >>> 11) % 60);
   const id = `wa${h.toString(36)}`;
   return (
@@ -158,7 +159,7 @@ export function WalletAvatar({ addr, size = 40 }: { addr: string; size?: number 
         <radialGradient id={id} cx={`${x}%`} cy={`${y}%`} r="85%">
           <stop offset="0" stopColor={`hsl(${a} 78% 66%)`} />
           <stop offset="0.55" stopColor={`hsl(${b} 62% 44%)`} />
-          <stop offset="1" stopColor={`hsl(${(b + 30) % 360} 55% 22%)`} />
+          <stop offset="1" stopColor={`hsl(${c3} 55% 22%)`} />
         </radialGradient>
       </defs>
       <circle cx="20" cy="20" r="20" fill={`url(#${id})`} />
@@ -207,7 +208,7 @@ export function QPage({ title, info, children, cta, wide }: { title: string; inf
 }
 
 export function QCta({ children, onClick, href, disabled, note }: { children: ReactNode; onClick?: () => void; href?: string; disabled?: boolean; note?: ReactNode }) {
-  const cls = `flex h-[56px] w-full items-center justify-center rounded-full bg-lime text-[16px] font-semibold text-[#121a02] ${disabled ? "pointer-events-none opacity-40" : ""}`;
+  const cls = `flex h-[56px] w-full items-center justify-center rounded-full bg-lime text-[16px] font-semibold text-[#ffffff] ${disabled ? "pointer-events-none opacity-40" : ""}`;
   return (
     <>
       {note && <div className="mb-2 text-center text-[12px] text-dim">{note}</div>}

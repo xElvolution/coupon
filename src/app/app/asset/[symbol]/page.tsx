@@ -31,12 +31,12 @@ function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
     return (
       <div className="panel p-4">
         <div className="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><span className="text-faint"><CouponGlyph size={13} /></span>Dividends</div>
-        <p className="mt-2 text-[13px] text-dim">{ticker} has not paid a dividend since its token launched. If it starts paying, COUPON books it automatically.</p>
+        <p className="mt-2 text-[13px] text-dim">{ticker} has not paid a dividend since its token launched. If it starts paying, Stoq books it automatically.</p>
       </div>
     );
   const max = Math.max(...d.events.map((e) => e.pct), 1e-9);
   return (
-    <div className="coupon-hero on-dark relative overflow-hidden rounded-[28px]">
+    <div className="stoq-hero on-dark relative overflow-hidden rounded-[28px]">
       <NetGrid />
       <div className="relative p-5">
         <div className="flex items-center justify-between">
@@ -73,7 +73,7 @@ function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
         </div>
       </div>
       <div className="relative border-t border-white/[0.07] bg-white/[0.03] px-5 py-4">
-        <div className="text-[12px] font-semibold text-ink">Ways to collect it on COUPON</div>
+        <div className="text-[12px] font-semibold text-ink">Ways to collect it on Stoq</div>
         <div className="mt-2 grid gap-1.5 text-[12.5px]">
           <Link href={`/app/trade?x=${d.x}&side=buy&kind=d`} className="flex items-center justify-between rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span><span className="text-ink">Dividend coupon</span> <span className="text-dim">· every payout for 12 months, without buying the stock</span></span><span className="text-lime">›</span></Link>
           <Link href={`/app/split?x=${d.x}`} className="flex items-center justify-between rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span><span className="text-ink">Split</span> <span className="text-dim">· keep the dividends, sell the price part</span></span><span className="text-lime">›</span></Link>

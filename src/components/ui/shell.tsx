@@ -139,7 +139,7 @@ export function PillTabs<T extends string>({
             className={`relative h-10 shrink-0 rounded-full px-4 text-[13.5px] font-semibold ${on ? "text-white" : "text-dim"}`}
           >
             {on && (
-              <motion.span layoutId={`${id}-pill`} className="absolute inset-0 rounded-full bg-[#161615]" transition={{ type: "spring", stiffness: 420, damping: 32 }} />
+              <motion.span layoutId={`${id}-pill`} className="absolute inset-0 rounded-full bg-[#110a26]" transition={{ type: "spring", stiffness: 420, damping: 32 }} />
             )}
             {!on && <span className="absolute inset-0 rounded-full bg-surface-3" />}
             <span className="relative">{l}</span>

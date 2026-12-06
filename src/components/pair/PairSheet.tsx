@@ -86,7 +86,7 @@ export function PairSheet({ open, onClose, rows, current, onPick, title = "Pairs
                   <span className="ps-dim num block text-[10.5px] leading-tight">{r.price != null ? `${fmtPrice(r.price)} USD` : ""}</span>
                 </span>
                 <span style={{ height: "var(--d-pill-h)" }} className={`num grid place-items-center rounded-lg text-[12.5px] font-semibold ${r.change == null ? "ps-pill-0" : up ? "ps-pill-up" : "ps-pill-dn"}`}>
-                  {r.change == null ? "-" : `${up ? "+" : ""}${(r.change * 100).toFixed(2)}%`}
+                  {r.change == null ? "-" : `${up ? "\u25B2\u2009" : ""}${(r.change * 100).toFixed(2)}%`}
                 </span>
               </button>
             );

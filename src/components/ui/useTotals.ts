@@ -8,7 +8,7 @@ import { positionView } from "@/components/perps/view";
 import { useSettled } from "@/components/ui/shell";
 import { USDC_DECIMALS, X_DECIMALS, fromRaw } from "@/lib/vault/sdk";
 
-/** One number for everything the user holds across COUPON, read from chain. */
+/** One number for everything the user holds across Stoq, read from chain. */
 export function useTotals() {
   const { get } = useMarkets();
   const v = useVault();

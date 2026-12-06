@@ -93,7 +93,7 @@ export function PerpsCalculator({ open, onClose, pair, base, mark, maxLeverage, 
 
         <div className="mt-3">
           <div className="mb-1 flex items-center justify-between text-[10.5px] leading-none"><span className="ps-dim">Leverage</span><span className="ps-t num text-[13px] font-bold">{lev}x</span></div>
-          <input type="range" min={1} max={maxL} step={1} value={lev} onChange={(e) => setLev(Number(e.target.value))} aria-label="Leverage" className="h-6 w-full accent-[#c8f560]" />
+          <input type="range" min={1} max={maxL} step={1} value={lev} onChange={(e) => setLev(Number(e.target.value))} aria-label="Leverage" className="h-6 w-full accent-[#9945ff]" />
           <div className="ps-dim num flex justify-between text-[10px]"><span>1x</span><span>{Math.round(maxL / 2)}x</span><span>{maxL}x</span></div>
         </div>
 

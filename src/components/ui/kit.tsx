@@ -41,12 +41,13 @@ export function DivChip({ yieldPct, className = "" }: { yieldPct: number; classN
   );
 }
 
-/** COUPON's mark for dividend income: a ticket stub */
+/** Stoq's mark for dividend income: three Strata bands, the widest at the base */
 export function CouponGlyph({ size = 12, className = "" }: { size?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden>
-      <path d="M2 3.5h12v3a1.5 1.5 0 0 0 0 3v3H2v-3a1.5 1.5 0 0 0 0-3z" opacity=".9" />
-      <path d="M9.5 4.5v1M9.5 7.5v1M9.5 10.5v1" stroke="#07090c" strokeWidth="1.1" strokeLinecap="round" />
+      <rect x="5.5" y="2.5" width="5" height="3" rx="1.5" />
+      <rect x="3.5" y="6.5" width="9" height="3" rx="1.5" opacity=".75" />
+      <rect x="1.5" y="10.5" width="13" height="3" rx="1.5" opacity=".5" />
     </svg>
   );
 }

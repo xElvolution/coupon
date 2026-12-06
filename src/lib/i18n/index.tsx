@@ -17,11 +17,10 @@ function isTheme(v: string | null): v is Theme {
   return v === "dark" || v === "light" || v === "system";
 }
 
-export function resolveTheme(theme: Theme): "light" | "dark" {
-  if (theme === "system" && typeof window !== "undefined") {
-    return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  }
-  return theme === "light" ? "light" : "dark";
+/** Stoq Finance ships one deep purple theme; every saved preference resolves to it. */
+export function resolveTheme(_theme: Theme): "light" | "dark" {
+  void _theme;
+  return "dark";
 }
 
 export function applyLang(lang: Lang) {
@@ -39,7 +38,7 @@ export function applyTheme(theme: Theme) {
   de.setAttribute("data-theme", mode);
   try { localStorage.setItem(THEME_KEY, theme); } catch {}
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.setAttribute("content", mode === "light" ? "#f2f1ed" : "#141413");
+  if (m) m.setAttribute("content", mode === "light" ? "#eee8f7" : "#0e0820");
 }
 
 type Ctx = {
@@ -56,7 +55,7 @@ const I18nCtx = createContext<Ctx | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   const [theme, setThemeState] = useState<Theme>("system");
-  const [mode, setMode] = useState<"light" | "dark">("light");
+  const [mode, setMode] = useState<"light" | "dark">("dark");
 
   useEffect(() => {
     let l: Lang = "en";

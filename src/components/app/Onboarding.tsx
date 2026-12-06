@@ -8,12 +8,13 @@ import { Rosette } from "@/components/Guilloche";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import FlatIcon from "@/components/v3/FlatIcon";
 import { Mark } from "@/components/v3/Brand";
+import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
 
 const KEY = "coupon.onboarded";
 
 const COPY = [
   { chip: null as null | { icon: "convert" | "calendar" | "perps"; label: string }, h: ["Stocks and crypto,", "in one place."], p: "Hold Apple, the S&P 500 or SOL side by side. One USDC balance pays for all of it." },
-  { chip: { icon: "calendar" as const, label: "Dividends" }, h: ["Get paid", "just for holding."], p: "Many stocks share their profits. COUPON shows every payout date and pays yours in USDC." },
+  { chip: { icon: "calendar" as const, label: "Dividends" }, h: ["Get paid", "just for holding."], p: "Many stocks share their profits. Stoq shows every payout date and pays yours in USDC." },
   { chip: { icon: "convert" as const, label: "Trade" }, h: ["Trade any hour,", "from one balance."], p: "Buy spot, open perps, strip a stock's dividends or predict the next payout. Markets stay open 24/7 on Solana." },
 ];
 
@@ -41,14 +42,14 @@ function Visual({ n }: { n: number }) {
   const aapl = by("AAPLx"), sol = by("SOL"), spy = by("SPYx");
   const ups = useMemo(() => upcoming(assets).slice(0, 2), [assets]);
   const px = (a?: { price: number | null }) => (a?.price ? `$${fmtPx(a.price)}` : "");
-  const chg = (c?: number | null) => (c == null ? "" : `${c >= 0 ? "+" : "\u2212"}${Math.abs(c * 100).toFixed(2)}%`);
+  const chg = (c?: number | null) => (c == null ? "" : `${c >= 0 ? "\u25B2\u2009" : "\u2212"}${Math.abs(c * 100).toFixed(2)}%`);
   if (n === 0) return (
     <>
       <Blob />
       <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 160, damping: 16, delay: 0.1 }}
-        className="absolute left-1/2 top-[132px] -ml-[62px] grid h-[124px] w-[124px] place-items-center overflow-hidden rounded-full bg-[#161615] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.5)]">
+        className="absolute left-1/2 top-[132px] -ml-[62px] grid h-[124px] w-[124px] place-items-center overflow-hidden rounded-full bg-[#110a26] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.5)]">
         <Rosette size={190} className="absolute text-lime" opacity={0.45} rings={3} strokeWidth={0.45} spin />
-        <svg className="relative" width="52" height="38" viewBox="0 0 56 40" aria-hidden><path d="M6 2h44a4 4 0 0 1 4 4v8a6 6 0 0 0 0 12v8a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4v-8a6 6 0 0 0 0-12V6a4 4 0 0 1 4-4z" fill="#c8f560" /><path d="M25 13.2a7.2 7.2 0 1 0 0 13.6" fill="none" stroke="#111" strokeWidth="4.6" strokeLinecap="round" /><path d="M35 9.5v3.6m0 5.4v3.6m0 5.4v3.6" stroke="#111" strokeWidth="3.6" strokeLinecap="round" /></svg>
+        <StoqGlyph size={58} className="relative" />
       </motion.div>
       <Float i={0} x="2%" y={22} rot={-7} w={152} seed={0}>
         <div className="flex items-center gap-2"><Logo symbol="AAPLx" size={28} /><div className="text-[13.5px] font-bold ob-t">Apple</div></div>
@@ -88,7 +89,7 @@ function Visual({ n }: { n: number }) {
       <Blob />
       <Float i={0} x="6%" y={40} rot={-5} w={178} seed={0}>
         <div className="flex items-center justify-between"><span className="text-[13.5px] font-bold ob-t">Spot</span><span className="num text-[12px] ob-s">{aapl?.ticker ?? "AAPL"}</span></div>
-        <div className="mt-2 flex gap-1.5"><span className="grid h-8 flex-1 place-items-center rounded-full bg-lime text-[12.5px] font-bold text-[#121a02]">Buy</span><span className="grid h-8 flex-1 place-items-center rounded-full ob-seg-off text-[12.5px] font-bold">Sell</span></div>
+        <div className="mt-2 flex gap-1.5"><span className="grid h-8 flex-1 place-items-center rounded-full bg-lime text-[12.5px] font-bold text-[#ffffff]">Buy</span><span className="grid h-8 flex-1 place-items-center rounded-full ob-seg-off text-[12.5px] font-bold">Sell</span></div>
       </Float>
       <Float i={1} x="46%" y={118} rot={5} w={170} seed={2}>
         <div className="text-[13.5px] font-bold ob-t">Perps</div>
@@ -150,7 +151,7 @@ function DesktopOb({ n, go, next, done, login, dir }: { n: number; go: (k: numbe
   return (
     <div className="relative grid h-full w-full grid-cols-2 overflow-hidden bg-bg">
       <div className="ob-panel relative overflow-hidden">
-        <div className="absolute left-8 top-7 z-10 flex items-center gap-2.5"><Mark size={30} /><span className="ob-title font-sans text-[16px] font-extrabold tracking-[0.22em]">COUPON</span></div>
+        <div className="absolute left-8 top-7 z-10 flex items-center gap-2.5"><Mark size={30} /><StoqWordmark height={30} className="ob-title" /></div>
         <div className="absolute inset-0 grid place-items-center">
           <AnimatePresence mode="popLayout" initial={false} custom={dir}>
             <motion.div key={n} custom={dir}

@@ -3,11 +3,11 @@ export interface LegalDoc { title: string; updated: string; sections: { h: strin
 const UPDATED = "28 November 2026";
 export const LEGAL: Record<string, LegalDoc> = {
   terms: { title: "Terms of use", updated: UPDATED, sections: [
-    { h: "What COUPON is", p: ["COUPON is a non-custodial app for tokenized stocks, crypto, perpetuals, split and coupon positions and prediction markets on Solana. We never hold your keys or your funds.", "You sign every transaction yourself with your own wallet or the embedded wallet created at sign in."] },
-    { h: "Your responsibilities", p: ["You are responsible for your wallet, your login and every transaction you sign. Keep your recovery details private. COUPON will never ask for a seed phrase or private key.", "You must be allowed to use these services where you live. Some features may not be available in every country."] },
+    { h: "What Stoq is", p: ["Stoq is a non-custodial app for tokenized stocks, crypto, perpetuals, split and coupon positions and prediction markets on Solana. We never hold your keys or your funds.", "You sign every transaction yourself with your own wallet or the embedded wallet created at sign in."] },
+    { h: "Your responsibilities", p: ["You are responsible for your wallet, your login and every transaction you sign. Keep your recovery details private. Stoq will never ask for a seed phrase or private key.", "You must be allowed to use these services where you live. Some features may not be available in every country."] },
     { h: "No advice", p: ["Prices, charts, yields and dividend dates are information, not investment advice. Estimated dates are marked Est. and can change."] },
     { h: "Availability", p: ["Markets, oracles and the Solana network can be delayed or unavailable. We may change or pause features at any time to protect users."] },
-    { h: "Liability", p: ["You use COUPON at your own risk. To the extent the law allows, COUPON is provided as is and we are not liable for losses from market moves, network issues, third party services or user error."] },
+    { h: "Liability", p: ["You use Stoq at your own risk. To the extent the law allows, Stoq is provided as is and we are not liable for losses from market moves, network issues, third party services or user error."] },
   ] },
   privacy: { title: "Privacy policy", updated: UPDATED, sections: [
     { h: "What we handle", p: ["Your public wallet address, which is visible on Solana anyway, and the login method you pick (Google, email, X or a wallet) through our sign in provider Privy.", "Preferences such as nickname, profile picture and notification choices stay on your device."] },
@@ -24,6 +24,6 @@ export const LEGAL: Record<string, LegalDoc> = {
   ] },
   cookies: { title: "Cookie preferences", updated: UPDATED, sections: [
     { h: "What is stored", p: ["Essential storage keeps you signed in and remembers things like hidden balances. It cannot be turned off.", "Preference storage remembers your nickname, picture, notification choices and the cookie choice you make. It stays on your device."] },
-    { h: "Analytics and ads", p: ["COUPON does not use advertising cookies. Any usage statistics are aggregated and contain no personal data."] },
+    { h: "Analytics and ads", p: ["Stoq does not use advertising cookies. Any usage statistics are aggregated and contain no personal data."] },
   ] },
 };

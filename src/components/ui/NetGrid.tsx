@@ -18,8 +18,8 @@ function rosette(c: number, R: number, r: number, d: number, steps = 700) {
   return p;
 }
 
-/** COUPON's mesh: hairline hypotrochoid curves around a dark core. Two counter-rotating layers and a slow breath. */
-export function Mesh({ size = 320, opacity = 0.16, color = "#C8F560", core = 0.42, className = "", style }: { size?: number; opacity?: number; color?: string; core?: number; className?: string; style?: React.CSSProperties }) {
+/** Stoq's mesh: hairline hypotrochoid curves around a dark core. Two counter-rotating layers and a slow breath. */
+export function Mesh({ size = 320, opacity = 0.16, color = "#9945FF", core = 0.42, className = "", style }: { size?: number; opacity?: number; color?: string; core?: number; className?: string; style?: React.CSSProperties }) {
   const outer = useMemo(() => [0, 1, 2].map((i) => { const R = 190 - i * 34; return rosette(200, R, Math.round(R / (6 + i * 2)), R * (0.24 + i * 0.03)); }), []);
   const inner = useMemo(() => [0, 1].map((i) => { const R = 150 - i * 30; return rosette(200, R, Math.round(R / (5 + i * 3)), R * (0.3 + i * 0.04)); }), []);
   const reduce = useReducedMotion();
@@ -35,7 +35,7 @@ export function Mesh({ size = 320, opacity = 0.16, color = "#C8F560", core = 0.4
       <motion.svg viewBox="0 0 400 400" width={size} height={size} className="absolute inset-0" style={{ rotate: rotB, opacity: opacity * 0.7 }}>
         {inner.map((d, i) => <path key={i} d={d} fill="none" stroke={color} strokeWidth={0.45} />)}
       </motion.svg>
-      {core > 0 && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size * core, height: size * core, background: "radial-gradient(circle at 50% 50%, #0E0E0D 55%, rgba(14,14,13,0) 72%)" }} />}
+      {core > 0 && <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: size * core, height: size * core, background: "radial-gradient(circle at 50% 50%, #0B0516 55%, rgba(11,5,22,0) 72%)" }} />}
     </div>
   );
 }

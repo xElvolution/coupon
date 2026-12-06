@@ -1,4 +1,5 @@
 "use client";
+import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -108,7 +109,7 @@ function ActionSheet({ kind, a, hide, onClose, onDeposit }: { kind: AccAct | nul
   return (
     <Sheet open={kind != null} onClose={onClose}>
       <div className="flex flex-col items-center text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-full border border-lime/30 bg-lime/10 text-lime shadow-[0_0_40px_-10px_rgba(200,245,96,0.6)]"><FlatIcon name={ico} size={26} /></span>
+        <span className="grid h-14 w-14 place-items-center rounded-full border border-lime/30 bg-lime/10 text-lime shadow-[0_0_40px_-10px_rgba(153,69,255,0.6)]"><FlatIcon name={ico} size={26} /></span>
         <div className="mt-3 text-[19px] font-semibold text-ink">{k}</div>
         <div className="mt-0.5 text-[13px] text-dim">{line}</div>
       </div>
@@ -124,7 +125,7 @@ function ActionSheet({ kind, a, hide, onClose, onDeposit }: { kind: AccAct | nul
           <>
             <div className="flex items-center justify-between text-[13px]"><span className="text-dim">Available</span><span className="fig font-semibold text-ink">{$(avail)}</span></div>
             <div className="relative"><input value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} inputMode="decimal" placeholder="Amount" className={input} /><button onClick={() => setAmt(avail.toFixed(2))} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-lime/15 px-3 py-1 text-[12px] font-semibold text-lime">Max</button></div>
-            <button onClick={() => setMsg("Withdrawals open with the COUPON wallet.")} className="btn btn-lime h-[52px] w-full rounded-full text-[15px]">Withdraw</button>
+            <button onClick={() => setMsg("Withdrawals open with the Stoq wallet.")} className="btn btn-lime h-[52px] w-full rounded-full text-[15px]">Withdraw</button>
           </>
         )}
         {k === "Transfer" && (
@@ -155,7 +156,7 @@ const Caret = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" 
 
 function HistOpt({ on, label, onPick }: { on: boolean; label: string; onPick: () => void }) {
   return (
-    <button onClick={onPick} className="flex w-full items-center justify-between py-3.5 text-left text-[15px]"><span className={on ? "font-semibold text-lime" : "text-ink"}>{label}</span>{on && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c8f560" strokeWidth="2.4" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}</button>
+    <button onClick={onPick} className="flex w-full items-center justify-between py-3.5 text-left text-[15px]"><span className={on ? "font-semibold text-lime" : "text-ink"}>{label}</span>{on && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9945ff" strokeWidth="2.4" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}</button>
   );
 }
 
@@ -177,7 +178,7 @@ function HistoryPage({ open, onClose, rows, initialAcct, onDeposit }: { open: bo
   const filtered = asset !== "All Assets" || cat !== "all" || days > 0;
   const chip = "flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-medium text-ink";
   return createPortal(
-    <div className="fixed inset-0 z-[110] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
+    <div className="fixed inset-0 z-[110] overflow-y-auto bg-bg" style={{ "--color-lime": "#9945FF", "--color-lime-2": "#B57CFF" } as React.CSSProperties}>
       <div className="mx-auto max-w-[640px] px-5 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_40px] items-center">
           <button aria-label="Back" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
@@ -240,7 +241,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
   const items = a.items.filter((l) => (!small || l.v >= 1) && (!q || `${l.k} ${l.sub}`.toLowerCase().includes(q.toLowerCase())));
   const back = () => history.back();
   return createPortal(
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#9945FF", "--color-lime-2": "#B57CFF" } as React.CSSProperties}>
       <div className="mx-auto max-w-[640px] px-6 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_40px] items-center">
           <button aria-label="Back" onClick={back} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></button>
@@ -248,7 +249,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
           <div />
         </div>
 
-        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
+        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(153,69,255,0.16) 0%, rgba(212,187,255,0.07) 45%, #0d0618 100%)" }}>
           <NetGrid />
           <div className="relative">
           <div className="flex items-center justify-end"><Wordmark /></div>
@@ -271,7 +272,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
         <div className="mt-5 flex justify-around">
           {ACC_ACTS.map((x) => (
             <button key={x.label} onClick={() => setSheet(x.label)} className="flex w-[64px] flex-col items-center gap-1.5 text-[12px] text-ink active:scale-95">
-              <span className={`grid h-12 w-12 place-items-center rounded-full ${x.label === "Deposit" ? "bg-lime text-bg" : "bg-black/40 text-ink"}`}><FlatIcon name={x.ico} size={21} /></span>
+              <span className={`grid h-12 w-12 place-items-center rounded-full ${x.label === "Deposit" ? "bg-lime text-white" : "bg-black/40 text-ink"}`}><FlatIcon name={x.ico} size={21} /></span>
               {x.label}
             </button>
           ))}
@@ -290,7 +291,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
           </div>
         </div>
         {q != null && <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="mt-2 h-9 w-full rounded-full bg-white/[0.06] px-4 text-[13px] text-ink outline-none placeholder:text-faint" />}
-        <label className="mt-2 flex items-center gap-2 text-[12.5px] text-dim"><input type="checkbox" checked={small} onChange={(e) => setSmall(e.target.checked)} className="h-3.5 w-3.5 accent-[#C8F560]" />Hide small balances</label>
+        <label className="mt-2 flex items-center gap-2 text-[12.5px] text-dim"><input type="checkbox" checked={small} onChange={(e) => setSmall(e.target.checked)} className="h-3.5 w-3.5 accent-[#9945FF]" />Hide small balances</label>
         <div className="q-group mt-3 overflow-hidden rounded-[24px] bg-surface">
           {items.length === 0 ? <EmptyArt title={q ? "No matches" : "Nothing above $1"} line={q ? "Try another name or symbol." : "Turn off Hide small balances to see every asset."} /> : items.map((l) => (
             <Link key={l.k + l.sub} href={l.href} className="q-row flex items-center gap-3 px-4 py-3">
@@ -312,11 +313,11 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
 }
 
 /** Wordmark on the balance card */
-const Wordmark = () => <span className="text-[11px] font-semibold tracking-[0.2em] text-lime/80">COUPON</span>;
+const Wordmark = () => <StoqWordmark height={22} className="text-[#f3ecff]" />;
 
 /** Assets: one balance card, then Accounts; History opens from the icon in the card */
 
-const PAPER_RING = ["#C8F560", "#161615", "#8E8E87", "#5B5B56", "#C4C4BE"];
+const PAPER_RING = ["#9945FF", "#110a26", "#8471A4", "#53456C", "#BEB0D2"];
 
 function Allocation({ accounts, hide }: { accounts: Account[]; hide: boolean }) {
   const segs = accounts.filter((a) => a.v > 0.005).map((a, i) => ({ label: a.k, value: a.v, color: PAPER_RING[i % PAPER_RING.length] }));
@@ -328,7 +329,7 @@ function Allocation({ accounts, hide }: { accounts: Account[]; hide: boolean }) 
       <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Allocation</h2>
       <div className="mt-3 flex items-center gap-5 rounded-[22px] bg-surface p-4">
         <div className="relative h-[120px] w-[120px] shrink-0">
-          <Donut size={120} stroke={14} total={sum} segments={segs} track="#ECEBE6" delay={0.1} />
+          <Donut size={120} stroke={14} total={sum} segments={segs} track="#E7DEF4" delay={0.1} />
           <div className="absolute inset-0 grid place-items-center text-center">
             <div className="fig text-[13px] font-semibold text-ink">{$(sum)}</div>
           </div>
@@ -376,22 +377,21 @@ export function AssetsOverview({ ready = true, address, total, cash, accounts, h
     return (
       <div className="relative mx-auto flex max-w-[640px] flex-col items-center gap-5 px-5 pb-4 pt-4 text-center">
         {/* warm lime glow at the top of the screen */}
-        <div className="welcome-glow pointer-events-none fixed inset-x-0 top-0 -z-0 h-[460px]" style={{ background: "radial-gradient(ellipse 85% 100% at 50% 0%, rgba(200,245,96,0.34) 0%, rgba(150,175,50,0.16) 38%, rgba(10,13,17,0) 72%)" }} />
+        <div className="welcome-glow pointer-events-none fixed inset-x-0 top-0 -z-0 h-[460px]" style={{ background: "radial-gradient(ellipse 85% 100% at 50% 0%, rgba(153,69,255,0.34) 0%, rgba(112,50,175,0.16) 38%, rgba(11,5,22,0) 72%)" }} />
         <div className="relative z-10 w-full">
           <HeroCard className="w-full" pad="px-6 pb-8 pt-7" net="bottom">
           <div className="flex flex-col items-center">
           <div className="text-[14px] font-medium text-white/60">{returning ? "Welcome back" : "Welcome to"}</div>
           {returning ? (
             <>
-              <span className="mt-6 grid h-[104px] w-[104px] place-items-center rounded-full border border-white/25 shadow-[0_18px_50px_-18px_rgba(200,245,96,0.5)]" style={{ background: "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.75), rgba(190,200,170,0.38) 38%, rgba(60,70,50,0.55) 72%, rgba(20,24,18,0.9) 100%)" }}>
-                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="rgba(10,13,17,0.55)" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="8.5" r="3.6" fill="rgba(255,255,255,0.35)" /><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6" fill="rgba(255,255,255,0.25)" /></svg>
+              <span className="mt-6 grid h-[104px] w-[104px] place-items-center rounded-full border border-white/25 shadow-[0_18px_50px_-18px_rgba(153,69,255,0.5)]" style={{ background: "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.75), rgba(182,165,205,0.38) 38%, rgba(56,47,73,0.55) 72%, rgba(18,8,34,0.9) 100%)" }}>
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="rgba(11,5,22,0.55)" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="8.5" r="3.6" fill="rgba(255,255,255,0.35)" /><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6" fill="rgba(255,255,255,0.25)" /></svg>
               </span>
               <div className="fig mt-6 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-white">{hint!.label}</div>
             </>
           ) : (
             <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/coupon-logo.png" alt="COUPON" width={200} height={64} className="mt-4 h-[84px] w-auto" />
+            <span className="mt-5 flex items-center gap-3 text-[#f3ecff]" role="img" aria-label="Stoq Finance"><StoqGlyph size={64} /><StoqWordmark height={62} /></span>
             </>
           )}
           <div className="mt-4 max-w-[260px] text-[14px] leading-snug text-white/55">Stocks, crypto and dividends from one USDC balance on Solana.</div>
@@ -419,7 +419,7 @@ export function AssetsOverview({ ready = true, address, total, cash, accounts, h
 
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
-      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(200,245,96,0.16) 0%, rgba(43,217,160,0.07) 45%, #0b0f13 100%)" }}>
+      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(153,69,255,0.16) 0%, rgba(212,187,255,0.07) 45%, #0d0618 100%)" }}>
         <NetGrid />
         <div className="relative">
         <>
@@ -449,7 +449,7 @@ export function AssetsOverview({ ready = true, address, total, cash, accounts, h
           </>
         <div className="mt-5 flex justify-between">
           {ACTS.map((a) => {
-            const icon = <span className={`grid h-12 w-12 place-items-center rounded-full ${a.deposit ? "bg-lime text-bg" : "bg-black/40 text-ink"}`}><FlatIcon name={a.ico} size={21} /></span>;
+            const icon = <span className={`grid h-12 w-12 place-items-center rounded-full ${a.deposit ? "bg-lime text-white" : "bg-black/40 text-ink"}`}><FlatIcon name={a.ico} size={21} /></span>;
             const cls = "flex w-[58px] flex-col items-center gap-1.5 text-[12px] text-ink active:scale-95";
             if (a.deposit) return <button key={a.label} onClick={openDeposit} className={cls}>{icon}{a.label}</button>;
             if (a.href) return <Link key={a.label} href={a.href} className={cls}>{icon}{a.label}</Link>;
@@ -497,7 +497,7 @@ function HoldChips() {
             logo={a.symbol}
             name={a.ticker}
             amount={`$${a.price! >= 1000 ? a.price!.toLocaleString("en-US", { maximumFractionDigits: 0 }) : a.price!.toFixed(2)}`}
-            change={a.change24h != null ? <span className={a.change24h >= 0 ? "text-up" : "text-down"}>{`${a.change24h >= 0 ? "+" : ""}${(a.change24h * 100).toFixed(2)}% today`}</span> : undefined}
+            change={a.change24h != null ? <span className={a.change24h >= 0 ? "text-up" : "text-down"}>{`${a.change24h >= 0 ? "\u25B2\u2009" : ""}${(a.change24h * 100).toFixed(2)}% today`}</span> : undefined}
             action={a.div && a.div.yield > 0 ? `${(a.div.yield * 100).toFixed(2)}% yield` : a.kind === "crypto" ? "Trades 24/7" : undefined}
           />
         ))}

@@ -38,7 +38,7 @@ const GROUPS: { title: string; items: { href: string; title: string; icon: FlatN
     { href: "/app/autopilot", title: "Income Autopilot", icon: "earn" },
     { href: "/app/floor", title: "Dividend Floor", icon: "lock" },
     { href: "/app/preipo", title: "Pre-IPO coupons", icon: "gift" },
-    { href: "/app/copilot", title: "COUPON Copilot", icon: "spark" },
+    { href: "/app/copilot", title: "Stoq Copilot", icon: "spark" },
   ] },
   { title: "Trade", items: [
     { href: "/app/strips", title: "Coupon Strips", icon: "split" },
@@ -93,7 +93,7 @@ export function ProductsHub() {
           <div className="display text-[32px] leading-[1.05] tracking-[-0.04em] text-white">{t("Income Autopilot")}</div>
         )}
         <motion.div whileTap={{ scale: 0.96 }} transition={pressSpring} className="mt-5">
-          <Link href="/app/autopilot" className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-lime text-[15.5px] font-semibold text-[#121a02]">
+          <Link href="/app/autopilot" className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-lime text-[15.5px] font-semibold text-[#ffffff]">
             {t("Start with Income Autopilot")}
           </Link>
         </motion.div>
@@ -119,7 +119,7 @@ export function ProductsHub() {
                       <Mesh size={300} opacity={0.22} color="currentColor" core={0} style={{ right: -90, top: "50%", marginTop: -150 }} />
                     </div>
                     <div className="relative flex items-start justify-between">
-                      <div className="product-chip grid h-11 w-11 place-items-center rounded-[14px] bg-[#161615] text-white">
+                      <div className="product-chip grid h-11 w-11 place-items-center rounded-[14px] bg-[#110a26] text-white">
                         <FlatIcon name={p.icon} size={20} />
                       </div>
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-1 text-faint" aria-hidden><path d="M7 17 17 7M8 7h9v9" /></svg>
@@ -234,7 +234,7 @@ export function AutopilotPage() {
             whileTap={(disabled || showLoading) && !showError ? undefined : { scale: 0.97 }}
             transition={pressSpring}
             onClick={async () => { if (showError) { window.location.reload(); return; } setEmpty(false); const r = await run(n, cap && Number.isFinite(cap) ? cap : undefined); if (r === "empty") setEmpty(true); }}
-            className={`flex h-[52px] w-full items-center justify-center rounded-full bg-lime text-[16px] font-semibold text-bg ${(disabled || showLoading) && !showError ? "pointer-events-none opacity-40" : ""}`}
+            className={`flex h-[52px] w-full items-center justify-center rounded-full bg-lime text-[16px] font-semibold text-white ${(disabled || showLoading) && !showError ? "pointer-events-none opacity-40" : ""}`}
           >
             {showError ? t("Try again") : connected ? (busy ? t("Signing") : t("Start mix")) : t("Connect wallet")}
           </motion.button>

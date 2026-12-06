@@ -46,7 +46,7 @@ export function TokenDot({ m, size = 36, badge }: { m: Pick<MarketSnapshot, "x" 
       )}
       {badge && (
         <span
-          className={`num absolute -bottom-0.5 -right-1 inline-flex items-center justify-center rounded-full border-2 border-bg font-semibold leading-none ${badge === "d" ? "bg-lime text-bg" : "bg-share text-bg"}`}
+          className={`num absolute -bottom-0.5 -right-1 inline-flex items-center justify-center rounded-full border-2 border-bg font-semibold leading-none ${badge === "d" ? "bg-lime text-white" : "bg-share text-white"}`}
           style={{ width: b, height: b, fontSize: Math.max(8, Math.round(b * 0.6)) }}
         >
           {badge}
@@ -87,7 +87,7 @@ export function Seg<T extends string>({ options, value, onChange }: { options: [
 
 export function AmountField({ label, value, onChange, max, suffix }: { label: string; value: string; onChange: (v: string) => void; max: number; suffix: string }) {
   return (
-    <div className="coupon-hero on-dark relative min-w-0 overflow-hidden rounded-[28px] p-5">
+    <div className="stoq-hero on-dark relative min-w-0 overflow-hidden rounded-[28px] p-5">
       <NetGrid size={260} />
       <div className="relative">
       <div className="flex items-center justify-between gap-3">
@@ -142,7 +142,7 @@ export function TxModal({ tx, onClose }: { tx: TxState; onClose: () => void }) {
   return (
     <Portal><AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(22,22,20,0.4)] p-3 backdrop-blur-[10px]" onClick={tx.state === "ok" || tx.state === "err" ? onClose : undefined}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(18,8,34,0.4)] p-3 backdrop-blur-[10px]" onClick={tx.state === "ok" || tx.state === "err" ? onClose : undefined}>
           <motion.div initial={{ y: 24, scale: 0.97, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} onClick={(e) => e.stopPropagation()} className="no-scrollbar relative max-h-[calc(100svh-32px)] w-full max-w-md overflow-y-auto">
             {(tx.state === "signing" || tx.state === "confirming") && (
               <div className="rounded-[36px] bg-surface p-7">
@@ -160,19 +160,19 @@ export function TxModal({ tx, onClose }: { tx: TxState; onClose: () => void }) {
               </div>
             )}
             {tx.state === "ok" && r && (
-              <div className="coupon-hero on-dark relative overflow-hidden rounded-[36px] p-6 text-white">
+              <div className="stoq-hero on-dark relative overflow-hidden rounded-[36px] p-6 text-white">
                 <NetGrid size={360} place="bottom" />
                 <div className="relative flex flex-col items-center pt-2 text-center">
                   <ReceiptTick />
                   <span className="mt-4 text-[13px] text-white/55">Confirmed on Solana</span>
-                  <div className="mt-1.5 flex items-center gap-2.5 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-white">{LOGOS.has(r.symbol) && <TokenDot m={{ x: r.symbol, under: r.symbol, hue: "#333" }} size={30} badge={r.badge} />}{r.title}</div>
+                  <div className="mt-1.5 flex items-center gap-2.5 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-white">{LOGOS.has(r.symbol) && <TokenDot m={{ x: r.symbol, under: r.symbol, hue: "#333333" }} size={30} badge={r.badge} />}{r.title}</div>
                 </div>
                 <div className="relative mt-5 divide-y divide-white/[0.07] rounded-[22px] bg-white/[0.06] px-4 py-1">
                   {r.lines.map(([k, v], i) => <Row key={k} k={k} v={v} accent={i === r.lines.length - 1} />)}
                   <Row k="Time" v={new Date(r.at).toLocaleString()} />
                 </div>
                 <a href={explorerTx(r.sig)} target="_blank" rel="noreferrer" className="num relative mt-3 flex min-h-11 items-center justify-between gap-3 px-1 text-[13px] text-white/75 hover:underline"><span>{short(r.sig, 10, 10)}</span><span>View on Explorer ↗</span></a>
-                <button onClick={onClose} className="relative mt-3 h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#121a02]">Done</button>
+                <button onClick={onClose} className="relative mt-3 h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#ffffff]">Done</button>
               </div>
             )}
           </motion.div>

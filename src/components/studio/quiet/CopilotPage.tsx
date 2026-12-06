@@ -92,7 +92,7 @@ export function CopilotPage() {
   const ready = !!(parsed && mix && mix.legs.length);
   return (
     <QPage
-      title="COUPON Copilot"
+      title="Stoq Copilot"
       info={<><p>{t("Describe a monthly income. Copilot builds a coupon mix from live yields and shows the worst case before you sign.")}</p><p>{t("Worst case assumes no dividend is paid this term, so every coupon expires at zero.")}</p></>}
       cta={
         showError ? <QCta onClick={() => window.location.reload()}>{t("Try again")}</QCta> : (
@@ -103,7 +103,7 @@ export function CopilotPage() {
       }
     >
       {showLoading && <QLoading label={t("Reading live yields")} />}
-      {showError && <QError label={t("COUPON Copilot")} title={t("Yields are unavailable")} message={error || t("Markets did not respond. Try again in a moment.")} />}
+      {showError && <QError label={t("Stoq Copilot")} title={t("Yields are unavailable")} message={error || t("Markets did not respond. Try again in a moment.")} />}
       {!showLoading && !showError && (
         <>
           <QHero

@@ -264,7 +264,7 @@ function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
               <span className="num relative text-up">{fmtPx(bid)}</span><span className="num relative text-right text-ink">{fmtCompact(capS * f)}</span>
             </div>
           ))}
-          <div className="flex justify-end px-3 py-2"><Info title="How fills work" size={15}><p>COUPON perps fill at the Pyth price plus or minus its confidence band. Bars show how much open interest is left on each side.</p></Info></div>
+          <div className="flex justify-end px-3 py-2"><Info title="How fills work" size={15}><p>Stoq perps fill at the Pyth price plus or minus its confidence band. Bars show how much open interest is left on each side.</p></Info></div>
         </div>
       ) : (
         <div className="px-3 py-2">
@@ -273,7 +273,7 @@ function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
           <AnimatePresence initial={false}>
             {trades.slice(0, 18).map((t) => (
               <motion.div key={t.sig + t.kind} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} className="num relative grid grid-cols-[1fr_1fr_auto] py-[3px] text-[11px]">
-                <span className="absolute inset-y-0 right-0" style={{ width: `${(t.size / maxT) * 100}%`, background: t.side === "long" ? "rgba(43,217,160,.08)" : "rgba(255,90,110,.08)" }} />
+                <span className="absolute inset-y-0 right-0" style={{ width: `${(t.size / maxT) * 100}%`, background: t.side === "long" ? "rgba(212,187,255,.08)" : "rgba(255,90,110,.08)" }} />
                 <a href={perpsTx(t.sig)} target="_blank" rel="noreferrer" className="relative" style={{ color: t.side === "long" ? GREEN : RED }}>{fmtPx(t.price)}</a>
                 <span className="relative text-right text-ink">{fmtUsd(t.size, 0)}</span>
                 <span className="relative w-10 text-right text-faint">{timeAgo(t.ts)}</span>
@@ -286,7 +286,7 @@ function Quotes({ s, m }: { s: PerpsState; m: PerpMarketLive }) {
   );
 }
 
-/** COUPON's signature panel: funding and dividends as one number for longs */
+/** Stoq's signature panel: funding and dividends as one number for longs */
 function DividendFunding({ m, asset, now }: { m: PerpMarketLive | null; asset: Asset | undefined; now: number }) {
   const d = asset?.div;
   const stock = asset?.kind === "stock";
@@ -457,7 +457,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
       {!acct.owner ? (
         <div className="h-11 rounded-xl bg-surface-2 text-center text-xs leading-[44px] text-dim">Preparing your trading wallet…</div>
       ) : (
-        <button disabled={!!problem} onClick={() => setConfirm(true)} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-up text-[#0A0B0D] hover:brightness-110" : "pm-no hover:brightness-110"}`}>
+        <button disabled={!!problem} onClick={() => setConfirm(true)} className={`h-11 w-full rounded-xl text-sm font-bold transition-all disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-faint ${long ? "bg-up text-[#090616] hover:brightness-110" : "pm-no hover:brightness-110"}`}>
           {problem ?? (kind === "market" ? `${long ? "Long" : "Short"} ${m.symbol} ${lev}x` : `Place limit ${long ? "buy" : "sell"}`)}
         </button>
       )}
@@ -476,7 +476,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
           <p className="text-[11px] text-dim">Fills at the Pyth price ± confidence. Funding settles every 10 minutes.</p>
           <div className="grid grid-cols-2 gap-2">
             <button onClick={() => setConfirm(false)} className="h-12 rounded-full bg-surface-2 text-[14px] font-semibold text-ink">Back</button>
-            <button onClick={() => { setConfirm(false); submit(); }} className={`h-12 rounded-full text-[14px] font-semibold text-white ${long ? "bg-[#20b26c]" : "bg-[#ef454a]"}`}>Confirm {long ? "long" : "short"}</button>
+            <button onClick={() => { setConfirm(false); submit(); }} className={`h-12 rounded-full text-[14px] font-semibold text-white ${long ? "bg-[#6920b2]" : "bg-[#ef454a]"}`}>Confirm {long ? "long" : "short"}</button>
           </div>
         </div>
       </BottomSheet>
@@ -494,7 +494,7 @@ function Ticket({ s, m, acct, run, initialSide = 0, asset }: { s: PerpsState; m:
             <KV k="Liquidation moves" v={`${(100 / lev - p.maintBps / 100).toFixed(1)}% against you`} />
           </div>
           {lev >= 10 && <div className="mt-3 rounded-lg border border-warn/30 bg-warn/10 px-3 py-2 text-[11px] text-warn">High leverage: a small move can liquidate the position.</div>}
-          <button onClick={() => setLevOpen(false)} className="mt-4 h-11 w-full rounded-xl bg-lime text-sm font-bold text-bg">Confirm {lev}x</button>
+          <button onClick={() => setLevOpen(false)} className="mt-4 h-11 w-full rounded-xl bg-lime text-sm font-bold text-white">Confirm {lev}x</button>
         </div>
       </BottomSheet>
       <p className="text-[10px] leading-relaxed text-faint">Filled at the Pyth price {long ? "plus" : "minus"} its confidence band. Keeper bots liquidate below {(p.maintBps / 100).toFixed(1)}% maintenance and fill limit, take profit and stop loss orders.</p>
@@ -609,7 +609,7 @@ function ManagePanel({ s, m, p, acct, run, liq }: { s: PerpsState; m: PerpMarket
       <div className="mt-2 grid gap-2 border-t border-line pt-2 sm:grid-cols-[1fr_1fr_auto_1fr_auto]">
         <Field label={`Take profit (${long ? "above" : "below"} ${fmtPx(m.price)})`} value={tp} onChange={setTp} />
         <Field label={`Stop loss (liq ${fmtPx(liq)})`} value={sl} onChange={setSl} />
-        <button onClick={orders} className="h-11 rounded-lg bg-lime px-3 text-xs font-bold text-bg">Set</button>
+        <button onClick={orders} className="h-11 rounded-lg bg-lime px-3 text-xs font-bold text-white">Set</button>
         <Field label="Add margin (USDC)" value={add} onChange={setAdd} />
         <button onClick={margin} className="h-11 rounded-lg border border-line-2 px-3 text-xs font-bold text-ink hover:border-lime/50">Add</button>
       </div>
@@ -663,7 +663,7 @@ function Fills({ trades, owner }: { trades: PerpTrade[]; owner?: string }) {
     <div>
       <div className="mb-2 flex items-center justify-between px-1 text-[11px]">
         <span className="text-dim">Recent fills</span>
-        <label className="flex items-center gap-1.5 text-dim"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="accent-[#c8f560]" /> Mine</label>
+        <label className="flex items-center gap-1.5 text-dim"><input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="accent-[#9945ff]" /> Mine</label>
       </div>
       {!list.length ? <Empty text="No fills yet." /> : (
         <div className="max-h-[320px] overflow-y-auto">
@@ -739,7 +739,7 @@ function Pool({ s, acct, run }: { s: PerpsState; acct: Account; run: Run }) {
         <div className="flex items-center gap-1 text-xs font-semibold text-ink">Be the house<Info title="Liquidity pool" size={14}><p>The pool takes the other side of every trade and earns all trading and liquidation fees. Its value moves against traders&apos; PnL. Withdrawals keep margin, winners and a 10% open interest buffer covered.</p></Info></div>
         <Field label="Amount (USD)" value={amt} onChange={setAmt} />
         <div className="grid grid-cols-2 gap-2">
-          <button disabled={!acct.owner || !(Number(amt) > 0)} onClick={() => go("deposit")} className="h-10 rounded-lg bg-lime text-xs font-bold text-bg disabled:bg-surface-2 disabled:text-faint">Deposit</button>
+          <button disabled={!acct.owner || !(Number(amt) > 0)} onClick={() => go("deposit")} className="h-10 rounded-lg bg-lime text-xs font-bold text-white disabled:bg-surface-2 disabled:text-faint">Deposit</button>
           <button disabled={!acct.owner || !(Number(amt) > 0) || acct.lp === 0} onClick={() => go("withdraw")} className="h-10 rounded-lg border border-line-2 text-xs font-bold text-ink disabled:text-faint">Withdraw</button>
         </div>
       </div>

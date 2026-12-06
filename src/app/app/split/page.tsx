@@ -11,7 +11,7 @@ import { useVault, posOf } from "@/components/useVault";
 import { ActionButton } from "@/components/app/ActionButton";
 import TradeTabs from "@/components/ui/TradeTabs";
 import { AmountField, GasNote, Row, Seg, TestNote, TickerChips, TxModal } from "@/components/app/ui";
-import { Rosette } from "@/components/Guilloche";
+import { StrataDepth } from "@/components/brand/Strata";
 import { units, pct } from "@/lib/format";
 import { X_DECIMALS, fromRaw, shareValue, toRaw } from "@/lib/vault/sdk";
 
@@ -104,7 +104,7 @@ function SplitInner() {
 
         <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
           <div className="card relative min-w-0 overflow-hidden p-4 sm:p-7">
-            <Rosette size={420} spin className="pointer-events-none absolute -right-28 -top-28 text-lime" opacity={0.07} />
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 opacity-[0.14]"><StrataDepth height={96} spread={false} /></div>
             <div className="flex items-center justify-between gap-3">
               <div className="text-[14px] font-semibold text-ink">Your {x}</div>
               <button onClick={openDeposit} className="-my-2 inline-flex h-9 items-center text-xs text-lime hover:underline">Deposit →</button>
@@ -128,7 +128,7 @@ function SplitInner() {
           </div>
           <div className="card min-w-0 p-4 sm:p-7">
             <div className="text-[13px] text-dim">How d{x} gets paid</div>
-            <div className="mt-2 flex items-center gap-1 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays, coupon holders get it.<Info title="How payouts work" size={15}><p>The stock pays its dividend as a little more stock per token. COUPON sees that onchain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p></Info></div>
+            <div className="mt-2 flex items-center gap-1 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays, coupon holders get it.<Info title="How payouts work" size={15}><p>The stock pays its dividend as a little more stock per token. Stoq sees that onchain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p></Info></div>
             <div className="mt-3.5 flex items-center justify-between rounded-[16px] bg-surface-2 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
           </div>
         </div>

@@ -184,7 +184,7 @@ export default function Portfolio() {
   }));
 
   return (
-    <div className="pb-dock" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
+    <div className="pb-dock" style={{ "--color-lime": "#9945FF", "--color-lime-2": "#B57CFF" } as React.CSSProperties}>
       <AssetsOverview
         ready={ready}
         address={publicKey?.toBase58() ?? null}

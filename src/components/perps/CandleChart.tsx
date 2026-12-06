@@ -117,7 +117,7 @@ export function CandleChart({
       <div className="relative">
         {/* Floating OHLCV Tooltip Card on Scrub/Tap */}
         {hoverIdx !== null && active && (
-          <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 w-44 rounded-lg border border-white/15 bg-[#11131A]/95 p-2 text-[10px] font-mono shadow-xl backdrop-blur-md">
+          <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 w-44 rounded-lg border border-white/15 bg-[#120922]/95 p-2 text-[10px] font-mono shadow-xl backdrop-blur-md">
             <div className="flex justify-between text-dim">
               <span>Time</span>
               <span className="text-ink">{active.t}</span>
@@ -191,7 +191,7 @@ export function CandleChart({
                 <text
                   x={w - padR + 5}
                   y={py + 3}
-                  fill="#6E7687"
+                  fill="#736095"
                   fontSize="9.5"
                   fontFamily="monospace"
                 >
@@ -205,7 +205,7 @@ export function CandleChart({
           {candles.map((c, i) => {
             const cx = padL + i * xStep + xStep / 2;
             const up = c.close >= c.open;
-            const color = up ? "#2BD9A0" : "#FF5A6E";
+            const color = up ? "#D4BBFF" : "#FF5A6E";
             const topY = yOf(Math.max(c.open, c.close));
             const botY = yOf(Math.min(c.open, c.close));
             const bodyH = Math.max(2, botY - topY);
@@ -235,7 +235,7 @@ export function CandleChart({
             <>
               <path d={maPath("ma7")} fill="none" stroke="#F5A623" strokeWidth="1.4" />
               <path d={maPath("ma14")} fill="none" stroke="#38BDF8" strokeWidth="1.4" />
-              <path d={maPath("ma28")} fill="none" stroke="#c8f560" strokeWidth="1.4" />
+              <path d={maPath("ma28")} fill="none" stroke="#9945ff" strokeWidth="1.4" />
             </>
           )}
 
@@ -244,7 +244,7 @@ export function CandleChart({
             <text
               x={Math.min(w - padR - 36, Math.max(padL + 10, padL + highestIdx * xStep))}
               y={Math.max(11, yOf(candles[highestIdx].high) - 4)}
-              fill="#ECE8DC"
+              fill="#E2D7F2"
               fontSize="9.5"
               fontFamily="monospace"
             >
@@ -255,7 +255,7 @@ export function CandleChart({
             <text
               x={Math.min(w - padR - 36, Math.max(padL + 10, padL + lowestIdx * xStep))}
               y={Math.min(padT + chartH + 10, yOf(candles[lowestIdx].low) + 10)}
-              fill="#8A8F98"
+              fill="#8C72B0"
               fontSize="9.5"
               fontFamily="monospace"
             >
@@ -295,7 +295,7 @@ export function CandleChart({
                 x={padL + i * xStep + xStep / 2}
                 y={h - 3}
                 textAnchor="middle"
-                fill="#6E7687"
+                fill="#736095"
                 fontSize="9.5"
                 fontFamily="monospace"
               >

@@ -1,10 +1,10 @@
-/** COUPON's flat line icons: one 24px grid, 1.8 stroke, soft lime fills for duotone accents */
+/** Stoq's flat line icons: one 24px grid, 1.8 stroke, soft purple fills for duotone accents */
 export type FlatName = "deposit" | "convert" | "split" | "perps" | "more" | "calendar" | "predict" | "gift" | "earn" | "share" | "shield" | "bell" | "withdraw" | "transfer" | "lock" | "list" | "pulse" | "spark" | "layers" | "trophy" | "copy" | "grid";
 
 const P: Record<FlatName, { line: string; fill?: string; dash?: string }> = {
   deposit: { line: "M12 3.5v10M7.5 9.5 12 14l4.5-4.5M4 14.5v3A2.5 2.5 0 0 0 6.5 20h11a2.5 2.5 0 0 0 2.5-2.5v-3", fill: "M4 14.5h16v3a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z" },
   convert: { line: "M4.5 10a7.5 7.5 0 0 1 13.2-3.6L19.5 8.5M19.5 4v4.5H15M19.5 14a7.5 7.5 0 0 1-13.2 3.6L4.5 15.5M4.5 20v-4.5H9" },
-  split: { line: "M10.5 6H4a1 1 0 0 0-1 1v3a2 2 0 0 1 0 4v3a1 1 0 0 0 1 1h6.5M13.5 6H20a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1h-6.5", dash: "M12 4v16", fill: "M13.5 6H20a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1h-6.5z" },
+  split: { line: "M5 4.5h14a1.5 1.5 0 0 1 1.5 1.5v3a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 9V6A1.5 1.5 0 0 1 5 4.5zM5 14h14a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-3A1.5 1.5 0 0 1 5 14z", fill: "M5 14h14a1.5 1.5 0 0 1 1.5 1.5v3A1.5 1.5 0 0 1 19 20H5a1.5 1.5 0 0 1-1.5-1.5v-3A1.5 1.5 0 0 1 5 14z" },
   perps: { line: "M7 4.5v15M5.5 8h3v7h-3zM3 20.5h18M12 13.5l3-3 2 2 4-4.5", fill: "M5.5 8h3v7h-3z", dash: undefined },
   more: { line: "M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z", fill: "M13.5 4.5h6v6h-6z" },
   calendar: { line: "M4 6.5a1.5 1.5 0 0 1 1.5-1.5h13A1.5 1.5 0 0 1 20 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM4 10h16M8.5 3v4M15.5 3v4M8 14h3", fill: "M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5V10H4z" },

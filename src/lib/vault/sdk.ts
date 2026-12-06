@@ -102,7 +102,7 @@ const W = (pubkey: PublicKey, isWritable = true): AccountMeta => ({ pubkey, isSi
 const R = (pubkey: PublicKey) => W(pubkey, false);
 const S = (pubkey: PublicKey, isWritable = true): AccountMeta => ({ pubkey, isSigner: true, isWritable });
 
-/** Client for the three COUPON programs: coupon_vault, coupon_market and the test only coupon_faucet. */
+/** Client for the three Stoq programs: coupon_vault, coupon_market and the test only coupon_faucet. */
 export class CouponVault {
   readonly vaultId: PublicKey;
   readonly marketId: PublicKey;

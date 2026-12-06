@@ -15,11 +15,11 @@ type Ranked = { wallet: string; v: number; label: string };
 
 const MEDAL = {
   1: { ring: "linear-gradient(145deg,#f7e08a,#c9a227 55%,#8a6a12)", ink: "#3a2a00", h: 104 },
-  2: { ring: "linear-gradient(145deg,#f1f3f5,#b4bac2 55%,#6f767f)", ink: "#23272c", h: 78 },
+  2: { ring: "linear-gradient(145deg,#f2edf9,#b8a8ce 55%,#705d91)", ink: "#21103f", h: 78 },
   3: { ring: "linear-gradient(145deg,#f0c29a,#b8733f 55%,#6e3d19)", ink: "#2e1606", h: 62 },
 } as const;
 
-const MID = { 1: "#c9a227", 2: "#b4bac2", 3: "#b8733f" } as const;
+const MID = { 1: "#c9a227", 2: "#b8a8ce", 3: "#b8733f" } as const;
 
 function Trophy({ place }: { place: 1 | 2 | 3 }) {
   const m = MEDAL[place];
@@ -50,7 +50,7 @@ function Podium({ rows, mine, title, sub }: { rows: Ranked[]; mine?: string; tit
                 <>
                   <div className="relative">
                     <span className="block rounded-full p-[2.5px]" style={{ background: m.ring }}>
-                      <span className="block rounded-full bg-[#161615] p-[2px]"><WalletAvatar addr={r.wallet} size={place === 1 ? 60 : 48} /></span>
+                      <span className="block rounded-full bg-[#110a26] p-[2px]"><WalletAvatar addr={r.wallet} size={place === 1 ? 60 : 48} /></span>
                     </span>
                     <span className="absolute -bottom-2 left-1/2 -translate-x-1/2"><Trophy place={place} /></span>
                   </div>
@@ -64,9 +64,9 @@ function Podium({ rows, mine, title, sub }: { rows: Ranked[]; mine?: string; tit
                   <div className="mt-0.5 text-[12px] text-white/40">&nbsp;</div>
                 </>
               )}
-              <motion.div className="mt-3 w-full rounded-t-[14px]" style={{ background: place === 1 ? "rgba(200,245,96,0.16)" : "rgba(255,255,255,0.07)" }}
+              <motion.div className="mt-3 w-full rounded-t-[14px]" style={{ background: place === 1 ? "rgba(153,69,255,0.16)" : "rgba(255,255,255,0.07)" }}
                 initial={reduced ? false : { height: 0 }} animate={{ height: m.h }} transition={{ duration: 0.7, delay: place * 0.08, ease: [0.16, 1, 0.3, 1] }}>
-                <div className="pt-2 text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-white/45">{place === 1 ? "1st" : place === 2 ? "2nd" : "3rd"}</div>
+                <div className="pt-2 text-center text-[11px] font-semibold text-white/60">{place === 1 ? "1st" : place === 2 ? "2nd" : "3rd"}</div>
               </motion.div>
             </div>
           );
@@ -121,18 +121,18 @@ export function LeaderboardPage() {
     c.width = 1080; c.height = 1080;
     const g = c.getContext("2d");
     if (!g) return;
-    g.fillStyle = "#07090c"; g.fillRect(0, 0, 1080, 1080);
-    g.fillStyle = "#c8f560"; g.font = "700 64px ui-sans-serif, system-ui";
-    g.fillText("COUPON", 80, 160);
-    g.fillStyle = "#f3f5ef"; g.font = "600 48px ui-sans-serif, system-ui";
+    g.fillStyle = "#070413"; g.fillRect(0, 0, 1080, 1080);
+    g.fillStyle = "#9945ff"; g.font = "700 64px ui-sans-serif, system-ui";
+    g.fillText("Stoq", 80, 160);
+    g.fillStyle = "#f1ebf8"; g.font = "600 48px ui-sans-serif, system-ui";
     g.fillText(t("My book"), 80, 280);
     g.font = "500 96px ui-sans-serif, system-ui";
     g.fillText(usd(myHolder.couponsUsd + myHolder.sharesUsd), 80, 420);
-    g.fillStyle = "#9aa195"; g.font = "400 32px ui-sans-serif, system-ui";
+    g.fillStyle = "#967fb7"; g.font = "400 32px ui-sans-serif, system-ui";
     g.fillText(walletLabel(myHolder.wallet), 80, 500);
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png");
-    a.download = "coupon-pnl.png";
+    a.download = "stoq-pnl.png";
     a.click();
   };
   const isLoading = edge === "loading" || (!data && !error && edge !== "error");

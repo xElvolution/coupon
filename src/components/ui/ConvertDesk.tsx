@@ -114,7 +114,7 @@ function Ico({ d, size = 16, className = "" }: { d: string | string[]; size?: nu
 const ICO = {
   search: "M11 18.5a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15zM20.5 20.5l-4-4",
   brief: ["M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z", "M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2", "M2 13h20"],
-  ticket: ["M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z", "M13 5v2M13 17v2M13 11v2"],
+  ticket: ["M9 4h6a1.5 1.5 0 0 1 0 3H9a1.5 1.5 0 0 1 0-3z", "M6 10.5h12a1.5 1.5 0 0 1 0 3H6a1.5 1.5 0 0 1 0-3z", "M3.5 17h17a1.5 1.5 0 0 1 0 3h-17a1.5 1.5 0 0 1 0-3z"],
   smile: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20", "M8 14s1.5 2 4 2 4-2 4-2", "M8.5 9.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z", "M15.5 9.5a1.25 1.25 0 1 0 0-2.5 1.25 1.25 0 0 0 0 2.5z"],
   trend: "M16 7h6v6M22 7l-8.5 8.5-5-5L2 17",
 };
@@ -137,7 +137,7 @@ function BadgedLogo({ symbol, size = 28 }: { symbol: string; size?: number }) {
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       <Logo symbol={symbol} size={size} />
-      <span className="absolute -bottom-0.5 -right-0.5 overflow-hidden rounded-full border-[1.5px] border-[#12171c] bg-[#12171c]">
+      <span className="absolute -bottom-0.5 -right-0.5 overflow-hidden rounded-full border-[1.5px] border-[#130925] bg-[#130925]">
         <Logo symbol="SOL" size={b} />
       </span>
     </span>
@@ -195,7 +195,7 @@ function SecHead({ icon, label, fresh }: { icon: string | string[]; label: strin
     <div className="mb-2.5 mt-6 flex items-center gap-1.5 px-0.5">
       <Ico d={icon} size={14} className="text-faint" />
       <span className="text-[14px] font-semibold text-ink">{label}</span>
-      {fresh && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-semibold leading-4 text-bg">{t("New")}</span>}
+      {fresh && <span className="rounded-full bg-lime px-1.5 py-px text-[10px] font-semibold leading-4 text-white">{t("New")}</span>}
     </div>
   );
 }
@@ -588,7 +588,7 @@ export default function ConvertDesk() {
           <SectionHeader title={t("Details")} />
           <ListCard>
             <DRow label={t("Rate")} value={rateLine} />
-            <DRow label={t("Route")} value={vaultRoute ? "COUPON pool on Solana" : jupRoute ? "Jupiter on Solana" : "Pick a pair"} />
+            <DRow label={t("Route")} value={vaultRoute ? "Stoq pool on Solana" : jupRoute ? "Jupiter on Solana" : "Pick a pair"} />
             {vaultRoute && <DRow label={t("Trading fee")} value={pct(FEE_BPS / 10_000, 2)} />}
             <div className="list-row flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-[14px]">
               <span className="text-dim">{t("Slippage tolerance")}</span>
@@ -611,7 +611,7 @@ export default function ConvertDesk() {
                     title={`USDC → ${tk.symbol}`}
                     sub={tk.name}
                     value={px != null ? usd(px) : undefined}
-                    hint={ch != null ? `${ch >= 0 ? "+" : ""}${(ch * 100).toFixed(2)}%` : undefined}
+                    hint={ch != null ? `${ch >= 0 ? "\u25B2\u2009" : ""}${(ch * 100).toFixed(2)}%` : undefined}
                     tone={ch == null ? undefined : ch >= 0 ? "up" : "down"}
                     onClick={() => { setPayId("usdc"); setGetId(tk.id); setAmt(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                   />

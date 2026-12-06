@@ -17,7 +17,7 @@ import { usd } from "@/components/studio/ui";
 import { fmtPrice } from "@/components/ui/MarketList";
 import { AccountCard, ListCard, ListRow, ScrollCards, SectionHeader } from "@/components/ui/shell";
 
-const PAPER_RING = ["#C8F560", "#161615", "#8E8E87", "#5B5B56", "#C4C4BE"];
+const PAPER_RING = ["#9945FF", "#110a26", "#8471A4", "#53456C", "#BEB0D2"];
 
 function Payouts() {
   const { t, lang } = useI18n();
@@ -82,7 +82,7 @@ function IncomeSplit() {
       <SectionHeader title={t("Income split")} href="/app/autopilot" link={t("Autopilot")} />
       <div className="flex items-center gap-5 rounded-[22px] bg-surface p-4">
         <div className="relative h-[120px] w-[120px] shrink-0">
-          <Donut size={120} stroke={14} total={sum} segments={segs} track="#ECEBE6" delay={0.15} />
+          <Donut size={120} stroke={14} total={sum} segments={segs} track="#E7DEF4" delay={0.15} />
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
               <div className="fig text-[13px] font-semibold text-ink">{usd(sum, 0)}</div>
@@ -174,7 +174,7 @@ export default function Home() {
                 title={a.ticker || a.symbol.replace(/x$/, "")}
                 sub={tab === "hot" && stats[a.symbol]?.vol24 ? `${a.name} · Vol ${compactUsd(stats[a.symbol].vol24)}` : tab === "new" && stats[a.symbol]?.created ? `${a.name} · ${age(stats[a.symbol].created!)}` : tab === "div" && a.div ? `${a.name} · ${(a.div.yield * 100).toFixed(2)}% yield` : a.name}
                 value={fmtPrice(a.price)}
-                hint={a.change24h == null ? undefined : `${up ? "+" : ""}${(a.change24h * 100).toFixed(2)}%`}
+                hint={a.change24h == null ? undefined : `${up ? "\u25B2\u2009" : ""}${(a.change24h * 100).toFixed(2)}%`}
                 tone={a.change24h == null ? undefined : up ? "up" : "down"}
               />
             );

@@ -7,7 +7,7 @@ import { CRYPTO } from "@/lib/crypto-list";
 import { useSparks, type AssetKind } from "./kit";
 
 export interface Asset {
-  symbol: string; // COUPON key: xStock ticker or crypto symbol
+  symbol: string; // Stoq key: xStock ticker or crypto symbol
   ticker: string; // what people know it as: NVDA, SOL
   name: string;
   kind: AssetKind;
@@ -43,7 +43,7 @@ function subscribe(f: () => void) {
 }
 function useCryptoFeed(): Feed { return useSyncExternalStore(subscribe, () => feed, () => NO_FEED); }
 
-/** Every stock and crypto COUPON shows, one row each, from real feeds only. */
+/** Every stock and crypto Stoq shows, one row each, from real feeds only. */
 export function useUniverse() {
   const { data } = useMarkets();
   const { data: perps } = usePerpsState(5000);

@@ -10,6 +10,7 @@ import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { RollNum } from "@/components/studio/quiet/kit";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { Mark } from "@/components/v3/Brand";
+import { StoqWordmark } from "@/components/brand/Stoq";
 import { fmtPrice } from "@/components/ui/MarketList";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -73,17 +74,17 @@ export function WorldHero() {
   return (
     <section ref={ref} className="lp-hero on-dark relative isolate flex min-h-[max(100svh,640px)] flex-col overflow-hidden">
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        <Photo name="hero-wide" mobile="hero-tall" eager sizes="100vw" alt="A giant torn coupon ticket standing in a meadow, lime light glowing through the tear" className="hero-img h-full w-full origin-[50%_62%] object-cover object-[50%_60%]" />
+        <Photo name="hero-wide" mobile="hero-tall" eager sizes="100vw" alt="A monumental Stoq Q of stacked violet slabs on a dark salt flat at dusk" className="hero-img h-full w-full origin-[50%_62%] object-cover object-[50%_60%]" />
         <div className="lp-hero-scrim absolute inset-0" />
         <NetGrid place="bottom" />
       </div>
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col px-5 pt-[92px] sm:px-8 sm:pt-[110px]">
-        <h1 className="hero-mark lp-wordmark flex justify-center overflow-hidden text-[23.5vw] sm:text-[min(19vw,15.5rem)]" aria-label="COUPON">
-          {"COUPON".split("").map((c, i) => <span key={i} aria-hidden className="inline-block">{c}</span>)}
+        <h1 className="hero-mark lp-wordmark flex justify-center overflow-hidden text-[23.5vw] sm:text-[min(19vw,15.5rem)]" aria-label="Stoq">
+          {"Stoq".split("").map((c, i) => <span key={i} aria-hidden className="inline-block">{c}</span>)}
         </h1>
-        <p className="hero-line lp-c2 mx-auto mt-3 text-center text-[13px] font-semibold uppercase tracking-[0.18em]">Trade, earn and borrow on stocks and crypto</p>
+        <p className="hero-line lp-c2 mx-auto mt-3 text-center text-[15px] font-semibold tracking-[-0.01em]">Stocks, perps and the income they pay. On Solana.</p>
         <div className="mt-auto pb-10 sm:pb-14">
-          <p className="hero-line lp-c1 mx-auto max-w-[22ch] text-center text-[clamp(1.55rem,6.6vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.035em]">Own the stock. Sell next year&apos;s dividends today.</p>
+          <p className="hero-line lp-c1 mx-auto max-w-[22ch] text-center text-[clamp(1.55rem,6.6vw,2.6rem)] font-semibold leading-[1.08] tracking-[-0.035em]">Trade every market from one balance, any hour.</p>
           <div className="mx-auto mt-6 flex max-w-[22rem] flex-col gap-2.5 sm:max-w-none sm:flex-row sm:justify-center">
             <Link href="/app" className="hero-cta lp-pill inline-flex lp-h52 items-center justify-center gap-2 rounded-full px-7 text-[15px] font-semibold">Open app <span aria-hidden>→</span></Link>
             <a href="#how" className="hero-cta lp-ghost inline-flex lp-h52 items-center justify-center rounded-full px-7 text-[15px] font-semibold">How it works</a>
@@ -120,7 +121,7 @@ export function Benefits() {
         <h2 className="lp-h2">One balance.<br /><span className="lp-mute">Every market, any hour.</span></h2>
         <p className="lp-dim mx-auto mt-4 max-w-md text-[16px] leading-relaxed">Hold USDC, trade anything, get paid for holding.</p>
       </div>
-      <div className="no-scrollbar -mx-5 mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0" style={{ scrollPaddingInline: 20 }} aria-label="Why COUPON">
+      <div className="no-scrollbar -mx-5 mt-10 flex snap-x snap-mandatory gap-3 overflow-x-auto px-5 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-4 sm:overflow-visible sm:px-0" style={{ scrollPaddingInline: 20 }} aria-label="Why Stoq">
         <ImageCard tall className="w-[82vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none" sizes="(max-width: 640px) 82vw, 33vw" img="card-balance" eyebrow="One USDC balance" title={["Stocks and crypto,", "side by side."]} body="Apple, the S&P 500 and SOL from the same USDC. No second account." href="/app/markets" cta="See markets" />
         <ImageCard tall className="w-[82vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none" sizes="(max-width: 640px) 82vw, 33vw" img="card-dividends" eyebrow="Dividends in USDC" title={["Get paid", "just for holding."]} body="Stocks that pay dividends pay you in USDC, on their real payout dates." href="/app/dividends" cta="See payouts" />
         <ImageCard tall className="w-[82vw] max-w-[340px] shrink-0 snap-start sm:w-auto sm:max-w-none" sizes="(max-width: 640px) 82vw, 33vw" img="card-night" eyebrow="Open 24/7" title={["Predict or go long,", "any hour."]} body="Perps up to 10x and prediction markets that never close." href="/app/predictions" cta="See predictions" />
@@ -181,7 +182,7 @@ function Receipt() {
   return (
     <motion.div className="lp-receipt relative w-[250px] rounded-[18px] px-4 pb-4 pt-3.5" animate={{ y: [0, -6, 0], rotate: [-3, -2, -3] }} transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}>
       <div className="flex items-center justify-between">
-        <span className="lp-r-head text-[10.5px] font-bold uppercase tracking-[0.14em]">Coupon receipt</span>
+        <span className="lp-r-head text-[12px] font-bold">Split receipt</span>
         <span className="lp-r-tag rounded-full px-2 py-0.5 text-[10px] font-bold">Live</span>
       </div>
       <div className="lp-r-rule my-2.5" />
@@ -205,7 +206,7 @@ export function Statement() {
     <section id="split" className="mx-auto max-w-[1120px] scroll-mt-20 px-5 pt-20 sm:px-8 sm:pt-24">
       <h2 className="rv lp-h2 max-w-4xl">Split a stock in two. <span className="lp-mute">Keep the share, sell the income, or buy someone else&apos;s below fair value.</span></h2>
       <div className="mt-10 grid gap-3 sm:grid-cols-3 sm:gap-4">
-        <ImageCard className="sm:col-span-2" sizes="(max-width: 640px) 100vw, 66vw" img="bento-split" eyebrow="Split" title={["One stock,", "two tickets."]} body="The share keeps the price. The coupon collects the next 12 months of dividends." href="/app/split" cta="Split a stock" />
+        <ImageCard className="sm:col-span-2" sizes="(max-width: 640px) 100vw, 66vw" img="bento-split" eyebrow="Split" title={["One stock,", "two parts."]} body="The share keeps the price. The coupon collects the next 12 months of dividends." href="/app/split" cta="Split a stock" />
         <ImageCard sizes="(max-width: 640px) 100vw, 33vw" img="bento-predict" eyebrow="Predict" title={["Call the", "next payout."]} body="Yes or No markets on dividends and prices, settled on chain." href="/app/predictions" cta="Predict" />
         <ImageCard sizes="(max-width: 640px) 100vw, 33vw" img="bento-markets" eyebrow="Markets" title={["Every ticker,", "one field."]} body="Tokenized stocks and Solana tokens with live prices." href="/app/markets" cta="Browse markets" />
         <div className="rv lp-card on-dark relative isolate flex min-h-[440px] flex-col overflow-hidden rounded-[26px] sm:col-span-2 sm:min-h-[290px]">
@@ -231,8 +232,8 @@ export function Statement() {
 const FOOT_PRODUCT = [["/app/markets", "Markets"], ["/app/split", "Split"], ["/app/trade", "Trade"], ["/app/predictions", "Predict"]] as const;
 const FOOT_COMPANY = [["/legal/terms", "Terms"], ["/legal/privacy", "Privacy"], ["/legal/risk", "Risk"], ["/legal/cookies", "Cookies"]] as const;
 const SOCIAL = [
-  { href: "https://x.com/XElvolution", label: "COUPON on X", d: "M4 4l7.2 9.6L4.4 20h1.8l5.8-5.3 4 5.3H20l-7.5-10L19.2 4h-1.8l-5.3 4.9L8.4 4zM6.8 5.3h1.4l9 13.4h-1.4z" },
-  { href: "https://github.com/xElvolution/coupon", label: "COUPON on GitHub", d: "M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.6.6-3.2-1.2-3.2-1.2-.4-1.1-1-1.4-1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.300-1-4.300-4.600 0-1 .4-1.900 1-2.500-.1-.2-.4-1.200.1-2.500 0 0 .8-.2 2.600 1a9 9 0 0 1 4.700 0c1.800-1.200 2.600-1 2.600-1 .5 1.300.2 2.300.1 2.500.6.600 1 1.500 1 2.500 0 3.600-2.200 4.400-4.300 4.600.3.300.6.900.6 1.700v2.500c0 .3.2.6.7.5A9.500 9.500 0 0 0 12 2.500z" },
+  { href: "https://x.com/XElvolution", label: "Stoq on X", d: "M4 4l7.2 9.6L4.4 20h1.8l5.8-5.3 4 5.3H20l-7.5-10L19.2 4h-1.8l-5.3 4.9L8.4 4zM6.8 5.3h1.4l9 13.4h-1.4z" },
+  { href: "https://github.com/xElvolution", label: "Stoq on GitHub", d: "M12 2.5a9.5 9.5 0 0 0-3 18.5c.5.1.7-.2.7-.5v-1.7c-2.6.6-3.2-1.2-3.2-1.2-.4-1.1-1-1.4-1-1.4-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.1-.2-4.300-1-4.300-4.600 0-1 .4-1.900 1-2.500-.1-.2-.4-1.200.1-2.500 0 0 .8-.2 2.600 1a9 9 0 0 1 4.700 0c1.800-1.200 2.600-1 2.600-1 .5 1.300.2 2.300.1 2.500.6.600 1 1.500 1 2.500 0 3.600-2.200 4.400-4.300 4.600.3.300.6.900.6 1.700v2.500c0 .3.2.6.7.5A9.500 9.500 0 0 0 12 2.500z" },
 ] as const;
 
 export function GiantFooter() {
@@ -241,11 +242,11 @@ export function GiantFooter() {
       <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
         {/* 1. call to action, in its own contained panel */}
         <div className="rv lp-card on-dark relative isolate overflow-hidden rounded-[26px] px-6 py-7 sm:px-10 sm:py-9">
-          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_140%_at_100%_0%,rgba(200,245,96,0.14),transparent_55%)]" />
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_140%_at_100%_0%,rgba(153,69,255,0.14),transparent_55%)]" />
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
             <div>
               <div className="lp-eyebrow">Ready when you are</div>
-              <p className="lp-c1 mt-2 max-w-[24ch] text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[30px]">Your next four dividends, in hand today.</p>
+              <p className="lp-c1 mt-2 max-w-[24ch] text-[26px] font-semibold leading-[1.1] tracking-[-0.03em] sm:text-[30px]">Stocks, perps and income. One balance.</p>
               <p className="lp-c2 mt-2 max-w-[44ch] text-[14.5px] leading-[1.45]">Trade, earn and borrow from one balance. Split a stock&apos;s dividends and sell the income whenever you like.</p>
             </div>
             <Link href="/app" className="lp-pill inline-flex lp-h52 shrink-0 items-center justify-center gap-2 self-start rounded-full px-7 text-[15px] font-semibold sm:self-center">Open app <span aria-hidden>→</span></Link>
@@ -256,7 +257,7 @@ export function GiantFooter() {
         <div className="lp-rule mt-12 border-t pt-10 sm:mt-14">
           <div className="grid gap-9 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] sm:items-start">
             <div className="max-w-[32ch]">
-              <Link href="/" aria-label="COUPON home" className="inline-flex items-center gap-2.5"><Mark size={30} /><span className="lp-c1 font-sans text-[16px] font-extrabold tracking-[0.22em]">COUPON</span></Link>
+              <Link href="/" aria-label="Stoq Finance home" className="inline-flex items-center gap-2.5"><Mark size={30} /><StoqWordmark height={30} className="lp-c1" /></Link>
               <p className="lp-dim mt-3 text-[14px] leading-[1.45]">The onchain exchange for stocks, crypto and the income they pay.</p>
             </div>
             <div className="grid grid-cols-2 gap-x-10 text-[14px] sm:justify-self-end sm:gap-x-16">
@@ -274,7 +275,7 @@ export function GiantFooter() {
 
         {/* 4. bottom bar */}
         <div className="lp-rule mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-4 text-[12px]">
-          <span className="lp-dim">© {new Date().getFullYear()} COUPON. Trading involves risk.</span>
+          <span className="lp-dim">© {new Date().getFullYear()} Stoq. Trading involves risk.</span>
           <div className="flex items-center gap-1">
             {SOCIAL.map((x) => (
               <a key={x.href} href={x.href} target="_blank" rel="noreferrer" aria-label={x.label} className="lp-link grid h-11 w-11 place-items-center rounded-full">
@@ -286,7 +287,7 @@ export function GiantFooter() {
       </div>
 
       {/* closing brand band */}
-      <div aria-hidden className="lp-giant mt-6 select-none text-center">COUPON</div>
+      <div aria-hidden className="lp-giant mt-6 select-none text-center">Stoq</div>
     </footer>
   );
 }

@@ -83,7 +83,7 @@ export function TraderProvider({ children }: { children: React.ReactNode }) {
     }
   }, [connection, owner]);
 
-  /** devnet SOL for fees and token account rent, from the Coupon gas drip */
+  /** devnet SOL for fees and token account rent, from the Stoq gas drip */
   const gas = useCallback(async () => {
     if (!owner) return;
     const bal = await connection.getBalance(owner).catch(() => 0);

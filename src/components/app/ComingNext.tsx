@@ -22,7 +22,7 @@ export interface ComingNextProps {
 export default function ComingNext(p: ComingNextProps) {
   return (
     <div className="space-y-5">
-      <div className="coupon-hero on-dark relative overflow-hidden rounded-[28px] px-5 py-7 sm:px-10 sm:py-12">
+      <div className="stoq-hero on-dark relative overflow-hidden rounded-[28px] px-5 py-7 sm:px-10 sm:py-12">
         <NetGrid size={340} />
         <div className="relative max-w-2xl">
           <div className="flex items-center gap-2">
@@ -42,7 +42,7 @@ export default function ComingNext(p: ComingNextProps) {
       <div className="grid gap-3 sm:grid-cols-3">
         {p.features.map((f, i) => (
           <motion.div key={f.t} initial={{ y: 14, opacity: 0 }} whileInView={{ y: 0, opacity: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.06 }} className="rounded-[24px] bg-surface p-5">
-            <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#161615] text-white">
+            <span className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#110a26] text-white">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={f.icon} /></svg>
             </span>
             <div className="mt-3.5 text-[15px] font-semibold tracking-[-0.015em] text-ink">{f.t}</div>

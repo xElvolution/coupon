@@ -11,7 +11,7 @@ export function HeroCard({ children, className = "", pad = "p-5", net = "corner"
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 260, damping: 30 }}
       onClick={onClick}
-      className={`coupon-hero on-dark relative overflow-hidden rounded-[28px] text-white ${pad} ${className}`}
+      className={`stoq-hero on-dark relative overflow-hidden rounded-[28px] text-white ${pad} ${className}`}
     >
       {net !== "none" && <NetGrid place={net} />}
       <div className="relative h-full">{children}</div>

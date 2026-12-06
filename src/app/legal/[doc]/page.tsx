@@ -4,7 +4,7 @@ import { LEGAL } from "@/lib/legal";
 import SiteNav from "@/components/landing/SiteNav";
 
 export function generateStaticParams() { return Object.keys(LEGAL).map((doc) => ({ doc })); }
-export async function generateMetadata({ params }: { params: Promise<{ doc: string }> }) { const { doc } = await params; return { title: `${LEGAL[doc]?.title ?? "Legal"} | COUPON` }; }
+export async function generateMetadata({ params }: { params: Promise<{ doc: string }> }) { const { doc } = await params; return { title: `${LEGAL[doc]?.title ?? "Legal"} | Stoq` }; }
 
 export default async function LegalPage({ params }: { params: Promise<{ doc: string }> }) {
   const { doc } = await params;

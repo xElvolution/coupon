@@ -16,7 +16,7 @@ export const PM_AMM = {
   /** mUSDC, the pm-AMM devnet collateral (6 dp) */
   usdcMint: new PublicKey(NETS.usdcMint),
   faucetUrl: NETS.faucetUrl,
-  /** Coupon Resolver: creates every Coupon market (so it is their authority) and settles them from Pyth or the xStock multiplier */
+  /** Stoq Resolver: creates every Coupon market (so it is their authority) and settles them from Pyth or the xStock multiplier */
   resolver: new PublicKey("CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3"),
   /** Market account size of the current layout */
   marketSize: 443,

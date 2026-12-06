@@ -1,5 +1,7 @@
 "use client";
 import { CouponGlyph } from "@/components/ui/kit";
+import { StrataDepth } from "@/components/brand/Strata";
+import { StoqWordmark } from "@/components/brand/Stoq";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useWallet, useWalletModal } from "@/lib/wallet";
@@ -7,8 +9,8 @@ import { Info, Sheet } from "@/components/v3/ui";
 import { Rosette } from "@/components/Guilloche";
 import { useI18n } from "@/lib/i18n";
 
-const LIME = "#c8f560";
-const msgFor = (code: string) => `Join me on COUPON with my invite ${code}`;
+const LIME = "#9945ff";
+const msgFor = (code: string) => `Join me on Stoq with my invite ${code}`;
 
 function uidOf(acctId: string | null | undefined, addr: string | null) {
   if (acctId) return acctId.replace("did:privy:", "").slice(0, 10);
@@ -49,7 +51,7 @@ async function ticketPng(code: string, shortLink: string) {
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#07090c";
+  g.fillStyle = "#070413";
   g.fillRect(0, 0, W, H);
 
   const x = 80, y = 90, tw = W - 160, th = H - 180;
@@ -66,15 +68,15 @@ async function ticketPng(code: string, shortLink: string) {
   round(x, y, tw, th, r);
   g.clip();
   const bg = g.createLinearGradient(x, y, x + tw, y + th);
-  bg.addColorStop(0, "#141c14");
-  bg.addColorStop(0.55, "#0c100e");
-  bg.addColorStop(1, "#0a0d0b");
+  bg.addColorStop(0, "#140a26");
+  bg.addColorStop(0.55, "#0c0616");
+  bg.addColorStop(1, "#0a0512");
   g.fillStyle = bg;
   g.fillRect(x, y, tw, th);
 
   const glow = g.createRadialGradient(x + tw * 0.82, y + 80, 20, x + tw * 0.82, y + 80, 480);
-  glow.addColorStop(0, "rgba(200,245,96,0.18)");
-  glow.addColorStop(1, "rgba(200,245,96,0)");
+  glow.addColorStop(0, "rgba(153,69,255,0.18)");
+  glow.addColorStop(1, "rgba(153,69,255,0)");
   g.fillStyle = glow;
   g.fillRect(x, y, tw, th);
 
@@ -84,7 +86,7 @@ async function ticketPng(code: string, shortLink: string) {
   g.translate(cx - cc, cy - cc);
   g.fillStyle = "rgba(0,0,0,0.40)";
   g.beginPath(); g.arc(cc, cc, 72, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = "rgba(200,245,96,0.16)";
+  g.strokeStyle = "rgba(153,69,255,0.16)";
   g.lineWidth = 0.45;
   for (let i = 0; i < 4; i++) {
     const R = 190 - i * 34;
@@ -95,18 +97,16 @@ async function ticketPng(code: string, shortLink: string) {
   }
   g.restore();
 
-  g.fillStyle = LIME;
-  g.font = "700 28px Figtree, ui-sans-serif, system-ui, sans-serif";
-  g.letterSpacing = "8px";
-  g.fillText("COUPON", x + 72, y + 110);
-  g.letterSpacing = "0px";
+  g.fillStyle = "#c9a2ff";
+  g.font = "700 30px Figtree, ui-sans-serif, system-ui, sans-serif";
+  g.fillText("Stoq Finance", x + 72, y + 110);
 
-  g.fillStyle = "#e8ece4";
+  g.fillStyle = "#efe9fb";
   g.font = "800 64px 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif";
   g.fontStretch = "semi-condensed";
   g.letterSpacing = "-2.9px";
   g.fillText("Invite friends.", x + 72, y + 250);
-  g.fillStyle = LIME;
+  g.fillStyle = "#c9a2ff";
   g.font = "800 56px 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif";
   g.fontStretch = "semi-condensed";
   g.letterSpacing = "-2.5px";
@@ -114,39 +114,37 @@ async function ticketPng(code: string, shortLink: string) {
   g.letterSpacing = "0px";
   g.fontStretch = "normal";
 
-  // lime ticket
+  // invite pass: a purple card with Strata bands
   const tx = x + 72, ty = y + 400;
   g.fillStyle = LIME;
   round(tx, ty, 360, 200, 28);
   g.fill();
-  g.fillStyle = "#0b0e12";
-  g.beginPath(); g.arc(tx, ty + 100, 16, 0, Math.PI * 2); g.fill();
-  g.beginPath(); g.arc(tx + 360, ty + 100, 16, 0, Math.PI * 2); g.fill();
-  g.setLineDash([8, 10]);
-  g.strokeStyle = "rgba(11,14,18,0.28)";
-  g.lineWidth = 3;
-  g.beginPath(); g.moveTo(tx + 28, ty + 100); g.lineTo(tx + 332, ty + 100); g.stroke();
-  g.setLineDash([]);
-  g.fillStyle = "#0b0e12";
-  g.font = "700 22px Figtree, ui-sans-serif, system-ui, sans-serif";
-  g.letterSpacing = "6px";
-  g.fillText("COUPON", tx + 40, ty + 64);
-  g.letterSpacing = "0px";
+  g.save();
+  round(tx, ty, 360, 200, 28);
+  g.clip();
+  [[0.34, "rgba(255,255,255,0.10)"], [0.22, "rgba(255,255,255,0.14)"], [0.12, "rgba(255,255,255,0.18)"]].forEach(([hh, col]) => {
+    g.fillStyle = col as string;
+    for (let k = 0; k < 9; k++) { const sh = (200 * (hh as number)) * (0.4 + Math.abs(k - 4) * 0.18); g.fillRect(tx + k * 40, ty + 200 - sh, 40, sh); }
+  });
+  g.restore();
+  g.fillStyle = "#ffffff";
+  g.font = "700 26px Figtree, ui-sans-serif, system-ui, sans-serif";
+  g.fillText("Stoq", tx + 40, ty + 64);
   g.font = "600 36px ui-monospace, SFMono-Regular, Menlo, monospace";
-  g.fillText(code, tx + 40, ty + 160);
+  g.fillText(code, tx + 40, ty + 130);
 
-  g.fillStyle = "rgba(232,236,228,0.7)";
+  g.fillStyle = "rgba(230,221,244,0.7)";
   g.font = "500 28px ui-monospace, SFMono-Regular, Menlo, monospace";
   g.fillText(shortLink, x + 72, ty + 280);
 
   g.restore();
-  g.strokeStyle = "rgba(200,245,96,0.35)";
+  g.strokeStyle = "rgba(153,69,255,0.35)";
   g.lineWidth = 2;
   round(x, y, tw, th, r);
   g.stroke();
 
   const blob: Blob = await new Promise((res) => c.toBlob((b) => res(b!), "image/png"));
-  return new File([blob], `coupon-invite-${code}.png`, { type: "image/png" });
+  return new File([blob], `stoq-invite-${code}.png`, { type: "image/png" });
 }
 
 const SHARES = [
@@ -159,11 +157,11 @@ function Glyph({ d, size = 18 }: { d: string; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }
 
-function TicketVisual() {
+function InviteVisual() {
   return (
     <div className="relative mx-auto mt-7 h-[168px] w-[200px]" style={{ perspective: 900 }}>
       <motion.div
-        className="absolute left-1/2 top-6 h-24 w-24 -translate-x-1/2 rounded-full border border-lime/30 bg-[radial-gradient(circle_at_32%_28%,#d4ff7a,#8fb83a_58%,#3d4a18)] shadow-[0_20px_40px_-16px_rgba(200,245,96,0.55)]"
+        className="absolute left-1/2 top-6 h-24 w-24 -translate-x-1/2 rounded-full border border-lime/30 bg-[radial-gradient(circle_at_32%_28%,#bc7aff,#793ab8_58%,#31184a)] shadow-[0_20px_40px_-16px_rgba(153,69,255,0.55)]"
         style={{ transform: "translateZ(-24px)" }}
         animate={{ y: [6, 0, 6], rotate: [8, 14, 8] }}
         transition={{ duration: 6.4, repeat: Infinity, ease: "easeInOut" }}
@@ -175,19 +173,16 @@ function TicketVisual() {
         transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
       >
         <div
-          className="relative h-[118px] w-[168px] overflow-hidden rounded-[18px] bg-lime shadow-[0_22px_40px_-18px_rgba(200,245,96,0.7)]"
+          className="relative h-[118px] w-[168px] overflow-hidden rounded-[18px] bg-lime shadow-[0_22px_40px_-18px_rgba(153,69,255,0.7)]"
           style={{ transform: "rotateX(14deg)" }}
         >
-          <span className="absolute -left-3 top-[52px] h-6 w-6 rounded-full bg-[#181817]" />
-          <span className="absolute -right-3 top-[52px] h-6 w-6 rounded-full bg-[#181817]" />
-          <span className="absolute inset-x-5 top-[64px] border-t border-dashed border-bg/30" />
-          <div className="px-5 pt-4">
-            <div className="text-[10px] font-bold tracking-[0.22em] text-bg">COUPON</div>
-            <div className="mt-1 text-[15px] font-semibold leading-tight tracking-tight text-bg">Invite ticket</div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 opacity-60"><StrataDepth height={44} spread={false} /></div>
+          <div className="relative px-5 pt-4">
+            <StoqWordmark height={22} ink="#ffffff" />
+            <div className="mt-1 text-[15px] font-semibold leading-tight tracking-tight text-white">Invite pass</div>
           </div>
-          <div className="absolute inset-x-5 bottom-3 flex items-end justify-between">
-            <span className="fig text-[11px] font-semibold text-bg/70">REF</span>
-            <span className="grid h-7 w-7 place-items-center rounded-full bg-bg text-lime" aria-hidden><CouponGlyph size={14} /></span>
+          <div className="absolute right-4 top-4">
+            <span className="grid h-7 w-7 place-items-center rounded-full bg-bg text-[#c9a2ff]" aria-hidden><CouponGlyph size={14} /></span>
           </div>
         </div>
       </motion.div>
@@ -197,8 +192,8 @@ function TicketVisual() {
 }
 
 const STEPS = [
-  { t: "Share your link", d: "Send your code. Friends join COUPON with it.", ico: "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14" },
-  { t: "Friend trades", d: "They trade on COUPON.", ico: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5" },
+  { t: "Share your link", d: "Send your code. Friends join Stoq with it.", ico: "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14" },
+  { t: "Friend trades", d: "They trade on Stoq.", ico: "M7 8h12l-3.5-3.5M17 16H5l3.5 3.5" },
   { t: "You earn", d: "You earn when they trade.", ico: "M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11" },
 ] as const;
 
@@ -237,7 +232,7 @@ export default function InvitePage() {
     if (!link || !code) return;
     if (typeof navigator.share === "function") {
       try {
-        await navigator.share({ title: "COUPON", text: msgFor(code), url: link });
+        await navigator.share({ title: "Stoq", text: msgFor(code), url: link });
         flash(t("Invite shared"));
         return;
       } catch (e) {
@@ -257,7 +252,7 @@ export default function InvitePage() {
       const can = typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
       if (can) {
         try {
-          await navigator.share({ title: "COUPON", text: msgFor(code), files: [file] });
+          await navigator.share({ title: "Stoq", text: msgFor(code), files: [file] });
           flash(t("Invite card shared"));
           return;
         } catch (e) {
@@ -286,12 +281,12 @@ export default function InvitePage() {
         initial={{ y: 18, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 32 }}
-        className={`coupon-hero on-dark relative flex flex-col overflow-hidden rounded-[28px] ${!connected ? "max-md:min-h-[calc(100svh-452px)]" : ""}`}
+        className={`stoq-hero on-dark relative flex flex-col overflow-hidden rounded-[28px] ${!connected ? "max-md:min-h-[calc(100svh-452px)]" : ""}`}
       >
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <span className="absolute right-6 top-10 h-32 w-32 rounded-full bg-black/55" />
           <Rosette size={520} className="absolute -right-36 -top-32 text-lime" opacity={0.15} rings={4} strokeWidth={0.4} spin />
-          <div className="absolute inset-x-0 top-0 h-36 bg-[radial-gradient(ellipse_at_80%_0%,rgba(200,245,96,0.08),transparent_70%)]" />
+          <div className="absolute inset-x-0 top-0 h-36 bg-[radial-gradient(ellipse_at_80%_0%,rgba(153,69,255,0.08),transparent_70%)]" />
         </div>
 
         <div className="relative mt-auto px-5 pb-2 pt-4">
@@ -303,9 +298,9 @@ export default function InvitePage() {
             )}
             <Info title={t("How invites work")} size={18}>
               <p className="font-semibold text-ink">{t("How do invites work?")}</p>
-              <p>{t("Share your link or code. When a friend joins COUPON with it, they are tied to your invite.")}</p>
+              <p>{t("Share your link or code. When a friend joins Stoq with it, they are tied to your invite.")}</p>
               <p className="font-semibold text-ink">{t("When is a friend counted?")}</p>
-              <p>{t("A friend is counted when they join COUPON with your link or code.")}</p>
+              <p>{t("A friend is counted when they join Stoq with your link or code.")}</p>
               <p className="font-semibold text-ink">{t("What do I earn?")}</p>
               <p>{t("You earn when they trade. There is nothing to claim on this screen.")}</p>
             </Info>
@@ -316,7 +311,7 @@ export default function InvitePage() {
             <span className="mt-1 block text-lime">{subline || t("Earn on every trade.")}</span>
           </h1>
 
-          <TicketVisual />
+          <InviteVisual />
         </div>
       </motion.section>
 
@@ -464,10 +459,10 @@ export default function InvitePage() {
             initial={{ y: 16, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 16, opacity: 0 }}
-            className="fixed inset-x-0 z-[80] mx-auto flex w-max max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border border-lime/30 bg-[#101410]/95 px-4 py-2.5 text-[13.5px] font-semibold text-ink shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md"
+            className="fixed inset-x-0 z-[80] mx-auto flex w-max max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border border-lime/30 bg-[#0f071d]/95 px-4 py-2.5 text-[13.5px] font-semibold text-ink shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md"
             style={{ bottom: "calc(148px + env(safe-area-inset-bottom))" }}
           >
-            <span className="grid h-5 w-5 place-items-center rounded-full bg-lime text-bg"><Glyph d="M5 12.5l4.5 4.5L19 7.5" size={12} /></span>
+            <span className="grid h-5 w-5 place-items-center rounded-full bg-lime text-white"><Glyph d="M5 12.5l4.5 4.5L19 7.5" size={12} /></span>
             {toast}
           </motion.div>
         )}

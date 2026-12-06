@@ -14,7 +14,7 @@ import { LANGS, useI18n } from "@/lib/i18n";
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const mask = (e: string) => { const [u, d = ""] = e.split("@"); return `${u.slice(0, 3)}***@${d ? "****" : ""}`; };
 const Chev = () => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M9 6l6 6-6 6" /></svg>;
-const Check = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c8f560" strokeWidth="2.4" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
+const Check = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9945ff" strokeWidth="2.4" strokeLinecap="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>;
 const TABS = [["info", "My info"], ["security", "Security"], ["pref", "Preference"], ["general", "Support & legal"]] as const;
 type Tab = (typeof TABS)[number][0];
 const VERSION = process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
@@ -59,9 +59,9 @@ function CropSheet({ src, onClose }: { src: string | null; onClose: () => void }
       <div className="flex flex-col items-center">
         <div className="relative overflow-hidden rounded-full border-2 border-lime/60" style={{ width: P, height: P, backgroundImage: src ? `url(${src})` : undefined, backgroundRepeat: "no-repeat", backgroundSize: dim ? `${dim[0] * s}px ${dim[1] * s}px` : "cover", backgroundPosition: `${x}% ${y}%` }} />
         <div className="mt-5 w-full space-y-3 text-[12px] text-dim">
-          <label className="flex items-center gap-3"><span className="w-12">Zoom</span><input type="range" min={1} max={3} step={0.01} value={z} onChange={(e) => setZ(+e.target.value)} className="flex-1 accent-[#C8F560]" /></label>
-          <label className="flex items-center gap-3"><span className="w-12">Left</span><input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} className="flex-1 accent-[#C8F560]" /></label>
-          <label className="flex items-center gap-3"><span className="w-12">Up</span><input type="range" min={0} max={100} value={y} onChange={(e) => setY(+e.target.value)} className="flex-1 accent-[#C8F560]" /></label>
+          <label className="flex items-center gap-3"><span className="w-12">Zoom</span><input type="range" min={1} max={3} step={0.01} value={z} onChange={(e) => setZ(+e.target.value)} className="flex-1 accent-[#9945FF]" /></label>
+          <label className="flex items-center gap-3"><span className="w-12">Left</span><input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} className="flex-1 accent-[#9945FF]" /></label>
+          <label className="flex items-center gap-3"><span className="w-12">Up</span><input type="range" min={0} max={100} value={y} onChange={(e) => setY(+e.target.value)} className="flex-1 accent-[#9945FF]" /></label>
         </div>
         <button onClick={save} className="btn btn-lime mt-5 h-[52px] w-full rounded-full text-[15px]">Save picture</button>
       </div>
@@ -129,7 +129,7 @@ export default function Settings() {
   if (!el) return null;
   const docs = [["terms", "Terms of use"], ["privacy", "Privacy policy"], ["risk", "Risk disclosure"], ["cookies", "Cookie preferences"]] as const;
   return createPortal(
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#C8F560", "--color-lime-2": "#DCFF8A" } as React.CSSProperties}>
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#9945FF", "--color-lime-2": "#B57CFF" } as React.CSSProperties}>
       <div className="mx-auto max-w-[640px] px-5 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_auto] items-center">
           <button aria-label="Back" onClick={() => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app"))} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
@@ -141,10 +141,10 @@ export default function Settings() {
         </div>
 
         {tip && (
-          <div className="coupon-hero on-dark relative mt-4 flex items-start gap-3 overflow-hidden rounded-[28px] p-5">
+          <div className="stoq-hero on-dark relative mt-4 flex items-start gap-3 overflow-hidden rounded-[28px] p-5">
             <NetGrid size={240} />
             <span className="relative mt-0.5 text-lime"><FlatIcon name="shield" size={20} /></span>
-            <div className="relative flex-1"><div className="text-[15px] font-semibold text-ink">COUPON Protect</div><div className="mt-0.5 text-[12.5px] leading-5 text-dim">COUPON will never ask for your seed phrase or private key. Check the address before you sign.</div></div>
+            <div className="relative flex-1"><div className="text-[15px] font-semibold text-ink">Stoq Protect</div><div className="mt-0.5 text-[12.5px] leading-5 text-dim">Stoq will never ask for your seed phrase or private key. Check the address before you sign.</div></div>
             <button aria-label="Dismiss" onClick={() => { setTip(false); localStorage.setItem("coupon.tip.closed", "1"); }} className="relative text-faint hover:text-ink"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
           </div>
         )}
@@ -156,11 +156,11 @@ export default function Settings() {
         <div className="mt-4 rounded-[24px] bg-surface px-4">
           {tab === "info" && (
             <>
-              <Row label="Profile picture" onClick={() => file.current?.click()} right={<span className="flex items-center gap-2 text-faint">{me.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={me.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-lime text-[15px] font-bold text-bg">{me.nick ? me.nick.slice(0, 1).toUpperCase() : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>}</span>}<Chev /></span>} />
+              <Row label="Profile picture" onClick={() => file.current?.click()} right={<span className="flex items-center gap-2 text-faint">{me.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={me.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-lime text-[15px] font-bold text-white">{me.nick ? me.nick.slice(0, 1).toUpperCase() : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>}</span>}<Chev /></span>} />
               <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
               <Row label="Nickname" value={me.nick || "Set a nickname"} onClick={() => { setNick(me.nick); setSheet("nick"); }} />
               <Row label="UID" value={uid ?? "Connect to see"} right={uid ? <button onClick={() => { navigator.clipboard?.writeText(uid).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }} className="text-[12.5px] font-semibold text-lime">{copied ? "Copied" : "Copy"}</button> : undefined} />
-              <Row label="Wallet" value={addr ? short(addr) : "Not connected"} right={!addr ? <button onClick={() => w.openConnect()} className="rounded-full bg-lime px-4 py-1.5 text-[12.5px] font-bold text-bg">Connect</button> : undefined} />
+              <Row label="Wallet" value={addr ? short(addr) : "Not connected"} right={!addr ? <button onClick={() => w.openConnect()} className="rounded-full bg-lime px-4 py-1.5 text-[12.5px] font-bold text-white">Connect</button> : undefined} />
               <Row label="Identity verification" value="Not required" onClick={() => setSheet("kyc")} />
             </>
           )}
@@ -181,7 +181,6 @@ export default function Settings() {
             <>
               <Row label={t("Display currency")} value="USD" onClick={() => setSheet("cur")} />
               <Row label={t("Language")} value={LANGS.find((l) => l.id === lang)?.native ?? "English"} onClick={() => setSheet("lang")} />
-              <Row label={t("Theme")} value={t(theme === "light" ? "Light" : theme === "system" ? "System" : "Dark")} onClick={() => setSheet("theme")} />
               <Row label={t("Hide small balances by default")} right={<Toggle on={small} onChange={(v) => { setSmall(v); localStorage.setItem("coupon.hideSmall", v ? "1" : "0"); }} />} />
               <div className="pb-1 pt-5 micro text-faint">Notifications</div>
               {NOTE_KINDS.map(([k, l, sub]) => (
@@ -193,7 +192,7 @@ export default function Settings() {
             <>
               {docs.map(([k, l]) => <Link key={k} href={`/legal/${k}`} className="flex min-h-[58px] items-center gap-3 border-b border-white/[0.06] py-3"><span className="flex-1 text-[15px] text-ink">{l}</span><span className="text-faint"><Chev /></span></Link>)}
               <Row label="Help and FAQ" onClick={() => setSheet("faq")} />
-              <a href="https://github.com/xElvolution/coupon/issues" target="_blank" rel="noreferrer" className="flex min-h-[58px] items-center gap-3 border-b border-white/[0.06] py-3"><span className="flex-1 text-[15px] text-ink">Contact support</span><span className="text-faint"><Chev /></span></a>
+              <a href="https://x.com/XElvolution" target="_blank" rel="noreferrer" className="flex min-h-[58px] items-center gap-3 border-b border-white/[0.06] py-3"><span className="flex-1 text-[15px] text-ink">Contact support</span><span className="text-faint"><Chev /></span></a>
               <Row label="About" value={`Version ${VERSION}`} onClick={() => setSheet("about")} />
               <Row label="Clear cache" onClick={() => setSheet("clear")} />
             </>
@@ -202,7 +201,6 @@ export default function Settings() {
 
         {(tab === "info" || tab === "security") && (
           <div className="mt-4 rounded-[24px] bg-surface px-4">
-            <Row label={t("Theme")} value={t(theme === "light" ? "Light" : theme === "system" ? "System" : "Dark")} onClick={() => setSheet("theme")} />
             <Row label={t("Language")} value={LANGS.find((l) => l.id === lang)?.native ?? "English"} onClick={() => setSheet("lang")} />
             <Row label="Help and FAQ" onClick={() => setSheet("faq")} />
             <Row label="About" value={`Version ${VERSION}`} onClick={() => setSheet("about")} />
@@ -225,7 +223,7 @@ export default function Settings() {
       </Sheet>
       <Sheet open={sheet === "anti"} onClose={() => setSheet(null)} title="Anti-phishing code">
         <input value={antiIn} onChange={(e) => setAntiIn(e.target.value.replace(/[^A-Za-z0-9]/g, "").slice(0, 12))} placeholder="4 to 12 letters or numbers" className={input} autoFocus />
-        <div className="mt-2 text-[12px] text-faint">Pick a word only you know. Real COUPON screens that show it are genuine.</div>
+        <div className="mt-2 text-[12px] text-faint">Pick a word only you know. Real Stoq screens that show it are genuine.</div>
         <button disabled={antiIn.length > 0 && antiIn.length < 4} onClick={() => { localStorage.setItem("coupon.antiphish", antiIn); setAnti(antiIn); setSheet(null); flash(antiIn ? "Code saved" : "Code removed"); }} className="btn btn-lime mt-4 h-[52px] w-full rounded-full text-[15px] disabled:opacity-40">Save</button>
       </Sheet>
       <Sheet open={sheet === "devices"} onClose={() => setSheet(null)} title="Active devices">
@@ -245,10 +243,10 @@ export default function Settings() {
       </Sheet>
       <Sheet open={sheet === "faq"} onClose={() => setSheet(null)} title="Help and FAQ">
         <div className="space-y-5 text-[14px]">
-          {[["What is a tokenized stock?", "A token on Solana that tracks a real share. You trade it any time, in any size."], ["What is Split and coupon?", "Split a stock into its price part and its dividend part. Keep one, sell the other."], ["Who holds my funds?", "You do. COUPON is non-custodial and every transaction is signed by your wallet."], ["How do dividends arrive?", "Hold the stock or its coupon and the payout lands in your vault. Collect it from Assets."]].map(([q, a]) => <div key={q}><div className="font-semibold text-ink">{q}</div><div className="mt-1 leading-6 text-dim">{a}</div></div>)}
+          {[["What is a tokenized stock?", "A token on Solana that tracks a real share. You trade it any time, in any size."], ["What is Split and coupon?", "Split a stock into its price part and its dividend part. Keep one, sell the other."], ["Who holds my funds?", "You do. Stoq is non-custodial and every transaction is signed by your wallet."], ["How do dividends arrive?", "Hold the stock or its coupon and the payout lands in your vault. Collect it from Assets."]].map(([q, a]) => <div key={q}><div className="font-semibold text-ink">{q}</div><div className="mt-1 leading-6 text-dim">{a}</div></div>)}
         </div>
       </Sheet>
-      <Sheet open={sheet === "about"} onClose={() => setSheet(null)} title="About COUPON">
+      <Sheet open={sheet === "about"} onClose={() => setSheet(null)} title="About Stoq">
         <div className="space-y-3 text-[14px]"><div className="flex justify-between"><span className="text-dim">Version</span><span className="fig text-ink">{VERSION}</span></div><div className="flex justify-between"><span className="text-dim">Network</span><span className="text-ink">Solana</span></div><div className="flex justify-between"><span className="text-dim">Prices</span><span className="text-ink">Pyth and Jupiter</span></div><div className="flex justify-between"><span className="text-dim">Sign in</span><span className="text-ink">Privy</span></div></div>
       </Sheet>
       <Sheet open={sheet === "clear"} onClose={() => setSheet(null)} title="Clear cache">
