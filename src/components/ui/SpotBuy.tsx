@@ -298,7 +298,7 @@ export default function SpotBuy({ symbol, side: initialSide, onBack }: { symbol:
         {qErr && mode === "market" && <div className="text-down">{qErr}</div>}
       </div>
 
-      <button type="button" disabled={connected ? !canGo : false} onClick={go} className={`btn mt-4 h-[56px] w-full rounded-full text-[16px] disabled:opacity-50 ${side === "sell" && connected && canGo ? "bg-[#110a26] text-white" : "btn-lime"}`}>{busy ? t("Waiting for wallet…") : cta}</button>
+      <button type="button" disabled={connected ? !canGo : false} onClick={go} className={`btn mt-4 h-[56px] w-full rounded-full text-[16px] disabled:opacity-50 ${side === "sell" && connected && canGo ? "bg-[#131313] text-white" : "btn-lime"}`}>{busy ? t("Waiting for wallet…") : cta}</button>
       {note && <div className="mt-2 text-center text-[13px] text-lime">{note}</div>}
     </div>
   );

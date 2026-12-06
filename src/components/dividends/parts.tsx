@@ -54,7 +54,7 @@ export function DividendBanner({ assets, markets }: { assets: Asset[]; markets: 
   return (
     <div>
       <div className="sheen relative h-[118px] overflow-hidden rounded-2xl bg-lime px-4 py-3.5 sm:h-[124px] sm:px-5">
-        <svg className="pointer-events-none absolute -right-6 -top-8 h-[180px] w-[260px] opacity-25" viewBox="0 0 260 180" fill="none" stroke="#070413" strokeWidth="1">
+        <svg className="pointer-events-none absolute -right-6 -top-8 h-[180px] w-[260px] opacity-25" viewBox="0 0 260 180" fill="none" stroke="#090909" strokeWidth="1">
           {Array.from({ length: 14 }).map((_, k) => <path key={k} d={`M0 ${40 + k * 9} C 70 ${10 + k * 9}, 150 ${90 + k * 7}, 260 ${30 + k * 10}`} />)}
         </svg>
         <AnimatePresence mode="wait">

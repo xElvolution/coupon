@@ -211,7 +211,7 @@ export default function Settings() {
         ); })()}
       </Sheet>
       <Sheet open={sheet === "kyc"} onClose={() => setSheet(null)} title="Identity verification">
-        <div className="flex flex-col items-center text-center"><span className="grid h-14 w-14 place-items-center rounded-full border border-lime/30 bg-lime/10 text-lime"><FlatIcon name="shield" size={26} /></span><div className="mt-3 text-[17px] font-semibold text-ink">Not required</div><div className="mt-1 text-[13px] text-dim">You can trade without ID checks today. If that changes, you will be asked here first.</div></div>
+        <div className="flex flex-col items-center text-center"><span className="grid h-14 w-14 place-items-center rounded-full border border-line-2 bg-surface-2 text-ink"><FlatIcon name="shield" size={26} /></span><div className="mt-3 text-[17px] font-semibold text-ink">Not required</div><div className="mt-1 text-[13px] text-dim">You can trade without ID checks today. If that changes, you will be asked here first.</div></div>
         <button onClick={() => setSheet(null)} className="btn btn-lime mt-5 h-[52px] w-full rounded-full text-[15px]">Done</button>
       </Sheet>
       <Sheet open={sheet === "anti"} onClose={() => setSheet(null)} title="Anti-phishing code">
@@ -220,7 +220,7 @@ export default function Settings() {
         <button disabled={antiIn.length > 0 && antiIn.length < 4} onClick={() => { localStorage.setItem("coupon.antiphish", antiIn); setAnti(antiIn); setSheet(null); flash(antiIn ? "Code saved" : "Code removed"); }} className="btn btn-lime mt-4 h-[52px] w-full rounded-full text-[15px] disabled:opacity-40">Save</button>
       </Sheet>
       <Sheet open={sheet === "devices"} onClose={() => setSheet(null)} title="Active devices">
-        <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4"><span className="grid h-10 w-10 place-items-center rounded-full bg-lime/10 text-lime"><Glyph d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2" /></span><span className="flex-1"><span className="block text-[15px] font-semibold text-ink">{ua}</span><span className="block text-[12px] text-up">This device, active now</span></span></div>
+        <div className="flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-4"><span className="grid h-10 w-10 place-items-center rounded-full bg-surface-3 text-ink"><Glyph d="M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2" /></span><span className="flex-1"><span className="block text-[15px] font-semibold text-ink">{ua}</span><span className="block text-[12px] text-up">This device, active now</span></span></div>
         <button onClick={async () => { setSheet(null); await logout(); }} className="mt-4 h-[52px] w-full rounded-full border border-white/25 text-[15px] font-semibold text-ink">Sign out of this device</button>
       </Sheet>
       <Sheet open={sheet === "cur"} onClose={() => setSheet(null)} title="Display currency"><Opt on label="USD" sub="US dollar" onPick={() => setSheet(null)} /><div className="pt-2 text-[12px] text-faint">All balances are priced in US dollars.</div></Sheet>

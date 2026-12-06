@@ -109,7 +109,7 @@ function ActionSheet({ kind, a, hide, onClose, onDeposit }: { kind: AccAct | nul
   return (
     <Sheet open={kind != null} onClose={onClose}>
       <div className="flex flex-col items-center text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-full border border-lime/30 bg-lime/10 text-lime shadow-[0_0_40px_-10px_rgba(153,69,255,0.6)]"><FlatIcon name={ico} size={26} /></span>
+        <span className="grid h-14 w-14 place-items-center rounded-full border border-line-2 bg-surface-2 text-ink"><FlatIcon name={ico} size={26} /></span>
         <div className="mt-3 text-[19px] font-semibold text-ink">{k}</div>
         <div className="mt-0.5 text-[13px] text-dim">{line}</div>
       </div>
@@ -249,7 +249,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
           <div />
         </div>
 
-        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(153,69,255,0.16) 0%, rgba(212,187,255,0.07) 45%, #0d0618 100%)" }}>
+        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, #1d1d1f 0%, #121213 45%, #0b0b0c 100%)" }}>
           <NetGrid />
           <div className="relative">
           <div className="flex items-center justify-end"><Wordmark /></div>
@@ -313,11 +313,11 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
 }
 
 /** Wordmark on the balance card */
-const Wordmark = () => <StoqWordmark height={22} className="text-[#f3ecff]" />;
+const Wordmark = () => <StoqWordmark height={22} className="text-[#f6f6f6]" />;
 
 /** Assets: one balance card, then Accounts; History opens from the icon in the card */
 
-const PAPER_RING = ["#9945FF", "#110a26", "#8471A4", "#53456C", "#BEB0D2"];
+const PAPER_RING = ["#9945FF", "#131313", "#8B8B8B", "#585858", "#C1C1C1"];
 
 function Allocation({ accounts, hide }: { accounts: Account[]; hide: boolean }) {
   const segs = accounts.filter((a) => a.v > 0.005).map((a, i) => ({ label: a.k, value: a.v, color: PAPER_RING[i % PAPER_RING.length] }));
@@ -329,7 +329,7 @@ function Allocation({ accounts, hide }: { accounts: Account[]; hide: boolean }) 
       <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-ink">Allocation</h2>
       <div className="mt-3 flex items-center gap-5 rounded-[22px] bg-surface p-4">
         <div className="relative h-[120px] w-[120px] shrink-0">
-          <Donut size={120} stroke={14} total={sum} segments={segs} track="#E7DEF4" delay={0.1} />
+          <Donut size={120} stroke={14} total={sum} segments={segs} track="#E9E9E9" delay={0.1} />
           <div className="absolute inset-0 grid place-items-center text-center">
             <div className="fig text-[13px] font-semibold text-ink">{$(sum)}</div>
           </div>
@@ -377,21 +377,20 @@ export function AssetsOverview({ ready = true, address, total, cash, accounts, h
     return (
       <div className="relative mx-auto flex max-w-[640px] flex-col items-center gap-5 px-5 pb-4 pt-4 text-center">
         {/* warm lime glow at the top of the screen */}
-        <div className="welcome-glow pointer-events-none fixed inset-x-0 top-0 -z-0 h-[460px]" style={{ background: "radial-gradient(ellipse 85% 100% at 50% 0%, rgba(153,69,255,0.34) 0%, rgba(112,50,175,0.16) 38%, rgba(11,5,22,0) 72%)" }} />
         <div className="relative z-10 w-full">
           <HeroCard className="w-full" pad="px-6 pb-8 pt-7" net="bottom">
           <div className="flex flex-col items-center">
           <div className="text-[14px] font-medium text-white/60">{returning ? "Welcome back" : "Welcome to"}</div>
           {returning ? (
             <>
-              <span className="mt-6 grid h-[104px] w-[104px] place-items-center rounded-full border border-white/25 shadow-[0_18px_50px_-18px_rgba(153,69,255,0.5)]" style={{ background: "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.75), rgba(182,165,205,0.38) 38%, rgba(56,47,73,0.55) 72%, rgba(18,8,34,0.9) 100%)" }}>
-                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="rgba(11,5,22,0.55)" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="8.5" r="3.6" fill="rgba(255,255,255,0.35)" /><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6" fill="rgba(255,255,255,0.25)" /></svg>
+              <span className="mt-6 grid h-[104px] w-[104px] place-items-center rounded-full border border-white/25 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.6)]" style={{ background: "radial-gradient(circle at 32% 24%, rgba(255,255,255,0.75), rgba(185,185,185,0.38) 38%, rgba(60,60,60,0.55) 72%, rgba(17,17,17,0.9) 100%)" }}>
+                <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="rgba(11,11,11,0.55)" strokeWidth="1.6" strokeLinecap="round"><circle cx="12" cy="8.5" r="3.6" fill="rgba(255,255,255,0.35)" /><path d="M4.5 20c1-4 4-6 7.500-6s6.500 2 7.500 6" fill="rgba(255,255,255,0.25)" /></svg>
               </span>
               <div className="fig mt-6 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-white">{hint!.label}</div>
             </>
           ) : (
             <>
-            <span className="mt-5 flex items-center gap-3 text-[#f3ecff]" role="img" aria-label="Stoq Finance"><StoqGlyph size={64} /><StoqWordmark height={62} /></span>
+            <span className="mt-5 flex items-center gap-3 text-[#f6f6f6]" role="img" aria-label="Stoq Finance"><StoqGlyph size={64} /><StoqWordmark height={62} /></span>
             </>
           )}
           <div className="mt-4 max-w-[260px] text-[14px] leading-snug text-white/55">Stocks, crypto and dividends from one USDC balance on Solana.</div>
@@ -419,7 +418,7 @@ export function AssetsOverview({ ready = true, address, total, cash, accounts, h
 
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
-      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(153,69,255,0.16) 0%, rgba(212,187,255,0.07) 45%, #0d0618 100%)" }}>
+      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, #1d1d1f 0%, #121213 45%, #0b0b0c 100%)" }}>
         <NetGrid />
         <div className="relative">
         <>

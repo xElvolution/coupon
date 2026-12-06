@@ -117,7 +117,7 @@ export function CandleChart({
       <div className="relative">
         {/* Floating OHLCV Tooltip Card on Scrub/Tap */}
         {hoverIdx !== null && active && (
-          <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 w-44 rounded-lg border border-white/15 bg-[#120922]/95 p-2 text-[10px] font-mono shadow-xl backdrop-blur-md">
+          <div className="pointer-events-none absolute left-2.5 top-2.5 z-20 w-44 rounded-lg border border-white/15 bg-[#111111]/95 p-2 text-[10px] font-mono shadow-xl backdrop-blur-md">
             <div className="flex justify-between text-dim">
               <span>Time</span>
               <span className="text-ink">{active.t}</span>
@@ -191,7 +191,7 @@ export function CandleChart({
                 <text
                   x={w - padR + 5}
                   y={py + 3}
-                  fill="#736095"
+                  fill="#7a7a7a"
                   fontSize="9.5"
                   fontFamily="monospace"
                 >
@@ -244,7 +244,7 @@ export function CandleChart({
             <text
               x={Math.min(w - padR - 36, Math.max(padL + 10, padL + highestIdx * xStep))}
               y={Math.max(11, yOf(candles[highestIdx].high) - 4)}
-              fill="#E2D7F2"
+              fill="#E4E4E4"
               fontSize="9.5"
               fontFamily="monospace"
             >
@@ -255,7 +255,7 @@ export function CandleChart({
             <text
               x={Math.min(w - padR - 36, Math.max(padL + 10, padL + lowestIdx * xStep))}
               y={Math.min(padT + chartH + 10, yOf(candles[lowestIdx].low) + 10)}
-              fill="#8C72B0"
+              fill="#919191"
               fontSize="9.5"
               fontFamily="monospace"
             >
@@ -295,7 +295,7 @@ export function CandleChart({
                 x={padL + i * xStep + xStep / 2}
                 y={h - 3}
                 textAnchor="middle"
-                fill="#736095"
+                fill="#7a7a7a"
                 fontSize="9.5"
                 fontFamily="monospace"
               >

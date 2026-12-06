@@ -138,7 +138,7 @@ function BadgedLogo({ symbol, size = 28 }: { symbol: string; size?: number }) {
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       <Logo symbol={symbol} size={size} />
-      <span className="absolute -bottom-0.5 -right-0.5 overflow-hidden rounded-full border-[1.5px] border-[#130925] bg-[#130925]">
+      <span className="absolute -bottom-0.5 -right-0.5 overflow-hidden rounded-full border-[1.5px] border-[#121212] bg-[#121212]">
         <Logo symbol="SOL" size={b} />
       </span>
     </span>

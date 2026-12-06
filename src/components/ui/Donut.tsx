@@ -2,7 +2,7 @@
 import { motion } from "framer-motion";
 
 /** Segmented ring that draws itself in, one arc per segment. */
-export function Donut({ size, stroke, segments, total, track = "#261248", delay = 0 }: { size: number; stroke: number; segments: { value: number; color: string }[]; total: number; track?: string; delay?: number }) {
+export function Donut({ size, stroke, segments, total, track = "#242424", delay = 0 }: { size: number; stroke: number; segments: { value: number; color: string }[]; total: number; track?: string; delay?: number }) {
   const r = (size - stroke) / 2, c = size / 2, C = 2 * Math.PI * r;
   const gap = segments.length > 1 ? 0.012 : 0;
   const sum = Math.max(1e-9, total);
@@ -29,4 +29,4 @@ export function Donut({ size, stroke, segments, total, track = "#261248", delay 
 }
 
 /** Ring colours on charcoal: lime first, then quiet tints. */
-export const RING_COLORS = ["#9945FF", "#F5F1FD", "#8471A4", "#53456C", "#372E47"];
+export const RING_COLORS = ["#9945FF", "#F7F7F7", "#8B8B8B", "#585858", "#3B3B3B"];
