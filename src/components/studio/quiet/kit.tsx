@@ -11,6 +11,8 @@ import type { MixLeg } from "@/lib/studio/math";
 import type { TxReceipt } from "@/components/useVault";
 import { StudioHeader, pressSpring } from "../ui";
 import { HeroCard } from "@/components/ui/HeroCard";
+import { useProfileOf } from "@/lib/profile";
+import { Avatar } from "@/components/profile/Avatar";
 
 /* ---------- small utilities shared by every product page ---------- */
 
@@ -148,7 +150,13 @@ export function Coin({ under, size = 40 }: { under: string; size?: number }) {
 /** Wallet avatar: a deterministic gradient orb from the address (no text). */
 function hash32(str: string) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 export function WalletAvatar({ addr, size = 40 }: { addr: string; size?: number }) {
+  const mine = useProfileOf(addr);
   const h = hash32(addr || "?");
+  // a wallet with a saved profile picture on this device shows it instead of the orb
+  if (mine.avatar || mine.avatarSrc) {
+    const src = mine.avatar?.startsWith("preset:") ? mine.avatar : mine.avatarSrc;
+    return <Avatar src={src} size={size} />;
+  }
   // hues stay in the blue to violet to magenta band so no avatar reads green
   const a = 200 + (h % 140), b = 200 + ((a - 200 + 30 + ((h >>> 9) % 80)) % 140), c3 = 200 + ((b - 200 + 20) % 140);
   const x = 20 + ((h >>> 3) % 60), y = 20 + ((h >>> 11) % 60);

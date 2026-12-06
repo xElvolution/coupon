@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { NetGrid } from "@/components/ui/NetGrid";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWallet } from "@/lib/wallet";
-import { saveProfile, useProfile } from "@/lib/profile";
+import { NAME_MAX, USER_MAX, USER_MSG, checkName, checkUsername, cleanUsername, initialOf, useProfile } from "@/lib/profile";
+import { AvatarButton } from "@/components/profile/Avatar";
+import AvatarSheet from "@/components/profile/AvatarSheet";
 import { NOTE_KINDS, notePrefs } from "@/components/app/Notifications";
 import { Sheet } from "@/components/v3/ui";
 import FlatIcon from "@/components/v3/FlatIcon";
@@ -38,37 +40,6 @@ const Opt = ({ on, label, sub, onPick }: { on: boolean; label: string; sub?: str
 );
 const input = "h-12 w-full rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 text-[15px] text-ink outline-none placeholder:text-faint focus:border-lime/50";
 
-/** square crop of a picked picture: zoom and move it inside the circle, then save a 256px copy on this device */
-function CropSheet({ src, onClose }: { src: string | null; onClose: () => void }) {
-  const [z, setZ] = useState(1), [x, setX] = useState(50), [y, setY] = useState(50);
-  const img = useRef<HTMLImageElement | null>(null);
-  const [dim, setDim] = useState<[number, number] | null>(null);
-  useEffect(() => { setZ(1); setX(50); setY(50); setDim(null); if (!src) return; const i = new Image(); i.onload = () => { img.current = i; setDim([i.naturalWidth, i.naturalHeight]); }; i.src = src; }, [src]);
-  const P = 220;
-  const s = dim ? Math.max(P / dim[0], P / dim[1]) * z : 1;
-  const save = () => {
-    if (!dim || !img.current) return;
-    const c = document.createElement("canvas"); c.width = c.height = 256;
-    const k = 256 / P, w = dim[0] * s * k, h = dim[1] * s * k;
-    c.getContext("2d")!.drawImage(img.current, (256 - w) * (x / 100), (256 - h) * (y / 100), w, h);
-    saveProfile({ avatar: c.toDataURL("image/jpeg", 0.88) });
-    onClose();
-  };
-  return (
-    <Sheet open={!!src} onClose={onClose} title="Crop picture">
-      <div className="flex flex-col items-center">
-        <div className="relative overflow-hidden rounded-full border-2 border-lime/60" style={{ width: P, height: P, backgroundImage: src ? `url(${src})` : undefined, backgroundRepeat: "no-repeat", backgroundSize: dim ? `${dim[0] * s}px ${dim[1] * s}px` : "cover", backgroundPosition: `${x}% ${y}%` }} />
-        <div className="mt-5 w-full space-y-3 text-[12px] text-dim">
-          <label className="flex items-center gap-3"><span className="w-12">Zoom</span><input type="range" min={1} max={3} step={0.01} value={z} onChange={(e) => setZ(+e.target.value)} className="flex-1 accent-[#9945FF]" /></label>
-          <label className="flex items-center gap-3"><span className="w-12">Left</span><input type="range" min={0} max={100} value={x} onChange={(e) => setX(+e.target.value)} className="flex-1 accent-[#9945FF]" /></label>
-          <label className="flex items-center gap-3"><span className="w-12">Up</span><input type="range" min={0} max={100} value={y} onChange={(e) => setY(+e.target.value)} className="flex-1 accent-[#9945FF]" /></label>
-        </div>
-        <button onClick={save} className="btn btn-lime mt-5 h-[52px] w-full rounded-full text-[15px]">Save picture</button>
-      </div>
-    </Sheet>
-  );
-}
-
 function Glyph({ d }: { d: string }) { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>; }
 
 export default function Settings() {
@@ -80,7 +51,8 @@ export default function Settings() {
   const [sheet, setSheet] = useState<string | null>(null);
   const [el, setEl] = useState<HTMLElement | null>(null);
   const [nick, setNick] = useState("");
-  const [crop, setCrop] = useState<string | null>(null);
+  const [uname, setUname] = useState("");
+  const [photo, setPhoto] = useState(false);
   const [copied, setCopied] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [anti, setAnti] = useState("");
@@ -89,7 +61,6 @@ export default function Settings() {
   const [notes, setNotes] = useState<Record<string, boolean>>({ dividends: true, perps: true, predict: true });
   const [tip, setTip] = useState(true);
   const [ua, setUa] = useState("This device");
-  const file = useRef<HTMLInputElement>(null);
   const acct = w.account;
   const addr = w.publicKey?.toBase58() ?? null;
   const uid = acct?.id ? acct.id.replace("did:privy:", "").slice(0, 10) : addr ? addr.slice(0, 8) : null;
@@ -108,12 +79,11 @@ export default function Settings() {
     return () => { document.body.style.overflow = ""; };
   }, []);
   const flash = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 2200); };
-  const pickFile = (f: File | undefined) => { if (!f) return; const r = new FileReader(); r.onload = () => setCrop(String(r.result)); r.readAsDataURL(f); };
   const methods = [acct?.google, acct?.twitter, acct?.email, acct?.wallets.length ? "w" : null].filter(Boolean).length;
   const setNote = (k: string, v: boolean) => { const n = { ...notes, [k]: v }; setNotes(n); localStorage.setItem("coupon.notes.prefs", JSON.stringify(n)); };
   const clearCache = () => {
-    const keep = new Set(["coupon.lastLogin", "coupon.nick", "coupon.avatar"]);
-    Object.keys(localStorage).filter((k) => k.startsWith("coupon.") && !keep.has(k)).forEach((k) => localStorage.removeItem(k));
+    const keep = new Set(["coupon.lastLogin", "coupon.nick", "coupon.avatar", "coupon.usernames"]);
+    Object.keys(localStorage).filter((k) => k.startsWith("coupon.") && !keep.has(k) && !k.startsWith("coupon.profile.")).forEach((k) => localStorage.removeItem(k));
     sessionStorage.clear();
     setSheet(null); flash("Cache cleared");
   };
@@ -130,7 +100,7 @@ export default function Settings() {
   const docs = [["terms", "Terms of use"], ["privacy", "Privacy policy"], ["risk", "Risk disclosure"], ["cookies", "Cookie preferences"]] as const;
   return createPortal(
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#9945FF", "--color-lime-2": "#B57CFF" } as React.CSSProperties}>
-      <div className="mx-auto max-w-[640px] px-5 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
+      <div className="mx-auto max-w-[640px] px-5 pb-16 lg:max-w-[1040px]" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_auto] items-center">
           <button aria-label="Back" onClick={() => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app"))} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
           <div className="text-center text-[17px] font-semibold text-ink">User Center</div>
@@ -141,7 +111,7 @@ export default function Settings() {
         </div>
 
         {tip && (
-          <div className="stoq-hero on-dark relative mt-4 flex items-start gap-3 overflow-hidden rounded-[28px] p-5">
+          <div className="coupon-hero on-dark relative mt-4 flex items-start gap-3 overflow-hidden rounded-[28px] p-5">
             <NetGrid size={240} />
             <span className="relative mt-0.5 text-lime"><FlatIcon name="shield" size={20} /></span>
             <div className="relative flex-1"><div className="text-[15px] font-semibold text-ink">Stoq Protect</div><div className="mt-0.5 text-[12.5px] leading-5 text-dim">Stoq will never ask for your seed phrase or private key. Check the address before you sign.</div></div>
@@ -149,29 +119,36 @@ export default function Settings() {
           </div>
         )}
 
-        <div role="tablist" className="mt-5 flex gap-1.5">
+        <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-x-8">
+        <div role="tablist" className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto lg:col-start-2 lg:row-start-1">
           {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} aria-label={t(l)} className={`relative h-10 min-w-0 flex-auto whitespace-nowrap rounded-full px-2 text-[12px] font-medium transition-colors sm:px-4 sm:text-[14px] ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
         </div>
 
+        <div className={`${tab === "info" ? "flex" : "hidden lg:flex"} mt-6 flex-col items-center text-center lg:col-start-1 lg:row-start-1 lg:row-span-2 lg:mt-5 lg:self-start lg:rounded-[24px] lg:bg-surface lg:px-6 lg:py-10`}>
+          <AvatarButton src={me.avatar?.startsWith("preset:") ? me.avatar : me.avatarSrc} letter={initialOf(me, addr ?? "C")} size={112} onClick={() => setPhoto(true)} />
+          <div className="mt-4 max-w-full truncate text-[22px] font-bold leading-tight tracking-[-0.02em] text-ink">{me.name || "Your name"}</div>
+          <div className="mt-0.5 max-w-full truncate text-[14.5px] text-dim">{me.username ? `@${me.username}` : addr ? short(addr) : "Add a username"}</div>
+        </div>
+
+        <div className="lg:col-start-2 lg:row-start-2">
         <div className="mt-4 rounded-[24px] bg-surface px-4">
           {tab === "info" && (
             <>
-              <Row label="Profile picture" onClick={() => file.current?.click()} right={<span className="flex items-center gap-2 text-faint">{me.avatar ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={me.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <span className="grid h-10 w-10 place-items-center rounded-full bg-lime text-[15px] font-bold text-white">{me.nick ? me.nick.slice(0, 1).toUpperCase() : <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" /></svg>}</span>}<Chev /></span>} />
-              <input ref={file} type="file" accept="image/*" className="hidden" onChange={(e) => { pickFile(e.target.files?.[0]); e.target.value = ""; }} />
-              <Row label="Nickname" value={me.nick || "Set a nickname"} onClick={() => { setNick(me.nick); setSheet("nick"); }} />
+              <Row label="Display name" value={me.name || "Set your name"} onClick={() => { setNick(me.name); setSheet("nick"); }} />
+              <Row label="Username" value={me.username ? `@${me.username}` : "Set a username"} onClick={() => { setUname(me.username); setSheet("uname"); }} />
               <Row label="UID" value={uid ?? "Connect to see"} right={uid ? <button onClick={() => { navigator.clipboard?.writeText(uid).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 1400); }} className="text-[12.5px] font-semibold text-lime">{copied ? "Copied" : "Copy"}</button> : undefined} />
-              <Row label="Wallet" value={addr ? short(addr) : "Not connected"} right={!addr ? <button onClick={() => w.openConnect()} className="rounded-full bg-lime px-4 py-1.5 text-[12.5px] font-bold text-white">Connect</button> : undefined} />
+              <Row label="Wallet" value={addr ? short(addr) : "Not connected"} right={!addr ? <button onClick={() => w.openConnect()} className="rounded-full bg-lime px-4 py-1.5 text-[12.5px] font-bold text-bg">Connect</button> : undefined} />
               <Row label="Identity verification" value="Not required" onClick={() => setSheet("kyc")} />
             </>
           )}
           {tab === "security" && (
             <>
-              <div className="pb-1 pt-3 micro text-faint">Login methods</div>
+              <div className="pb-1 pt-3 text-[13px] font-medium text-faint">Login methods</div>
               {method("google", "Google", acct?.google ? mask(acct.google) : null)}
               {method("email", "Email", acct?.email ? mask(acct.email) : null)}
               {method("twitter", "X", acct?.twitter ? `@${acct.twitter.slice(0, 3)}***` : null)}
               {method("wallet", "Phantom or other wallet", acct?.wallets[0] ? short(acct.wallets[0].address) : null)}
-              <div className="pb-1 pt-5 micro text-faint">Protection</div>
+              <div className="pb-1 pt-5 text-[13px] font-medium text-faint">Protection</div>
               <Row label="Export embedded wallet" value={acct?.embedded ? short(acct.embedded) : "No embedded wallet"} onClick={acct?.embedded ? () => acct.exportKey().catch(() => flash("Export was cancelled")) : undefined} />
               <Row label="Anti-phishing code" value={anti ? "•".repeat(Math.min(anti.length, 8)) : "Not set"} onClick={() => { setAntiIn(anti); setSheet("anti"); }} />
               <Row label="Active devices" value="1 device" onClick={() => setSheet("devices")} />
@@ -181,8 +158,9 @@ export default function Settings() {
             <>
               <Row label={t("Display currency")} value="USD" onClick={() => setSheet("cur")} />
               <Row label={t("Language")} value={LANGS.find((l) => l.id === lang)?.native ?? "English"} onClick={() => setSheet("lang")} />
+              <Row label={t("Theme")} value={t(theme === "light" ? "Light" : theme === "system" ? "System" : "Dark")} onClick={() => setSheet("theme")} />
               <Row label={t("Hide small balances by default")} right={<Toggle on={small} onChange={(v) => { setSmall(v); localStorage.setItem("coupon.hideSmall", v ? "1" : "0"); }} />} />
-              <div className="pb-1 pt-5 micro text-faint">Notifications</div>
+              <div className="pb-1 pt-5 text-[13px] font-medium text-faint">Notifications</div>
               {NOTE_KINDS.map(([k, l, sub]) => (
                 <div key={k} className="flex min-h-[60px] items-center gap-3 border-b border-white/[0.06] py-3 last:border-b-0"><span className="flex-1"><span className="block text-[15px] text-ink">{l}</span><span className="block text-[12px] text-faint">{sub}</span></span><Toggle on={notes[k]} onChange={(v) => setNote(k, v)} /></div>
               ))}
@@ -192,7 +170,7 @@ export default function Settings() {
             <>
               {docs.map(([k, l]) => <Link key={k} href={`/legal/${k}`} className="flex min-h-[58px] items-center gap-3 border-b border-white/[0.06] py-3"><span className="flex-1 text-[15px] text-ink">{l}</span><span className="text-faint"><Chev /></span></Link>)}
               <Row label="Help and FAQ" onClick={() => setSheet("faq")} />
-              <a href="https://x.com/XElvolution" target="_blank" rel="noreferrer" className="flex min-h-[58px] items-center gap-3 border-b border-white/[0.06] py-3"><span className="flex-1 text-[15px] text-ink">Contact support</span><span className="text-faint"><Chev /></span></a>
+              <a href="https://github.com/xElvolution/coupon/issues" target="_blank" rel="noreferrer" className="flex min-h-[58px] items-center gap-3 border-b border-white/[0.06] py-3"><span className="flex-1 text-[15px] text-ink">Contact support</span><span className="text-faint"><Chev /></span></a>
               <Row label="About" value={`Version ${VERSION}`} onClick={() => setSheet("about")} />
               <Row label="Clear cache" onClick={() => setSheet("clear")} />
             </>
@@ -201,6 +179,7 @@ export default function Settings() {
 
         {(tab === "info" || tab === "security") && (
           <div className="mt-4 rounded-[24px] bg-surface px-4">
+            <Row label={t("Theme")} value={t(theme === "light" ? "Light" : theme === "system" ? "System" : "Dark")} onClick={() => setSheet("theme")} />
             <Row label={t("Language")} value={LANGS.find((l) => l.id === lang)?.native ?? "English"} onClick={() => setSheet("lang")} />
             <Row label="Help and FAQ" onClick={() => setSheet("faq")} />
             <Row label="About" value={`Version ${VERSION}`} onClick={() => setSheet("about")} />
@@ -209,13 +188,27 @@ export default function Settings() {
 
         <button onClick={logout} className="mt-8 h-[54px] w-full rounded-full border border-white/25 text-[16px] font-semibold text-ink active:scale-[0.99]">{t("Log out")}</button>
         {msg && <div className="mt-3 text-center text-[13px] text-lime">{msg}</div>}
+        </div>
+        </div>
       </div>
 
-      <CropSheet src={crop} onClose={() => setCrop(null)} />
-      <Sheet open={sheet === "nick"} onClose={() => setSheet(null)} title="Nickname">
-        <input value={nick} onChange={(e) => setNick(e.target.value.slice(0, 20))} placeholder="Your nickname" className={input} autoFocus />
-        <div className="mt-1 text-right text-[11.5px] text-faint">{nick.length}/20</div>
-        <button onClick={() => { saveProfile({ nick: nick.trim() }); setSheet(null); }} className="btn btn-lime mt-4 h-[52px] w-full rounded-full text-[15px]">Save</button>
+      <AvatarSheet open={photo} onClose={() => setPhoto(false)} avatar={me.avatar} onChange={(v) => me.save({ avatar: v })} />
+      <Sheet open={sheet === "nick"} onClose={() => setSheet(null)} title="Display name">
+        <input value={nick} onChange={(e) => setNick(e.target.value.slice(0, NAME_MAX))} placeholder="Your name" aria-label="Display name" className={input} autoFocus />
+        <div className="mt-1 flex justify-between text-[11.5px]"><span className="text-down">{nick && checkName(nick)}</span><span className="text-faint">{nick.length}/{NAME_MAX}</span></div>
+        <button disabled={!!checkName(nick)} onClick={() => { me.save({ name: nick.trim() }); setSheet(null); }} className="btn btn-lime mt-4 h-[52px] w-full rounded-full text-[15px]">Save</button>
+      </Sheet>
+      <Sheet open={sheet === "uname"} onClose={() => setSheet(null)} title="Username">
+        {(() => { const st = checkUsername(uname, me.key); return (
+          <>
+            <span className="relative block">
+              <span aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] text-faint">@</span>
+              <input value={uname} onChange={(e) => setUname(e.target.value.replace(/^@/, "").toLowerCase().slice(0, USER_MAX + 1))} placeholder="username" aria-label="Username" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${input} pl-8`} autoFocus />
+            </span>
+            <div className={`mt-1.5 text-[12.5px] ${!uname ? "text-faint" : st === "ok" ? "text-up" : "text-down"}`}>{uname ? USER_MSG[st] : "Letters, numbers and underscores"}</div>
+            <button disabled={st !== "ok"} onClick={() => { me.save({ username: cleanUsername(uname) }); setSheet(null); }} className="btn btn-lime mt-4 h-[52px] w-full rounded-full text-[15px]">Save</button>
+          </>
+        ); })()}
       </Sheet>
       <Sheet open={sheet === "kyc"} onClose={() => setSheet(null)} title="Identity verification">
         <div className="flex flex-col items-center text-center"><span className="grid h-14 w-14 place-items-center rounded-full border border-lime/30 bg-lime/10 text-lime"><FlatIcon name="shield" size={26} /></span><div className="mt-3 text-[17px] font-semibold text-ink">Not required</div><div className="mt-1 text-[13px] text-dim">You can trade without ID checks today. If that changes, you will be asked here first.</div></div>
