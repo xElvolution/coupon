@@ -94,20 +94,20 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
                     <div className="display tab-num text-[48px] leading-none text-white sm:text-[52px]">{(top.div.yield * 100).toFixed(2)}<span className="text-[28px] text-white/70">%</span></div>
                     <div className="mt-2 flex w-full items-center gap-2 text-[13px] leading-5 text-white/60">
                       <Logo symbol={top.symbol} size={18} />
-                      <span className="min-w-0 flex-1">{top.ticker} {t("trailing 12 months, paid on chain")}</span>
+                      <span className="min-w-0 flex-1 whitespace-nowrap">{top.ticker} {t("trailing 12 months, paid on chain")}</span>
                     </div>
                   </Link>
                 )}
                 <button onClick={() => setVisible(true)} className="mt-4 inline-flex h-[50px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-lime px-8 text-[15.5px] font-semibold text-[#ffffff]">{t("Connect wallet")}</button>
                 </>
               )}
-            </div>
-            {/* Strata: order book depth as terraced bands */}
-            <div ref={perf} className="relative px-5 md:w-[34%] md:self-end md:px-0 md:pb-6">
-              <StrataDepth height={58} className="block md:h-[120px]" />
+              {/* Strata sits under the yield copy so the caption can use the full left column */}
+              <div ref={perf} className="relative mt-4 w-full md:mt-6">
+                <StrataDepth height={58} className="block md:h-[88px]" />
+              </div>
             </div>
             {/* stub: the dividend */}
-            <div className="flex flex-col items-start px-5 pb-5 pt-3.5 text-left md:w-[300px] md:py-8">
+            <div className="flex flex-col items-start px-5 pb-5 pt-3.5 text-left md:w-[240px] md:shrink-0 md:py-8">
               <div className="flex items-center gap-1.5 text-[13px] text-white/60">
                 <FlatIcon name="calendar" size={15} />
                 {t("Next dividend")}
