@@ -11,6 +11,8 @@ import { untilText } from "@/lib/dividends";
 import { X_DECIMALS, fromRaw } from "@/lib/vault/sdk";
 import { Sheet } from "../v3/ui";
 import FlatIcon, { type FlatName } from "../v3/FlatIcon";
+import { setAlertOwners, useAlertNotes } from "@/components/alerts/useAlerts";
+import type { Facts } from "@/lib/alerts/evaluate";
 
 export type Note = { id: string; ico: FlatName; title: string; sub: string; href: string; tone?: "warn" | "good" };
 export const openNotes = () => window.dispatchEvent(new Event("coupon:notes"));
@@ -28,7 +30,27 @@ export function useNotes(): Note[] {
   const { assets } = useUniverse();
   const { markets: pred } = usePredictMarkets();
   const owner = w.publicKey?.toBase58();
-  return useMemo(() => {
+  const perpsOwner = t.pacct.owner?.toBase58();
+  useEffect(() => { if (owner || perpsOwner) setAlertOwners({ wallet: owner, perps: perpsOwner }); }, [owner, perpsOwner]);
+  // facts for the alert rules set on this device (price, dividend calendar, perps liquidation distance)
+  const facts = useMemo<Omit<Facts, "now"> | null>(() => {
+    if (!assets.length) return null;
+    const prices: Facts["prices"] = {}, dividends: Facts["dividends"] = {};
+    for (const a of assets) {
+      if (a.price) prices[a.symbol] = a.price;
+      if (a.div?.next) dividends[a.symbol] = { x: a.symbol, under: a.ticker, at: a.div.next.at, kind: a.div.next.kind };
+    }
+    for (const m of t.perps?.markets ?? []) if (m.price > 0) prices[m.symbol] = m.price;
+    const perps: Facts["perps"] = [];
+    if (t.perps) for (const p of t.pacct.positions) {
+      const m = t.perps.markets.find((mm) => mm.market === p.market.toBase58());
+      const pv = positionView(p, m, t.perps);
+      if (m && pv) perps.push({ symbol: m.symbol, side: p.side === 0 ? "long" : "short", mark: Math.round(pv.mark * 100) / 100, liq: Math.round(pv.liq * 100) / 100 });
+    }
+    return { prices, dividends, perps, loans: [], competitionsOpen: false };
+  }, [assets, t.perps, t.pacct.positions]);
+  const alertNotes = useAlertNotes(facts);
+  const mineNotes = useMemo(() => {
     if (!owner) return [];
     const out: Note[] = [];
     const v = t.vault;
@@ -63,6 +85,10 @@ export function useNotes(): Note[] {
     }
     return out.filter((x) => notePrefs()[x.id.startsWith("claim") || x.id.startsWith("pay") ? "dividends" : x.id.startsWith("liq") || x.id.startsWith("fill") ? "perps" : "predict"]);
   }, [owner, t.vault, t.perps, t.pacct.positions, t.trader.tokens, assets, pred]);
+  return useMemo(() => [
+    ...alertNotes.map((n): Note => ({ id: `alert:${n.id}`, ico: n.ruleId.startsWith("div") ? "calendar" : n.title.includes("liquidation") || n.title.includes("health") ? "shield" : "bell", title: n.title, sub: n.body, href: n.href, tone: n.tone })),
+    ...mineNotes,
+  ], [alertNotes, mineNotes]);
 }
 
 export function useUnread(notes: Note[]) {

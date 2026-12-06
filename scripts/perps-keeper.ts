@@ -1,7 +1,8 @@
 // Coupon perps keeper.
 //   bun scripts/perps-keeper.ts setup     init config, list every market in src/lib/perps/markets.ts, seed the LP pool
 //   bun scripts/perps-keeper.ts feed      local validator only: write xStock prices (Jupiter) to the local Pyth stand-in
-//   bun scripts/perps-keeper.ts watch     liquidate, fill triggered limit / take profit / stop loss orders, accrue funding,
+//   bun scripts/perps-keeper.ts watch     liquidate, fill triggered limit / take profit / stop loss / trailing stop / limit close
+//                                         orders (one cancels the other), move trailing stops, prune stale orders, accrue funding,
 //                                         book dividends when Backed raises an xStock multiplier on mainnet
 //   bun scripts/perps-keeper.ts all       feed + watch in one process (local)
 //   PERPS_CLUSTER=devnet bun scripts/perps-keeper.ts setup         devnet: init config, list every market whose Pyth
@@ -19,6 +20,7 @@ import { CouponVault } from "../src/lib/vault/sdk";
 import { DEPLOYMENT } from "../src/lib/vault/deployment";
 import { keypairSigner, sendPolling } from "../src/lib/predict/send";
 import type { PerpsRegistry } from "../src/lib/perps/config";
+import { runPerpsOrders, liquidationOrders } from "../src/lib/perps/orderKeeper";
 import { liquidationAllowed } from "../src/lib/hours";
 
 const CLUSTER = (process.env.PERPS_CLUSTER || "local") as "local" | "devnet";
@@ -219,8 +221,9 @@ async function watchOnce() {
   const keeperUsdc = getAssociatedTokenAddressSync(usdc, keeper.publicKey, false, TOKEN_2022);
   const ensureAta = createAssociatedTokenAccountIdempotentInstruction(keeper.publicKey, keeperUsdc, keeper.publicKey, usdc, TOKEN_2022);
 
-  // liquidations
+  // liquidations (the position's protection orders are cancelled in the same transaction)
   const positions: PositionState[] = await client.fetchPositions(conn);
+  const allOrders: OrderState[] = await client.fetchOrders(conn);
   for (const p of positions) {
     const m = mk.get(p.market.toBase58());
     const px = price.get(p.market.toBase58());
@@ -233,29 +236,14 @@ async function watchOnce() {
       if (!guard.allowed) { log("weekend guard", m.symbol, "skip liquidation", guard.label); continue; }
       const ownerUsdc = getAssociatedTokenAddressSync(usdc, p.owner, true, TOKEN_2022);
       try {
-        const sig = await send([ensureAta, client.liquidate(keeper.publicKey, keeperUsdc, p, priceAcc.get(m.address.toBase58())!, usdc, ownerUsdc)]);
+        const sig = await send([ensureAta, client.liquidate(keeper.publicKey, keeperUsdc, p, priceAcc.get(m.address.toBase58())!, usdc, ownerUsdc, liquidationOrders(p, allOrders))]);
         log("liquidated", m.symbol, p.owner.toBase58().slice(0, 6), sig);
       } catch (e) { log("liquidate failed", m.symbol, String(e).slice(0, 160)); }
     }
   }
-  // orders
-  const orders: OrderState[] = await client.fetchOrders(conn);
-  for (const o of orders) {
-    const m = mk.get(o.market.toBase58());
-    const px = price.get(o.market.toBase58());
-    if (!m || !px) continue;
-    const long = o.side === 0;
-    const conf = (px * 2n) / 10_000n; // local feed confidence; on devnet the program checks the real band
-    const hit = o.kind === 0 ? (long ? px + conf <= o.trigger : px - conf >= o.trigger)
-      : o.kind === 1 ? (long ? px >= o.trigger : px <= o.trigger)
-      : (long ? px <= o.trigger : px >= o.trigger);
-    if (!hit) continue;
-    const ownerUsdc = getAssociatedTokenAddressSync(usdc, o.owner, true, TOKEN_2022);
-    try {
-      const sig = await send([client.executeOrder(keeper.publicKey, o, priceAcc.get(m.address.toBase58())!, usdc, ownerUsdc)]);
-      log("order filled", ["limit", "take profit", "stop loss"][o.kind], m.symbol, sig);
-    } catch (e) { log("order failed", m.symbol, String(e).slice(0, 160)); }
-  }
+  // orders: prune stale ones, move trailing stops, fill what triggered (src/lib/perps/orderKeeper.ts)
+  await runPerpsOrders(conn, client, cfg, reg.markets, usdc, keeper.publicKey, (ixs) => send(ixs), (r) =>
+    log(r.error ? "order failed" : "order", r.action, r.market, r.owner.slice(0, 6), `#${r.nonce}`, r.sig ?? r.error ?? ""));
   // funding: accrue every 10 minutes for markets with open interest
   for (const m of markets) {
     if (m.longSize + m.shortSize === 0n) continue;

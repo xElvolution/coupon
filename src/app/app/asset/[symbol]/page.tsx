@@ -116,7 +116,7 @@ function useFacts(symbol: string) {
 const big = (v: number | null | undefined, usd = true) => {
   if (v == null || !Number.isFinite(v)) return null;
   const p = usd ? "$" : "";
-  return v >= 1e12 ? `${p}${(v / 1e12).toFixed(2)}T` : v >= 1e9 ? `${p}${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${p}${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${p}${(v / 1e3).toFixed(1)}K` : `${p}${v.toFixed(usd ? 2 : 0)}`;
+  return v >= 1e12 ? `${p}${(v / 1e12).toFixed(2)}T` : v >= 1e9 ? `${p}${(v / 1e9).toFixed(2)}B` : v >= 999_950 ? `${p}${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${p}${(v / 1e3).toFixed(1)}K` : `${p}${v.toFixed(usd ? 2 : 0)}`;
 };
 const day = (s: string | null) => (s ? new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null);
 

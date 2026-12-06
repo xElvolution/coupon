@@ -12,7 +12,9 @@ const ITEMS: { href: string; title: string; icon: FlatName; badge?: "HOT" | "New
   { href: "/app/preipo", title: "Pre-IPO", icon: "gift" },
   { href: "/app/predictions", title: "Predict", icon: "predict" },
   { href: "/app/pools", title: "Pools", icon: "layers" },
+  { href: "/app/borrow", title: "Borrow", icon: "lock" },
   { href: "/app/copy", title: "Copy", icon: "copy" },
+  { href: "/app/alerts", title: "Alerts", icon: "bell" },
   { href: "/app/strips", title: "Strips", icon: "split" },
   { href: "/app/products", title: "More", icon: "more" },
 ];
@@ -22,8 +24,7 @@ export function QuickActions() {
   const { t } = useI18n();
   return (
     <motion.div
-      className="mx-auto grid max-w-[420px] grid-cols-5 gap-x-2 gap-y-4 px-1 md:max-w-[760px] md:grid-cols-9 md:gap-x-3"
-      initial="hidden"
+      className="mx-auto grid max-w-[420px] grid-cols-4 gap-x-2 gap-y-4 px-1 md:max-w-[840px] md:grid-cols-6 md:gap-x-3"      initial="hidden"
       animate="show"
       variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05, delayChildren: 0.08 } } }}
     >

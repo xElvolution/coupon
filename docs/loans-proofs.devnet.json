@@ -1,0 +1,244 @@
+{
+  "cluster": "devnet",
+  "at": "2026-12-04T09:48:58.940Z",
+  "market": "NVDAx",
+  "programs": {
+    "lend": "AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H",
+    "desk": "4P61LXcsAz7rGiinUPJY9hhc58PUpZAGWTwScnREzimL",
+    "vault": "9Q2QA1TmocSh7rDZWn8kxWGpoJHrxjDRV8NLxw2tVoVe",
+    "market": "EPCXp2gEtwa6c28x19XgM2oV9k3T5pLsUiAzEaJUc3WN"
+  },
+  "keeper": "7Eje7PKMdZwPJvPKgEseSywjHerwCY5rNixhCRbpUo4",
+  "wallets": {
+    "borrower": "2MsDyCaBYGKMQh9pxxZvRrpShvbkSwhZGmwLRgVgLWvx",
+    "trader": "9JJokA6htnu4PZ1pZBpWCbn7pbV9tZc4j66CYPAW4tmA",
+    "liquidator": "9P6j6GiH2QhmTH3mTDNjf5ze7g9tPuLV4peGzreTHgvs"
+  },
+  "note": "Every signature is a transaction against the deployed coupon_lend, coupon_vault and coupon_market programs. Rows without a signature are rejected transactions the check expected (simulated, never landed). Harvest and income sales were sent by the keeper key.",
+  "status": "all checks passed",
+  "flows": [
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: split 400 NVDAx into shares and coupons",
+      "sig": "5caHftLic9q1MxRTkhozJLy7fd5BJtcAXAUgQSR6RtCfmYPADmLL27LFrunAVzbaxUJG9F3VPGNCxL7NdL5FK5RR",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: open loan (loan account and escrow token accounts)",
+      "sig": "3MXBnV1ruwW4uqoCQEbwTUiiF78vjW7ihdodMeEK7MJyvoJhzXAjoj39DXcK66bHw9D6JrcaV93ryd5XHaACd8kU",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: lock 200.0000 NVDAx coupons as collateral",
+      "sig": "4UQqkNzkbqTB5fYXMAiy42ZYNzEkm23M7CmFYW5su2iAkxS3TYvs5Qgr5PzmBngx1Zx5dZJsYk3xLcDL5ELECKgA",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: poke with a fake coupon pool USDC reserve ($1M in an account the pool does not hold) is rejected",
+      "by": "trader wallet",
+      "detail": "rejected with custom error 1"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: borrow priced from a fake reserve is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 1"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: borrow with SPYx's Pyth account instead of NVDAx's is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 1"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: oracle bounds",
+      "by": "check",
+      "detail": "NVDAx Pyth $229.22, coupon cap 0.48% = $1.1003, pool depth cap 100% of the coupon pool's USDC"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: borrow above the 50% limit ($39.27) is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 42"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: borrow $32.73 USDC at 90% of the limit",
+      "sig": "3cowMYamZLAg7T8TLLC6CxFPWeqN262YQ1xWS7ADxBMUUhqxVzgMoCw8C3eW8ZpvJrdoqTnktnXBJVv7rysYnPhm",
+      "by": "borrower wallet",
+      "detail": "coupon price used $0.3636"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: withdrawing most collateral while in debt is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 42"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: admin sets the coupon cap to 0.07% of the Pyth price ($0.1605, under the pool)",
+      "sig": "5JcTvjbhHpFAS89JpfKE5Cr1LoTkPHM5mehFA57R8L4kdUpvFjhUUvd5195ny6qo1FCDr3c282LguuNKEZsJ3maw",
+      "by": "admin"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: borrowing $1 more is refused: the Pyth cap halves the coupon value",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 42"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: admin restores the coupon cap to 0.48%",
+      "sig": "2SWAmtyKEu6EuVQygDmNXCeZRLX1NwnA5oZJA6xA1btoLKPRjfRfjh8jHy93M1zU2ZMXyeEwcM3tNknAgA33YLns",
+      "by": "admin"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: poke with the real reserves and Pyth moves the risk price inside the bounds",
+      "sig": "4cFCHxjfihYmB7j6Lfpkek1xhkRA1ZCo5gXKNtDsNzcLHPMRiTWnMUt7kwDjm2keYSAtLCLjJAtgF7X3CcPLHWnS",
+      "by": "trader wallet"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: dividend booked: NVDAx multiplier bump",
+      "sig": "4iHCBzkb6AteJWhbuZt7cqtBfKQKKvbqQSJ5zXecW6VzWG3Q6LaVxbiDoW8J2yCnhzqgPFwMzx2XKh1zo9sW625f",
+      "by": "admin",
+      "detail": "replays the mainnet NVDAx multiplier 1.001701196801074 -> 1.0028200945446666 (its real dividend)"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: keeper harvest: claim the escrow's coupon income and split it",
+      "sig": "3DHSubqUAcpmWjiy41UmD77g7DaZ241FBxdaL5suN7JBmkJSVhqe1XxxcBFcUEJvEK9teVNVxSybrASZxUmLC8Fy",
+      "by": "keeper"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: keeper sell_income (shares) through the share pool, USDC repays the loan",
+      "sig": "AxkGDg2GnUfTgXPNRfbqYjtzn51NQUr83rQV8fvgExQusT7Xuygt3cyypMop29LhrwZtUrwfS1z18HspehpKhkh",
+      "by": "keeper"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: keeper sell_income (coupons) through the coupon pool, USDC repays the loan",
+      "sig": "427qZsrqGnmecVLgFsx4zQW2BMBoDDpxxiABpdaoKyTGsTZtYWB42h2Luggxe6jC3CBS8mJJWnDhg7SiUx5HbHHT",
+      "by": "keeper"
+    },
+    {
+      "step": "earlier run 2026-12-04T09:37:48.654Z: result: dividends repaid",
+      "by": "check",
+      "detail": "claimed 0.2232 NVDAx, repaid $32.73, debt $32.73 -> $0.00"
+    },
+    {
+      "step": "split 400 NVDAx into shares and coupons",
+      "sig": "2hHuMW31w1mfSGeEKSpMyFEKhi3FhcgSN9onoPMVEvRu1Y9FkwBamX7zS6C3jTNtPXWTaTL9FuQntPvByhBJQQDi",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "lock 300.2234 NVDAx coupons as collateral",
+      "sig": "5VgmQiRPKkjNsKSUmpug4AW5YXwMUEUkQbiXpV3nE6ivgZ3sKHGnRcriaT2mCy54rYZx6fFHVMk9ioqJSwmj3gzs",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "poke with a fake coupon pool USDC reserve ($1M in an account the pool does not hold) is rejected",
+      "by": "trader wallet",
+      "detail": "rejected with custom error 1"
+    },
+    {
+      "step": "borrow priced from a fake reserve is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 1"
+    },
+    {
+      "step": "borrow with SPYx's Pyth account instead of NVDAx's is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 1"
+    },
+    {
+      "step": "oracle bounds",
+      "by": "check",
+      "detail": "NVDAx Pyth $229.22, coupon cap 0.48% = $1.1003, pool depth cap 100% of the coupon pool's USDC"
+    },
+    {
+      "step": "borrow above the 50% limit ($99.50) is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 42"
+    },
+    {
+      "step": "borrow $82.92 USDC at 90% of the limit",
+      "sig": "4K2wawo5vFJEiZp3geEi2Efy5a5UFrFXZnd1JJtfjBzosbaHfksio69oSwCHxwoXR6TJyCFUpPyFcN7sKsZsZG2N",
+      "by": "borrower wallet",
+      "detail": "coupon price used $0.3684"
+    },
+    {
+      "step": "withdrawing most collateral while in debt is rejected",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 42"
+    },
+    {
+      "step": "admin sets the coupon cap to 0.08% of the Pyth price ($0.1834, under the pool)",
+      "sig": "M5SbYJkV4twBhg2Uy6T4a18iCeYnQ1s71jgPwWdJtJZqv597kbTw7CC9Mf2sUPyRsNK1hBLa3i9oKuGRBspFBtr",
+      "by": "admin"
+    },
+    {
+      "step": "borrowing $1 more is refused: the Pyth cap halves the coupon value",
+      "by": "borrower wallet",
+      "detail": "rejected with custom error 42"
+    },
+    {
+      "step": "admin restores the coupon cap to 0.48%",
+      "sig": "aAvQ8LxEUestu8FDRHt8pFGhUGCwyBd2k5K25uP5zWLjwD8Gi2W88zMxKbTacwFrkwiQuyJimRE61VDUkDvHC9T",
+      "by": "admin"
+    },
+    {
+      "step": "poke with the real reserves and Pyth moves the risk price inside the bounds",
+      "sig": "625ZVA9MX23mN74Ye246YDKYSfwZ12kvKFwMxawsA69q2EWrxq2sN1jbRmHY5dZuTgTKYWoNBMWBqFrLj14a4Sr4",
+      "by": "trader wallet"
+    },
+    {
+      "step": "resumed",
+      "by": "check",
+      "detail": "the NVDAx dividend replay, harvest and income sales above landed in the earlier run; this run continues from the loan"
+    },
+    {
+      "step": "repay $27.64 by hand",
+      "sig": "4846XhFpKDn6ZvhRxVLf732xFjKjnRwJ8yAaXi1mus2dvRzneR5Z1TMWLxd6Rh1mJEAhgBfbKiPo5EvNw6Y1uUoQ",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "withdraw a little collateral within the limit",
+      "sig": "2nm7RnjzhC9dzP5SpNhCqucoqoCgCGCtKHTYk9q9QMwvqdpVhpj9nuHJFBicLA3Z7wZmsyrJN7XheiWNkGn1n2Bq",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "liquidating a healthy loan is rejected",
+      "by": "liquidator wallet",
+      "detail": "rejected with custom error 43"
+    },
+    {
+      "step": "admin lowers the liquidation threshold to 24.70% (loan is at 30.88%)",
+      "sig": "5kqGqNTXhavZCn2v3SHivdcJBtPcwsvc8dYLnpefj7JSxL4qSiNw9CpytxVJ3Z6PXcEtiLUcFesfPERFyCuzahwv",
+      "by": "admin"
+    },
+    {
+      "step": "liquidator repays half the debt and receives coupons plus the 5% bonus",
+      "sig": "4CbZXnDXmht2EkPj13LDwuy5cV52jtDCtis3Jn7kfpKEQeSPuGdRGAQ8S5yUQGZuqdbhAmYRjFPkyJHh99UT4RWc",
+      "by": "liquidator wallet"
+    },
+    {
+      "step": "result: liquidation",
+      "by": "check",
+      "detail": "debt $55.28 -> $27.64, liquidator received 78.6436 coupons"
+    },
+    {
+      "step": "admin restores ltv 50% and liquidation 65%",
+      "sig": "MMkKAjwcAtBUQruVUe9aqg9pUuThiZfictbiA39gFwmJQqkRLTvhRrAD21DXGw9vecuTf7LX7Aayn5ZntgxCLM6",
+      "by": "admin"
+    },
+    {
+      "step": "repay the rest (u64 max repays everything)",
+      "sig": "2V5iMuxcNWSDZ5xPFDGWdi9AoihvMMpHdgjWWCDmcohPzQzVnF9h5GrYiCMyBe3eB2VwRHLqvkLDjgZetfu7Py97",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "close the loan: collateral and leftovers back, escrow accounts closed",
+      "sig": "3487UQKVkNATcmjQdek4nGjj1S9n4Y2c3JotJbxMNtFpXTQUp6pXW7ZfaoiL8KeRoeDuKiD5NnPq72Zm359U2SWT",
+      "by": "borrower wallet"
+    },
+    {
+      "step": "lender deposit 500 USDC",
+      "sig": "5S4YXhNLyNS1rGHZMfcaYy1pwioqSZ3jKpSuRuB3rywqE9PCwYqwx7TiRL67XU8RNg6H4q8AEAi1u1PKtpabGLTX",
+      "by": "liquidator wallet"
+    },
+    {
+      "step": "lender withdraws its shares at NAV",
+      "sig": "VofoVGhesxWh82NPv6a3vV6XsAAdWcRqaCtxqYJNBPoEXEwJQdKEsqHmTtMNVdHE4Sv7PeDRimM8VGw6ZU2Dd41",
+      "by": "liquidator wallet"
+    }
+  ]
+}

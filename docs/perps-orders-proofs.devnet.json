@@ -1,0 +1,157 @@
+{
+  "cluster": "devnet",
+  "program": "FBwcLHjTVrhZZkyntCqDAEqe4mq6RrRBhYY3xuWbaLNg",
+  "market": "FwQakgF8aEhCK57ahKuuub9AJq6T9CEw6wLvFSdPyb6C",
+  "pythPriceAccount": "7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE",
+  "pythFeed": "Crypto.SOL/USD ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
+  "wallet": "3uMC6hrroGL55Gu9ZM5ec2vHNPKWkT8czBFGXMjiYPPN",
+  "keeper": "7WFRcBsFwAxDKKV9FU5SHUZR5afB3m5ygjTNqbmQ5mwG",
+  "at": "2026-12-04T09:52:15.026Z",
+  "status": "all checks passed",
+  "note": "Devnet transactions against coupon_perps and the real Pyth SOL/USD receiver account. Rows by keeper were sent by the keeper process (scripts/perps-keeper.ts watch); rows without a signature are checks or expected rejections (simulated, never landed).",
+  "flows": [
+    {
+      "step": "faucet: 5,000 test USDC",
+      "sig": "5zcwmfRpzjFLCZriF5fZ6D1WSyasX5bzQrNxyuCd9MjkKPxCU9zzRP8zgvchLPWDoi7jsXNaWREiNYbWFMHYbhU9",
+      "by": "test wallet"
+    },
+    {
+      "step": "market long with acceptable price under the ask is refused (max slippage guard)",
+      "by": "check",
+      "detail": "rejected with custom error 11"
+    },
+    {
+      "step": "market open long $400 at 10x, max slippage 0.5%",
+      "sig": "34w2G1GwAFVdFucAJu6NPpzwMo7B9fTd31AE6VJK9XWii7jR4yLkJuvtRg6iQhxZUyomNbtShKjXs5W9gdwzrGeB",
+      "by": "test wallet",
+      "detail": "Pyth SOL/USD 66.5566 conf 0.0220"
+    },
+    {
+      "step": "stop loss on the whole long at -40% and TP2 on the rest at +60%",
+      "sig": "5kxSoqXeJi1QYjeKNCvzjxWdEdR1TCDWwLarWekvsdKmKW2G3WHecRkeP4udXdyTpDa2AS75AWGEdWZaCaAu5Qec",
+      "by": "test wallet"
+    },
+    {
+      "step": "TP1: take profit on half ($200) just under the mark",
+      "sig": "LGm1HbfjXLmKBhukjtqjWPJu74dzedFiZh3bgkraKEJNxc4eF7n5vnZCQ5GrHKHoSDTj8bTv5J6ShgwEpmmbotq",
+      "by": "test wallet",
+      "detail": "trigger 66.3569, mark 66.5566"
+    },
+    {
+      "step": "keeper fills TP1 (half the long)",
+      "sig": "T3DoyFSNxTe94vLBYU4JVWCqzEr7y4CwE5gxXaE7sr2sFNq5sEQzJ6WdbU6CLZCG6tgtTd6io8sp7tjE4zsAABU",
+      "by": "keeper"
+    },
+    {
+      "step": "result: TP1 filled, $200 left, stop loss and TP2 still open",
+      "by": "check"
+    },
+    {
+      "step": "edit TP2 down to just under the mark",
+      "sig": "5XuJMB61H1cQsta5SDCqjMk2HbaMyLKtnE5vbU2x52PrNAR2Y8SPEvKzW4MDoVBgmjK61iutsYRcXtnX8ifbJwvc",
+      "by": "test wallet",
+      "detail": "new trigger 66.4320"
+    },
+    {
+      "step": "keeper fills TP2 and cancels the stop loss in the same transaction",
+      "sig": "2z8vJZmcq2o2WnG2i9rkcueMMrbFvzH9PumaEqbizAgKe2LBqCqAwrnyYFYQ9dasSNuwBREr6zzbqkiwZN3NirJS",
+      "by": "keeper"
+    },
+    {
+      "step": "result: long flat, stop loss account closed and its rent refunded",
+      "by": "check"
+    },
+    {
+      "step": "market open short $300 at 10x",
+      "sig": "2AKgPiZTwYZCUEoX7PjTM4FJzWJKUx6KJkySw43hwVGbu42g62chTEvFUupSW6oY3kvup41AvoRHUjfKrZHH8oP4",
+      "by": "test wallet"
+    },
+    {
+      "step": "take profit at -50% and a stop loss just under the mark on the short",
+      "sig": "2c8udwaYtPRiVjgxXWTTnuvrg9J9DMd5BrEgiKYAWm8uM53Tuq7hiPEZnfyr9dpWuRCQ1J761HVnfbXs24HK1HiW",
+      "by": "test wallet",
+      "detail": "stop 66.4320, mark 66.6319"
+    },
+    {
+      "step": "keeper fills the stop loss and cancels the take profit",
+      "sig": "5Rzf5GAQf2Ss51oUjRHMav2KpRKSfT6MjqCY3wPvcawwbp1Dza7K9xtAfMV2k4sLoLXYoi6zKk9P1HYShhwxXgWM",
+      "by": "keeper"
+    },
+    {
+      "step": "market open long $300 at 10x",
+      "sig": "2LwrCSt6jPYtfunVKZBPq2XroTnWUo8Spvewkym2J4VpxmS643j5M9FA1fYnCWvCcSHf6WJHxCTQceguZWSiv5D3",
+      "by": "test wallet"
+    },
+    {
+      "step": "trailing stop 0.05% behind the best price (starts at the current price)",
+      "sig": "5UkbzGSjCbkzhp2DsVhG4QkDgbmEnDJctfrUXz3r8kV6n9NWnyRn7LneAoN8MyjSSr7x96LrXFaiWBnAiZJHiq4S",
+      "by": "test wallet"
+    },
+    {
+      "step": "trailing stop placed",
+      "by": "check",
+      "detail": "high water mark 66.6319, stop 66.5986"
+    },
+    {
+      "step": "keeper fills the trailing stop on a pullback",
+      "sig": "2gdAkTxqD4buh8eL373eLQAWXfndmCRawatwNKVjCGG4g8VTzqdEW5hv7nZjf1uUBJ4L8r1GgBUWD3uKoFYQ73GU",
+      "by": "keeper"
+    },
+    {
+      "step": "market open long $300 at 10x",
+      "sig": "4YfbkebovmmiM62KBmYKEoJMESqwF4y7yQhWCynhok3EuXQJh3tGJJeamWgEchibgyf4giV8Kf9eEUg9tTB9uhsy",
+      "by": "test wallet"
+    },
+    {
+      "step": "reduce only limit close of $150 at the bid and a stop loss",
+      "sig": "27TxT74D7qtPtUmYkgr2N2r8CT6TTzwvcxozfjdpBg2156xu8F4yaRA4SaktwdVsJV2kah9Mbd4dMroYH8nRykuJ",
+      "by": "test wallet",
+      "detail": "limit 66.3478"
+    },
+    {
+      "step": "keeper fills the reduce only limit close",
+      "sig": "5cFmLk3m6H7RVLkaRiuzFdpGRBsy7s6qBNYJkgrk7kkrX8vVHUr2TuBX38tZuniQhrRMt6Pd2jFCq48HTQbMba93",
+      "by": "keeper"
+    },
+    {
+      "step": "close the rest by hand; the stop loss is cancelled in the same transaction",
+      "sig": "22JQsPxRXqKiwC3MfRzv9UC3wF4M1UF8QsL31w9aGkHQG3PBMgrmh71whEgro38VKHsobjTEt8ePWUF1SYFXfRX7",
+      "by": "test wallet"
+    },
+    {
+      "step": "market open long $300 at 10x",
+      "sig": "3ptbbRsB52sy8We16ETnzBKCBeHeZwZsnr5iaSP221vVy76JKMWZaRrTs6RrLbjettgJ1cH5X7JXa87rzZvxpKAE",
+      "by": "test wallet"
+    },
+    {
+      "step": "take profit at +50%",
+      "sig": "3jJnqSiV6uhUuWHf4nrp4UgmqYBDBSDFHk7Rdfa7QZqpxW9tc7V41kwS66zirJSLZ8TWAGbHHYHh3zzVTsjcJrt1",
+      "by": "test wallet"
+    },
+    {
+      "step": "close without passing the order (older client), then open a new long",
+      "sig": "4YidDyC6u4xvgKWjENaScDdYikYh9siR3X5xrHQSTBjYCHf5JzaNqAyFRM9xNgC7KY5BDyk1nDyLNcxm9a2VAF5d",
+      "by": "test wallet"
+    },
+    {
+      "step": "keeper prunes the stale take profit, rent back to the owner",
+      "sig": "4KBvoYNmv458iRC4FKtFq17t3JdqWptqugCcvmmBs9oLdAJmVtEs4SaQGRY9RG75r1Pfi2YLq8kdHWfte8hD5jxC",
+      "by": "keeper"
+    },
+    {
+      "step": "reverse: close the $300 long and open a $300 short in one transaction",
+      "sig": "U1oRC9kpHzQgiMEVTDhfCybDZHN8vEtfqg6QG6uExs7LorYGnpnD39eZYNW4UcByEcLraonUfxtoERU1LezTnhh",
+      "by": "test wallet"
+    },
+    {
+      "step": "market open long $200 at 10x",
+      "sig": "4G8KB6sK7U59AFzH1muZQVj74qgA2wXXrRB3YacQ5M82zmGYPvZJw4a8SfXVwcHJgYi3ccdYp3eAPsR5aC1N1CDv",
+      "by": "test wallet"
+    },
+    {
+      "step": "close all positions in one transaction",
+      "sig": "3impvHCEwHRVpyKY1Hvynmt1MrrrdbZ4w59bVuTdZmx1uKVn35Gpn83GU8NzxYkF4vP7DCLH1b1nAHU7md8z9kDL",
+      "by": "test wallet"
+    }
+  ]
+}

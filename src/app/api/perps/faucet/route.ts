@@ -8,6 +8,7 @@ import { TOKEN_2022 } from "@/lib/perps/sdk";
 import { keypairSigner, sendPolling } from "@/lib/predict/send";
 import { CouponVault } from "@/lib/vault/sdk";
 import { DEPLOYMENT } from "@/lib/vault/deployment";
+import { clientIp, rateLimit, safeError, tooMany } from "@/lib/security";
 
 export const dynamic = "force-dynamic";
 const last = new Map<string, number>();
@@ -20,6 +21,8 @@ const readKey = (env: string, file: string) =>
  * Devnet: minted through the coupon_faucet program's admin_mint (test USDC only, nothing of value).
  */
 export async function POST(req: NextRequest) {
+  const ip = rateLimit(`faucet:${clientIp(req)}`, 3, 3_600_000);
+  if (!ip.ok) return tooMany(ip.retryAfter);
   const reg = registry();
   const { wallet } = await req.json().catch(() => ({}));
   let owner: PublicKey;
@@ -43,7 +46,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, amount: 10000, signature: sig });
     } catch (e) {
       last.delete(k);
-      return NextResponse.json({ error: String(e).slice(0, 200) }, { status: 502 });
+      return NextResponse.json({ error: safeError(e) }, { status: 502 });
     }
   }
   const admin = readKey("COUPON_PERPS_ADMIN_KEY", ".keys/perps-admin.json");
@@ -57,6 +60,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, amount: 10000, signature: sig });
   } catch (e) {
     last.delete(k);
-    return NextResponse.json({ error: String(e).slice(0, 200) }, { status: 502 });
+    return NextResponse.json({ error: safeError(e) }, { status: 502 });
   }
 }

@@ -599,3 +599,548 @@ fn open_interest_cap() {
     let (u, uta) = e.user(100_000);
     err_code(&e.open(&u, uta, 0, 1_000_001 * USD, 60_000 * USD), 103);
 }
+
+// ---------- security regressions ----------
+
+fn set_params_ix(e: &Env, fund: u32, maint: u16, market: Option<(u8, u64)>) -> Instruction {
+    let mut d = vec![2u8];
+    d.extend_from_slice(e.keeper.pubkey().as_ref());
+    d.extend(Env::params(6, 50, maint, 100, 60, fund, 0));
+    let mut accounts = vec![s(e.admin.pubkey()), w(e.pda(&[b"config"]))];
+    if let Some((lev, oi)) = market {
+        d.push(lev);
+        d.extend_from_slice(&oi.to_le_bytes());
+        accounts.push(w(e.market));
+    }
+    Instruction { program_id: e.pid, accounts, data: d }
+}
+
+#[test]
+fn prefunded_position_address_cannot_block_opening() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    // a griefer sends lamports to the victim's future position PDA
+    let pos = e.pos_key(&u.pubkey(), 0);
+    e.svm.airdrop(&pos, 1_000_000).unwrap();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    assert_eq!(e.pos(&u.pubkey(), 0), (1_000 * USD, 2 * USD, 100 * USD));
+}
+
+#[test]
+fn older_pyth_print_is_rejected_after_a_newer_one() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.warp(30);
+    // a verified print from 20 s before the open is still inside max_age but older than the open
+    let (k, n) = (e.pyth, e.now);
+    e.price_full(k, a(PYTH_RECEIVER), 600 * USD, 0, n - 50, true);
+    err_code(&e.close(&u, uta, 0, 0), 100);
+    e.price(500 * USD, 0);
+    e.close(&u, uta, 0, 0).unwrap();
+}
+
+#[test]
+fn owner_cannot_block_liquidation_by_closing_their_usdc_account() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let (liq, liq_ta) = e.user(0);
+    e.open(&u, uta, 0, 2_000 * USD, 100 * USD).unwrap();
+    e.warp(5);
+    e.price(486_250_000, 0);
+    // the owner's USDC account no longer exists (closed): the liquidation still goes through
+    let gone = Keypair::new().pubkey();
+    e.liquidate(&liq, liq_ta, &u.pubkey(), gone, 0).unwrap();
+    assert_eq!(e.bal(&liq_ta), 10 * USD);
+    // the owner's 35 USD stays as margin in the empty position and is withdrawable
+    assert_eq!(e.pos(&u.pubkey(), 0), (0, 0, 35 * USD));
+    assert_eq!(e.totals(), (35 * USD, 0));
+    let b = e.bal(&uta);
+    e.collateral_ix(false, &u, uta, 0, 35 * USD).unwrap();
+    assert_eq!(e.bal(&uta) - b, 35 * USD);
+    assert_eq!(e.totals(), (0, 0));
+}
+
+#[test]
+fn old_take_profit_does_not_fire_on_a_new_position() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 7, 1, 0, 510 * USD, 0, 0).unwrap();
+    e.warp(5);
+    e.price(500 * USD, 0);
+    e.close(&u, uta, 0, 0).unwrap();
+    e.warp(5);
+    e.price(500 * USD, 0);
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.warp(5);
+    e.price(520 * USD, 0);
+    // the trigger is met, but the order belonged to the closed position: it is dropped, not filled
+    e.execute(&u.pubkey(), uta, 7, 0).unwrap();
+    assert_eq!(e.pos(&u.pubkey(), 0).0, 1_000 * USD);
+    assert!(e.svm.get_account(&e.order_key(&u.pubkey(), 7)).map(|a| a.lamports).unwrap_or(0) == 0);
+}
+
+#[test]
+fn stock_perps_are_reduce_only_outside_the_us_session() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    e.open(&u, uta, 0, 1_000 * USD, 200 * USD).unwrap();
+    // Saturday
+    e.set_clock(T0 + 5 * 86_400);
+    e.price(500 * USD, 0);
+    err_code(&e.open(&u, uta, 0, 100 * USD, 50 * USD), 111);
+    err_code(&e.collateral_ix(false, &u, uta, 0, 10 * USD), 111);
+    e.collateral_ix(true, &u, uta, 0, 10 * USD).unwrap();
+    e.close(&u, uta, 0, 0).unwrap();
+}
+
+#[test]
+fn lp_supply_cannot_be_walked_down_to_dust() {
+    let mut e = Env::new();
+    e.init(0);
+    let (lp, lta) = e.user(10_000);
+    let llp = e.lp_account(&lp);
+    // a first deposit below 1 LP is refused
+    let ix = e.lp_ix(3, &lp, lta, llp, 999_999, 0);
+    err_code(&e.send(ix, &[&lp]), 107);
+    let ix = e.lp_ix(3, &lp, lta, llp, 10_000 * USD, 0);
+    e.send(ix, &[&lp]).unwrap();
+    // leaving 1 LP unit behind (the inflation setup) is refused; a full exit is fine
+    let ix = e.lp_ix(4, &lp, lta, llp, 10_000 * USD - 1, 0);
+    err_code(&e.send(ix, &[&lp]), 107);
+    let ix = e.lp_ix(4, &lp, lta, llp, 10_000 * USD, 0);
+    e.send(ix, &[&lp]).unwrap();
+}
+
+#[test]
+fn risk_params_are_bounded() {
+    let mut e = Env::new();
+    e.init(0);
+    let admin = e.admin.insecure_clone();
+    // funding of 10%/h overflows nothing but is far outside any sane band
+    let ix = set_params_ix(&e, 1_000, 250, None);
+    err_code(&e.send(ix, &[&admin]), 112);
+    // maintenance 6% with 20x leverage (5% initial margin) would liquidate at open
+    let ix = set_params_ix(&e, 10, 600, Some((20, 1_000_000 * USD)));
+    err_code(&e.send(ix, &[&admin]), 112);
+    let ix = set_params_ix(&e, 10, 250, Some((20, 1_000_000 * USD)));
+    e.send(ix, &[&admin]).unwrap();
+}
+
+/// a Token-2022 mint account carrying only the ScaledUiAmount extension, as the program reads it
+fn scaled_mint(e: &mut Env, mult: f64) -> Address {
+    let k = Keypair::new().pubkey();
+    let mut d = vec![0u8; 165];
+    d[44] = 8;
+    d[45] = 1;
+    d.push(1);
+    d.extend_from_slice(&25u16.to_le_bytes());
+    d.extend_from_slice(&56u16.to_le_bytes());
+    d.extend_from_slice(&[9u8; 32]);
+    d.extend_from_slice(&mult.to_le_bytes());
+    d.extend_from_slice(&0i64.to_le_bytes());
+    d.extend_from_slice(&mult.to_le_bytes());
+    e.svm.set_account(k, Account { lamports: 10_000_000, data: d, owner: tok(), executable: false, rent_epoch: 0 }).unwrap();
+    k
+}
+
+#[test]
+fn bound_market_books_no_more_than_the_mint_multiplier() {
+    let mut e = Env::new();
+    e.init(0);
+    let x = scaled_mint(&mut e, 1.003);
+    let admin = e.admin.insecure_clone();
+    let ix = Instruction { program_id: e.pid, accounts: vec![s(admin.pubkey()), r(e.pda(&[b"config"])), w(e.market), r(x), r(sys())], data: vec![15u8] };
+    e.send(ix, &[&admin]).unwrap();
+    let k = e.keeper.insecure_clone();
+    let book = |e: &mut Env, mult: u64, with_mint: bool| {
+        let mut d = vec![14u8];
+        d.extend_from_slice(&mult.to_le_bytes());
+        let mut accounts = vec![s(k.pubkey()), r(e.pda(&[b"config"])), w(e.market)];
+        if with_mint {
+            accounts.push(r(x));
+        }
+        let ix = Instruction { program_id: e.pid, accounts, data: d };
+        e.send(ix, &[&k])
+    };
+    // a leaked keeper key can no longer book a step the mint never made
+    err_code(&book(&mut e, MULT0 * 1_050 / 1_000, true), 10);
+    assert!(book(&mut e, MULT0 * 1_003 / 1_000, false).is_err());
+    book(&mut e, MULT0 * 1_003 / 1_000, true).unwrap();
+}
+
+// ---------- order management: one cancels the other, epochs, trailing stops, limit close, edits ----------
+const TP: u8 = 1;
+const SL: u8 = 2;
+const TRAIL: u8 = 3;
+const LCLOSE: u8 = 4;
+
+impl Env {
+    fn lamports(&self, k: &Address) -> u64 {
+        self.svm.get_account(k).map(|a| a.lamports).unwrap_or(0)
+    }
+    fn gone(&self, k: &Address) -> bool {
+        self.svm.get_account(k).map(|a| a.lamports == 0).unwrap_or(true)
+    }
+    #[allow(clippy::too_many_arguments)]
+    fn place_x(&mut self, u: &Keypair, uta: Address, nonce: u64, kind: u8, side: u8, trigger: u64, size: u64, dist: u64, bps: u16) -> Result<Vec<String>, String> {
+        let mut d = vec![10u8];
+        d.extend_from_slice(&nonce.to_le_bytes());
+        d.push(kind);
+        d.push(side);
+        d.extend_from_slice(&trigger.to_le_bytes());
+        d.extend_from_slice(&size.to_le_bytes());
+        d.extend_from_slice(&0u64.to_le_bytes());
+        d.extend_from_slice(&dist.to_le_bytes());
+        d.extend_from_slice(&bps.to_le_bytes());
+        let ix = Instruction {
+            program_id: self.pid,
+            accounts: vec![s(u.pubkey()), w(self.pda(&[b"config"])), r(self.market), w(self.order_key(&u.pubkey(), nonce)), w(self.pos_key(&u.pubkey(), side)), w(self.pda(&[b"vault"])), r(self.usdc), w(uta), r(tok()), r(sys()), r(self.pyth)],
+            data: d,
+        };
+        self.send(ix, &[u])
+    }
+    fn execute_with(&mut self, owner: &Address, owner_ta: Address, nonce: u64, side: u8, siblings: &[u64]) -> Result<Vec<String>, String> {
+        let k = self.keeper.insecure_clone();
+        let mut accounts = vec![s(k.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(self.order_key(owner, nonce)), w(self.pos_key(owner, side)), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(owner_ta), w(*owner), r(tok())];
+        accounts.extend(siblings.iter().map(|n| w(self.order_key(owner, *n))));
+        self.send(Instruction { program_id: self.pid, accounts, data: vec![12u8] }, &[&k])
+    }
+    fn close_with(&mut self, u: &Keypair, uta: Address, side: u8, size: u64, orders: &[u64]) -> Result<Vec<String>, String> {
+        let acceptable = if side == 0 { 0 } else { u64::MAX };
+        let mut d = vec![6u8];
+        d.extend_from_slice(&size.to_le_bytes());
+        d.extend_from_slice(&acceptable.to_le_bytes());
+        let mut accounts = vec![s(u.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(self.pos_key(&u.pubkey(), side)), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(uta), r(tok())];
+        accounts.extend(orders.iter().map(|n| w(self.order_key(&u.pubkey(), *n))));
+        self.send(Instruction { program_id: self.pid, accounts, data: d }, &[u])
+    }
+    fn liquidate_with(&mut self, liq: &Keypair, liq_ta: Address, owner: &Address, owner_ta: Address, side: u8, orders: &[u64]) -> Result<Vec<String>, String> {
+        let mut accounts = vec![s(liq.pubkey()), w(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(self.pos_key(owner, side)), r(self.pda(&[b"auth"])), w(self.pda(&[b"vault"])), r(self.usdc), w(liq_ta), w(owner_ta), r(tok()), w(*owner)];
+        accounts.extend(orders.iter().map(|n| w(self.order_key(owner, *n))));
+        self.send(Instruction { program_id: self.pid, accounts, data: vec![9u8] }, &[liq])
+    }
+    fn update_trail(&mut self, owner: &Address, nonce: u64) -> Result<Vec<String>, String> {
+        let k = self.keeper.insecure_clone();
+        let ix = Instruction { program_id: self.pid, accounts: vec![s(k.pubkey()), r(self.pda(&[b"config"])), w(self.market), r(self.pyth), w(self.order_key(owner, nonce))], data: vec![16u8] };
+        self.send(ix, &[&k])
+    }
+    fn prune(&mut self, owner: &Address, nonce: u64, side: u8) -> Result<Vec<String>, String> {
+        let k = self.keeper.insecure_clone();
+        let ix = Instruction { program_id: self.pid, accounts: vec![s(k.pubkey()), w(self.order_key(owner, nonce)), r(self.pos_key(owner, side)), w(*owner)], data: vec![17u8] };
+        self.send(ix, &[&k])
+    }
+    fn edit(&mut self, u: &Keypair, owner: &Address, nonce: u64, trigger: u64, size: u64, trail: Option<(u64, u16)>) -> Result<Vec<String>, String> {
+        let mut d = vec![18u8];
+        d.extend_from_slice(&trigger.to_le_bytes());
+        d.extend_from_slice(&size.to_le_bytes());
+        let mut accounts = vec![s(u.pubkey()), w(self.order_key(owner, nonce))];
+        if let Some((dist, bps)) = trail {
+            d.extend_from_slice(&dist.to_le_bytes());
+            d.extend_from_slice(&bps.to_le_bytes());
+            accounts.extend([r(self.pda(&[b"config"])), r(self.market), r(self.pyth)]);
+        }
+        self.send(Instruction { program_id: self.pid, accounts, data: d }, &[u])
+    }
+    /// (trigger, size, epoch, flags, hwm) of an order
+    fn order(&self, owner: &Address, nonce: u64) -> (u64, u64, u64, u8, u64) {
+        let d = self.svm.get_account(&self.order_key(owner, nonce)).unwrap().data;
+        let g = |o: usize| u64::from_le_bytes(d[o..o + 8].try_into().unwrap());
+        (g(74), g(82), g(122), d[130], g(141))
+    }
+    fn pos_epoch(&self, u: &Address, side: u8) -> u64 {
+        let d = self.svm.get_account(&self.pos_key(u, side)).unwrap().data;
+        u64::from_le_bytes(d[122..130].try_into().unwrap())
+    }
+    fn at(&mut self, px: u64) {
+        self.warp(5);
+        self.price(px, 0);
+    }
+}
+
+#[test]
+fn take_profit_fill_cancels_the_stop_loss_and_refunds_its_rent() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 1, TP, 0, 550 * USD, 0, 0).unwrap();
+    e.place(&u, uta, 2, SL, 0, 450 * USD, 0, 0).unwrap();
+    let rent_sl = e.lamports(&e.order_key(&o, 2));
+    let rent_tp = e.lamports(&e.order_key(&o, 1));
+    assert!(rent_sl > 0);
+    e.at(551 * USD);
+    let before = e.lamports(&o);
+    e.execute_with(&o, uta, 1, 0, &[2]).unwrap();
+    assert!(e.gone(&e.order_key(&o, 1)) && e.gone(&e.order_key(&o, 2)), "both orders closed");
+    assert_eq!(e.lamports(&o) - before, rent_sl + rent_tp, "both rents back to the owner");
+    assert_eq!(e.pos(&o, 0).0, 0);
+}
+
+#[test]
+fn stop_loss_fill_cancels_the_take_profit() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 1, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 1, TP, 1, 450 * USD, 0, 0).unwrap();
+    e.place(&u, uta, 2, SL, 1, 530 * USD, 0, 0).unwrap();
+    e.at(531 * USD);
+    e.execute_with(&o, uta, 2, 1, &[1]).unwrap();
+    assert!(e.gone(&e.order_key(&o, 1)) && e.gone(&e.order_key(&o, 2)));
+    assert_eq!(e.pos(&o, 1).0, 0);
+}
+
+#[test]
+fn partial_take_profits_keep_the_stop_until_the_position_is_flat() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 1, TP, 0, 520 * USD, 500 * USD, 0).unwrap();
+    e.place(&u, uta, 2, TP, 0, 540 * USD, 0, 0).unwrap();
+    e.place(&u, uta, 3, SL, 0, 480 * USD, 0, 0).unwrap();
+    e.at(521 * USD);
+    e.execute_with(&o, uta, 1, 0, &[2, 3]).unwrap();
+    assert_eq!(e.pos(&o, 0).0, 500 * USD, "half closed");
+    assert!(!e.gone(&e.order_key(&o, 2)) && !e.gone(&e.order_key(&o, 3)), "siblings stay while the position is open");
+    e.at(541 * USD);
+    e.execute_with(&o, uta, 2, 0, &[3]).unwrap();
+    assert_eq!(e.pos(&o, 0).0, 0);
+    assert!(e.gone(&e.order_key(&o, 3)), "stop cancelled once flat");
+}
+
+#[test]
+fn manual_close_cancels_protection_orders_but_partial_close_keeps_them() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 1, TP, 0, 550 * USD, 0, 0).unwrap();
+    e.place(&u, uta, 2, SL, 0, 450 * USD, 0, 0).unwrap();
+    e.close_with(&u, uta, 0, 400 * USD, &[1, 2]).unwrap();
+    assert!(!e.gone(&e.order_key(&o, 1)), "partial close keeps orders");
+    let before = e.lamports(&o);
+    let rents = e.lamports(&e.order_key(&o, 1)) + e.lamports(&e.order_key(&o, 2));
+    e.close_with(&u, uta, 0, 0, &[1, 2]).unwrap();
+    assert!(e.gone(&e.order_key(&o, 1)) && e.gone(&e.order_key(&o, 2)));
+    assert_eq!(e.lamports(&o) + 5_000, before + rents, "rent back, minus the transaction fee");
+}
+
+#[test]
+fn liquidation_cancels_protection_orders_and_refuses_foreign_ones() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let (liq, liq_ta) = e.user(0);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 2_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 1, TP, 0, 600 * USD, 0, 0).unwrap();
+    e.place(&u, uta, 2, SL, 0, 470 * USD, 0, 0).unwrap();
+    e.at(486_250_000);
+    let before = e.lamports(&o);
+    let rents = e.lamports(&e.order_key(&o, 1)) + e.lamports(&e.order_key(&o, 2));
+    e.liquidate_with(&liq, liq_ta, &o, uta, 0, &[1, 2]).unwrap();
+    assert!(e.gone(&e.order_key(&o, 1)) && e.gone(&e.order_key(&o, 2)));
+    assert_eq!(e.lamports(&o) - before, rents);
+    // another trader's order cannot be closed through this position
+    e.at(500 * USD);
+    let (v, vta) = e.user(1_000);
+    e.open(&v, vta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&v, vta, 9, TP, 0, 600 * USD, 0, 0).unwrap();
+    e.open(&u, uta, 0, 2_000 * USD, 100 * USD).unwrap();
+    e.at(470 * USD);
+    let mut accounts = vec![s(liq.pubkey()), w(e.pda(&[b"config"])), w(e.market), r(e.pyth), w(e.pos_key(&o, 0)), r(e.pda(&[b"auth"])), w(e.pda(&[b"vault"])), r(e.usdc), w(liq_ta), w(uta), r(tok()), w(o)];
+    accounts.push(w(e.order_key(&v.pubkey(), 9)));
+    let pid = e.pid;
+    err_code(&e.send(Instruction { program_id: pid, accounts, data: vec![9u8] }, &[&liq]), 1);
+}
+
+#[test]
+fn stale_orders_never_close_a_new_position() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    let ep = e.pos_epoch(&o, 0);
+    e.place(&u, uta, 1, TP, 0, 550 * USD, 0, 0).unwrap();
+    e.place(&u, uta, 2, SL, 0, 450 * USD, 0, 0).unwrap();
+    assert_eq!(e.order(&o, 1).2, ep);
+    // closed without passing the orders (an older client), then a new position opens
+    e.close(&u, uta, 0, 0).unwrap();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    assert_eq!(e.pos_epoch(&o, 0), ep + 1);
+    // the old take profit triggers but only drops itself; the new position is untouched
+    e.at(560 * USD);
+    e.execute_with(&o, uta, 1, 0, &[]).unwrap();
+    assert!(e.gone(&e.order_key(&o, 1)));
+    assert_eq!(e.pos(&o, 0).0, 1_000 * USD, "new position not closed");
+    // anyone can prune the old stop loss, rent to the owner
+    let before = e.lamports(&o);
+    let rent = e.lamports(&e.order_key(&o, 2));
+    e.prune(&o, 2, 0).unwrap();
+    assert_eq!(e.lamports(&o) - before, rent);
+    // a live order cannot be pruned
+    e.place(&u, uta, 3, SL, 0, 450 * USD, 0, 0).unwrap();
+    err_code(&e.prune(&o, 3, 0), 109);
+}
+
+#[test]
+fn trailing_stop_follows_the_high_water_mark() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    err_code(&e.place_x(&u, uta, 1, TRAIL, 0, 0, 0, 0, 0), 109);
+    err_code(&e.place_x(&u, uta, 1, TRAIL, 0, 0, 0, 0, 6_000), 109);
+    e.place_x(&u, uta, 1, TRAIL, 0, 0, 0, 0, 200).unwrap();
+    assert_eq!(e.order(&o, 1).4, 500 * USD, "starts at the current price");
+    e.at(520 * USD);
+    e.update_trail(&o, 1).unwrap();
+    assert_eq!(e.order(&o, 1).4, 520 * USD);
+    e.at(510 * USD);
+    err_code(&e.update_trail(&o, 1), 105);
+    err_code(&e.execute_with(&o, uta, 1, 0, &[]), 105);
+    e.at(509 * USD);
+    e.execute_with(&o, uta, 1, 0, &[]).unwrap();
+    assert_eq!(e.pos(&o, 0).0, 0);
+}
+
+#[test]
+fn trailing_stop_by_distance_with_activation_for_a_short() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 1, 1_000 * USD, 100 * USD).unwrap();
+    e.place_x(&u, uta, 1, TRAIL, 1, 490 * USD, 0, 5 * USD, 0).unwrap();
+    assert_eq!(e.order(&o, 1).4, 0, "not active yet");
+    e.at(510 * USD);
+    err_code(&e.execute_with(&o, uta, 1, 1, &[]), 105);
+    e.at(488 * USD);
+    e.update_trail(&o, 1).unwrap();
+    e.at(480 * USD);
+    e.update_trail(&o, 1).unwrap();
+    assert_eq!(e.order(&o, 1).4, 480 * USD);
+    e.at(484 * USD);
+    err_code(&e.execute_with(&o, uta, 1, 1, &[]), 105);
+    e.at(485 * USD);
+    e.execute_with(&o, uta, 1, 1, &[]).unwrap();
+    assert_eq!(e.pos(&o, 1).0, 0);
+}
+
+#[test]
+fn limit_close_fills_only_at_the_price_or_better() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 1, LCLOSE, 0, 510 * USD, 600 * USD, 0).unwrap();
+    e.warp(5);
+    e.price(511 * USD, 2 * USD);
+    err_code(&e.execute_with(&o, uta, 1, 0, &[]), 105);
+    e.warp(5);
+    e.price(512 * USD, USD);
+    e.execute_with(&o, uta, 1, 0, &[]).unwrap();
+    assert_eq!(e.pos(&o, 0).0, 400 * USD, "reduce only: closed 600 of 1,000");
+}
+
+#[test]
+fn edit_moves_trigger_and_size_owner_only() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let (x, _) = e.user(0);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place(&u, uta, 1, TP, 0, 550 * USD, 0, 0).unwrap();
+    e.edit(&u, &o, 1, 530 * USD, 500 * USD, None).unwrap();
+    assert_eq!((e.order(&o, 1).0, e.order(&o, 1).1), (530 * USD, 500 * USD));
+    err_code(&e.edit(&x, &o, 1, 600 * USD, 0, None), 1);
+    err_code(&e.edit(&u, &o, 1, 0, 0, None), 109);
+    e.place_x(&u, uta, 2, TRAIL, 0, 0, 0, 0, 300).unwrap();
+    e.at(520 * USD);
+    e.edit(&u, &o, 2, 0, 0, Some((0, 100))).unwrap();
+    assert_eq!(e.order(&o, 2).4, 520 * USD, "new distance restarts the mark at the current price");
+    e.place(&u, uta, 3, 0, 0, 480 * USD, 500 * USD, 50 * USD).unwrap();
+    let esc = e.totals().1;
+    e.edit(&u, &o, 3, 470 * USD, 999 * USD, None).unwrap();
+    assert_eq!((e.order(&o, 3).0, e.order(&o, 3).1), (470 * USD, 500 * USD), "limit open: trigger only");
+    assert_eq!(e.totals().1, esc);
+}
+
+#[test]
+fn older_position_accounts_grow_to_hold_the_epoch() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    let k = e.pos_key(&o, 0);
+    let mut acc = e.svm.get_account(&k).unwrap();
+    acc.data.truncate(122);
+    acc.lamports = 1_740_000;
+    e.svm.set_account(k, acc).unwrap();
+    e.place(&u, uta, 1, SL, 0, 450 * USD, 0, 0).unwrap();
+    assert_eq!(e.svm.get_account(&k).unwrap().data.len(), 130);
+    assert_eq!(e.pos(&o, 0).0, 1_000 * USD);
+    e.at(449 * USD);
+    e.execute_with(&o, uta, 1, 0, &[]).unwrap();
+    assert_eq!(e.pos(&o, 0).0, 0);
+}
+
+#[test]
+fn trailing_mark_only_moves_on_the_newest_print() {
+    let mut e = Env::new();
+    e.init(0);
+    e.seed_pool(100_000);
+    let (u, uta) = e.user(1_000);
+    let o = u.pubkey();
+    e.open(&u, uta, 0, 1_000 * USD, 100 * USD).unwrap();
+    e.place_x(&u, uta, 1, TRAIL, 0, 0, 0, 0, 200).unwrap();
+    e.warp(30);
+    e.at(505 * USD);
+    e.update_trail(&o, 1).unwrap();
+    assert_eq!(e.order(&o, 1).4, 505 * USD);
+    // a cherry picked print still inside max_age but older than the last mark cannot lift the high water mark
+    let (k, n) = (e.pyth, e.now);
+    e.price_full(k, a(PYTH_RECEIVER), 560 * USD, 0, n - 20, true);
+    err_code(&e.update_trail(&o, 1), 100);
+    assert_eq!(e.order(&o, 1).4, 505 * USD, "high water mark unchanged");
+    // nor can it fire the stop
+    e.price_full(k, a(PYTH_RECEIVER), 400 * USD, 0, n - 20, true);
+    err_code(&e.execute_with(&o, uta, 1, 0, &[]), 100);
+    e.warp(5);
+    e.at(530 * USD);
+    e.update_trail(&o, 1).unwrap();
+    assert_eq!(e.order(&o, 1).4, 530 * USD);
+}

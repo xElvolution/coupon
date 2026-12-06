@@ -1,0 +1,23 @@
+{
+  "cluster": "localnet",
+  "lend": "AaUBb6jigB8uEHhr6VJER5DQBRRZPsiZaqet7fwec2H",
+  "desk": "4P61LXcsAz7rGiinUPJY9hhc58PUpZAGWTwScnREzimL",
+  "keeper": "7Eje7PKMdZwPJvPKgEseSywjHerwCY5rNixhCRbpUo4",
+  "lendMarkets": [
+    "SPYx"
+  ],
+  "alts": {
+    "SPYx": "95acRoTwmZTX6ddAa8CGoXYJnivoV3oFC5qAx2gHS8RM"
+  },
+  "rate": {
+    "baseBps": 200,
+    "slopeBps": 1000,
+    "jumpBps": 10000,
+    "kinkBps": 8000
+  },
+  "risk": {
+    "ltvBps": 5000,
+    "liqBps": 6500,
+    "bonusBps": 500
+  }
+}

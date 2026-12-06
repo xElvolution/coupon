@@ -839,3 +839,7 @@ html.light .cp-tf-on { background: #0f071c; color: #ffffff; } html.light .cp-tf-
 .stoq-tile { background: linear-gradient(180deg, #1a0f33, #0e0820); box-shadow: inset 0 0 0 1px rgba(201,162,255,0.22); }
 .hero-strata { box-shadow: 0 30px 80px -40px rgba(153,69,255,0.32), inset 0 1px 0 rgba(201,162,255,0.16); }
 @media (prefers-reduced-motion: reduce) { .strata-band, .strata-pill { animation: none !important; } }
+
+/* text on the up (long) colour */
+.on-up:not(:disabled) { color: #ffffff; }
+html.light .on-up:not(:disabled) { color: #fff; }

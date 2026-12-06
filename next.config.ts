@@ -19,7 +19,21 @@ const nextConfig: NextConfig = {
       { key: "CDN-Cache-Control", value: "no-store" },
       { key: "Vercel-CDN-Cache-Control", value: "no-store" },
     ];
+    // Applied to every response. The CSP here only carries the directives that cannot break a
+    // third party script (wallet iframes, Privy, RPCs, Pyth and chart feeds all stay allowed):
+    // no framing of COUPON by other sites (clickjacking a signing flow), no plugins, no <base>
+    // hijack, forms only post to COUPON.
+    const security = [
+      { key: "Content-Security-Policy", value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+      { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
+      { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+    ];
     return [
+      { source: "/:path*", headers: security },
       { source: "/", headers: html },
       { source: "/app/:path*", headers: html },
       { source: "/legal/:path*", headers: html },

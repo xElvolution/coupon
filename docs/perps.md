@@ -14,27 +14,40 @@ fresh there (see Devnet below).
   (`rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ`), Full verification only. Prices older than
   `max_age` or with confidence above `max_conf` bps are rejected for opens and collateral
   withdrawals. Fills are at mid plus or minus confidence (worse side for the taker).
-  Closes, liquidations and take profit / stop loss ignore the confidence cap so a position
-  can always be exited.
+  Closes, liquidations and stop losses ignore the confidence cap so a position can always be
+  exited; take profits wait for a print inside the cap. Every state change must use a print at
+  least as new as the last one the market used (`last_price_ts`), so nobody can pick an older
+  verified print from inside the `max_age` window.
 - Funding: skew based. Each hour the heavier side pays the lighter side
   `fund_bps_hour * (L - S) / (L + S)` of notional, accrued into per side indexes.
 - Dividends: xStocks pass dividends through a growing share multiplier. When the multiplier
-  rises (`book_dividend`, keeper or admin only, max 10% per step, must increase) the
+  rises (`book_dividend`, keeper or admin only, max 10% per step, must increase, and once a
+  market is bound to its xStock mint with `set_dividend_mint`, never above that mint's own
+  multiplier) the
   dividend is credited to longs and charged to shorts through the same funding indexes, so a
   long perp tracks holding the xStock including its dividend.
 - Liquidation when equity falls below `maint` bps of notional; the liquidator gets
-  `liq_fee`, the rest goes back to the owner, any shortfall is absorbed by the LP pool.
+  `liq_fee`, the rest goes back to the owner, any shortfall is absorbed by the LP pool. If the
+  owner's USDC account cannot receive (closed, frozen, memo required) the rest stays as margin
+  in the empty position and the owner withdraws it with `remove_collateral`.
+- Weekend Guard: while the US cash session is closed, stock markets are close only (no opens,
+  no limit-open fills, no margin withdrawals from open positions) because liquidations pause.
 - Orders: limit, take profit and stop loss are on chain order accounts with escrowed
-  collateral and fee; any keeper can execute them once the trigger is reached.
+  collateral and fee; any keeper can execute them once the trigger is reached. A take profit or
+  stop loss placed before the position was closed and opened again is dropped, never filled.
 - LP pool: USDC deposits mint LP shares at NAV, where
   NAV = vault - trader collateral - order escrow - unrealized trader PnL. Withdrawals keep a
-  reserve of collateral + escrow + positive trader PnL + 10% of open interest.
+  reserve of collateral + escrow + positive trader PnL + 10% of open interest. LP supply is
+  either zero or at least 1 LP (first deposit at least 1 USDC), which blocks share inflation.
+- Risk parameters are bounded on chain (fees, maintenance below the initial margin of max
+  leverage, `max_age` 5 to 300 s, confidence cap at most 5%, funding at most 1%/h).
 
 Instructions: 0 init_config, 1 add_market, 2 set_params, 3 deposit_lp, 4 withdraw_lp,
 5 open, 6 close, 7 add_collateral, 8 remove_collateral, 9 liquidate, 10 place_order,
-11 cancel_order, 12 execute_order, 13 update_funding, 14 book_dividend.
-Errors 100 to 110: StalePrice, WideConfidence, Leverage, OpenInterest, NotLiquidatable,
-NotTriggered, Liquidatable, PoolLiquidity, Paused, BadOrder, UnverifiedPrice.
+11 cancel_order, 12 execute_order, 13 update_funding, 14 book_dividend, 15 set_dividend_mint.
+Errors 100 to 112: StalePrice, WideConfidence, Leverage, OpenInterest, NotLiquidatable,
+NotTriggered, Liquidatable, PoolLiquidity, Paused, BadOrder, UnverifiedPrice, HoursClosed,
+BadParams.
 
 ## Tests
 

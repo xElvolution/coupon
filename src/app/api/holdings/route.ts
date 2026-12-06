@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeError } from "@/lib/security";
 import { MARKETS } from "@/lib/markets";
 import { rpc } from "@/lib/server-data";
 import { getSnapshot } from "@/lib/cache";
@@ -22,6 +23,6 @@ export async function GET(req: Request) {
     }).filter((h) => h.baseUnits > 0);
     return NextResponse.json({ ok: true, network: "solana-mainnet", owner, holdings: out }, { headers: { "Cache-Control": "no-store" } });
   } catch (e) {
-    return NextResponse.json({ ok: false, error: String(e) }, { status: 502 });
+    return NextResponse.json({ ok: false, error: safeError(e) }, { status: 502 });
   }
 }

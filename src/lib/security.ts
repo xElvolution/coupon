@@ -59,3 +59,9 @@ export function secretEquals(given: string | null, expected: string): boolean {
 }
 
 export const BASE58_KEY = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+/** Cron routes: `Authorization: Bearer $CRON_SECRET`, compared in constant time. */
+export function cronAuthorized(req: Request, secret: string | undefined = process.env.CRON_SECRET): boolean {
+  if (!secret) return false;
+  return secretEquals(req.headers.get("authorization"), `Bearer ${secret}`);
+}

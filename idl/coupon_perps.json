@@ -710,12 +710,52 @@
           "name": "market",
           "isMut": true,
           "isSigner": false
+        },
+        {
+          "name": "",
+          "isMut": false,
+          "isSigner": false
         }
       ],
       "args": [],
       "discriminant": {
         "type": "u8",
         "value": 14
+      }
+    },
+    {
+      "name": "setDividendMint",
+      "accounts": [
+        {
+          "name": "admin",
+          "isMut": true,
+          "isSigner": true
+        },
+        {
+          "name": "config",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "market",
+          "isMut": true,
+          "isSigner": false
+        },
+        {
+          "name": "xMint",
+          "isMut": false,
+          "isSigner": false
+        },
+        {
+          "name": "system",
+          "isMut": false,
+          "isSigner": false
+        }
+      ],
+      "args": [],
+      "discriminant": {
+        "type": "u8",
+        "value": 15
       }
     }
   ],
@@ -848,7 +888,12 @@
     {
       "code": 111,
       "name": "E111",
-      "msg": "Stock liquidations are paused while the cash market is closed"
+      "msg": "Stock perps are close only while the US market is closed"
+    },
+    {
+      "code": 112,
+      "name": "E112",
+      "msg": "Risk parameters out of bounds"
     }
   ],
   "metadata": {

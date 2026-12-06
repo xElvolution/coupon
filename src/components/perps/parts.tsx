@@ -41,11 +41,21 @@ export function Logo({ symbol, size = 28 }: { symbol: string; size?: LogoSize })
 }
 
 export const fmtPx = (n: number | null | undefined) =>
-  n == null || !isFinite(n) || n <= 0 ? "·" : n >= 1000 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 });
+  n == null || !isFinite(n) || n <= 0 ? "-" : n >= 1000 ? n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 });
 export const fmtUsd = (n: number | null | undefined, d = 2) =>
-  n == null || !isFinite(n) ? "·" : `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
-export const fmtCompact = (n: number) =>
-  !isFinite(n) ? "·" : n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `$${(n / 1e3).toFixed(1)}K` : `$${n.toFixed(0)}`;
+  n == null || !isFinite(n) ? "$0.00" : `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`;
+/** USD compact: 1000K and anything >= 1M become $1.00M (and $1.00B / $1.00T past those). */
+export const fmtCompact = (n: number | null | undefined) => {
+  if (n == null || !isFinite(n)) return "$0";
+  const sign = n < 0 ? "-" : "";
+  const abs = Math.abs(n);
+  if (abs >= 1e12) return `${sign}$${(abs / 1e12).toFixed(2)}T`;
+  if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
+  // 999,950+ rounds to 1000.0K, so use millions from there
+  if (abs >= 999_950) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
+  if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}K`;
+  return `${sign}$${abs.toFixed(0)}`;
+};
 export const signed = (n: number, d = 2) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(d)}`;
 export const timeAgo = (ts: number) => {
   const s = Math.max(0, Math.floor(Date.now() / 1000 - ts));

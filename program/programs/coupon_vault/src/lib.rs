@@ -305,11 +305,19 @@ fn open_pos<'a>(pid: &Pubkey, market: &AccountInfo<'a>, acct: &Pubkey, pos: &Acc
         msg!("rent payer low: position opens at first claim");
         return Ok(false);
     }
-    invoke_signed(
-        &system_instruction::create_account(payer.key, pos.key, cost, POS_LEN as u64, pid),
-        &[payer.clone(), pos.clone(), sys.clone()],
-        &[&[b"payer", &[pb]], &[b"pos", market.key.as_ref(), acct.as_ref(), &[b]]],
-    )?;
+    let payer_seeds: &[&[u8]] = &[b"payer", &[pb]];
+    let pos_seeds: &[&[u8]] = &[b"pos", market.key.as_ref(), acct.as_ref(), &[b]];
+    if pos.lamports() == 0 {
+        invoke_signed(&system_instruction::create_account(payer.key, pos.key, cost, POS_LEN as u64, pid), &[payer.clone(), pos.clone(), sys.clone()], &[payer_seeds, pos_seeds])?;
+    } else {
+        // someone pre-funded the address: top up, allocate and assign instead of create_account
+        let need = cost.saturating_sub(pos.lamports());
+        if need > 0 {
+            invoke_signed(&system_instruction::transfer(payer.key, pos.key, need), &[payer.clone(), pos.clone(), sys.clone()], &[payer_seeds])?;
+        }
+        invoke_signed(&system_instruction::allocate(pos.key, POS_LEN as u64), &[pos.clone(), sys.clone()], &[pos_seeds])?;
+        invoke_signed(&system_instruction::assign(pos.key, pid), &[pos.clone(), sys.clone()], &[pos_seeds])?;
+    }
     let mut d = pos.try_borrow_mut_data()?;
     d[..8].copy_from_slice(TAG_POS);
     d[8..16].copy_from_slice(&m.to_le_bytes());
@@ -330,10 +338,7 @@ fn hook_execute(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult {
             return Err(E::BadAccount.into());
         }
         let d = src.try_borrow_data()?;
-        let flag = find_ext(&d, EXT_TRANSFER_HOOK_ACCOUNT).ok_or(E::Unauthorized)?;
-        if flag.first() != Some(&1) {
-            return Err(E::Unauthorized.into());
-        }
+        hook_source_ok(&d, dm.key)?;
         (rd_pk(&d, 32), rd_u64(&d, 64))
     };
     let mut mk = load_market(market, pid)?;
@@ -354,12 +359,27 @@ fn hook_execute(pid: &Pubkey, a: &[AccountInfo], amount: u64) -> ProgramResult {
     let s_pre = if same { s_post } else { s_post.checked_add(amount).ok_or(E::Math)? };
     let d_pre = if same { d_post } else { d_post.saturating_sub(amount) };
     accrue(pid, market, spos, src.key, s_pre, mk.m_base, m)?;
-    if dpos.lamports() == 0 {
+    if is_uninit(dpos) {
         open_pos(pid, market, dst.key, dpos, payer, sys, m)?;
     } else {
         accrue(pid, market, dpos, dst.key, d_pre, mk.m_base, m)?;
     }
     msg!("event:transfer d={} from={} to={} amount={} m={}", dm.key, s_owner, d_owner, amount, m);
+    Ok(())
+}
+
+/// The hook only trusts a source that is a d token account of this mint with Token-2022's
+/// `transferring` flag set. Without the mint check, any program running inside its own token's
+/// transfer (its own source account carries the flag) could call `execute` directly with a forged
+/// amount and reset any holder's snapshot on a zero balance, wiping that holder's unclaimed income.
+pub fn hook_source_ok(d: &[u8], d_mint: &Pubkey) -> ProgramResult {
+    if d.len() < 165 || &rd_pk(d, 0) != d_mint {
+        return Err(E::BadAccount.into());
+    }
+    let flag = find_ext(d, EXT_TRANSFER_HOOK_ACCOUNT).ok_or(E::Unauthorized)?;
+    if flag.first() != Some(&1) {
+        return Err(E::Unauthorized.into());
+    }
     Ok(())
 }
 
@@ -375,6 +395,16 @@ fn effective_m(market: &AccountInfo, mk: &mut Market, x: &AccountInfo) -> Result
     } else {
         Ok((read_scaled(x, now)?.0, false))
     }
+}
+
+/// The xStock reserve is the auth PDA's associated token account. Other accounts the auth PDA
+/// owns are not part of the reserve, so the share liability cap is always read from the real one.
+fn check_vault_x(vault: &AccountInfo, x: &Pubkey, auth: &Pubkey) -> Result<u64, ProgramError> {
+    if vault.key != &ata(auth, x) {
+        msg!("vault must be the auth associated token account");
+        return Err(E::BadAccount.into());
+    }
+    check_ta(vault, x, auth)
 }
 
 /// Pays the holder's pending coupon income and resets the snapshot to m. Creates the position on
@@ -400,7 +430,7 @@ fn settle<'a>(
     let (pk, pb) = Pubkey::find_program_address(&[b"pos", market.key.as_ref(), acct.as_ref()], pid);
     expect_key(pos, &pk)?;
     let mut paid = 0u64;
-    if pos.lamports() == 0 {
+    if is_uninit(pos) {
         create_pda(user, pos, sys, pid, &[b"pos", market.key.as_ref(), acct.as_ref(), &[pb]], POS_LEN)?;
         pos.try_borrow_mut_data()?[..8].copy_from_slice(TAG_POS);
     } else {
@@ -454,7 +484,7 @@ fn position(pid: &Pubkey, a: &[AccountInfo], tag: u8, amount: u64) -> ProgramRes
     let x_bal = check_ta(ux, x.key, user.key)?;
     let p_bal = check_ta(up, p.key, user.key)?;
     let d_bal = check_ta(ud, dm.key, user.key)?;
-    check_ta(vault, x.key, auth.key)?;
+    check_vault_x(vault, x.key, auth.key)?;
     let (m, matured) = effective_m(market, &mut mk, x)?;
     if matured && tag == ix::SPLIT {
         return Err(E::Matured.into());
@@ -509,7 +539,7 @@ fn claim(pid: &Pubkey, a: &[AccountInfo]) -> ProgramResult {
     expect_key(sys, &system_program::ID)?;
     check_ta(ux, x.key, user.key)?;
     let d_bal = check_ta(ud, dm.key, user.key)?;
-    check_ta(vault, x.key, auth.key)?;
+    check_vault_x(vault, x.key, auth.key)?;
     let (m, _) = effective_m(market, &mut mk, x)?;
     let paid = settle(pid, &cfg, &mk, m, market, user, pos, x, p, ux, ud.key, d_bal, vault, auth, sys)?;
     if paid == 0 {
@@ -542,4 +572,42 @@ fn bump(pid: &Pubkey, a: &[AccountInfo], nm: f64) -> ProgramResult {
     invoke_signed(&ixn, &[x.clone(), auth.clone()], &[&[b"auth", &[cfg.auth_bump]]])?;
     msg!("event:bump x={} from={} to={}", x.key, cur, (nm * 1e12) as u64);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// a Token-2022 account (165 bytes + account type) with the TransferHookAccount extension
+    fn token_account(mint: &Pubkey, transferring: bool) -> Vec<u8> {
+        let mut d = vec![0u8; 166];
+        d[..32].copy_from_slice(mint.as_ref());
+        d[108] = 1;
+        d[165] = 2;
+        d.extend_from_slice(&EXT_TRANSFER_HOOK_ACCOUNT.to_le_bytes());
+        d.extend_from_slice(&1u16.to_le_bytes());
+        d.push(transferring as u8);
+        d
+    }
+
+    #[test]
+    fn hook_accepts_a_real_d_transfer() {
+        let d = Pubkey::new_unique();
+        assert!(hook_source_ok(&token_account(&d, true), &d).is_ok());
+    }
+
+    #[test]
+    fn hook_rejects_a_source_of_another_mint() {
+        // the source is mid transfer of the attacker's own hooked token, not of the coupon
+        let d = Pubkey::new_unique();
+        let other = Pubkey::new_unique();
+        assert!(hook_source_ok(&token_account(&other, true), &d).is_err());
+    }
+
+    #[test]
+    fn hook_rejects_a_direct_call_outside_a_transfer() {
+        let d = Pubkey::new_unique();
+        assert!(hook_source_ok(&token_account(&d, false), &d).is_err());
+        assert!(hook_source_ok(&[0u8; 100], &d).is_err());
+    }
 }

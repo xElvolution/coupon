@@ -10,7 +10,7 @@ type Top = "fav" | "crypto" | "stock";
 type Sub = "all" | "trending" | "extra";
 type Sort = { k: "pair" | "vol" | "price" | "chg"; dir: 1 | -1 } | null;
 
-const compact = (v: number) => v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 1e6 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : v.toFixed(0);
+const compact = (v: number) => v >= 1e9 ? `${(v / 1e9).toFixed(2)}B` : v >= 999_950 ? `${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(1)}K` : v.toFixed(0);
 
 /** Bybit-style pair list sheet: search, Favorites / Crypto / Stocks, All / Trending / extra, sortable columns, change pills. */
 export function PairSheet({ open, onClose, rows, current, onPick, title = "Pairs", initialTop }: { open: boolean; onClose: () => void; rows: PairRow[]; current?: string; onPick: (symbol: string) => void; title?: string; initialTop?: Top }) {

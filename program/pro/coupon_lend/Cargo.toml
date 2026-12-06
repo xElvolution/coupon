@@ -1,0 +1,16 @@
+[package]
+name = "coupon_lend"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+no-entrypoint = []
+devnet = []
+
+[dependencies]
+solana-program = { workspace = true }
+coupon_common = { workspace = true }
+pro_common = { workspace = true }
