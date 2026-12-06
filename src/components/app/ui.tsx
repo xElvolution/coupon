@@ -46,7 +46,7 @@ export function TokenDot({ m, size = 36, badge }: { m: Pick<MarketSnapshot, "x" 
       )}
       {badge && (
         <span
-          className={`num absolute -bottom-0.5 -right-1 inline-flex items-center justify-center rounded-full border-2 border-bg font-semibold leading-none ${badge === "d" ? "bg-lime text-white" : "bg-share text-white"}`}
+          className={`num absolute -bottom-0.5 -right-1 inline-flex items-center justify-center rounded-full border-2 border-bg font-semibold leading-none ${badge === "d" ? "bg-lime text-white" : "bg-share text-bg"}`}
           style={{ width: b, height: b, fontSize: Math.max(8, Math.round(b * 0.6)) }}
         >
           {badge}
