@@ -13,8 +13,17 @@ export function endsIn(endTs: number, now = Date.now() / 1000) {
 export const endLabel = (endTs: number) =>
   new Date(endTs * 1000).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC", hour12: false }) + " UTC";
 
+import { phaseOf, type PhaseInfo } from "@/lib/predict/settle";
+
 export type MarketStatus = "live" | "awaiting" | "resolved";
 export const statusOf = (m: MarketLive, now = Date.now() / 1000): MarketStatus => (m.resolved ? "resolved" : m.endTs <= now ? "awaiting" : "live");
+
+/** The wallet's claim on this market, from the market's own transactions. */
+export const claimOf = (m: MarketLive, wallet?: string | null) => (wallet ? m.trades.find((t) => t.kind === "claim" && t.wallet === wallet) ?? null : null);
+
+/** Live, Closing soon, Resolving (time boxed with reason and ETA), Result delayed, Settled, Claimed. */
+export const phaseFor = (m: MarketLive, wallet?: string | null, now = Date.now() / 1000): PhaseInfo =>
+  phaseOf({ endTs: m.endTs, resolved: m.resolved, winner: m.winner, kind: m.spec.kind }, Math.floor(now), { claimed: !!claimOf(m, wallet) });
 
 /** Probability path from real fills: the seed price, then each fill's average price for its side, then the current price. */
 export function probPath(m: MarketLive): { t: number; p: number }[] {

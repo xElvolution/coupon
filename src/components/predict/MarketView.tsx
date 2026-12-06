@@ -12,6 +12,7 @@ import { NetGrid } from "@/components/ui/NetGrid";
 import { ReceiptTick } from "@/components/ui/ReceiptTick";
 import { STOCK_THEMES } from "@/components/app/MarketArtwork";
 import { usePredictMarkets, type MarketLive } from "@/components/predict/usePredictMarkets";
+import { SettlePanel } from "@/components/predict/SettlePanel";
 import { useTrader } from "@/components/predict/TraderProvider";
 import { cents, endLabel, endsIn, pctStr, probPath, statusOf } from "@/components/predict/format";
 import { quoteSwap, minOutput, marketState } from "@/lib/predict/helpers";
@@ -140,7 +141,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
   const ticket = (inSheet: boolean) => (
     <div className="space-y-3">
       {st !== "live" ? (
-        <SettlePanel m={m} yesBal={yesBal} noBal={noBal} busy={busy} onClaim={() => run("Claim", () => t.client!.send.claimWinnings(pda), (sig) => ({ title: "Claimed winnings", lines: [["Shares", `${(m.winner === "yes" ? yesBal : noBal).toFixed(2)} ${m.winner?.toUpperCase()}`], ["Paid", `${(m.winner === "yes" ? yesBal : noBal).toFixed(2)} USDC`]], sig }))} />
+        <SettlePanel m={m} me={t.owner?.toBase58()} yesBal={yesBal} noBal={noBal} busy={busy} onClaim={() => run("Claim", () => t.client!.send.claimWinnings(pda), (sig) => ({ title: "Claimed winnings", lines: [["Shares", `${(m.winner === "yes" ? yesBal : noBal).toFixed(2)} ${m.winner?.toUpperCase()}`], ["Paid", `${(m.winner === "yes" ? yesBal : noBal).toFixed(2)} USDC`]], sig }))} />
       ) : (
         <>
           <div className="flex items-center justify-between">
@@ -419,26 +420,6 @@ function Stat({ k, v }: { k: string; v: string }) {
   );
 }
 
-function SettlePanel({ m, yesBal, noBal, busy, onClaim }: { m: MarketLive; yesBal: number; noBal: number; busy: string | null; onClaim: () => void }) {
-  const win = m.winner === "yes" ? yesBal : m.winner === "no" ? noBal : 0;
-  const r = m.spec.resolution;
-  return (
-    <div className="space-y-3 text-xs">
-      <div className="display text-xl text-ink">{m.resolved ? `Settled ${m.winner?.toUpperCase()}` : "Trading closed"}</div>
-      {!m.resolved && <p className="text-dim">The market ended {endLabel(m.endTs)}. The Stoq Resolver settles it from {m.spec.kind === "price" ? "the first Pyth print at or after the end" : "the xStock multiplier on mainnet"}.</p>}
-      {r && (
-        <div className="space-y-1.5 rounded-xl border border-line bg-surface-2/40 p-3">
-          <QRow k="Source" v={r.source} />
-          <QRow k="Value" v={m.spec.kind === "price" ? usd(r.value) : r.value.toFixed(8)} />
-          <QRow k="Settle tx" v={<a className="text-lime underline" href={solscanTx(r.sig)} target="_blank" rel="noreferrer">{short(r.sig, 6, 6)}</a>} />
-        </div>
-      )}
-      {m.resolved && win > 0 && <button type="button" disabled={!!busy} onClick={onClaim} className="h-14 w-full rounded-full bg-lime text-[16px] font-semibold text-[#ffffff] disabled:opacity-60">{busy ? "Claiming…" : `Claim ${win.toFixed(2)} USDC`}</button>}
-      {m.resolved && win === 0 && <div className="text-dim">No winning shares in this wallet.</div>}
-    </div>
-  );
-}
-
 function Trades({ m, me }: { m: MarketLive; me?: string }) {
   const rows = m.trades.filter((x) => x.kind !== "other");
   if (!rows.length) return <div className="py-6 text-center text-xs text-dim">No activity yet. Be the first trade.</div>;
@@ -513,7 +494,7 @@ function Rules({ m }: { m: MarketLive }) {
         <QRow k="Ends" v={endLabel(m.endTs)} />
         {m.spec.resolution && <QRow k="Settled" v={`${m.spec.resolution.side.toUpperCase()} from ${m.spec.resolution.source}`} />}
       </div>
-      <div className="flex justify-end"><Info title="Settlement" size={14}><p>Settlement runs through the Stoq Resolver, the authority of every Coupon market. It publishes the oracle value, its timestamp and the settle transaction with each result.</p></Info></div>
+      <div className="flex justify-end"><Info title="Settlement" size={14}><p>Settlement runs through the Stoq Resolver, the authority of every prediction market. It publishes the oracle value, its timestamp and the settle transaction with each result.</p></Info></div>
     </div>
   );
 }

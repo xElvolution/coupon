@@ -36,7 +36,16 @@
     "seedUsdc": 90,
     "feedId": "2817b78438c769357182c04346fddaad1178c82f4048828fe0997c3c64624e14",
     "strike": 700,
-    "seedBps": 5000
+    "seedBps": 5000,
+    "resolution": {
+      "side": "yes",
+      "sig": "2hGyiYANCQQi4rm2tzUXA311aBLyuQDTV4ffVGbPKg9jYgguBTSzUVutMAe4oWbJTCBfPnxwRVXVCK3MB6BkdQ12",
+      "at": "2026-12-04T08:43:46.021Z",
+      "source": "xstock-dex-mainnet",
+      "value": 735.3453158785683,
+      "observedAt": 1795813020,
+      "ref": "raydium-clmm:6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE@1795813020=733.4074 byreal:27x6aSxcAm6SoazoxmmTtFg6fWMQuNmdKJmHagq1DUZy@1795813200=737.2833"
+    }
   },
   {
     "market": "6VhgWGjVfFamkqS2eVHjVV5wKEQWmgQJ34gkvYwWoj59",
@@ -51,7 +60,16 @@
     "seedUsdc": 90,
     "feedId": "4244d07890e4610f46bbde67de8f43a4bf8b569eebe904f136b469f148503b7f",
     "strike": 130,
-    "seedBps": 5000
+    "seedBps": 5000,
+    "resolution": {
+      "side": "yes",
+      "sig": "35ZeE5hMouDqoqnhR7FUKymyGjhXchiWVumaNeAKfkCtYUgVskt13yxKSJrARQLie19QFjDR9WPArsJ3nAJWZ1uQ",
+      "at": "2026-12-04T08:42:34.205Z",
+      "source": "xstock-dex-mainnet",
+      "value": 149.32325630524082,
+      "observedAt": 1795640400,
+      "ref": "raydium-clmm:49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6@1795640400=149.3233 orca:6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo@1795640400=149.3233"
+    }
   },
   {
     "market": "AYPZhMifGBKjpdwxbe4bwxiyQwTDwsSbiXs6K9J7UZzx",
@@ -66,7 +84,16 @@
     "seedUsdc": 90,
     "feedId": "978e6cc68a119ce066aa830017318563a9ed04ec3a0a6439010fc11296a58675",
     "strike": 350,
-    "seedBps": 5000
+    "seedBps": 5000,
+    "resolution": {
+      "side": "yes",
+      "sig": "6P4C4VWshLTHqX9JDgPdgp6CbAcqsJB4bGbGsxD5tigsv1RnwWoXXd6UfeWKRQNXtkoNqFmoepeVG5cqWvpbf1A",
+      "at": "2026-12-04T08:43:07.414Z",
+      "source": "xstock-dex-mainnet",
+      "value": 358.14269288286005,
+      "observedAt": 1795725480,
+      "ref": "raydium-clmm:CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y@1795726140=357.7445 raydium-clmm:ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT@1795725480=358.5409"
+    }
   },
   {
     "market": "GobnBjDGDVpa1wuyBsEKCrriSVbXsUC8tmw767KtXNn6",
@@ -81,7 +108,16 @@
     "seedUsdc": 90,
     "feedId": "47a156470288850a440df3a6ce85a55917b813a19bb5b31128a33a986566a362",
     "strike": 350,
-    "seedBps": 5000
+    "seedBps": 5000,
+    "resolution": {
+      "side": "yes",
+      "sig": "oC29vMCTwAXAzCzvztWaQakvf61FpY6TTym5APV2evNCj9LftvbELKxQJboo4xa2PZhi5bt3N9bQ3ngFVt6Ty9Q",
+      "at": "2026-12-04T08:44:24.557Z",
+      "source": "xstock-dex-mainnet",
+      "value": 384.72459139832324,
+      "observedAt": 1795554000,
+      "ref": "raydium-clmm:8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF@1795554000=385.6949 raydium-clmm:HHQUnUbmWLrYzkscDY1C3deEFbGtiGBGoHjpANogmvum@1795554000=383.7543"
+    }
   },
   {
     "market": "1cV3BwchMbUg65hRRLTEviAWFRzARz5G4CEAwfiX6a9",
@@ -89,7 +125,7 @@
     "kind": "price",
     "symbol": "MSFTx",
     "question": "MSFTx above $500 at Dec 4 21:00 UTC?",
-    "rules": "Resolves YES if the Pyth MSFTx/USD price with the first publish time at or after Dec 4 21:00 UTC is above $500. Pyth feed bb723a70af731ab56b9a650eb7e8ac22b7bc07ea77f8670bd1fa9a37bf6df3f5. Settled by the Stoq Resolver; the Pyth print, publish time and source are published with the resolution.",
+    "rules": "Resolves YES if the Pyth MSFTx/USD price with the first publish time at or after Dec 4 21:00 UTC is above $500. Pyth feed bb723a70af731ab56b9a650eb7e8ac22b7bc07ea77f8670bd1fa9a37bf6df3f5. If Pyth has no print within 15 min of the end, it settles on the 30 min TWAP ending at the end time across at least two xStock USDC pools on Solana mainnet with $150k+ reserves each, pools within 2% of each other and the TWAP at least 1% from the strike; otherwise it waits for Pyth. Settled by the Stoq Resolver; the price, its time and source are written onchain in the resolve transaction memo.",
     "endTs": 1796418000,
     "createdAt": "2026-11-22T05:29:53.939Z",
     "createSig": "4dQRemcHG8ecUwPw7Z7Dh9FfUGSx7Y6nbgyf4qV8quS79q6CGpWXgRDoXU2pTWi7hCWmbdQwy94k7H7vpbCVhGqm",
@@ -195,6 +231,31 @@
       "value": 1.0038023030588032,
       "observedAt": 472430921,
       "ref": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp"
+    }
+  },
+  {
+    "market": "HhugfrMLMt5F4QyHTXZodggMcc87GsyYQdCwNXMysca3",
+    "marketId": 10875432323421,
+    "kind": "price",
+    "symbol": "SPYx",
+    "question": "SPYx above $705 at Dec 4 08:56 UTC?",
+    "rules": "Resolves YES if the Pyth SPYx/USD price with the first publish time at or after Dec 4 08:56 UTC is above $705. Pyth feed 2817b78438c769357182c04346fddaad1178c82f4048828fe0997c3c64624e14. Settled by the Coupon Resolver; the Pyth print, publish time and source are published with the resolution.",
+    "endTs": 1796374569,
+    "createdAt": "2026-12-04T08:50:12.415Z",
+    "createSig": "3iuE9HqhsQ9FUKcFFw1wSqTCpKcSraVbVoFNahBztxU26gxbPzmyCeE5ucQM5A4pXKVJ7VftiAb1jcHrTPNKLKHc",
+    "seedUsdc": 20,
+    "seedBps": 5000,
+    "feedId": "2817b78438c769357182c04346fddaad1178c82f4048828fe0997c3c64624e14",
+    "strike": 705,
+    "hidden": true,
+    "resolution": {
+      "side": "yes",
+      "sig": "2hAtLTK2bKaSywLkVq5rjU7F8zFHvFT4xxYoZxRw5jogQQ3E3ApG1hCctJbrxtyzVUQyYs9ghK813zsKbxMLJ8TB",
+      "at": "2026-12-04T09:11:55.789Z",
+      "source": "xstock-dex-mainnet",
+      "value": 737.2336749279136,
+      "observedAt": 1796374440,
+      "ref": "raydium-clmm:6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE@1796374440=738.9281 byreal:27x6aSxcAm6SoazoxmmTtFg6fWMQuNmdKJmHagq1DUZy@1796374569=735.5393"
     }
   }
 ]

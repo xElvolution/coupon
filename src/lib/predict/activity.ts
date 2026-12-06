@@ -4,6 +4,8 @@ import { deriveNoMint, deriveYesMint, PmAmmClient } from "@pm-amm/sdk";
 import { capitalPhi, i80f48ToNumber, phi } from "@pm-amm/sdk/math";
 import { PM_AMM } from "./config";
 import type { MarketSpec } from "./spec";
+import { resolverMarkets, specFor } from "./keeper";
+import { decodeMemo, type ResolveMemo } from "./settle";
 import registry from "./registry.devnet.json";
 import fs from "node:fs";
 import path from "node:path";
@@ -46,15 +48,20 @@ export interface MarketLive {
 
 const conn = new Connection(process.env.PREDICT_RPC || PM_AMM.rpc, "confirmed");
 const client = PmAmmClient.readOnly(conn, PM_AMM.programId, PM_AMM.usdcMint);
-/** The keeper appends markets and resolutions to the registry file; read it fresh so a running server picks them up. */
-function specsNow(): MarketSpec[] {
+/** Registry metadata (rules, dividend baselines, hidden test markets). Read fresh so a running server picks up keeper writes. */
+function registryNow(): MarketSpec[] {
   try {
     const raw = fs.readFileSync(path.join(process.cwd(), "src/lib/predict/registry.devnet.json"), "utf8");
-    return (JSON.parse(raw) as MarketSpec[]).filter((s) => !s.hidden);
+    return JSON.parse(raw) as MarketSpec[];
   } catch {
-    return (registry as MarketSpec[]).filter((s) => !s.hidden);
+    return registry as MarketSpec[];
   }
 }
+function specsNow(): MarketSpec[] {
+  return registryNow().filter((s) => !s.hidden);
+}
+/** settlement memos read from each market's resolve transaction */
+const memos = new Map<string, { memo: ResolveMemo; sig: string; ts: number }>();
 
 const txCache = new Map<string, PredictTrade>();
 const sigLists = new Map<string, { at: number; sigs: { signature: string; blockTime?: number | null; err: unknown }[] }>();
@@ -76,7 +83,11 @@ function parseTx(tx: ParsedTransactionWithMeta, yes: string, no: string, market:
   let side: "YES" | "NO" | null = null;
   let shares = 0;
   if (ixName("InitializeMarket")) kind = "create";
-  else if (ixName("ResolveMarket")) kind = "resolve";
+  else if (ixName("ResolveMarket")) {
+    kind = "resolve";
+    const memo = decodeMemo(meta.logMessages ?? []);
+    if (memo) memos.set(market, { memo, sig: tx.transaction.signatures[0], ts: tx.blockTime ?? 0 });
+  }
   else if (ixName("ClaimWinnings")) { kind = "claim"; shares = Math.abs(dY || dN); side = dY ? "YES" : dN ? "NO" : null; }
   else if (ixName("RedeemPair")) { kind = "redeem"; shares = Math.abs(dY); }
   else if (ixName("DepositLiquidity")) kind = "add liquidity";
@@ -91,7 +102,6 @@ function parseTx(tx: ParsedTransactionWithMeta, yes: string, no: string, market:
     sig: tx.transaction.signatures[0], ts: tx.blockTime ?? 0, wallet, kind, side, shares, usdc,
     price: (kind === "buy" || kind === "sell") && shares > 0 ? usdc / shares : null,
   };
-  void market;
 }
 
 async function marketTrades(spec: MarketSpec, yes: string, no: string): Promise<PredictTrade[]> {
@@ -129,10 +139,14 @@ export async function liveMarkets(maxAgeMs = 12_000): Promise<MarketLive[]> {
   if (snap && Date.now() - snap.at < maxAgeMs) return snap.v;
   if (inflight) return inflight;
   inflight = (async () => {
-    const specs = specsNow();
-    const pdas = specs.map((s) => new PublicKey(s.market));
-    const ns = client.program.account as unknown as { market: { fetchMultiple(a: PublicKey[]): Promise<(import("@pm-amm/sdk").MarketAccount | null)[]> } };
-    const accts = await ns.market.fetchMultiple(pdas);
+    // the chain is the source of truth: every market the Coupon Resolver created, including rollovers
+    const reg = registryNow();
+    const hidden = new Set(reg.filter((s) => s.hidden).map((s) => s.market));
+    const chain = (await resolverMarkets(client)).filter((c) => !hidden.has(c.pda.toBase58()));
+    const rows = chain.map((c) => ({ c, spec: specFor(c, reg) })).filter((r): r is { c: (typeof chain)[number]; spec: MarketSpec } => !!r.spec);
+    const specs = rows.map((r) => ({ ...r.spec }));
+    const pdas = rows.map((r) => r.c.pda);
+    const accts = rows.map((r) => r.c.acct);
     const now = Math.floor(Date.now() / 1000);
     const out: MarketLive[] = [];
     for (let i = 0; i < specs.length; i++) {
@@ -151,6 +165,8 @@ export async function liveMarkets(maxAgeMs = 12_000): Promise<MarketLive[]> {
       const winner = m.winningSide === 1 ? "yes" : m.winningSide === 2 ? "no" : null;
       const price = winner ? (winner === "yes" ? 1 : 0) : lEff > 0 ? capitalPhi((y - x) / lEff) : 0.5;
       const trades = await marketTrades(spec, yes, no);
+      const mm = memos.get(spec.market);
+      if (!spec.resolution && m.resolved && mm) spec.resolution = { side: mm.memo.side, sig: mm.sig, at: new Date(mm.ts * 1000).toISOString(), source: mm.memo.source, value: mm.memo.value, observedAt: mm.memo.observedAt, ref: mm.memo.ref };
       const fills = trades.filter((t) => t.kind === "buy" || t.kind === "sell");
       const volume = fills.reduce((a, t) => a + t.usdc, 0);
       out.push({

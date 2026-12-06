@@ -1,0 +1,221 @@
+{
+  "network": "devnet",
+  "program": "GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y",
+  "resolver": "CKhG6skXC8ezBGMKWnpK4Dfn2Qx1mdAkEGVSqKuZ91u3",
+  "note": "Every signature is a real devnet transaction sent by the Coupon Resolver keeper (scripts/predict-keeper.ts tick) or the e2e script on 2026-12-04. Each resolve tx carries a signed memo coupon-resolve:{side,source,value,observedAt,ref}.",
+  "stuckMarketsSettled": [
+    {
+      "market": "BfVZoewmS6ojpP9P47nQh9898YGTDzHeZsK9TR78dWLS",
+      "question": "SPYx above $700 at Nov 27 21:00 UTC?",
+      "endTs": 1795813200,
+      "side": "yes",
+      "settlementPrice": 735.3453158785683,
+      "observedAt": 1795813020,
+      "source": "xstock-dex-mainnet",
+      "pools": "raydium-clmm:6truu3rZuiB9rKQg4VYC3Dt3QwV7DgwGqXrYUcrvnDDE@1795813020=733.4074 byreal:27x6aSxcAm6SoazoxmmTtFg6fWMQuNmdKJmHagq1DUZy@1795813200=737.2833",
+      "resolveSig": "2hGyiYANCQQi4rm2tzUXA311aBLyuQDTV4ffVGbPKg9jYgguBTSzUVutMAe4oWbJTCBfPnxwRVXVCK3MB6BkdQ12",
+      "settledAt": "2026-12-04T08:43:46.021Z"
+    },
+    {
+      "market": "6VhgWGjVfFamkqS2eVHjVV5wKEQWmgQJ34gkvYwWoj59",
+      "question": "NVDAx above $130 at Nov 25 21:00 UTC?",
+      "endTs": 1795640400,
+      "side": "yes",
+      "settlementPrice": 149.32325630524082,
+      "observedAt": 1795640400,
+      "source": "xstock-dex-mainnet",
+      "pools": "raydium-clmm:49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6@1795640400=149.3233 orca:6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo@1795640400=149.3233",
+      "resolveSig": "35ZeE5hMouDqoqnhR7FUKymyGjhXchiWVumaNeAKfkCtYUgVskt13yxKSJrARQLie19QFjDR9WPArsJ3nAJWZ1uQ",
+      "settledAt": "2026-12-04T08:42:34.205Z"
+    },
+    {
+      "market": "AYPZhMifGBKjpdwxbe4bwxiyQwTDwsSbiXs6K9J7UZzx",
+      "question": "AAPLx above $350 at Nov 26 21:00 UTC?",
+      "endTs": 1795726800,
+      "side": "yes",
+      "settlementPrice": 358.14269288286005,
+      "observedAt": 1795725480,
+      "source": "xstock-dex-mainnet",
+      "pools": "raydium-clmm:CKwJZwm7oj3nu4653N1EpDrqXbXAYXoPFiPeEnLouF8y@1795726140=357.7445 raydium-clmm:ApniVWuZbZoruTAJdyJcLBA4AVw4DKGdV5fHxo6qrAZT@1795725480=358.5409",
+      "resolveSig": "6P4C4VWshLTHqX9JDgPdgp6CbAcqsJB4bGbGsxD5tigsv1RnwWoXXd6UfeWKRQNXtkoNqFmoepeVG5cqWvpbf1A",
+      "settledAt": "2026-12-04T08:43:07.414Z"
+    },
+    {
+      "market": "GobnBjDGDVpa1wuyBsEKCrriSVbXsUC8tmw767KtXNn6",
+      "question": "TSLAx above $350 at Nov 24 21:00 UTC?",
+      "endTs": 1795554000,
+      "side": "yes",
+      "settlementPrice": 384.72459139832324,
+      "observedAt": 1795554000,
+      "source": "xstock-dex-mainnet",
+      "pools": "raydium-clmm:8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF@1795554000=385.6949 raydium-clmm:HHQUnUbmWLrYzkscDY1C3deEFbGtiGBGoHjpANogmvum@1795554000=383.7543",
+      "resolveSig": "oC29vMCTwAXAzCzvztWaQakvf61FpY6TTym5APV2evNCj9LftvbELKxQJboo4xa2PZhi5bt3N9bQ3ngFVt6Ty9Q",
+      "settledAt": "2026-12-04T08:44:24.557Z"
+    }
+  ],
+  "seedReclaimed": [
+    {
+      "at": "2026-12-04T08:45:39.290Z",
+      "question": "NVDAx above $130 at Nov 25 21:00 UTC?",
+      "sigs": [
+        "51nxJrzEaULJm8ER3mT3sgyztjRqtXbtk7QGpctxLCPw7xQWK6moGKb4fHWDjRpn1AmYyt57WMxiwRBFDTDk5V4R",
+        "5vHNn23WgagFfqPpB45f5T7hxUnFvCudZFZY1eJ9quVAZZn2TxRx9zAerYz63arXHYc3MeSZTifw8JEyf58fdfKv"
+      ]
+    },
+    {
+      "at": "2026-12-04T08:45:45.075Z",
+      "question": "AAPLx above $350 at Nov 26 21:00 UTC?",
+      "sigs": [
+        "3douZp6LGDDdGytchW3QThGeXMjwaAE2SsP1f3QtKGRyiSQb1kgYKQaUsqWWKMevgN8WPMqiaCLy7Dpf54V4gaDW",
+        "R3zLP1NL7DxenqwSbAfEvVwHnhtzwHzepXxxRYgE7UuSFUKnKeCDRTSDJt3Vys5j3u1MaqmS6ahXT8d3bm1HH6Y"
+      ]
+    },
+    {
+      "at": "2026-12-04T08:45:50.856Z",
+      "question": "SPYx pays a dividend by Nov 22 05:40 UTC?",
+      "sigs": [
+        "4jPPmHpjVyStNAs29FLTvogLseESpueMDPet4toG6DUVTMuKXRVn13eQpqR5Kb3BP8xxMshXrR1DvBccLLyzsTD7",
+        "2Rm7Li8FjTAZRbRBEFNQ4Wzya5YNbp5zwbiaS2P7zrocMjcFvzw3HmnG1SfJQiymiJ4W1cfWBWxLvwXaHFkVLvik"
+      ]
+    },
+    {
+      "at": "2026-12-04T08:45:57.746Z",
+      "question": "SPYx above $700 at Nov 27 21:00 UTC?",
+      "sigs": [
+        "5MjeY4hCwEbWAMTKgYVC6cBj4yowh4K2AvGfRXKZoo1QshGqsXpEHark8kgefVwsYYDyDnPbWKheekAbzMTYAqmv",
+        "5ZhaVC6PiUrFwFB4HzFbWLzgqSyZuHQm4WdqyF9zFegt1zLXiECbAeZwFjVSytB7K4QMQpTFsBeFAj2qNKxs2UCS"
+      ]
+    },
+    {
+      "at": "2026-12-04T08:46:03.789Z",
+      "question": "AAPLx pays a dividend by Nov 22 05:49 UTC?",
+      "sigs": [
+        "3yYuuxDrgvmojidYjPvwPXY9Rbgn7rLh5993iiAZapHfnfMK4qzVW8AHcUCcQbxQCeecHc6qgfaNhzrfGbqeJ34M",
+        "4Sq8ccZqwrJ8zH5yaymkqRuqWn1B2KZXoP2aCXzpVBqJPUSaDTjHtDp9FkV7cVhqxt1oPMfk4v1KhU1BLCxUFdC1"
+      ]
+    },
+    {
+      "at": "2026-12-04T08:46:09.654Z",
+      "question": "TSLAx above $350 at Nov 24 21:00 UTC?",
+      "sigs": [
+        "gfE8fide3bhkKrpNjZTRzcnS1xKmNQzUm2xJm93gtrYdd627ZvMdPq9pg885uahHZsB16qXkxyE8TTsKgyaAvdw",
+        "3wHBVsAJY2eTKaMPicXFz4e1AP2qqfZFYToEUSRLTkASrZjibmPLF5YyfFVKMs4zwGRcrrF1MzcormZihM4jDA7G"
+      ]
+    }
+  ],
+  "rollover": [
+    {
+      "at": "2026-12-04T08:44:39.357Z",
+      "marketId": 24898074955724,
+      "question": "SPYx above $730 at Dec 4 21:00 UTC?",
+      "sig": "5zfXBpzEujayWHNgxudEedRWUp5oTnV5ergzjaaedDH7r62g89HtBBAtHTpjPWeJjMbHRjjgLEYvfpoHMqgF8Uyq"
+    },
+    {
+      "at": "2026-12-04T08:44:42.015Z",
+      "marketId": 134355285477555,
+      "question": "NVDAx above $145 at Dec 4 21:00 UTC?",
+      "sig": "4SfBGkxGaSDiT9hja3Uk7DovtvjjQZyb1RhLJP9QtM9vYvYociDitLkhRiSHTr2AU8Ux7LgJpB46WQysvsjDmezG"
+    },
+    {
+      "at": "2026-12-04T08:44:44.391Z",
+      "marketId": 161349590775382,
+      "question": "AAPLx above $345 at Dec 4 21:00 UTC?",
+      "sig": "3UccNpHcoS742ri2CWKv9yZqe7kVjNtpZiML5Xoy6qRSrUTHchZireNb7SwxYFfE9CJS3ncphnanKNR9mJzmR6cC"
+    },
+    {
+      "at": "2026-12-04T08:44:47.114Z",
+      "marketId": 83891723017652,
+      "question": "TSLAx above $415 at Dec 4 21:00 UTC?",
+      "sig": "3sFtv9tAUHz6xqNusFeVmCeKDSqkqYqnJc1Xo6vPnHoV5vYresxP2HxVbcdrxSesoUNnyDerDe5c68yDP8K9Hany"
+    }
+  ],
+  "fees": {
+    "creatorUsdcAccount": "573DG7JQLbUd7yBwTffhju5VpunGzn7insL6HAkG4hre",
+    "rule": "2% of every swap USDC leg, 50% protocol DAO 4qXyczAr5DuBVaHUwmZT5Xt6hgQ6RwqBYcFGtrv8QEph, 50% market creator (the Coupon Resolver)",
+    "e2eCreatorFeeUsdc": 0.2
+  },
+  "resolverTopUp": {
+    "sig": "3RwGnTL7qduMyJWYZzdFSYJSbA3zcKyRDw1RFFttfSj8dXNg4Fa2vQdtmiGNk8u8gepFUFFT1WvwQaJwPRczVC8T",
+    "sol": 0.5,
+    "from": "deployer 9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+    "musdcFaucetSig": "55qn2iwag5kfnWj3MpKu3wGTkyN9XnEHxeWzyzpHK4A7D9mqUrt6jL7RT5MswdWGTJbS3yEmy7aaAKBznvxL5Mrf"
+  },
+  "e2e": {
+    "at": "2026-12-04T09:12:20.340Z",
+    "market": "HhugfrMLMt5F4QyHTXZodggMcc87GsyYQdCwNXMysca3",
+    "question": "SPYx above $705 at Dec 4 08:56 UTC?",
+    "strike": 705,
+    "endTs": 1796374569,
+    "createSig": "3iuE9HqhsQ9FUKcFFw1wSqTCpKcSraVbVoFNahBztxU26gxbPzmyCeE5ucQM5A4pXKVJ7VftiAb1jcHrTPNKLKHc",
+    "trades": {
+      "yesBuy": {
+        "wallet": "EFVEvh6qk6zeacbejPiQW3VbzrjeAZKy8vB188e3dSo4",
+        "usdc": 10,
+        "sig": "3yFQeRjAPVNMYU7RNeT24Bdqr5iMVe6pkwqBn579sxVaGHJkNwwZpCijKmEXK8vUiC6xG7VE4r8DPog4EA2cnmw4"
+      },
+      "noBuy": {
+        "wallet": "FFL19GcMUuDqspBxWp3EEVWeEEdEUbv9SrtCrPdaCL9Z",
+        "usdc": 10,
+        "sig": "2Y6HFJichkdYACWunSRS9GAXH9LaMUUq3RMi9yUDnaQu5kEJBi8tyrA4cyaeLnFGTK6f8kSYfggb3sSzEJv6Fxkq"
+      }
+    },
+    "creatorFeeUsdc": 0.2,
+    "creatorFeeNote": "2% fee on each 10 mUSDC buy, half (0.1 mUSDC each) to the market creator, the Coupon Resolver",
+    "resolve": {
+      "side": "yes",
+      "sig": "2hAtLTK2bKaSywLkVq5rjU7F8zFHvFT4xxYoZxRw5jogQQ3E3ApG1hCctJbrxtyzVUQyYs9ghK813zsKbxMLJ8TB"
+    },
+    "winnerClaim": {
+      "wallet": "EFVEvh6qk6zeacbejPiQW3VbzrjeAZKy8vB188e3dSo4",
+      "yesShares": 17.243898,
+      "noShares": 0,
+      "paid": 17.243898,
+      "sig": "2DGmscZ3ghJKE8sfLb4G48W4psEz84uAeC3CsxaS39Lwpj2whJLtUc2DKAHzuxsqfeBvNrFK5G4nYBBJSQ4giJWP"
+    },
+    "loserClaim": {
+      "wallet": "FFL19GcMUuDqspBxWp3EEVWeEEdEUbv9SrtCrPdaCL9Z",
+      "yesShares": 0,
+      "noShares": 21.770811,
+      "paid": 0,
+      "sig": "4sbUf7iyLvWZsNTqpjFa1gaH6Nd6J7Kb2EEYzGYreeNXAZpoRzD5qBi81vokin9xNNNZMdoz91u89jx9ThV6RWLP"
+    },
+    "note": "hidden test market (registry hidden: true); winner paid 1 mUSDC per winning share, loser burned shares for 0"
+  },
+  "twapRecheck": {
+    "at": "2026-12-04",
+    "rule": "30 min TWAP, pools >= $150k reserves, >= 2 pools within 2%, >= 10 traded minutes, last trade <= 10 min before end, >= 1% from strike",
+    "results": [
+      {
+        "symbol": "SPYx",
+        "endTs": 1795813200,
+        "strike": 700,
+        "twap": 733.8777755502861,
+        "side": "yes",
+        "ref": "twap 30m byreal:27x6aSxcAm6SoazoxmmTtFg6fWMQuNmdKJmHagq1DUZy=733.7933(21m) raydium-clmm:4pCZCVEiYyT4efNdXUdL2tJF8VGMgiMXrZWq6FiNXhRw=733.9622(26m)"
+      },
+      {
+        "symbol": "NVDAx",
+        "endTs": 1795640400,
+        "strike": 130,
+        "twap": 148.3507030293125,
+        "side": "yes",
+        "ref": "twap 30m raydium-clmm:49iMatQtoyabsYAQc8GafVq6aeBFVDxSRH44oiatyyw6=148.3756(28m) orca:6R4r93V5fcMzc13CL2enEepDSYcr4Qx3ptZBDwudTXCo=148.3507(30m) byreal:GjLusGo2z3mnXPmebhhNt9ocMDJgfdxrDFctVF8Ev3Kg=148.3113(25m)"
+      },
+      {
+        "symbol": "AAPLx",
+        "endTs": 1795726800,
+        "strike": 350,
+        "refused": "only 0 deep pool(s) with enough recent trades for a 30 min TWAP (need 2)"
+      },
+      {
+        "symbol": "TSLAx",
+        "endTs": 1795554000,
+        "strike": 350,
+        "twap": 384.0979801776019,
+        "side": "yes",
+        "ref": "twap 30m raydium-clmm:8aDaBQkTrS6HVMjyc6EZebgdiaXhLYGriDWKWWp1NpFF=384.2685(18m) raydium-clmm:HHQUnUbmWLrYzkscDY1C3deEFbGtiGBGoHjpANogmvum=383.1089(11m) byreal:6FQQyf7UcyU86TZC1cmAcfC4a18SJyDggEKtQfTJWmfs=384.0980(13m)"
+      }
+    ],
+    "note": "first settlement used the last 1 minute close (replaced after security review); SPYx, NVDAx, TSLAx give the same outcome under the TWAP rule; AAPLx would have waited for Pyth"
+  }
+}
