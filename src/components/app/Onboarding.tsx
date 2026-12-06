@@ -5,6 +5,7 @@ import { useUniverse } from "@/components/ui/useUniverse";
 import { upcoming } from "@/components/dividends/parts";
 import { Logo, fmtPx } from "@/components/perps/parts";
 import { Rosette } from "@/components/Guilloche";
+import { Mesh } from "@/components/ui/NetGrid";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import FlatIcon from "@/components/v3/FlatIcon";
 import { Mark } from "@/components/v3/Brand";
@@ -30,10 +31,11 @@ function Float({ i, x, y, rot, w, seed, children }: { i: number; x: string; y: n
 }
 
 function Blob() {
-  const t = useTime();
-  const br = useTransform(t, (v) => { const a = (k: number) => 50 + Math.sin(v / 1700 + k) * 9; return `${a(0)}% ${100 - a(1)}% ${a(2)}% ${100 - a(3)}% / ${a(4)}% ${a(5)}% ${100 - a(6)}% ${100 - a(7)}%`; });
-  const rot = useTransform(t, (v) => v / 120);
-  return <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className="absolute left-1/2 top-[70px] -ml-[118px] h-[236px] w-[236px] bg-lime" style={{ borderRadius: br, rotate: rot }} />;
+  return (
+    <motion.div initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 120, damping: 16 }} className="pointer-events-none absolute left-1/2 top-[28px] -ml-[160px] h-[320px] w-[320px]">
+      <Mesh size={320} opacity={0.55} core={0} className="left-0 top-0" />
+    </motion.div>
+  );
 }
 
 function Visual({ n }: { n: number }) {
@@ -47,7 +49,7 @@ function Visual({ n }: { n: number }) {
     <>
       <Blob />
       <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring", stiffness: 160, damping: 16, delay: 0.1 }}
-        className="absolute left-1/2 top-[132px] -ml-[62px] grid h-[124px] w-[124px] place-items-center overflow-hidden rounded-full bg-[#110a26] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.5)]">
+        className="absolute left-1/2 top-[132px] -ml-[62px] grid h-[124px] w-[124px] place-items-center overflow-hidden rounded-full bg-[#131313] shadow-[0_18px_40px_-16px_rgba(0,0,0,0.5)]">
         <Rosette size={190} className="absolute text-lime" opacity={0.45} rings={3} strokeWidth={0.45} spin />
         <StoqGlyph size={58} className="relative" />
       </motion.div>

@@ -142,7 +142,7 @@ export function TxModal({ tx, onClose }: { tx: TxState; onClose: () => void }) {
   return (
     <Portal><AnimatePresence>
       {open && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(18,8,34,0.4)] p-3 backdrop-blur-[10px]" onClick={tx.state === "ok" || tx.state === "err" ? onClose : undefined}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(17,17,17,0.4)] p-3 backdrop-blur-[10px]" onClick={tx.state === "ok" || tx.state === "err" ? onClose : undefined}>
           <motion.div initial={{ y: 24, scale: 0.97, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: 12, opacity: 0 }} transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }} onClick={(e) => e.stopPropagation()} className="no-scrollbar relative max-h-[calc(100svh-32px)] w-full max-w-md overflow-y-auto">
             {(tx.state === "signing" || tx.state === "confirming") && (
               <div className="rounded-[36px] bg-surface p-7">

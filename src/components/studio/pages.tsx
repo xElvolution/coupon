@@ -11,7 +11,6 @@ import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { HeroCard } from "@/components/ui/HeroCard";
 import { NetGrid } from "@/components/ui/NetGrid";
-import { StrataDepth } from "@/components/brand/Strata";
 import { buildAutopilot } from "./buildTx";
 import { blendYield, receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
@@ -108,13 +107,10 @@ export function ProductsHub() {
               <div className="display text-[32px] leading-[1.05] tracking-[-0.04em] text-white">{t("Income Autopilot")}</div>
             )}
             <motion.div whileTap={{ scale: 0.96 }} transition={pressSpring} className="mt-5">
-              <Link href="/app/autopilot" className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-lime text-[15.5px] font-semibold text-[#ffffff]">
+              <Link href="/app/autopilot" className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-lime text-[15.5px] font-semibold text-[#ffffff] md:inline-flex md:px-8">
                 {t("Start with Income Autopilot")}
               </Link>
             </motion.div>
-          </div>
-          <div className="hidden w-[34%] shrink-0 md:block">
-            <StrataDepth height={96} />
           </div>
         </div>
       </HeroCard>
@@ -137,7 +133,7 @@ export function ProductsHub() {
                   >
                     <NetGrid place="corner" size={200} className="md:hidden" />
                     <div className="relative flex items-center gap-3">
-                      <div className="product-chip grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#110a26] text-white">
+                      <div className="product-chip grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#131313] text-white">
                         <FlatIcon name={p.icon} size={20} />
                       </div>
                       <div className="min-w-0 flex-1 text-[15px] font-semibold leading-tight tracking-[-0.015em] text-ink">{t(p.title)}</div>

@@ -85,7 +85,7 @@ export default function TearCard() {
       <div className="tc-wrap relative flex flex-col md:flex-row">
         {/* share half */}
         <div className="tc-share relative z-10 md:w-[58%]">
-          <div className="tc-share-in on-dark relative h-full overflow-hidden rounded-t-[18px] border border-white/10 bg-[linear-gradient(160deg,#190c30,#110820)] p-2 md:rounded-l-[18px] md:rounded-tr-none">
+          <div className="tc-share-in on-dark relative h-full overflow-hidden rounded-t-[18px] border border-white/10 bg-[linear-gradient(160deg,#181818,#101010)] p-2 md:rounded-l-[18px] md:rounded-tr-none">
             <div className="relative h-full rounded-[12px] border border-share/25 px-5 pb-5 pt-4">
               <WaveBand className="pointer-events-none absolute inset-x-0 top-0 h-9 w-full text-share" opacity={0.18} />
               <Rosette size={260} className="pointer-events-none absolute -right-20 -top-10 text-share" opacity={0.12} rings={4} />
@@ -121,7 +121,7 @@ export default function TearCard() {
 
         {/* coupon half */}
         <div className="tc-coupon relative md:w-[42%]">
-          <div className={`tc-coupon-in on-dark relative h-full overflow-hidden rounded-b-[18px] border border-lime/30 bg-[linear-gradient(160deg,#120822,#0e071a)] p-3 transition-shadow duration-700 md:rounded-r-[18px] md:rounded-bl-none ${torn ? "shadow-[0_0_60px_-10px_rgba(153,69,255,.35)]" : ""}`}>
+          <div className={`tc-coupon-in on-dark relative h-full overflow-hidden rounded-b-[18px] border border-lime/30 bg-[linear-gradient(160deg,#111111,#0d0d0d)] p-3 transition-shadow duration-700 md:rounded-r-[18px] md:rounded-bl-none ${torn ? "shadow-[0_24px_60px_-20px_rgba(0,0,0,.6)]" : ""}`}>
             <Rosette size={340} spin className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-lime" opacity={0.1} rings={5} />
             <div className="relative flex items-center justify-between px-1">
               <span className="micro text-lime">dSPYx</span>

@@ -1,12 +1,12 @@
 "use client";
 import { CouponGlyph } from "@/components/ui/kit";
-import { StrataDepth } from "@/components/brand/Strata";
 import { StoqWordmark } from "@/components/brand/Stoq";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useWallet, useWalletModal } from "@/lib/wallet";
 import { Info, Sheet } from "@/components/v3/ui";
 import { Rosette } from "@/components/Guilloche";
+import { Mesh } from "@/components/ui/NetGrid";
 import { useI18n } from "@/lib/i18n";
 
 const LIME = "#9945ff";
@@ -51,7 +51,7 @@ async function ticketPng(code: string, shortLink: string) {
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#070413";
+  g.fillStyle = "#090909";
   g.fillRect(0, 0, W, H);
 
   const x = 80, y = 90, tw = W - 160, th = H - 180;
@@ -68,17 +68,12 @@ async function ticketPng(code: string, shortLink: string) {
   round(x, y, tw, th, r);
   g.clip();
   const bg = g.createLinearGradient(x, y, x + tw, y + th);
-  bg.addColorStop(0, "#140a26");
-  bg.addColorStop(0.55, "#0c0616");
-  bg.addColorStop(1, "#0a0512");
+  bg.addColorStop(0, "#131313");
+  bg.addColorStop(0.55, "#0b0b0b");
+  bg.addColorStop(1, "#090909");
   g.fillStyle = bg;
   g.fillRect(x, y, tw, th);
 
-  const glow = g.createRadialGradient(x + tw * 0.82, y + 80, 20, x + tw * 0.82, y + 80, 480);
-  glow.addColorStop(0, "rgba(153,69,255,0.18)");
-  glow.addColorStop(1, "rgba(153,69,255,0)");
-  g.fillStyle = glow;
-  g.fillRect(x, y, tw, th);
 
   // Curved mesh around a dark circle, same construction as the in-app Rosette.
   const cx = x + tw - 80, cy = y + 120, cc = 200;
@@ -101,7 +96,7 @@ async function ticketPng(code: string, shortLink: string) {
   g.font = "700 30px Figtree, ui-sans-serif, system-ui, sans-serif";
   g.fillText("Stoq Finance", x + 72, y + 110);
 
-  g.fillStyle = "#efe9fb";
+  g.fillStyle = "#f2f2f2";
   g.font = "800 64px 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif";
   g.fontStretch = "semi-condensed";
   g.letterSpacing = "-2.9px";
@@ -114,7 +109,7 @@ async function ticketPng(code: string, shortLink: string) {
   g.letterSpacing = "0px";
   g.fontStretch = "normal";
 
-  // invite pass: a purple card with Strata bands
+  // invite pass: a purple card with the mesh curves
   const tx = x + 72, ty = y + 400;
   g.fillStyle = LIME;
   round(tx, ty, 360, 200, 28);
@@ -122,10 +117,16 @@ async function ticketPng(code: string, shortLink: string) {
   g.save();
   round(tx, ty, 360, 200, 28);
   g.clip();
-  [[0.34, "rgba(255,255,255,0.10)"], [0.22, "rgba(255,255,255,0.14)"], [0.12, "rgba(255,255,255,0.18)"]].forEach(([hh, col]) => {
-    g.fillStyle = col as string;
-    for (let k = 0; k < 9; k++) { const sh = (200 * (hh as number)) * (0.4 + Math.abs(k - 4) * 0.18); g.fillRect(tx + k * 40, ty + 200 - sh, 40, sh); }
-  });
+  g.strokeStyle = "rgba(255,255,255,0.30)";
+  g.lineWidth = 0.7;
+  g.translate(tx + 360 - 70 - 200, ty + 200 - 30 - 200);
+  for (let i = 0; i < 3; i++) {
+    const R = 190 - i * 34;
+    const pts = rosettePath(200, R, Math.round(R / (6 + i * 2)), R * (0.24 + i * 0.03));
+    g.beginPath();
+    pts.forEach(([px, py], n) => n ? g.lineTo(px, py) : g.moveTo(px, py));
+    g.stroke();
+  }
   g.restore();
   g.fillStyle = "#ffffff";
   g.font = "700 26px Figtree, ui-sans-serif, system-ui, sans-serif";
@@ -133,12 +134,12 @@ async function ticketPng(code: string, shortLink: string) {
   g.font = "600 36px ui-monospace, SFMono-Regular, Menlo, monospace";
   g.fillText(code, tx + 40, ty + 130);
 
-  g.fillStyle = "rgba(230,221,244,0.7)";
+  g.fillStyle = "rgba(233,233,233,0.7)";
   g.font = "500 28px ui-monospace, SFMono-Regular, Menlo, monospace";
   g.fillText(shortLink, x + 72, ty + 280);
 
   g.restore();
-  g.strokeStyle = "rgba(153,69,255,0.35)";
+  g.strokeStyle = "rgba(255,255,255,0.12)";
   g.lineWidth = 2;
   round(x, y, tw, th, r);
   g.stroke();
@@ -161,7 +162,7 @@ function InviteVisual() {
   return (
     <div className="relative mx-auto mt-7 h-[168px] w-[200px]" style={{ perspective: 900 }}>
       <motion.div
-        className="absolute left-1/2 top-6 h-24 w-24 -translate-x-1/2 rounded-full border border-lime/30 bg-[radial-gradient(circle_at_32%_28%,#bc7aff,#793ab8_58%,#31184a)] shadow-[0_20px_40px_-16px_rgba(153,69,255,0.55)]"
+        className="absolute left-1/2 top-6 h-24 w-24 -translate-x-1/2 rounded-full border border-lime/30 bg-[radial-gradient(circle_at_32%_28%,#bc7aff,#793ab8_58%,#272727)] shadow-[0_20px_40px_-16px_rgba(0,0,0,0.55)]"
         style={{ transform: "translateZ(-24px)" }}
         animate={{ y: [6, 0, 6], rotate: [8, 14, 8] }}
         transition={{ duration: 6.4, repeat: Infinity, ease: "easeInOut" }}
@@ -173,10 +174,10 @@ function InviteVisual() {
         transition={{ duration: 5.2, repeat: Infinity, ease: "easeInOut" }}
       >
         <div
-          className="relative h-[118px] w-[168px] overflow-hidden rounded-[18px] bg-lime shadow-[0_22px_40px_-18px_rgba(153,69,255,0.7)]"
+          className="relative h-[118px] w-[168px] overflow-hidden rounded-[18px] bg-lime shadow-[0_22px_40px_-18px_rgba(0,0,0,0.6)]"
           style={{ transform: "rotateX(14deg)" }}
         >
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 opacity-60"><StrataDepth height={44} spread={false} /></div>
+          <Mesh size={190} opacity={0.32} color="#ffffff" core={0} className="-bottom-20 -right-12" />
           <div className="relative px-5 pt-4">
             <StoqWordmark height={22} ink="#ffffff" />
             <div className="mt-1 text-[15px] font-semibold leading-tight tracking-tight text-white">Invite pass</div>
@@ -286,7 +287,6 @@ export default function InvitePage() {
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <span className="absolute right-6 top-10 h-32 w-32 rounded-full bg-black/55" />
           <Rosette size={520} className="absolute -right-36 -top-32 text-lime" opacity={0.15} rings={4} strokeWidth={0.4} spin />
-          <div className="absolute inset-x-0 top-0 h-36 bg-[radial-gradient(ellipse_at_80%_0%,rgba(153,69,255,0.08),transparent_70%)]" />
         </div>
 
         <div className="relative mt-auto px-5 pb-2 pt-4">
@@ -340,7 +340,7 @@ export default function InvitePage() {
                 transition={{ delay: 0.16 + i * 0.06 }}
                 className="ref-tile w-[148px] shrink-0 md:w-auto snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
               >
-                <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-lime/25 bg-lime/10 text-lime">
+                <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-line-2 bg-surface-2 text-ink">
                   <Glyph d={s.ico} size={18} />
                 </span>
                 <div className="mt-3 text-[13px] font-semibold text-ink">{t(s.t)}</div>
@@ -394,7 +394,7 @@ export default function InvitePage() {
                   transition={{ delay: 0.16 + i * 0.06 }}
                   className="ref-tile w-[148px] shrink-0 md:w-auto snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
                 >
-                  <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-lime/25 bg-lime/10 text-lime">
+                  <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-line-2 bg-surface-2 text-ink">
                     <Glyph d={s.ico} size={18} />
                   </span>
                   <div className="mt-3 text-[13px] font-semibold text-ink">{t(s.t)}</div>
@@ -417,7 +417,7 @@ export default function InvitePage() {
               </div>
             </div>
             <div className="ref-tile mt-3 flex flex-col items-center rounded-[24px] border border-dashed border-white/[0.1] bg-white/[0.02] px-5 py-8 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-full border border-lime/20 bg-lime/10 text-lime">
+              <span className="grid h-12 w-12 place-items-center rounded-full border border-line-2 bg-surface-2 text-ink">
                 <Glyph d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" size={20} />
               </span>
               <div className="mt-3 text-[14px] font-semibold text-ink">{t("No friends have joined yet")}</div>
@@ -459,7 +459,7 @@ export default function InvitePage() {
             initial={{ y: 16, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 16, opacity: 0 }}
-            className="fixed inset-x-0 z-[80] mx-auto flex w-max max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border border-lime/30 bg-[#0f071d]/95 px-4 py-2.5 text-[13.5px] font-semibold text-ink shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md"
+            className="fixed inset-x-0 z-[80] mx-auto flex w-max max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border border-lime/30 bg-[#0e0e0e]/95 px-4 py-2.5 text-[13.5px] font-semibold text-ink shadow-[0_12px_40px_-12px_rgba(0,0,0,0.8)] backdrop-blur-md"
             style={{ bottom: "calc(148px + env(safe-area-inset-bottom))" }}
           >
             <span className="grid h-5 w-5 place-items-center rounded-full bg-lime text-white"><Glyph d="M5 12.5l4.5 4.5L19 7.5" size={12} /></span>
