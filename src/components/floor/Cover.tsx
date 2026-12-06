@@ -126,7 +126,7 @@ export function HowItWorksSheet({ open, onClose, example, live }: { open: boolea
         </div>
         <div className="rounded-[20px] bg-surface-2 px-4 py-3">
           <div className="font-semibold text-ink">{t("Who decides")}</div>
-          <p className="mt-1 text-dim">{t("The dividend comes from the token itself. COUPON's keeper only posts the share price used to turn it into dollars, and the program limits how far that price can move. Every payout is a public transaction.")}</p>
+          <p className="mt-1 text-dim">{t("The dividend comes from the token itself. Stoq's keeper only posts the share price used to turn it into dollars, and the program limits how far that price can move. Every payout is a public transaction.")}</p>
         </div>
         {ex && (
           <div className="rounded-[20px] bg-surface-2 px-4 py-3">

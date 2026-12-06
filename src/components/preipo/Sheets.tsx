@@ -62,9 +62,9 @@ export function WhatSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const { t } = useI18n();
   const items = [
     t("Tokens that follow the price of a private company."),
-    t("Issued by PreStocks, not by the company or by COUPON."),
+    t("Issued by PreStocks, not by the company or by Stoq."),
     t("You own the token, not shares."),
-    t("Fees can change. COUPON shows the fee read from the token at the time you trade."),
+    t("Fees can change. Stoq shows the fee read from the token at the time you trade."),
   ];
   return (
     <BottomSheet always open={open} onClose={onClose} title={t("What these are")}>

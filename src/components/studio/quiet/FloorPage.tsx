@@ -264,7 +264,7 @@ export function FloorPage() {
           <QRisks>
             <p>{t("The fee is spent up front. If the dividend is at or above your floor, you get nothing back. Today that fee is")} <span className="fig font-medium text-ink">{money(fee)}</span>.</p>
             <p>{t("Payouts come only from the reserve, today")} <span className="fig font-medium text-ink">{money(live.reserve)}</span>. {t("The program refuses covers it cannot back.")}</p>
-            <p>{t("The share price used to value the dividend is posted by COUPON's keeper, within limits the program enforces.")}</p>
+            <p>{t("The share price used to value the dividend is posted by Stoq's keeper, within limits the program enforces.")}</p>
             <p>{t(NOT_INSURANCE)}</p>
           </QRisks>
           {v.tx.state === "err" && v.tx.error && <p className="text-[14px] text-down">{floorError(v.tx.error)}</p>}

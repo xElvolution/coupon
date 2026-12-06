@@ -79,7 +79,7 @@ export function PreIpoPage() {
       title="Pre-IPO"
       info={
         <>
-          <p>{t("Tokens that follow the price of a private company, issued by PreStocks, not by the company or by COUPON.")}</p>
+          <p>{t("Tokens that follow the price of a private company, issued by PreStocks, not by the company or by Stoq.")}</p>
           <p>{t("You own the token, not shares. Prices come from Jupiter. Reference prices and valuations come from the PreStocks feed. Transfer fees are read from each token when you trade.")}</p>
         </>
       }

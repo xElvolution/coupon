@@ -47,7 +47,7 @@ export function PreIpoDetail({ symbol }: { symbol: string }) {
   const params = useSearchParams();
   useEffect(() => { if (params.get("sell") === "1" && it && (bals[it.mint] ?? 0) > 0) setSide("sell"); }, [params, it, bals]);
 
-  if (!def) return <QPage title="Pre-IPO" info={<p>{t("Pre-IPO tokens")}</p>}><QEmpty title={t("Not listed")} message={t("COUPON does not list this token.")} /></QPage>;
+  if (!def) return <QPage title="Pre-IPO" info={<p>{t("Pre-IPO tokens")}</p>}><QEmpty title={t("Not listed")} message={t("Stoq does not list this token.")} /></QPage>;
   const held = it ? bals[it.mint] ?? 0 : 0;
   const live = it ? it.marketPrice ?? it.tokenPrice : null;
   const conv = it ? isConverting(it) : isConverting(def);
@@ -115,7 +115,7 @@ export function PreIpoDetail({ symbol }: { symbol: string }) {
           <QSection title={t("How the exposure works")}>
             <div className="rounded-[24px] bg-surface p-4">
               <Steps />
-              <p className="mt-3 text-[12px] text-dim">{t("Issuer: PreStocks. COUPON does not issue this token.")}</p>
+              <p className="mt-3 text-[12px] text-dim">{t("Issuer: PreStocks. Stoq does not issue this token.")}</p>
             </div>
           </QSection>
           <div className="grid gap-2 lg:grid-cols-2">
@@ -159,7 +159,7 @@ export function PreIpoDetail({ symbol }: { symbol: string }) {
                 </div>
                 <QFact k={t("Issuer FAQ")} v={<a href={PRESTOCKS_SITE} target="_blank" rel="noreferrer" className="underline underline-offset-2">prestocks.com</a>} />
               </QGroup>
-              <p className="mt-2 text-[12px] text-dim">{t("Backing is stated by the issuer and is not audited by COUPON.")}</p>
+              <p className="mt-2 text-[12px] text-dim">{t("Backing is stated by the issuer and is not audited by Stoq.")}</p>
             </QSection>
           )}
           <QRisks>
