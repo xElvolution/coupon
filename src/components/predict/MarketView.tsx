@@ -217,7 +217,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
       <Portal>
       <AnimatePresence>
         {receipt && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(17,17,17,0.4)] p-3 backdrop-blur-md" onClick={closeReceipt}>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[80] flex items-center justify-center bg-[rgba(18,8,34,0.4)] p-3 backdrop-blur-md" onClick={closeReceipt}>
             <motion.div initial={{ scale: 0.94, y: 18, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.96, opacity: 0 }} onClick={(e) => e.stopPropagation()} className="stoq-hero on-dark relative w-full max-w-md overflow-hidden rounded-[36px] p-6 text-white">
               <NetGrid size={360} place="bottom" />
               <div className="relative flex flex-col items-center pt-2 text-center">
@@ -248,7 +248,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
         <Portal>
           <AnimatePresence>
             {!receipt && (
-              <motion.div key="bd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(17,17,17,0.34)] backdrop-blur-[6px] lg:items-stretch lg:justify-end" onClick={onClose}>
+              <motion.div key="bd" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(18,8,34,0.34)] backdrop-blur-[6px] lg:items-stretch lg:justify-end" onClick={onClose}>
                 <motion.div role="dialog" aria-label={`Trade ${m.spec.question}`} initial={desk ? { x: 48, opacity: 0 } : { y: "100%" }} animate={{ x: 0, y: 0, opacity: 1 }} exit={desk ? { x: 48, opacity: 0 } : { y: "100%" }} transition={{ type: "spring", stiffness: 380, damping: 36 }} onClick={(e) => e.stopPropagation()}
                   className="trade-panel max-h-[92svh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-surface p-4 pb-6 lg:max-h-none lg:h-full lg:w-[440px] lg:max-w-none lg:rounded-none lg:rounded-l-[28px] lg:p-6">
                   <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line-2 lg:hidden" />
@@ -371,11 +371,11 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
       {st === "live" && (
         <Portal>
           <div className="fixed inset-x-0 above-dock z-30 px-3 lg:hidden">
-            <div className="flex items-center gap-2 rounded-full bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(17,17,17,0.35)] ring-1 ring-line">
+            <div className="flex items-center gap-2 rounded-full bg-surface p-1.5 shadow-[0_12px_32px_-14px_rgba(18,8,34,0.35)] ring-1 ring-line">
               <button type="button" onClick={() => { setSide("YES"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-lime px-4 font-semibold text-[#ffffff]">
                 <span className="text-[14px]">Buy Yes</span><span className="num text-[15px] font-semibold">{cents(price)}</span>
               </button>
-              <button type="button" onClick={() => { setSide("NO"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-[#131313] px-4 font-semibold text-white">
+              <button type="button" onClick={() => { setSide("NO"); setAction("Buy"); setSheet(true); }} className="flex h-12 flex-1 items-center justify-between rounded-full bg-[#110a26] px-4 font-semibold text-white">
                 <span className="text-[14px]">Buy No</span><span className="num text-[15px] font-semibold">{cents(1 - price)}</span>
               </button>
             </div>
@@ -386,7 +386,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
       <Portal>
         <AnimatePresence>
           {sheet && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(17,17,17,0.34)] p-2 backdrop-blur-[6px] sm:items-center sm:p-4" onClick={() => setSheet(false)}>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[75] flex items-end justify-center bg-[rgba(18,8,34,0.34)] p-2 backdrop-blur-[6px] sm:items-center sm:p-4" onClick={() => setSheet(false)}>
               <motion.div initial={{ y: "100%", opacity: 0.5 }} animate={{ y: 0, opacity: 1 }} exit={{ y: "100%", opacity: 0 }} transition={{ type: "spring", stiffness: 380, damping: 34 }} onClick={(e) => e.stopPropagation()} className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-[40px] bg-surface p-5 pb-6 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]">
                 <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line-2 sm:hidden" />
                 <div className="mb-3 line-clamp-2 text-center text-[15px] font-semibold text-ink">{m.spec.question}</div>

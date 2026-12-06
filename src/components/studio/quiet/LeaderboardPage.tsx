@@ -16,11 +16,11 @@ type Ranked = { wallet: string; v: number; label: string };
 
 const MEDAL = {
   1: { ring: "linear-gradient(145deg,#f7e08a,#c9a227 55%,#8a6a12)", ink: "#3a2a00", h: 104 },
-  2: { ring: "linear-gradient(145deg,#f3f3f3,#bbbbbb 55%,#777777)", ink: "#202020", h: 78 },
+  2: { ring: "linear-gradient(145deg,#f2edf9,#b8a8ce 55%,#705d91)", ink: "#21103f", h: 78 },
   3: { ring: "linear-gradient(145deg,#f0c29a,#b8733f 55%,#6e3d19)", ink: "#2e1606", h: 62 },
 } as const;
 
-const MID = { 1: "#c9a227", 2: "#bbbbbb", 3: "#b8733f" } as const;
+const MID = { 1: "#c9a227", 2: "#b8a8ce", 3: "#b8733f" } as const;
 
 function Trophy({ place }: { place: 1 | 2 | 3 }) {
   const m = MEDAL[place];
@@ -51,7 +51,7 @@ function Podium({ rows, mine, title, sub }: { rows: Ranked[]; mine?: string; tit
                 <>
                   <div className="relative">
                     <span className="block rounded-full p-[2.5px]" style={{ background: m.ring }}>
-                      <span className="block rounded-full bg-[#131313] p-[2px]"><WalletAvatar addr={r.wallet} size={place === 1 ? 60 : 48} /></span>
+                      <span className="block rounded-full bg-[#110a26] p-[2px]"><WalletAvatar addr={r.wallet} size={place === 1 ? 60 : 48} /></span>
                     </span>
                     <span className="absolute -bottom-2 left-1/2 -translate-x-1/2"><Trophy place={place} /></span>
                   </div>
@@ -122,14 +122,14 @@ export function LeaderboardPage() {
     c.width = 1080; c.height = 1080;
     const g = c.getContext("2d");
     if (!g) return;
-    g.fillStyle = "#090909"; g.fillRect(0, 0, 1080, 1080);
+    g.fillStyle = "#070413"; g.fillRect(0, 0, 1080, 1080);
     g.fillStyle = "#9945ff"; g.font = "700 64px ui-sans-serif, system-ui";
     g.fillText("Stoq", 80, 160);
-    g.fillStyle = "#f2f2f2"; g.font = "600 48px ui-sans-serif, system-ui";
+    g.fillStyle = "#f1ebf8"; g.font = "600 48px ui-sans-serif, system-ui";
     g.fillText(t("My book"), 80, 280);
     g.font = "500 96px ui-sans-serif, system-ui";
     g.fillText(usd(myHolder.couponsUsd + myHolder.sharesUsd), 80, 420);
-    g.fillStyle = "#9b9b9b"; g.font = "400 32px ui-sans-serif, system-ui";
+    g.fillStyle = "#967fb7"; g.font = "400 32px ui-sans-serif, system-ui";
     g.fillText(walletLabel(myHolder.wallet), 80, 500);
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png");

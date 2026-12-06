@@ -8,7 +8,7 @@ import { useGSAP } from "@gsap/react";
 import { useUniverse } from "@/components/ui/useUniverse";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { RollNum } from "@/components/studio/quiet/kit";
-import { Mesh } from "@/components/ui/NetGrid";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { Mark } from "@/components/v3/Brand";
 import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
 import { fmtPrice } from "@/components/ui/MarketList";
@@ -41,27 +41,6 @@ export function Photo({ name, alt = "", sizes, className = "", eager = false, mo
   );
 }
 
-/* where the moving mesh sits in each card: varied so no two cards repeat */
-const ART: Record<string, { size: number; style: React.CSSProperties; opacity?: number }> = {
-  "card-balance": { size: 420, style: { right: -150, bottom: -140 } },
-  "card-dividends": { size: 380, style: { left: "50%", bottom: -120, marginLeft: -190 }, opacity: 0.32 },
-  "card-night": { size: 460, style: { right: -200, top: 150 } },
-  "bento-split": { size: 520, style: { right: -120, top: -160 }, opacity: 0.3 },
-  "bento-predict": { size: 340, style: { right: -110, bottom: -120 } },
-  "bento-markets": { size: 360, style: { left: -130, bottom: -150 } },
-  "bento-lake": { size: 560, style: { left: -180, bottom: -300 }, opacity: 0.24 },
-};
-
-/** Charcoal card art: the Stoq mesh, still turning, placed per card. */
-export function MeshArt({ name, className = "" }: { name: string; className?: string }) {
-  const a = ART[name] ?? { size: 420, style: { right: -150, bottom: -140 } };
-  return (
-    <div aria-hidden className={`absolute inset-0 ${className}`}>
-      <Mesh size={a.size} opacity={a.opacity ?? 0.38} core={0} style={a.style} />
-    </div>
-  );
-}
-
 /** Film grain over the whole page. Never takes taps. */
 export function Grain() {
   return <div aria-hidden className="lp-grain pointer-events-none fixed inset-[-50%] z-[45]" />;
@@ -86,20 +65,18 @@ export function WorldHero() {
   useGSAP(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-    tl.fromTo(".hero-img", { scale: 0.82, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 2.4, ease: "power2.out" }, 0)
+    tl.fromTo(".hero-img", { scale: 1.22 }, { scale: 1.06, duration: 3.6, ease: "power2.out" }, 0)
       .fromTo(".hero-mark > span", { yPercent: 105 }, { yPercent: 0, duration: 1.3, stagger: 0.045 }, 0.15)
       .fromTo(".hero-line", { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1 }, 0.55)
       .fromTo(".hero-cta", { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 1, stagger: 0.08 }, 0.7);
-    gsap.to(".hero-img", { scale: 1.12, yPercent: 8, ease: "none", scrollTrigger: { trigger: ref.current, start: "top top", end: "bottom top", scrub: true } });
+    gsap.to(".hero-img", { scale: 1.16, yPercent: 6, ease: "none", scrollTrigger: { trigger: ref.current, start: "top top", end: "bottom top", scrub: true } });
   }, { scope: ref });
   return (
-    <section ref={ref} className="lp-hero relative isolate flex min-h-[max(100svh,640px)] flex-col overflow-hidden">
-      <div aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
-        <div className="hero-img absolute left-1/2 top-[57%] h-[600px] w-[600px] -ml-[300px] -mt-[300px] sm:top-[60%] sm:h-[900px] sm:w-[900px] sm:-ml-[450px] sm:-mt-[450px]">
-          <Mesh size={600} opacity={0.4} core={0} className="left-0 top-0 sm:hidden" />
-          <Mesh size={900} opacity={0.3} core={0} className="left-0 top-0 hidden sm:block" />
-        </div>
-        <div className="lp-hero-fade absolute inset-0" />
+    <section ref={ref} className="lp-hero on-dark relative isolate flex min-h-[max(100svh,640px)] flex-col overflow-hidden">
+      <div className="absolute inset-0 -z-10 overflow-hidden">
+        <Photo name="hero-wide" mobile="hero-tall" eager sizes="100vw" alt="A monumental Stoq Q of stacked violet slabs on a dark salt flat at dusk" className="hero-img h-full w-full origin-[50%_62%] object-cover object-[50%_60%]" />
+        <div className="lp-hero-scrim absolute inset-0" />
+        <NetGrid place="bottom" />
       </div>
       <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col px-5 pt-[92px] sm:px-8 sm:pt-[110px]">
         <div className="flex justify-center">
@@ -127,7 +104,8 @@ function ImageCard({ img, eyebrow, title, body, href, cta, className = "", sizes
   return (
     <Link href={href} aria-label={`${title.join(" ")} ${cta}`} className={`rv lp-card on-dark group relative isolate flex flex-col overflow-hidden rounded-[26px] ${tall ? "min-h-[460px] sm:min-h-[440px]" : "min-h-[340px] sm:min-h-[290px]"} ${className}`}>
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        <MeshArt name={img} className="rv-img transition-transform duration-[1.4s] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
+        <Photo name={img} sizes={sizes} className="rv-img h-full w-full object-cover transition-transform duration-[1.4s] ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.04]" />
+        <div className="lp-card-scrim absolute inset-0" />
       </div>
       <div className="p-5 sm:p-6">
         <div className="lp-eyebrow">{eyebrow}</div>
@@ -237,7 +215,8 @@ export function Statement() {
         <ImageCard sizes="(max-width: 640px) 100vw, 33vw" img="bento-markets" eyebrow="Markets" title={["Every ticker,", "one field."]} body="Tokenized stocks and Solana tokens with live prices." href="/app/markets" cta="Browse markets" />
         <div className="rv lp-card on-dark relative isolate flex min-h-[440px] flex-col overflow-hidden rounded-[26px] sm:col-span-2 sm:min-h-[290px]">
           <div className="absolute inset-0 -z-10 overflow-hidden">
-            <MeshArt name="bento-lake" className="rv-img" />
+            <Photo name="bento-lake" sizes="(max-width: 640px) 100vw, 66vw" className="rv-img h-full w-full object-cover" />
+            <div className="lp-card-scrim absolute inset-0" />
           </div>
           <div className="p-5 sm:p-6">
             <div className="lp-eyebrow">On the record</div>
@@ -267,6 +246,7 @@ export function GiantFooter() {
       <div className="mx-auto max-w-[1120px] px-5 sm:px-8">
         {/* 1. call to action, in its own contained panel */}
         <div className="rv lp-card on-dark relative isolate overflow-hidden rounded-[26px] px-6 py-7 sm:px-10 sm:py-9">
+          <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(120%_140%_at_100%_0%,rgba(153,69,255,0.14),transparent_55%)]" />
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
             <div>
               <div className="lp-eyebrow">Ready when you are</div>

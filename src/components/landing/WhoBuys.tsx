@@ -49,13 +49,13 @@ export default function WhoBuys() {
     <div className="flex flex-wrap gap-1.5">
       {CHIPS.map((n) => (
         <button key={n} type="button" aria-pressed={amt === n} onClick={() => setAmt(n)}
-          className={`h-9 rounded-full px-3 font-mono text-[13px] ${amt === n ? "border border-[#9945FF] bg-[#9945FF]/15 text-[#F6F6F6]" : "border border-white/10 bg-white/[0.04] text-white/70"}`}>{n}</button>
+          className={`h-9 rounded-full px-3 font-mono text-[13px] ${amt === n ? "border border-[#9945FF] bg-[#9945FF]/15 text-[#F3ECFF]" : "border border-white/10 bg-white/[0.04] text-white/70"}`}>{n}</button>
       ))}
       <button type="button" aria-pressed={amt === "other"} onClick={() => setAmt("other")}
-        className={`h-9 rounded-full px-3 font-mono text-[13px] ${amt === "other" ? "border border-[#9945FF] bg-[#9945FF]/15 text-[#F6F6F6]" : "border border-white/10 bg-white/[0.04] text-white/70"}`}>Other</button>
+        className={`h-9 rounded-full px-3 font-mono text-[13px] ${amt === "other" ? "border border-[#9945FF] bg-[#9945FF]/15 text-[#F3ECFF]" : "border border-white/10 bg-white/[0.04] text-white/70"}`}>Other</button>
       {amt === "other" && (
         <input inputMode="decimal" value={other} onChange={(e) => setOther(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="SPYx amount"
-          className="h-9 w-20 rounded-full border border-[#9945FF] bg-transparent px-3 font-mono text-[13px] text-[#F6F6F6] outline-none" />
+          className="h-9 w-20 rounded-full border border-[#9945FF] bg-transparent px-3 font-mono text-[13px] text-[#F3ECFF] outline-none" />
       )}
       <span className="self-center font-mono text-[12px] text-white/50">SPYx</span>
     </div>
@@ -83,12 +83,13 @@ export default function WhoBuys() {
   const face = (id: Side) => {
     const seller = id === "seller";
     return (
-      <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-[#141414] p-4 sm:p-5">
+      <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-[#120a28] p-4 sm:p-5">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-[radial-gradient(80%_80%_at_50%_0%,rgba(153,69,255,0.35),transparent_70%)]" />
         <div className="relative">
           <div className="text-[13px] font-medium text-[#C9A2FF]">{seller ? "Seller · holds SPYx" : "Buyer · wants yield"}</div>
           <div className="display mt-1.5 text-[24px] leading-[1.1] tracking-[-0.04em] text-white sm:text-[28px]">{seller ? "Cash now, shares kept." : "Dividends at a discount."}</div>
           <p className="mt-1.5 text-[13.5px] leading-5 text-white/65">{seller ? "Sell a year of dividend income today and keep your index exposure." : "Buy the coupon below fair value and collect every dividend until it matures."}</p>
-          <div className="mt-4 rounded-[16px] border border-white/10 bg-[#0c0c0c] p-3.5 sm:p-4">
+          <div className="mt-4 rounded-[16px] border border-white/10 bg-[#0a0618] p-3.5 sm:p-4">
             {seller
               ? choice([["y1", "Sell 1 year of income", sellerChoice === "y1", () => setSellerChoice("y1")], ["y2", "Sell 2 years", sellerChoice === "y2", () => setSellerChoice("y2")]])
               : choice([["income", "Buy income stream", buyerChoice === "income", () => setBuyerChoice("income")], ["shares", "Buy discounted shares", buyerChoice === "shares", () => setBuyerChoice("shares")]])}
@@ -132,7 +133,7 @@ export default function WhoBuys() {
           {(["seller", "buyer"] as const).map((k) => (
             <button key={k} role="tab" aria-selected={side === k} onClick={() => flip(k)}
               className={`relative h-10 min-w-[96px] rounded-full px-5 text-[14px] font-semibold capitalize ${side === k ? "text-white" : "text-dim"}`}>
-              {side === k && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-full bg-[#131313]" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
+              {side === k && <motion.span layoutId="side-pill" className="absolute inset-0 rounded-full bg-[#110a26]" transition={{ type: "spring", stiffness: 420, damping: 32 }} />}
               <span className="relative">{k}</span>
             </button>
           ))}

@@ -11,7 +11,7 @@ import { HeroCard } from "@/components/ui/HeroCard";
 import { RollNum } from "@/components/studio/quiet/kit";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { useSparks } from "@/components/ui/kit";
-import { MeshMark } from "@/components/ui/NetGrid";
+import { StrataMotif } from "@/components/brand/Strata";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const rise = { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "0px 0px -10% 0px" }, transition: { duration: 0.5, ease } };
@@ -121,12 +121,12 @@ export function FeatureGrid() {
           <CardSpark data={(perp && sparks[perp.symbol]?.closes) || perp?.spark} price={perp?.price} change={perp?.change24h} />
           <div className="mt-4 grid grid-cols-2 gap-2">
             <Link href="/app/perps" className="grid h-11 place-items-center rounded-full bg-[#9945ff] text-[13.5px] font-semibold text-[#ffffff]">Long</Link>
-            <Link href="/app/perps" className="grid h-11 place-items-center rounded-full bg-white text-[13.5px] font-semibold text-[#131313]">Short</Link>
+            <Link href="/app/perps" className="grid h-11 place-items-center rounded-full bg-white text-[13.5px] font-semibold text-[#110a26]">Short</Link>
           </div>
         </PillCard>
         <PillCard>
           <div className="text-[13px] font-medium text-white/60">Split</div>
-          <div className="mt-3 flex justify-start"><MeshMark size={72} opacity={0.6} color="#b57cff" /></div>
+          <div className="mt-3 flex justify-start"><StrataMotif size={72} /></div>
           <p className="mt-3 text-[15px] font-semibold leading-snug text-white">Split a stock into a price share and a dividend coupon, or put them back together any time.</p>
           <div className="mt-auto"><CardAction href="/app/split">Split a stock</CardAction></div>
         </PillCard>
@@ -189,7 +189,7 @@ export function FeatureGrid() {
             </>}
             <div className={`${odds ? "mt-4" : ""} grid grid-cols-2 gap-2`}>
               <Link href={odds ? `/app/predictions/${odds.spec.market}` : "/app/predictions"} className="grid h-11 place-items-center rounded-full bg-[#9945ff] text-[13.5px] font-semibold text-[#ffffff]">Yes</Link>
-              <Link href={odds ? `/app/predictions/${odds.spec.market}` : "/app/predictions"} className="grid h-11 place-items-center rounded-full bg-white text-[13.5px] font-semibold text-[#131313]">No</Link>
+              <Link href={odds ? `/app/predictions/${odds.spec.market}` : "/app/predictions"} className="grid h-11 place-items-center rounded-full bg-white text-[13.5px] font-semibold text-[#110a26]">No</Link>
             </div>
           </div>
         </PillCard>
@@ -369,7 +369,7 @@ export function CookieBanner() {
           exit={{ y: 32, opacity: 0, transition: { duration: 0.35, ease: [0.22, 1, 0.36, 1] } }}
           transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.9, delay: 0.25 }}
           className="on-dark fixed inset-x-3 bottom-3 z-[60] mx-auto max-w-[560px] rounded-[28px] p-5"
-          style={{ background: "#131313", border: "1px solid rgba(255,255,255,0.10)", boxShadow: "0 30px 80px -20px rgba(0,0,0,0.8)" }}
+          style={{ background: "#110a26", border: "1px solid rgba(255,255,255,0.10)", boxShadow: "0 30px 80px -20px rgba(0,0,0,0.8)" }}
         >
           <div className="text-[16px] font-semibold tracking-[-0.02em]" style={{ color: "rgba(255,255,255,0.92)" }}>We use a few cookies</div>
           <p className="mt-1.5 text-[14px] leading-5" style={{ color: "rgba(255,255,255,0.72)" }}>
@@ -377,7 +377,7 @@ export function CookieBanner() {
             <Link href="/legal/cookies" className="font-semibold underline underline-offset-2" style={{ color: "#b57cff", textDecorationColor: "#9945ff" }}>Learn more</Link>
           </p>
           <div className="mt-4 flex gap-2.5">
-            <button type="button" onClick={() => choose("essential")} className="h-12 flex-1 rounded-full text-[14px] font-semibold" style={{ background: "#ffffff", color: "#131313" }}>Essential only</button>
+            <button type="button" onClick={() => choose("essential")} className="h-12 flex-1 rounded-full text-[14px] font-semibold" style={{ background: "#ffffff", color: "#110a26" }}>Essential only</button>
             <button type="button" onClick={() => choose("all")} className="h-12 flex-1 rounded-full text-[14px] font-semibold" style={{ background: "#9945ff", color: "#ffffff" }}>Accept all</button>
           </div>
         </motion.div>

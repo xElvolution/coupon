@@ -15,9 +15,9 @@ export default function SiteNav() {
     return () => window.removeEventListener("scroll", f);
   }, []);
   return (
-    <header className={`lp-hdr fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${solid ? "lp-hdr-solid" : ""}`}>
+    <header className={`lp-hdr on-dark fixed inset-x-0 top-0 z-50 transition-colors duration-500 ${solid ? "lp-hdr-solid" : ""}`}>
       <div className="mx-auto flex h-[60px] max-w-[1120px] items-center justify-between px-4 sm:px-8">
-        <Link href="/" className="lp-hdr-brand flex min-h-11 items-center gap-2" aria-label="Stoq Finance home">
+        <Link href="/" className="flex min-h-11 items-center gap-2 text-[#f5f1fd]" aria-label="Stoq Finance home">
           <StoqGlyph size={26} className="tick" />
           <StoqWordmark height={28} className="tick-word" />
         </Link>

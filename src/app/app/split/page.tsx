@@ -11,7 +11,7 @@ import { useVault, posOf } from "@/components/useVault";
 import { ActionButton } from "@/components/app/ActionButton";
 import TradeTabs from "@/components/ui/TradeTabs";
 import { AmountField, GasNote, Row, TestNote, TickerChips, TxModal } from "@/components/app/ui";
-import { NetGrid } from "@/components/ui/NetGrid";
+import { StrataDepth } from "@/components/brand/Strata";
 import { units, pct } from "@/lib/format";
 import { X_DECIMALS, fromRaw, shareValue, toRaw } from "@/lib/vault/sdk";
 import { CouponTerm } from "@/components/term/CouponTerm";
@@ -108,7 +108,7 @@ function SplitInner() {
 
         <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
           <div className="card relative min-w-0 overflow-hidden p-4 sm:p-7">
-            <NetGrid place="bottom" size={300} />
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 opacity-[0.14]"><StrataDepth height={96} spread={false} /></div>
             <div className="flex items-center justify-between gap-3">
               <div className="text-[14px] font-semibold text-ink">Your {x}</div>
               <button onClick={openDeposit} className="-my-2 inline-flex h-9 items-center text-xs text-lime hover:underline">Deposit →</button>

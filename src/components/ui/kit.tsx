@@ -41,12 +41,13 @@ export function DivChip({ yieldPct, className = "" }: { yieldPct: number; classN
   );
 }
 
-/** Stoq's mark for dividend income: a small rosette from the mesh */
+/** Stoq's mark for dividend income: three Strata bands, the widest at the base */
 export function CouponGlyph({ size = 12, className = "" }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden>
-      <path d="M15.70 8.00 L15.67 8.05 L15.58 8.10 L15.44 8.17 L15.24 8.25 L15.00 8.35 L14.71 8.48 L14.37 8.64 L14.01 8.82 L13.61 9.04 L13.20 9.30 L12.77 9.59 L12.33 9.91 L11.89 10.26 L11.46 10.64 L11.04 11.04 L10.64 11.46 L10.26 11.89 L9.91 12.33 L9.59 12.77 L9.30 13.20 L9.04 13.61 L8.82 14.01 L8.64 14.37 L8.48 14.71 L8.35 15.00 L8.25 15.24 L8.17 15.44 L8.10 15.58 L8.05 15.67 L8.00 15.70 L7.95 15.67 L7.90 15.58 L7.83 15.44 L7.75 15.24 L7.65 15.00 L7.52 14.71 L7.36 14.37 L7.18 14.01 L6.96 13.61 L6.70 13.20 L6.41 12.77 L6.09 12.33 L5.74 11.89 L5.36 11.46 L4.96 11.04 L4.54 10.64 L4.11 10.26 L3.67 9.91 L3.23 9.59 L2.80 9.30 L2.39 9.04 L1.99 8.82 L1.63 8.64 L1.29 8.48 L1.00 8.35 L0.76 8.25 L0.56 8.17 L0.42 8.10 L0.33 8.05 L0.30 8.00 L0.33 7.95 L0.42 7.90 L0.56 7.83 L0.76 7.75 L1.00 7.65 L1.29 7.52 L1.63 7.36 L1.99 7.18 L2.39 6.96 L2.80 6.70 L3.23 6.41 L3.67 6.09 L4.11 5.74 L4.54 5.36 L4.96 4.96 L5.36 4.54 L5.74 4.11 L6.09 3.67 L6.41 3.23 L6.70 2.80 L6.96 2.39 L7.18 1.99 L7.36 1.63 L7.52 1.29 L7.65 1.00 L7.75 0.76 L7.83 0.56 L7.90 0.42 L7.95 0.33 L8.00 0.30 L8.05 0.33 L8.10 0.42 L8.17 0.56 L8.25 0.76 L8.35 1.00 L8.48 1.29 L8.64 1.63 L8.82 1.99 L9.04 2.39 L9.30 2.80 L9.59 3.23 L9.91 3.67 L10.26 4.11 L10.64 4.54 L11.04 4.96 L11.46 5.36 L11.89 5.74 L12.33 6.09 L12.77 6.41 L13.20 6.70 L13.61 6.96 L14.01 7.18 L14.37 7.36 L14.71 7.52 L15.00 7.65 L15.24 7.75 L15.44 7.83 L15.58 7.90 L15.67 7.95 L15.70 8.00Z" />
-      <circle cx="8" cy="8" r="1.4" fill="currentColor" stroke="none" />
+    <svg width={size} height={size} viewBox="0 0 16 16" className={className} fill="currentColor" aria-hidden>
+      <rect x="5.5" y="2.5" width="5" height="3" rx="1.5" />
+      <rect x="3.5" y="6.5" width="9" height="3" rx="1.5" opacity=".75" />
+      <rect x="1.5" y="10.5" width="13" height="3" rx="1.5" opacity=".5" />
     </svg>
   );
 }

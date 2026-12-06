@@ -11,6 +11,7 @@ import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
 import FlatIcon from "./FlatIcon";
 import { NetGrid } from "@/components/ui/NetGrid";
+import { StrataDepth } from "@/components/brand/Strata";
 import { SkelBar } from "@/components/ui/shell";
 import { Eye, Info, money, useHidden } from "./ui";
 import { useI18n } from "@/lib/i18n";
@@ -27,7 +28,7 @@ export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: b
   return <span className={className}>{money(n, hide, d)}</span>;
 }
 
-/** The home focal piece: a charcoal ticket with the moving mesh in its corner. Main half holds your money, the stub holds your next dividend. */
+/** The home focal piece: one deep purple card. Your money up top, Strata depth bands, then your next dividend. */
 export function HeroTicket({ ready = true, total, openPnl, projected, claimable, assets }: { ready?: boolean; total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
   const { t, lang } = useI18n();
   const { hide, toggle } = useHidden();
@@ -57,9 +58,9 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
   return (
     <div className="relative mx-auto w-full max-w-[760px]">
       <motion.div onPointerMove={onMove} onPointerLeave={() => mx.set(0)} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="relative">
-        <div ref={tk} className="hero-ticket on-dark relative overflow-hidden rounded-[28px]">
-          <NetGrid size={340} strength={0.3} />
-          <div className="holo absolute inset-0 opacity-40 mix-blend-screen" />
+        <div ref={tk} className="hero-strata on-dark relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(150deg,rgba(26,12,50,0.92),rgba(13,6,26,0.94)_45%,rgba(11,5,22,0.96))] shadow-[0_30px_80px_-40px_rgba(153,69,255,0.3)]">
+          <NetGrid className="md:hidden" />
+          <div className="holo absolute inset-0 opacity-40 mix-blend-screen md:hidden" />
           <motion.div className="absolute inset-0" style={{ background: glare }} />
           <div className="sweep absolute inset-0" />
           <div className="relative flex flex-col md:flex-row">
@@ -89,26 +90,24 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
               ) : (
                 <>
                 {top?.div && (
-                  <Link href={`/app/asset/${top.symbol}`} className="mt-3 block">
+                  <Link href={`/app/asset/${top.symbol}`} className="mt-3 block w-full">
                     <div className="display tab-num text-[48px] leading-none text-white sm:text-[52px]">{(top.div.yield * 100).toFixed(2)}<span className="text-[28px] text-white/70">%</span></div>
-                    <div className="mt-2 flex items-center gap-2 text-[13px] leading-5 text-white/60">
+                    <div className="mt-2 flex w-full items-center gap-2 text-[13px] leading-5 text-white/60">
                       <Logo symbol={top.symbol} size={18} />
-                      <span className="font-semibold text-white">{top.ticker}</span>
-                      <span className="whitespace-nowrap">{t("trailing 12 months, paid on chain")}</span>
+                      <span className="min-w-0 flex-1 whitespace-nowrap">{top.ticker} {t("trailing 12 months, paid on chain")}</span>
                     </div>
                   </Link>
                 )}
-                <button onClick={() => setVisible(true)} className="mt-4 flex h-[50px] w-full shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-lime text-[15.5px] font-semibold text-[#ffffff] md:w-auto md:px-8">{t("Connect wallet")}</button>
+                <button onClick={() => setVisible(true)} className="mt-4 inline-flex h-[50px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-lime px-8 text-[15.5px] font-semibold text-[#ffffff]">{t("Connect wallet")}</button>
                 </>
               )}
-            </div>
-            {/* perforation */}
-            <div ref={perf} className="relative mx-5 md:mx-0 md:my-6">
-              <div className="perf-line md:hidden" />
-              <div className="dash-v hidden h-full md:block" />
+              {/* Strata sits under the yield copy so the caption can use the full left column */}
+              <div ref={perf} className="relative mt-4 w-full md:mt-6">
+                <StrataDepth height={58} className="block md:h-[88px]" />
+              </div>
             </div>
             {/* stub: the dividend */}
-            <div className="flex flex-col items-start px-5 pb-5 pt-3.5 text-left md:w-[300px] md:shrink-0 md:py-8">
+            <div className="flex flex-col items-start px-5 pb-5 pt-3.5 text-left md:w-[240px] md:shrink-0 md:py-8">
               <div className="flex items-center gap-1.5 text-[13px] text-white/60">
                 <FlatIcon name="calendar" size={15} />
                 {t("Next dividend")}

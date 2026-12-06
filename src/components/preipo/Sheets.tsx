@@ -21,7 +21,7 @@ const SLIPPAGE_BPS = 100;
 
 /** Brand disc colours used only when the local mark cannot be shown. */
 const PRE_MARK: Record<string, { bg: string; fg: string; letter: string }> = {
-  OPENAI: { bg: "#111111", fg: "#f0f0f0", letter: "O" },
+  OPENAI: { bg: "#111111", fg: "#ede6fb", letter: "O" },
   DATABRICKS: { bg: "#FF3621", fg: "#ffffff", letter: "D" },
   CRUSOE: { bg: "#7800F0", fg: "#111111", letter: "C" },
   FIGUREAI: { bg: "#111111", fg: "#ffffff", letter: "F" },
@@ -33,14 +33,14 @@ const PRE_MARK: Record<string, { bg: string; fg: string; letter: string }> = {
   OURA: { bg: "#2C4A7C", fg: "#ffffff", letter: "O" },
   KALSHI: { bg: "#5C00B8", fg: "#ffffff", letter: "K" },
   POLYMARKET: { bg: "#3D5AFE", fg: "#ffffff", letter: "P" },
-  SPACEX: { bg: "#111111", fg: "#f0f0f0", letter: "S" },
-  ANTHROPIC: { bg: "#191919", fg: "#f0f0f0", letter: "A" },
-  XAI: { bg: "#101010", fg: "#f0f0f0", letter: "X" },
-  ELEVENLABS: { bg: "#111111", fg: "#f0f0f0", letter: "E" },
+  SPACEX: { bg: "#111111", fg: "#ede6fb", letter: "S" },
+  ANTHROPIC: { bg: "#191919", fg: "#ede6fb", letter: "A" },
+  XAI: { bg: "#0e0820", fg: "#ede6fb", letter: "X" },
+  ELEVENLABS: { bg: "#111111", fg: "#ede6fb", letter: "E" },
 };
 
 function PreLettermark({ symbol, size }: { symbol: string; size: number }) {
-  const m = PRE_MARK[symbol] ?? { bg: "#131313", fg: "#f0f0f0", letter: (symbol[0] || "?").toUpperCase() };
+  const m = PRE_MARK[symbol] ?? { bg: "#110a26", fg: "#ede6fb", letter: (symbol[0] || "?").toUpperCase() };
   return (
     <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-semibold" style={{ width: size, height: size, background: m.bg, color: m.fg, fontSize: Math.max(11, size * 0.42) }}>{m.letter}</span>
   );
