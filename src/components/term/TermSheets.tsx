@@ -186,7 +186,7 @@ export function TermRemoveSheet({ symbol, under, s, open, onClose, onDone, varia
         <div className="space-y-3">
           <div className="rounded-[14px] bg-surface-2 px-3 py-3">
             <div className="flex items-baseline justify-between"><span className="text-[11.5px] text-faint">Amount</span><span className="fig text-[26px] font-semibold text-ink">{part}%</span></div>
-            <input type="range" min={1} max={100} value={part} onChange={(e) => setPart(Number(e.target.value))} aria-label="Percent of LP to remove" className="mt-2 w-full accent-[var(--color-lime,#c6f432)]" />
+            <input type="range" min={1} max={100} value={part} onChange={(e) => setPart(Number(e.target.value))} aria-label="Percent of LP to remove" className="mt-2 w-full accent-[var(--color-lime,#9332f4)]" />
             <div className="mt-2 grid grid-cols-4 gap-1.5">{[25, 50, 75, 100].map((x) => <Chip key={x} on={part === x} onClick={() => setPart(x)}>{x === 100 ? "Max" : `${x}%`}</Chip>)}</div>
           </div>
           <div className="rounded-[12px] border border-line px-3 py-1">

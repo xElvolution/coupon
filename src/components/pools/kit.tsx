@@ -145,7 +145,7 @@ export function feesEarned(p: { adds: Activity[] } | undefined, lpBal: number, r
   return value * (1 - dep / now);
 }
 
-export const marketOf = (p: { symbol: string; under: string }) => MARKETS.find((m) => m.x === p.symbol) ?? { x: p.symbol, under: p.under, hue: "#333" };
+export const marketOf = (p: { symbol: string; under: string }) => MARKETS.find((m) => m.x === p.symbol) ?? { x: p.symbol, under: p.under, hue: "#333333" };
 
 // ---------- atoms ----------
 export function PairLogo({ p, size = 34 }: { p: PoolDef; size?: number }) {

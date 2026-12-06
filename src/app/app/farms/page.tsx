@@ -39,8 +39,8 @@ export default function FarmsPage() {
       {total > 0 && (
         <div className="mx-3 mt-2 rounded-[14px] border border-line px-3 py-2">
           <div className="text-[11.5px] text-faint">Revenue sources so far</div>
-          <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-3">{by.map((b, i) => b > 0 && <div key={i} style={{ width: `${(b / total) * 100}%`, background: ["#c6f432", "#2BD9A0", "#7aa2ff", "#ff9f43"][i] }} />)}</div>
-          <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11.5px]">{by.map((b, i) => <span key={i} className="flex justify-between gap-2"><span className="flex items-center gap-1.5 truncate text-dim"><span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: ["#c6f432", "#2BD9A0", "#7aa2ff", "#ff9f43"][i] }} />{SOURCES[i + 1]}</span><span className="fig text-ink">{b ? usd(b) : DASH}</span></span>)}</div>
+          <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface-3">{by.map((b, i) => b > 0 && <div key={i} style={{ width: `${(b / total) * 100}%`, background: ["#9332f4", "#D4BBFF", "#7aa2ff", "#ff9f43"][i] }} />)}</div>
+          <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11.5px]">{by.map((b, i) => <span key={i} className="flex justify-between gap-2"><span className="flex items-center gap-1.5 truncate text-dim"><span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: ["#9332f4", "#D4BBFF", "#7aa2ff", "#ff9f43"][i] }} />{SOURCES[i + 1]}</span><span className="fig text-ink">{b ? usd(b) : DASH}</span></span>)}</div>
         </div>
       )}
       <div className="no-scrollbar mt-3 flex gap-1.5 overflow-x-auto px-3">
