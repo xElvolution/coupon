@@ -761,8 +761,8 @@ html.light .q-seg { background: #e2d6f2; } html.light .q-seg-thumb { background:
 
 /* Pair page (asset + perps): Bybit-grade dense layout, locked colours */
 .ap-v { color: rgba(255,255,255,0.94); } .ap-k { color: rgba(255,255,255,0.56); }
-.ap-up { color: #7220c4; } .ap-dn { color: #f6465d; }
-.ap-dot-up { background: #7220c4; } .ap-dot-k { background: rgba(255,255,255,0.45); }
+.ap-up { color: #d4bbff; } .ap-dn { color: #f6465d; }
+.ap-dot-up { background: #b57cff; } .ap-dot-k { background: rgba(255,255,255,0.45); }
 .ap-rule { border-color: rgba(255,255,255,0.08); }
 .ap-tab-bar { background: #9945ff; }
 .ap-pill { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.82); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }
