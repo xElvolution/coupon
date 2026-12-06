@@ -1,20 +1,9 @@
-/** Stoq Finance mark: a Q built from stacked bars, the tail stepping up like a rising order book. */
-export function StoqGlyph({ size = 28, className = "", tail = "#C9A2FF", fill = "#9945FF" }: { size?: number; className?: string; tail?: string; fill?: string }) {
+/** Stoq Finance mark: a solid Q ring with a rounded tail cutting through its lower right. */
+export function StoqGlyph({ size = 28, className = "", tail = "#9945FF", fill = "#9945FF" }: { size?: number; className?: string; tail?: string; fill?: string }) {
   return (
-    <svg width={size} height={size * 0.72} viewBox="44 100 444 312" aria-hidden className={className}>
-      <defs>
-        <clipPath id="stoq-bars">
-          <rect x="0" y="106" width="512" height="42" /><rect x="0" y="157.6" width="512" height="42" /><rect x="0" y="209.2" width="512" height="42" />
-          <rect x="0" y="260.8" width="512" height="42" /><rect x="0" y="312.4" width="512" height="42" /><rect x="0" y="364" width="512" height="42" />
-        </clipPath>
-      </defs>
-      <g clipPath="url(#stoq-bars)">
-        <path d="M202,106 A150,150 0 1 1 202,406 A150,150 0 1 1 202,106 Z M202,174 A82,82 0 1 0 202,338 A82,82 0 1 0 202,174 Z" fill={fill} fillRule="evenodd" />
-        <rect className="stoq-bar stoq-bar-1" x="312" y="260.8" width="88" height="42" fill={fill} />
-        <rect className="stoq-bar stoq-bar-2" x="262" y="312.4" width="178" height="42" fill={fill} />
-        <rect className="stoq-bar stoq-bar-3" x="202" y="364" width="278" height="42" fill={fill} />
-        <rect className="stoq-bar stoq-bar-4" x="440" y="364" width="40" height="42" fill={tail} />
-      </g>
+    <svg width={size * 0.86} height={size * 0.84} viewBox="40 96 340 330" aria-hidden className={className}>
+      <path d="M202,106 A150,150 0 1 1 202,406 A150,150 0 1 1 202,106 Z M202,174 A82,82 0 1 0 202,338 A82,82 0 1 0 202,174 Z" fill={fill} fillRule="evenodd" />
+      <path d="M246 300 L336 390" stroke={tail} strokeWidth="60" strokeLinecap="round" fill="none" />
     </svg>
   );
 }
