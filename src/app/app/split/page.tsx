@@ -14,6 +14,7 @@ import { AmountField, GasNote, Row, TestNote, TickerChips, TxModal } from "@/com
 import { StrataDepth } from "@/components/brand/Strata";
 import { units, pct } from "@/lib/format";
 import { X_DECIMALS, fromRaw, shareValue, toRaw } from "@/lib/vault/sdk";
+import { CouponTerm } from "@/components/term/CouponTerm";
 
 function SplitInner() {
   const sp = useSearchParams();
@@ -133,6 +134,7 @@ function SplitInner() {
             <div className="text-[13px] text-dim">How d{x} gets paid</div>
             <div className="mt-2 flex items-center gap-1 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays, coupon holders get it.<Info title="How payouts work" size={15}><p>The stock pays its dividend as a little more stock per token. Stoq sees that onchain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p></Info></div>
             <div className="mt-3.5 flex items-center justify-between rounded-[16px] bg-surface-2 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
+            <Link href={`/app/coupons/${x}`} className="mt-2 flex items-center justify-between gap-2 rounded-[16px] bg-surface-2 px-3.5 py-2.5 text-xs sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Your coupon</span><span className="min-w-0 truncate text-ink"><CouponTerm symbol={x} short /> <span className="text-lime">›</span></span></Link>
           </div>
         </div>
       </div>

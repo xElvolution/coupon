@@ -1,0 +1,281 @@
+{
+  "program": "9ySvwUnaS63yth22GucnB4fLYzr9KsAqugxP7SioeNG7",
+  "cluster": "devnet",
+  "pool": "5vZ2TQGu3UZ9Lt86FEH8ft8jv13q7KxQLMhZZZv1tjR7",
+  "market": "AAPLx coupon (d)",
+  "pools": {
+    "SPYx": {
+      "lp": "HVi7rpQzbd2JnXXdvUesZPkyPbMob5hbRr1suqM7iaN5",
+      "initSig": "3GcGhqay2XwZE9GBkgQSUGyi5XqLuzgZ5VtL31TNWQVVpBU5DWrWteciR87JCgAd1ckNbNPHHSZGWb2r6NBxVmJp",
+      "solscan": "https://solscan.io/tx/3GcGhqay2XwZE9GBkgQSUGyi5XqLuzgZ5VtL31TNWQVVpBU5DWrWteciR87JCgAd1ckNbNPHHSZGWb2r6NBxVmJp?cluster=devnet"
+    },
+    "MSFTx": {
+      "lp": "7C47Yq43EoWTGJCJxF5Kf9roiTV8wMXGRCvqnR43VJpd",
+      "initSig": "3TkMopQ5faGBye457yDoz1asNnfLYwySmt7WTt82PuXYNUoDWqmFEWu3HKiFqoaVmyiLZxpiJnYUnYpYwTEtDjwm",
+      "solscan": "https://solscan.io/tx/3TkMopQ5faGBye457yDoz1asNnfLYwySmt7WTt82PuXYNUoDWqmFEWu3HKiFqoaVmyiLZxpiJnYUnYpYwTEtDjwm?cluster=devnet"
+    },
+    "QQQx": {
+      "lp": "7aSVzwnosHcJ9FjNviVfPfeVr4qTFj9fTa48k6vHck6t",
+      "initSig": "4JjkY952zfpHe3YmyFaUHdPNxX6kWJJf7nns1TZjpGHZVTTMNJjMuenP4K8rAyVHmcgAKrdmeedY9ASLnrdBxEWj",
+      "solscan": "https://solscan.io/tx/4JjkY952zfpHe3YmyFaUHdPNxX6kWJJf7nns1TZjpGHZVTTMNJjMuenP4K8rAyVHmcgAKrdmeedY9ASLnrdBxEWj?cluster=devnet"
+    },
+    "AAPLx": {
+      "lp": "2s99fd8AVwjmAidgPSTFM2xSzhyXVi7c4VLGRdvCUtK2",
+      "initSig": "3hy88BVEkjiC6dQEfF7eCCwEMGuBurUGxvkGpsXPr92aJmrvtezpTNJefNHWooNduiUQEzRQD9gWh45u1hvQnyxR",
+      "solscan": "https://solscan.io/tx/3hy88BVEkjiC6dQEfF7eCCwEMGuBurUGxvkGpsXPr92aJmrvtezpTNJefNHWooNduiUQEzRQD9gWh45u1hvQnyxR?cluster=devnet"
+    },
+    "METAx": {
+      "lp": "4xo9ttPTtvgAWQSTyvVdkfJJH9dTH5A7iDu99z9kdTEb",
+      "initSig": "3MpZZ2ph35iNw1G6mGs9BiaL1AduhkXpP5KeLC9aHsJLpo2xcuvSnoUcRxH4rvGtnmkkYetFcAcevjBJJhRCaeoD",
+      "solscan": "https://solscan.io/tx/3MpZZ2ph35iNw1G6mGs9BiaL1AduhkXpP5KeLC9aHsJLpo2xcuvSnoUcRxH4rvGtnmkkYetFcAcevjBJJhRCaeoD?cluster=devnet"
+    },
+    "GOOGLx": {
+      "lp": "ANjQfrYaZPtkRhevvqHD2fYJrPZrBaNgWxrDRibk6K36",
+      "initSig": "3NtxnXEXMwkJ2r4Qnm6PmwfCXFQedn7wXV2j55y8LutE6DfmJiUz3pyWvSpkJEaXwtFtdvXnre2MCKopwxonhcCG",
+      "solscan": "https://solscan.io/tx/3NtxnXEXMwkJ2r4Qnm6PmwfCXFQedn7wXV2j55y8LutE6DfmJiUz3pyWvSpkJEaXwtFtdvXnre2MCKopwxonhcCG?cluster=devnet"
+    },
+    "NVDAx": {
+      "lp": "4grJLGH8XindqzK22Rjvx5e6opmBTc2nWLKJ1wQCPrXQ",
+      "initSig": "31uDWFJzmLWK79P7GbsDSvVY3XfFVP3ZxKaeaTDwewuh5TiQFRZJ62Tk5jjzmZotymPcmqkGMHxEfaJydXQs4cCf",
+      "solscan": "https://solscan.io/tx/31uDWFJzmLWK79P7GbsDSvVY3XfFVP3ZxKaeaTDwewuh5TiQFRZJ62Tk5jjzmZotymPcmqkGMHxEfaJydXQs4cCf?cluster=devnet"
+    }
+  },
+  "note": "Seeded at the price the projected dividends imply at an 8% discount rate. Prices move with trades along a rate anchored logit curve and converge to face as the payout date nears.",
+  "steps": [
+    {
+      "step": "split 4 AAPLx",
+      "sig": "3SfsMpmnGrEsvurcSz3UWxAEVtrGu1PYCkYbaRKUrApbm89vWgMsN55Zh58xpGd25DCZWGAvibgiXgNPq23Hat1s",
+      "solscan": "https://solscan.io/tx/3SfsMpmnGrEsvurcSz3UWxAEVtrGu1PYCkYbaRKUrApbm89vWgMsN55Zh58xpGd25DCZWGAvibgiXgNPq23Hat1s?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "before": {
+        "coupons": 40,
+        "usdc": 24.177659,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.604442,
+        "impliedApyPct": 8,
+        "lpSupply": 3.10983337,
+        "incomeX": 0
+      },
+      "after": {
+        "coupons": 40,
+        "usdc": 24.177659,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.604442,
+        "impliedApyPct": 8,
+        "lpSupply": 3.10983337,
+        "incomeX": 0
+      },
+      "events": [
+        "event:claim x=5Xq2CBi8P2WKuVKPDjw9jmb12qh2N1SMkF3Bkptpf6Xd user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 raw=79690 m=1003802303058",
+        "event:split x=5Xq2CBi8P2WKuVKPDjw9jmb12qh2N1SMkF3Bkptpf6Xd user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 in=400000000 p=400212621 d=400212621 m=1003802303058"
+      ],
+      "at": "2026-12-04T09:03:19.000Z"
+    },
+    {
+      "step": "sell 2 coupons",
+      "sig": "2NyhfKemoWWuRshut18YgrehK9qdrZ3WtZKt2woPAXU36w7eRQdGZk9y76XsefBh47NNcn2j2Q6wdLXK5NbQwp5V",
+      "solscan": "https://solscan.io/tx/2NyhfKemoWWuRshut18YgrehK9qdrZ3WtZKt2woPAXU36w7eRQdGZk9y76XsefBh47NNcn2j2Q6wdLXK5NbQwp5V?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "quote": {
+        "usdcOut": 1.2026655841802834,
+        "avgPrice": 0.6013327920901417
+      },
+      "before": {
+        "coupons": 40,
+        "usdc": 24.177659,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.604442,
+        "impliedApyPct": 8,
+        "lpSupply": 3.10983337,
+        "incomeX": 0
+      },
+      "after": {
+        "coupons": 42,
+        "usdc": 22.974994,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603169,
+        "impliedApyPct": 8.5219,
+        "lpSupply": 3.10983337,
+        "incomeX": 0
+      },
+      "events": [
+        "event:transfer d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm from=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 to=5vZ2TQGu3UZ9Lt86FEH8ft8jv13q7KxQLMhZZZv1tjR7 amount=200000000 m=1003802303058",
+        "event:term_swap side=sell d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 d_amt=200000000 usdc=1202665 rate_e18=1036471965697677572 ln_rate_before=76961041136128320 ln_rate_after=81781356728860997 t=13796798 face=625140"
+      ],
+      "at": "2026-12-04T09:03:23.000Z"
+    },
+    {
+      "step": "buy 1 coupon",
+      "sig": "7yuYLTLvF6E9hLn5HgHyxWNb6Qkauo1qWF7m5TFcGT4TcCnrz3bcFDbhnAHizUgXDHHHBW4NeNMb8F9b2qDxUtN",
+      "solscan": "https://solscan.io/tx/7yuYLTLvF6E9hLn5HgHyxWNb6Qkauo1qWF7m5TFcGT4TcCnrz3bcFDbhnAHizUgXDHHHBW4NeNMb8F9b2qDxUtN?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "quote": {
+        "usdcIn": 0.6056347677094864,
+        "avgPrice": 0.6056347677094864
+      },
+      "before": {
+        "coupons": 42,
+        "usdc": 22.974994,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603169,
+        "impliedApyPct": 8.5219,
+        "lpSupply": 3.10983337,
+        "incomeX": 0
+      },
+      "after": {
+        "coupons": 41,
+        "usdc": 23.580628,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603807,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.10983337,
+        "incomeX": 0
+      },
+      "events": [
+        "event:transfer d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm from=5vZ2TQGu3UZ9Lt86FEH8ft8jv13q7KxQLMhZZZv1tjR7 to=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 amount=100000000 m=1003802303058",
+        "event:term_swap side=buy d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 d_amt=100000000 usdc=605634 rate_e18=1035312200095511731 ln_rate_before=81781356728860997 ln_rate_after=79362314339623607 t=13796794 face=625140"
+      ],
+      "at": "2026-12-04T09:03:26.000Z"
+    },
+    {
+      "step": "add liquidity",
+      "sig": "3tuzA5CwpqAi9dZ2QwD246QRCche86Mi4aWJjFiDbfs4AQS1Jpk4TBHTWXT6dkbooUid57iVAk7K1Zs13otGrHkP",
+      "solscan": "https://solscan.io/tx/3tuzA5CwpqAi9dZ2QwD246QRCche86Mi4aWJjFiDbfs4AQS1Jpk4TBHTWXT6dkbooUid57iVAk7K1Zs13otGrHkP?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "quote": {
+        "usdcMax": 0.5808886409756098
+      },
+      "before": {
+        "coupons": 41,
+        "usdc": 23.580628,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603807,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.10983337,
+        "incomeX": 0
+      },
+      "after": {
+        "coupons": 42,
+        "usdc": 24.155766,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603807,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.18568296,
+        "incomeX": 0
+      },
+      "events": [
+        "event:transfer d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm from=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 to=5vZ2TQGu3UZ9Lt86FEH8ft8jv13q7KxQLMhZZZv1tjR7 amount=100000000 m=1003802303058",
+        "event:term_add d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 d_in=100000000 usdc_in=575138 lp=7584959"
+      ],
+      "at": "2026-12-04T09:03:30.000Z"
+    },
+    {
+      "step": "claim income",
+      "sig": "2URSKGNn1ev7fkEftfpqd6C8f1GtPevUftuWsmiwGTqrk8auJHkLW2QJNw767NUWb1WHW12sF3wCb4P4HMjjbavk",
+      "solscan": "https://solscan.io/tx/2URSKGNn1ev7fkEftfpqd6C8f1GtPevUftuWsmiwGTqrk8auJHkLW2QJNw767NUWb1WHW12sF3wCb4P4HMjjbavk?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "before": {
+        "coupons": 42,
+        "usdc": 24.155766,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603807,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.18568296,
+        "incomeX": 0
+      },
+      "after": {
+        "coupons": 42,
+        "usdc": 24.155766,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603807,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.18568296,
+        "incomeX": 0
+      },
+      "events": [
+        "event:claim x=5Xq2CBi8P2WKuVKPDjw9jmb12qh2N1SMkF3Bkptpf6Xd user=5vZ2TQGu3UZ9Lt86FEH8ft8jv13q7KxQLMhZZZv1tjR7 raw=0 m=1003802303058",
+        "event:term_income d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm x=0 total=0"
+      ],
+      "at": "2026-12-04T09:03:34.000Z"
+    },
+    {
+      "step": "remove liquidity 50%",
+      "sig": "38hM8nQoVwZJMWpHpmXiLQ2QkmBKFDGxKAJ9v8woySj1M1gnf26PX6qpt6H1bQZsZ7bVjqs6ooduidPKnFTTTq2Y",
+      "solscan": "https://solscan.io/tx/38hM8nQoVwZJMWpHpmXiLQ2QkmBKFDGxKAJ9v8woySj1M1gnf26PX6qpt6H1bQZsZ7bVjqs6ooduidPKnFTTTq2Y?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "quote": {
+        "lp": 0.03792479
+      },
+      "before": {
+        "coupons": 42,
+        "usdc": 24.155766,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603807,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.18568296,
+        "incomeX": 0
+      },
+      "after": {
+        "coupons": 41.5000001,
+        "usdc": 23.868198,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603807,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.14775817,
+        "incomeX": 0
+      },
+      "events": [
+        "event:transfer d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm from=5vZ2TQGu3UZ9Lt86FEH8ft8jv13q7KxQLMhZZZv1tjR7 to=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 amount=49999990 m=1003802303058",
+        "event:term_remove d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 lp=3792479 d_out=49999990 usdc_out=287568 x_out=0"
+      ],
+      "at": "2026-12-04T09:03:37.000Z"
+    },
+    {
+      "step": "set terms (keeper)",
+      "sig": "5ECSMJL8viYMddUAoWivEVxJ3AoVyYNAgkRg3H6dCfQ1RFiduMbLTLicafbwM7Vr1uTV9thigssoBZyV64CzJMkZ",
+      "solscan": "https://solscan.io/tx/5ECSMJL8viYMddUAoWivEVxJ3AoVyYNAgkRg3H6dCfQ1RFiduMbLTLicafbwM7Vr1uTV9thigssoBZyV64CzJMkZ?cluster=devnet",
+      "signer": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "quote": {
+        "face": 0.6279601053516677,
+        "payoutTs": 1810171800,
+        "nextTs": 1802309400
+      },
+      "before": {
+        "coupons": 41.5000001,
+        "usdc": 23.868198,
+        "face": 0.62514,
+        "paysInDays": 160,
+        "price": 0.603807,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.14775817,
+        "incomeX": 0
+      },
+      "after": {
+        "coupons": 41.5000001,
+        "usdc": 23.868198,
+        "face": 0.62796,
+        "paysInDays": 160,
+        "price": 0.606531,
+        "impliedApyPct": 8.2596,
+        "lpSupply": 3.14775817,
+        "incomeX": 0
+      },
+      "events": [
+        "event:term_terms d=8HawxpEcg24wgrx53HufxDdbmWWMyQRm6anr9TMMjaRm face=627960 payout_ts=1810171800 next_ts=1802309400 old_face=625140 old_payout_ts=1810171800 ln_rate=79362314339623607"
+      ],
+      "at": "2026-12-04T09:03:52.000Z"
+    }
+  ]
+}

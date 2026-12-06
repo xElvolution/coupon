@@ -135,7 +135,7 @@ export function Tabs<T extends string>({ value, onChange, items, id }: { value: 
   return (
     <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 pt-3">
       {items.map(([k, l]) => (
-        <button key={k} onClick={() => onChange(k)} className={`relative h-10 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors ${value === k ? "text-bg" : "bg-surface-3 text-dim hover:text-ink"}`}>
+        <button key={k} aria-pressed={value === k} onClick={() => onChange(k)} className={`relative h-10 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors ${value === k ? "text-bg" : "bg-surface-3 text-dim hover:text-ink"}`}>
           {value === k && <motion.span layoutId={`tab-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
           <span className="relative">{l}</span>
         </button>

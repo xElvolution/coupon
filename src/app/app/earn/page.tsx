@@ -1,39 +1,56 @@
 "use client";
-import ComingNext from "@/components/app/ComingNext";
-import { usePerpsState } from "@/components/perps/usePerps";
+import Link from "next/link";
+import { usePools, EarnNav, PairLogo, Stat, usd, pct, spAmt, DASH, Note } from "@/components/pools/kit";
+import { HowItWorks } from "@/components/pools/HowItWorks";
+import { harvestCycle, lpValue } from "@/lib/pools/core";
 
 export default function EarnPage() {
-  const { data } = usePerpsState(8000);
-  const pool = data?.pool;
+  const { defs, vaultStat, reserves, user, data } = usePools();
+  const rows = defs.filter((p) => p.side === "p").map((p) => {
+    const vs = vaultStat(p.id), r = reserves(p), u = user?.[p.id];
+    const lv = r ? lpValue(r) ?? 0 : 0;
+    const totalLp = u?.vault ? Number(u.vault.totalLp) / 1e8 : vs?.totalLp ?? 0;
+    const totalShares = u?.vault ? Number(u.vault.totalShares) / 1e8 : vs?.totalShares ?? 0;
+    const sp = totalShares > 0 ? totalLp / totalShares : 1;
+    const mine = u?.vaultPos ? Number(u.vaultPos.shares) / 1e8 : 0;
+    const growth = totalShares > 0 ? (harvestCycle(vs?.points ?? [], vs?.createdTs ?? 0).current.rows.at(-1)?.after ?? 1) - 1 : null;
+    return { p, vs, tvl: totalLp * lv, sp, mineUsd: mine * sp * lv, growth: growth && growth > 0 ? growth : null };
+  }).filter((x) => x.vs || user?.[x.p.id]?.vault);
+  const mine = rows.reduce((t, r) => t + r.mineUsd, 0);
   return (
-    <ComingNext
-      kicker="Earn"
-      title="Put idle USDC"
-      accent="to work."
-      sub="One place for every yield Coupon produces: dividend coupons, perps fees and prediction market liquidity, each with its source on-chain."
-      features={[
-        { t: "Coupon income vaults", d: "Deposit an xStock, keep the share, and roll its dividend coupon into USDC automatically every payout.", icon: "M12 3v18M5 8h11a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h11" },
-        { t: "Perps house pool", d: "Back the other side of every Coupon perp and earn trading and liquidation fees. Live now on the perps page.", icon: "M4 18l5-6 4 3 7-9" },
-        { t: "Prediction liquidity", d: "Add liquidity to pm-AMM pools for dividend and price markets and withdraw your share as they settle.", icon: "M12 3a9 9 0 1 0 9 9M12 7v5l3 3" },
-      ]}
-      steps={[
-        "Pick a strategy and see where its yield comes from: coupon payouts, perps fees or pm-AMM fees.",
-        "Deposit USDC or an xStock. You receive a Token-2022 receipt you can withdraw any time the strategy allows.",
-        "Yield accrues on-chain. The page shows the transactions that paid it, not a projected rate.",
-      ]}
-      rails={[
-        { name: "Coupon vault (split and coupons)", state: "live", href: "/app/split" },
-        { name: "coupon_perps LP pool", state: "live", href: "/app/perps" },
-        { name: "pm-AMM liquidity", state: "live", href: "/app/predictions" },
-        { name: "Auto roll vaults", state: "next" },
-      ]}
-      live={{
-        title: "Perps liquidity pool",
-        body: "Deposit USDC into the coupon_perps pool from the Liquidity pool tab on the perps page.",
-        href: "/app/perps",
-        cta: "Open the pool",
-        stats: pool ? [["Pool value", `$${Math.round(pool.nav).toLocaleString()}`], ["LP share price", pool.sharePrice.toFixed(4)]] : undefined,
-      }}
-    />
+    <div className="mx-auto w-full max-w-[1160px] pb-dock">
+      <EarnNav />
+      <div className="flex items-start justify-between gap-3 px-3 pt-3">
+        <div>
+          <h1 className="text-[22px] font-semibold leading-7 tracking-[-0.02em] text-ink">Earn vaults</h1>
+          <p className="text-[12.5px] text-dim">One deposit: zap into the pool, stake in the farm, auto compound.</p>
+        </div>
+        <HowItWorks topic="earn" />
+      </div>
+      <div className="mx-3 mt-3 grid grid-cols-3 gap-3 rounded-[14px] bg-surface-2 px-3 py-2.5">
+        <Stat k="Vault TVL" v={usd(rows.reduce((t, r) => t + r.tvl, 0), 0)} />
+        <Stat k="Harvested" v={data ? usd(data.vaults.reduce((t, v) => t + v.harvestedUsdc, 0)) : DASH} />
+        <Stat k="Your deposits" v={mine ? usd(mine) : DASH} />
+      </div>
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_76px_70px_64px] gap-2 border-b border-line px-3 py-1.5 text-[11px] font-medium text-faint">
+        <span>Vault</span><span className="text-right">TVL</span><span className="text-right">Share price</span><span className="text-right">APY</span>
+      </div>
+      {rows.map(({ p, vs, tvl, sp, mineUsd, growth }) => (
+        <Link key={p.id} href={`/app/earn/${p.id}`} className="grid grid-cols-[minmax(0,1fr)_76px_70px_64px] items-center gap-2 border-b border-line px-3 py-2.5 hover:bg-surface-2/60">
+          <span className="flex min-w-0 items-center gap-2.5">
+            <PairLogo p={p} size={30} />
+            <span className="min-w-0">
+              <span className="block truncate text-[14.5px] font-semibold leading-5 text-ink">{p.under} share vault</span>
+              <span className="block truncate text-[11.5px] leading-4 text-dim">{mineUsd ? <span className="text-lime">You: {usd(mineUsd)}</span> : `${vs?.harvests ?? 0} harvests${growth ? ` · +${pct(growth, 1)} share price` : ""}`}</span>
+            </span>
+          </span>
+          <span className="fig text-right text-[13.5px] font-medium text-ink">{usd(tvl, 0)}</span>
+          <span className="fig text-right text-[13px] text-dim">{spAmt(sp)}</span>
+          <span className={`fig text-right text-[13.5px] font-medium ${vs?.apy ? "text-up" : "text-faint"}`}>{vs?.apy ? pct(vs.apy, 1) : DASH}</span>
+        </Link>
+      ))}
+      {!rows.length && <div className="px-3 py-6"><Note>{data ? "No vaults are deployed on this network yet." : "Loading vaults…"}</Note></div>}
+      <p className="px-3 pt-3 text-[11px] leading-relaxed text-faint">Vaults run on share pools. Share price is LP per share, starts at 1.00, and only rises when a harvest compounds farm USDC. An empty vault shows 1.00, the price the first depositor gets. APY is realised from the current harvest cycle (at least a day of it); otherwise a dash. The perps house pool stays on the <Link href="/app/perps" className="text-dim underline">perps page</Link>.</p>
+    </div>
   );
 }

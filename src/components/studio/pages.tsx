@@ -33,6 +33,13 @@ function Shell({ title, info, children, cta, hero }: { title: string; info: Reac
 }
 
 const GROUPS: { title: string; items: { href: string; title: string; icon: FlatName }[] }[] = [
+  { title: "Liquidity", items: [
+    { href: "/app/pools", title: "Liquidity Pools", icon: "layers" },
+    { href: "/app/farms", title: "Farms", icon: "pulse" },
+    { href: "/app/earn", title: "Earn vaults", icon: "earn" },
+    { href: "/app/coupons", title: "Fixed yield coupons", icon: "earn" },
+    { href: "/app/perps", title: "Perps LP pool", icon: "perps" },
+  ] },
   { title: "Earn", items: [
     { href: "/app/autopilot", title: "Income Autopilot", icon: "earn" },
     { href: "/app/floor", title: "Dividend Floor", icon: "lock" },

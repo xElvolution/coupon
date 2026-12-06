@@ -330,13 +330,16 @@ html.light .product-net { color: #40126f; }
 .perf-line { background-image: linear-gradient(90deg, rgba(255,255,255,0.18) 50%, transparent 50%); background-size: 10px 1px; background-repeat: repeat-x; height: 1px; }
 .pt-safe { padding-top: max(16px, env(safe-area-inset-top)); }
 .pb-dock { padding-bottom: calc(132px + env(safe-area-inset-bottom)); }
+/* Action bar (h-12 + py-2) sits at .above-dock, then the nav, then the safe area. */
+.pb-actions { padding-bottom: calc(172px + env(safe-area-inset-bottom)); }
 .dock-fade { background: linear-gradient(to top, var(--color-bg) 32%, color-mix(in srgb, var(--color-bg) 0%, transparent)); }
 .dock-bottom { bottom: calc(14px + env(safe-area-inset-bottom)); }
 .above-dock { bottom: calc(92px + env(safe-area-inset-bottom)); }
 .display-i { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.045em; font-variation-settings: "wdth" 88; }
 .holo { background: conic-gradient(from 180deg at 50% 50%, rgba(153,69,255,0.0), rgba(153,69,255,0.22), rgba(212,187,255,0.12), rgba(122,184,255,0.14), rgba(153,69,255,0.0)); }
-@media (min-width: 768px) { .pb-dock { padding-bottom: 56px; } }
-html, body { overflow-x: hidden; }
+@media (min-width: 768px) { .pb-dock, .pb-actions { padding-bottom: 56px; } }
+/* clip (not hidden) so desktop sticky action columns can stick under the header */
+html, body { overflow-x: clip; }
 .fig { font-family: var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 .float-y { animation: float-y 6s ease-in-out infinite; }
 @keyframes float-y { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-10px) rotate(3deg); } }
@@ -669,7 +672,7 @@ html.light .site-hdr.site-hdr-solid { background: rgba(238,232,247,0.97); border
 
 /* ================= landing world (locked colours, both themes) ================= */
 .lp {
-  --lp-bg: #0a0618; --lp-c1: #ede6fb; --lp-c2: rgba(237,230,251,0.78); --lp-dim: #957db6; --lp-mute: #8a76aa; --lp-line: rgba(237,230,251,0.1);
+  --lp-bg: #0a0618; --lp-c1: #ede6fb; --lp-c2: rgba(237,230,251,0.78); --lp-dim: #957db6; --lp-mute: #8b71af; --lp-line: rgba(237,230,251,0.1);
   --color-bg: #0a0618; --color-bg-2: #0f071c; --color-surface: #120822; --color-surface-2: #160b2a; --color-surface-3: #1c0d35;
   --color-line: rgba(237,230,251,0.09); --color-line-2: rgba(237,230,251,0.16);
   --color-ink: #ede6fb; --color-dim: #957db6; --color-faint: #806da1;

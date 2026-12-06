@@ -1,0 +1,97 @@
+{
+  "cluster": "devnet",
+  "generatedAt": "2026-12-04T08:23:04.858Z",
+  "tester": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+  "program": "GF92Y5n8YmRNboqhZpr5cLx9gq2516rdZETHP9QAefFP",
+  "farm": "6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1",
+  "pool": "AAPL share / USDC",
+  "revenue": {
+    "window": "30 days",
+    "from": "2026-11-04T08:20:32.000Z",
+    "to": "2026-12-04T08:20:32.000Z",
+    "perpsFeesUsdc": 4.8192,
+    "liquidationFeesUsdc": 10,
+    "trades": 10,
+    "sourceSigs": [
+      "yxSqpwaCb7W3MFM4FezuL92ecH2k1duNYrBnJw4CLXPKdzkCCgKaKxmXPDDcgh5YaS6XSgCn96eza1GQXAZgj2g",
+      "2tn3JMJvReQ4j14rQS4bUNb4s1WEwtLUdjxPiQedPPKrEsSkDNNkoLYU1w2gZz52ShJqX338SuZoHxVRwYQ66GS4",
+      "4BJB9pTHbVjgKwRbqthgc32gsmsTcp9Rhy5QR3rRpDKuQqcqfYWpABezRYamZhvwQPBQdVLhRkyp3HyY5TqHGoy1",
+      "4uCosF6dUfuDnyPiBtexEEN2NuDjo5qmf3398eBQNmEGGDbRtKdmoB2vPYoerLkigsiBhxs55EJdBZ2GrSTsXQgY",
+      "5B2GfgdvpQ8p1PoLBEMaUJsRV7vsWNzMxJhT7Ssz6CfMzchZP8UVPcRishSLU6z28XNCmHXGdX5gkVNa4RnGbTRH",
+      "5n6sfCaCRtGaVrenzWJFKQNVddF36Bu3xm2s53BYNfodNGc8aW7LavCvy4gipx7f33hQZWRZNfffDUEKgoiqEQms",
+      "S9Zj2TuSvbg66MgjC7JH6ETV58s9jxNCikh5mydP1AAL5d3iJ1H52c2woZAkFvrk3G8negnwcnuucMnfe2yVNwR",
+      "5mZW9r8WhGkosUDrVbDeNUtRWKG4EPL5YZtqEDU8R1feDy6ud5u5YoYW5husn1tVvaNWJc7e5bTMKbDpgCg6tr25",
+      "YgbDVh8Jqf99avhUpQXNVKqbW2ckg1zTh5S1HAD8h3pDJeBsYYuf5ymyEHpqEanx2Pviw4m4dCABeH2W4k22CKL",
+      "qEN7XFEcrhkiB7cogKBbyUfjtEtMeCfer7GonuuocMTeVnUEp6UDnR1gjZUinswXBAvaPe6CyE6Vu9YLivhvm6K",
+      "4rEqMQUJrn17KhUKpvAAbTqMuNQtbkLnuqbHY7Z3b794GUaMskDpTnDRmfyNdNFksngQgqnyizLSK2LEQCTXRpB5",
+      "575QPCoencYezbNw4zKsaSRaUzTViJYqzgFyHR4EeWznA11VcKvSn9poshky1AhSTT7L9B6K6tD6sBYVeDW93LNf"
+    ]
+  },
+  "note": "Rewards are USDC only, swept in the exact amounts measured from perps open/close fee logs (no token emissions). On devnet the treasury funds the sweep from test USDC because the perps program does not yet route a protocol cut to the farm.",
+  "steps": [
+    {
+      "step": "stake 0.92148079 AAPLx-p LP",
+      "sig": "5N4MuF88weBYifpmBCNub4kdPniiKk4RJ6c1mESATwqU6L5ar2QJM2sW6LUCCEo7KLripUbCLi14KBBm97SvLENB",
+      "solscan": "https://solscan.io/tx/5N4MuF88weBYifpmBCNub4kdPniiKk4RJ6c1mESATwqU6L5ar2QJM2sW6LUCCEo7KLripUbCLi14KBBm97SvLENB?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:stake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 amount=92148079 staked=92148079 total_staked=92148079 pending=0"
+      ],
+      "at": "2026-12-04T08:22:50.000Z"
+    },
+    {
+      "step": "treasury: faucet test USDC (devnet stand-in for the perps fee vault)",
+      "sig": "4vL4grrPgf31jGSKXjiV2WC3PwTjoyjrETvq93HKasroL1D8U2ptBxctLLo1mbyaJKUcEfbfr6xw1R64ivEU7da4",
+      "solscan": "https://solscan.io/tx/4vL4grrPgf31jGSKXjiV2WC3PwTjoyjrETvq93HKasroL1D8U2ptBxctLLo1mbyaJKUcEfbfr6xw1R64ivEU7da4?cluster=devnet",
+      "signer": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "events": [
+        "event:drip mint=AsGSH7q37BC9Zd8P7iUxtka64dv9LimCJVysSeTZE7av user=9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV amount=1000000000"
+      ],
+      "at": "2026-12-04T08:22:53.000Z"
+    },
+    {
+      "step": "sweep 4.8192 USDC perps trading fees (source 1) into the AAPLx-p farm",
+      "sig": "3sk4rQKcb6xVQnDpfQwG4AfB5YX5YV6qLD4kXwacN9imGx3MXku3zN3yhA6zxAZk8wrWZBSfWXoyVzeMEf6aGyCd",
+      "solscan": "https://solscan.io/tx/3sk4rQKcb6xVQnDpfQwG4AfB5YX5YV6qLD4kXwacN9imGx3MXku3zN3yhA6zxAZk8wrWZBSfWXoyVzeMEf6aGyCd?cluster=devnet",
+      "signer": "9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV",
+      "events": [
+        "event:sweep farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 funder=9G8fuNucXYpxFcyboUmbdxy35PQ3wM7tbjUPJz6raTkV usdc=4819200 source=1 total_staked=92148079 acc=52298431527"
+      ],
+      "at": "2026-12-04T08:22:55.000Z",
+      "revenueSigs": [
+        "yxSqpwaCb7W3MFM4FezuL92ecH2k1duNYrBnJw4CLXPKdzkCCgKaKxmXPDDcgh5YaS6XSgCn96eza1GQXAZgj2g",
+        "2tn3JMJvReQ4j14rQS4bUNb4s1WEwtLUdjxPiQedPPKrEsSkDNNkoLYU1w2gZz52ShJqX338SuZoHxVRwYQ66GS4",
+        "4BJB9pTHbVjgKwRbqthgc32gsmsTcp9Rhy5QR3rRpDKuQqcqfYWpABezRYamZhvwQPBQdVLhRkyp3HyY5TqHGoy1",
+        "4uCosF6dUfuDnyPiBtexEEN2NuDjo5qmf3398eBQNmEGGDbRtKdmoB2vPYoerLkigsiBhxs55EJdBZ2GrSTsXQgY",
+        "5B2GfgdvpQ8p1PoLBEMaUJsRV7vsWNzMxJhT7Ssz6CfMzchZP8UVPcRishSLU6z28XNCmHXGdX5gkVNa4RnGbTRH",
+        "5n6sfCaCRtGaVrenzWJFKQNVddF36Bu3xm2s53BYNfodNGc8aW7LavCvy4gipx7f33hQZWRZNfffDUEKgoiqEQms",
+        "S9Zj2TuSvbg66MgjC7JH6ETV58s9jxNCikh5mydP1AAL5d3iJ1H52c2woZAkFvrk3G8negnwcnuucMnfe2yVNwR",
+        "5mZW9r8WhGkosUDrVbDeNUtRWKG4EPL5YZtqEDU8R1feDy6ud5u5YoYW5husn1tVvaNWJc7e5bTMKbDpgCg6tr25",
+        "YgbDVh8Jqf99avhUpQXNVKqbW2ckg1zTh5S1HAD8h3pDJeBsYYuf5ymyEHpqEanx2Pviw4m4dCABeH2W4k22CKL",
+        "qEN7XFEcrhkiB7cogKBbyUfjtEtMeCfer7GonuuocMTeVnUEp6UDnR1gjZUinswXBAvaPe6CyE6Vu9YLivhvm6K",
+        "4rEqMQUJrn17KhUKpvAAbTqMuNQtbkLnuqbHY7Z3b794GUaMskDpTnDRmfyNdNFksngQgqnyizLSK2LEQCTXRpB5",
+        "575QPCoencYezbNw4zKsaSRaUzTViJYqzgFyHR4EeWznA11VcKvSn9poshky1AhSTT7L9B6K6tD6sBYVeDW93LNf"
+      ]
+    },
+    {
+      "step": "claim 4.819199 USDC",
+      "sig": "3Rib7H3VNyq4Csywz7w9WCr7PjNz5kFpLKSx6NnCpR3nh54Vbgum2YvKQBGqCNpPbHuECw8VYEakEw3a2nAjgtbA",
+      "solscan": "https://solscan.io/tx/3Rib7H3VNyq4Csywz7w9WCr7PjNz5kFpLKSx6NnCpR3nh54Vbgum2YvKQBGqCNpPbHuECw8VYEakEw3a2nAjgtbA?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:claim farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 usdc=4819199"
+      ],
+      "at": "2026-12-04T08:22:59.000Z"
+    },
+    {
+      "step": "unstake 0.92148079 LP",
+      "sig": "36RnDfFXvtL69QQLcJfaPQz7U7CXEjJfsRGb6wj6ZkBgaxE9ELpneBQB3s1JrBd3z8PG7WfXGo9p9QVvdNEu2KMw",
+      "solscan": "https://solscan.io/tx/36RnDfFXvtL69QQLcJfaPQz7U7CXEjJfsRGb6wj6ZkBgaxE9ELpneBQB3s1JrBd3z8PG7WfXGo9p9QVvdNEu2KMw?cluster=devnet",
+      "signer": "5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7",
+      "events": [
+        "event:unstake farm=6duD3tG1usSBWCM48UizNRQNtUouZF3KgM3xXCTPepX1 user=5AJMKu6oyETFtBpa6HJjcqSXtD1tKR2m7k7WzFgUunf7 amount=92148079 staked=0 total_staked=0 pending=0"
+      ],
+      "at": "2026-12-04T08:23:02.000Z"
+    }
+  ]
+}

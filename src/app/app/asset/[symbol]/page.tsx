@@ -21,6 +21,9 @@ import { fmtDate, untilText, type DivInfo } from "@/lib/dividends";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { PriceBand } from "@/components/studio/ui";
 import { priceStatus } from "@/lib/studio/band";
+import { MARKETS } from "@/lib/markets";
+import { CouponTerm } from "@/components/term/CouponTerm";
+import { TERM_DEPLOYMENT } from "@/lib/term/deployment";
 
 function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
   const now = useNow(30_000);
@@ -76,6 +79,7 @@ function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
         <div className="text-[12px] font-semibold text-ink">Ways to collect it on Stoq</div>
         <div className="mt-2 grid gap-1.5 text-[12.5px]">
           <Link href={`/app/trade?x=${d.x}&side=buy&kind=d`} className="flex items-center justify-between rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span><span className="text-ink">Dividend coupon</span> <span className="text-dim">· every payout for 12 months, without buying the stock</span></span><span className="text-lime">›</span></Link>
+          {TERM_DEPLOYMENT?.pools[d.x] && <Link href={`/app/coupons/${d.x}`} className="flex items-center justify-between gap-2 rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span className="min-w-0"><span className="text-ink">Fixed yield coupon</span> <span className="text-dim">· <CouponTerm symbol={d.x} /></span></span><span className="text-lime">›</span></Link>}
           <Link href={`/app/split?x=${d.x}`} className="flex items-center justify-between rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span><span className="text-ink">Split</span> <span className="text-dim">· keep the dividends, sell the price part</span></span><span className="text-lime">›</span></Link>
           <Link href={`/app/perps?m=${d.x}`} className="flex items-center justify-between rounded-[16px] bg-white/[0.06] px-3.5 py-2.5"><span><span className="text-ink">Long perp</span> <span className="text-dim">· longs get each payout, opening soon</span></span><span className="text-lime">›</span></Link>
         </div>
@@ -332,9 +336,12 @@ export default function AssetPage({ params }: { params: Promise<{ symbol: string
                   ["Dividend coupon", "Collect every dividend for 12 months. Costs a fraction of the stock.", `/app/trade?x=${a.symbol}&side=buy&kind=d`],
                   ["Price share", "Own the price moves, without the dividends.", `/app/trade?x=${a.symbol}&side=buy&kind=p`],
                   ["Long perp", "Up to 20x, longs collect dividends.", `/app/perps?m=${a.symbol}`],
+                  ...(TERM_DEPLOYMENT?.pools[a.symbol] ? [["Fixed yield coupon", "Lock the coupon's implied yield until its payout date.", `/app/coupons/${a.symbol}`]] : []),
+                  ...(MARKETS.some((m) => m.x === a.symbol) ? [["Provide liquidity", "Add to the share pool and earn 0.30% of every swap.", `/app/pools/${a.symbol}-p`]] : []),
                 ]
               : [
                   ["Sell dividend coupon", "Cash out future dividends today.", `/app/trade?x=${a.symbol}&side=sell&kind=d`],
+                  ...(TERM_DEPLOYMENT?.pools[a.symbol] ? [["Sell coupons early, priced by time", "Discounted by the days left to the payout.", `/app/coupons/${a.symbol}`]] : []),
                   ["Sell price share", "Keep the dividends, sell the price part.", `/app/trade?x=${a.symbol}&side=sell&kind=p`],
                   ["Short perp", "Bet on a fall. Shorts pay the dividend.", `/app/perps?m=${a.symbol}`],
                 ]

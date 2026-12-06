@@ -1,0 +1,14 @@
+{
+  "pubkey": "CoXG2GgThVv3JB4aufM32RCgUaqFi8bEELgfU8mVMAdK",
+  "account": {
+    "lamports": 294943720,
+    "data": [
+      "",
+      "base64"
+    ],
+    "owner": "11111111111111111111111111111111",
+    "executable": false,
+    "rentEpoch": 18446744073709551615,
+    "space": 0
+  }
+}

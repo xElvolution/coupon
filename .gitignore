@@ -14,3 +14,6 @@ program/local-price-feed/target/
 
 .env
 .env.local
+program/tests-farm/target/
+program/tests-earn/target/
+program/tests-term/target/
