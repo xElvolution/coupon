@@ -132,7 +132,7 @@ export function ProductsHub() {
                   <motion.div
                     whileTap={{ scale: 0.96 }}
                     transition={pressSpring}
-                    className="product-tile relative overflow-hidden rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2 lg:flex lg:min-h-[176px] lg:flex-col lg:justify-between lg:p-5"
+                    className="product-tile relative overflow-hidden rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2 lg:flex lg:min-h-[140px] lg:flex-col lg:justify-between lg:p-5"
                   >
                     <NetGrid place="corner" size={200} className="md:hidden" />
                     <div className="relative flex items-center gap-3 lg:items-start lg:justify-between">
