@@ -855,3 +855,147 @@ html.light .srch-pill { background: var(--color-surface) !important; color: var(
 html.light .tile-art { color: rgba(112,31,194,0.3); }
 .app-grain { display: none; }
 html.light .app-grain { display: block; }
+
+/* Products hub: quiet idle on every tile art and icon, a quicker play on hover. Transforms only; no layout shift. */
+.tile-art [class*="ta-"], .tile-ico [class*="ti-"] { transform-box: view-box; }
+.ta-ring, .ta-core, .ta-donut, .ta-pie, .ta-rays, .ta-orbit, .ta-shield, .ta-pulse { transform-origin: 40px 40px; }
+.ta-wave { transform-origin: 40px 40px; }
+.ta-dot, .ta-link, .ta-cell { transform-box: fill-box; transform-origin: center; }
+.ta-candle, .ta-block, .ta-podium { transform-box: fill-box; transform-origin: center bottom; }
+.ta-needle { transform-origin: 40px 52px; }
+.ta-hand-min, .ta-hand-hr { transform-origin: 40px 40px; }
+.ta-line { transform-origin: 18px 40px; }
+.ta-check { transform-origin: 28px 40px; }
+.ta-bell { transform-origin: 40px 24px; }
+.ta-fork-up, .ta-fork-dn { transform-origin: 34px 40px; }
+.ta-flag { transform-origin: 24px 18px; }
+.ta-person { transform-box: fill-box; transform-origin: center bottom; }
+.ta-d0, .ti-d0 { animation-delay: var(--ta-d, 0s); }
+.ta-d1, .ti-d1 { animation-delay: calc(var(--ta-d, 0s) + 0.18s); }
+.ta-d2, .ti-d2 { animation-delay: calc(var(--ta-d, 0s) + 0.36s); }
+.ta-d3, .ti-d3 { animation-delay: calc(var(--ta-d, 0s) + 0.54s); }
+.ta-d4, .ti-d4 { animation-delay: calc(var(--ta-d, 0s) + 0.72s); }
+
+.product-tile .ta-orbit { animation: ta-spin 16s linear infinite; }
+.product-tile .ta-ring { animation: ta-ripple 5.2s ease-in-out infinite; }
+.product-tile .ta-core { animation: ta-pulse-scale 3.6s ease-in-out infinite; }
+.product-tile .ta-wave { animation: ta-drift 4.8s ease-in-out infinite; }
+.product-tile .ta-donut { animation: ta-spin 10s linear infinite; }
+.product-tile .ta-donut-b { animation-duration: 16s; animation-direction: reverse; }
+.product-tile .ta-dot { animation: ta-pulse-scale 2.8s ease-in-out infinite; }
+.product-tile .ta-candle { animation: ta-candle 3.8s ease-in-out infinite; }
+.product-tile .ta-pie { animation: ta-sway 8s ease-in-out infinite; }
+.product-tile .ta-shield { animation: ta-breathe 4.4s ease-in-out infinite; }
+.product-tile .ta-rays { animation: ta-spin 18s linear infinite; }
+.product-tile .ta-link { animation: ta-link 2.6s ease-in-out infinite; }
+.product-tile .ta-link-b { animation-delay: calc(var(--ta-d, 0s) + 1.3s); }
+.product-tile .ta-fork-up { animation: ta-fork-up 5s ease-in-out infinite; }
+.product-tile .ta-fork-dn { animation: ta-fork-dn 5s ease-in-out infinite; }
+.product-tile .ta-block { animation: ta-stack 5.6s ease-in-out infinite; }
+.product-tile .ta-needle { animation: ta-sweep 5.4s ease-in-out infinite; }
+.product-tile .ta-hand-min { animation: ta-tick 8s steps(12, end) infinite; }
+.product-tile .ta-hand-hr { animation: ta-tick 96s steps(12, end) infinite; }
+.product-tile .ta-line { animation: ta-fill 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+.product-tile .ta-cell { animation: ta-cell 4s ease-in-out infinite; }
+.product-tile .ta-check { animation: ta-check 4.8s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+.product-tile .ta-bell { animation: ta-ring 3.8s ease-in-out infinite; }
+.product-tile .ta-person { animation: ta-bob 3.4s ease-in-out infinite; }
+.product-tile .ta-podium { animation: ta-rise 4.2s ease-in-out infinite; }
+.product-tile .ta-flag { animation: ta-wave-flag 2.8s ease-in-out infinite; }
+.product-tile .ta-pulse { animation: ta-fill 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+
+.product-tile .ti-plant { animation: ti-sway 4.2s ease-in-out infinite; transform-origin: 12px 20.5px; }
+.product-tile .ti-bell { animation: ta-ring 3.8s ease-in-out infinite; transform-origin: 12px 6px; }
+.product-tile .ti-star { animation: ta-pulse-scale 3.4s ease-in-out infinite; transform-origin: 12px 10.5px; }
+.product-tile .ti-sparkle { animation: ta-pulse-scale 2.2s ease-in-out infinite; transform-origin: 18px 18px; }
+.product-tile .ti-layer-top { animation: ti-lift 3.6s ease-in-out infinite; transform-origin: 12px 9px; }
+.product-tile .ti-layer-bot { animation: ti-settle 3.6s ease-in-out infinite; transform-origin: 12px 17px; }
+.product-tile .ti-bar { animation: ta-candle 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center bottom; }
+.product-tile .ti-trend { animation: ti-nudge 3.6s ease-in-out infinite; transform-origin: 16px 12px; }
+.product-tile .ti-shackle { animation: ti-lock 3.8s ease-in-out infinite; transform-origin: 12px 11px; }
+.product-tile .ti-lid { animation: ti-lid 3.4s ease-in-out infinite; transform-origin: 12px 11px; }
+.product-tile .ti-split-a { animation: ti-split-a 3.8s ease-in-out infinite; transform-origin: 12px 7.5px; }
+.product-tile .ti-split-b { animation: ti-split-b 3.8s ease-in-out infinite; transform-origin: 12px 16.5px; }
+.product-tile .ti-target { animation: ta-pulse-scale 2.8s ease-in-out infinite; transform-origin: 12px 12px; }
+.product-tile .ti-row { animation: ta-fill 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+.product-tile .ti-cell { animation: ta-cell 4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.product-tile .ti-pulse { animation: ta-fill 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: left center; }
+.product-tile .ti-cup { animation: ti-lift 3.8s ease-in-out infinite; transform-origin: 12px 20px; }
+.product-tile .ti-back { animation: ti-peek 3.6s ease-in-out infinite; transform-origin: 10px 14px; }
+.product-tile .ti-front { animation: ti-front 3.6s ease-in-out infinite; transform-origin: 14px 11px; }
+.product-tile .ti-shield { animation: ta-breathe 4.4s ease-in-out infinite; transform-origin: 12px 12px; }
+.product-tile .ti-spin { animation: ti-slow-spin 14s linear infinite; transform-origin: 12px 12px; }
+.product-tile .ti-arrow { animation: ti-nudge 3.2s ease-in-out infinite; transform-origin: 12px 12px; }
+.product-tile .ti-swap { animation: ti-nudge 3.2s ease-in-out infinite; transform-origin: 12px 12px; }
+.product-tile .ti-mark { animation: ta-pulse-scale 2.6s ease-in-out infinite; transform-origin: 9.5px 14px; }
+
+.product-tile:hover .ta-orbit, .product-tile:hover .ta-donut, .product-tile:hover .ta-rays, .product-tile:hover .ti-spin { animation-duration: 4s; }
+.product-tile:hover .ti-star { animation-duration: 1.3s; }
+.product-tile:hover .ta-donut-b { animation-duration: 6s; }
+.product-tile:hover .ta-ring { animation-duration: 2.2s; }
+.product-tile:hover .ta-wave { animation-duration: 2s; }
+.product-tile:hover .ta-dot, .product-tile:hover .ta-core, .product-tile:hover .ti-sparkle, .product-tile:hover .ti-target { animation-duration: 1.2s; }
+.product-tile:hover .ta-candle, .product-tile:hover .ti-bar { animation-duration: 1.6s; }
+.product-tile:hover .ta-pie { animation-duration: 2.8s; }
+.product-tile:hover .ta-shield, .product-tile:hover .ti-shield { animation-duration: 1.8s; }
+.product-tile:hover .ta-link { animation-duration: 1.1s; }
+.product-tile:hover .ta-fork-up, .product-tile:hover .ta-fork-dn { animation-duration: 2s; }
+.product-tile:hover .ta-block { animation-duration: 2.2s; }
+.product-tile:hover .ta-needle { animation-duration: 1.8s; }
+.product-tile:hover .ta-hand-min { animation-duration: 2s; }
+.product-tile:hover .ta-hand-hr { animation-duration: 24s; }
+.product-tile:hover .ta-line, .product-tile:hover .ta-pulse, .product-tile:hover .ti-row, .product-tile:hover .ti-pulse { animation-name: ta-fill-hot; animation-duration: 1.6s; }
+.product-tile:hover .ta-check { animation-name: ta-fill-hot; }
+.product-tile:hover .ta-block { animation-name: ta-stack-hot; }
+.product-tile:hover .ta-needle { animation-name: ta-sweep-hot; }
+@keyframes ta-fill-hot { 0%, 8% { transform: scaleX(0.12); } 28%, 62% { transform: scaleX(1); } 82%, 100% { transform: scaleX(0.12); } }
+@keyframes ta-stack-hot { 0%, 10% { transform: translateY(8px) scale(0.84); } 32%, 68% { transform: none; } 88%, 100% { transform: translateY(6px) scale(0.9); } }
+@keyframes ta-sweep-hot { 0%, 100% { transform: rotate(-22deg); } 50% { transform: rotate(36deg); } }
+.product-tile:hover .ta-cell, .product-tile:hover .ti-cell { animation-duration: 1.6s; }
+.product-tile:hover .ta-check { animation-duration: 2s; }
+.product-tile:hover .ta-bell, .product-tile:hover .ti-bell { animation-duration: 1.4s; }
+.product-tile:hover .ta-person { animation-duration: 1.5s; }
+.product-tile:hover .ta-podium { animation-duration: 1.8s; }
+.product-tile:hover .ta-flag { animation-duration: 1.2s; }
+.product-tile:hover .ti-plant { animation-duration: 1.6s; }
+.product-tile:hover .ti-layer-top, .product-tile:hover .ti-layer-bot, .product-tile:hover .ti-cup { animation-duration: 1.5s; }
+.product-tile:hover .ti-shackle, .product-tile:hover .ti-lid { animation-duration: 1.5s; }
+.product-tile:hover .ti-split-a, .product-tile:hover .ti-split-b { animation-duration: 1.6s; }
+.product-tile:hover .ti-back, .product-tile:hover .ti-front, .product-tile:hover .ti-trend { animation-duration: 1.5s; }
+
+@keyframes ta-spin { to { transform: rotate(360deg); } }
+@keyframes ta-ripple { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes ta-pulse-scale { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes ta-drift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+@keyframes ta-candle { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.9); } }
+@keyframes ta-sway { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(12deg); } }
+@keyframes ta-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+@keyframes ta-link { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.92); } }
+@keyframes ta-fork-up { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-7deg); } }
+@keyframes ta-fork-dn { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(7deg); } }
+@keyframes ta-stack { 0%, 58% { transform: none; } 72% { transform: translateY(7px) scale(0.88); } 86%, 100% { transform: none; } }
+@keyframes ta-sweep { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(26deg); } }
+@keyframes ta-tick { to { transform: rotate(360deg); } }
+@keyframes ta-fill { 0%, 62% { transform: scaleX(1); } 74% { transform: scaleX(0.12); } 90%, 100% { transform: scaleX(1); } }
+@keyframes ta-cell { 0%, 100% { transform: scale(1); } 40% { transform: scale(0.82); } 55% { transform: scale(1); } }
+@keyframes ta-check { 0%, 58% { transform: scaleX(1); } 70% { transform: scaleX(0.12); } 86%, 100% { transform: scaleX(1); } }
+@keyframes ta-ring { 0%, 100% { transform: rotate(0deg); } 12% { transform: rotate(11deg); } 24% { transform: rotate(-9deg); } 36% { transform: rotate(6deg); } 48% { transform: rotate(-3deg); } 60%, 100% { transform: rotate(0deg); } }
+@keyframes ta-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes ta-rise { 0%, 100% { transform: scaleY(1); } 45% { transform: scaleY(0.82); } 70% { transform: scaleY(1.04); } }
+@keyframes ta-wave-flag { 0%, 100% { transform: rotate(0deg); } 35% { transform: rotate(6deg); } 65% { transform: rotate(-4deg); } }
+@keyframes ti-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(6deg); } }
+@keyframes ti-slow-spin { to { transform: rotate(360deg); } }
+@keyframes ti-lift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
+@keyframes ti-settle { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(0.8px); } }
+@keyframes ti-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
+@keyframes ti-lock { 0%, 100%, 55% { transform: translateY(0); } 20% { transform: translateY(-1.8px); } 32% { transform: translateY(0.4px); } }
+@keyframes ti-lid { 0%, 100% { transform: translateY(0) rotate(0deg); } 45% { transform: translateY(-1.6px) rotate(-4deg); } }
+@keyframes ti-split-a { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
+@keyframes ti-split-b { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.2px); } }
+@keyframes ti-peek { 0%, 100% { transform: translate(-0.2px, 0.2px); } 50% { transform: translate(-1.4px, 1.2px); } }
+@keyframes ti-front { 0%, 100% { transform: none; } 50% { transform: translate(0.3px, -0.4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .product-tile [class*="ta-"],
+  .product-tile [class*="ti-"] { animation: none !important; }
+}
