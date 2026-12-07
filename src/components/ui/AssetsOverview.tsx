@@ -249,7 +249,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
           <div />
         </div>
 
-        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(153,69,255,0.16) 0%, rgba(212,187,255,0.07) 45%, #0d0618 100%)" }}>
+        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5">
           <NetGrid />
           <div className="relative">
           <div className="flex items-center justify-end"><Wordmark /></div>
@@ -419,7 +419,7 @@ export function AssetsOverview({ ready = true, address, total, cash, accounts, h
 
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
-      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(153,69,255,0.16) 0%, rgba(212,187,255,0.07) 45%, #0d0618 100%)" }}>
+      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5">
         <NetGrid />
         <div className="relative">
         <>

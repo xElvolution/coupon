@@ -10,7 +10,7 @@
 @font-face { font-family: "Martian Mono"; font-style: normal; font-display: swap; font-weight: 100 800; src: url("/fonts/martian-mono-latin-wght-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 
 @theme {
-  --color-bg: #0e0820;
+  --color-bg: #000000;
   --color-bg-2: #120a28;
   --color-surface: #170e30;
   --color-surface-2: #1d1239;
@@ -360,7 +360,7 @@ html, body { overflow-x: clip; }
 
 /* Light theme (Stoq DESIGN.md): warm paper, white tonal surfaces, charcoal ink, one lime spark. */
 html.light {
-  --color-bg: #eee8f7;
+  --color-bg: #ffffff;
   --color-bg-2: #e6dcf3;
   --color-surface: #ffffff;
   --color-surface-2: #f3eefa;
@@ -536,10 +536,10 @@ html.light .on-dark .glass { background: rgba(255,255,255, 0.06); border-color: 
 html.light .on-dark [class*="bg-white/"] { background-color: rgba(255,255,255, 0.06); }
 
 /* the one charcoal hero per screen */
-html.light .hero-strata, html.light .hero-slab {
-  background: radial-gradient(120% 90% at 100% 0%, rgba(153,69,255, 0.14), rgba(153,69,255, 0) 46%), linear-gradient(180deg, #170e30, #0e0820) !important;
-  border-color: rgba(0,0,0, 0.5);
-  box-shadow: 0 18px 40px -20px rgba(16,8,24, 0.5), 0 2px 6px rgba(0,0,0, 0.1);
+html.light .hero-strata, html.light .hero-slab, html.light .stoq-hero, html.light .coupon-hero {
+  background: linear-gradient(150deg, #2a2a2b 0%, #161617 46%, #0d0d0e 100%) !important;
+  border-color: transparent;
+  box-shadow: 0 18px 40px -20px rgba(0,0,0, 0.35), 0 2px 6px rgba(0,0,0, 0.08);
 }
 html.light .hero-strata .holo { opacity: 0.08; mix-blend-mode: screen; }
 html.light .hero-slab .net-grid, html.light .hero-strata .net-grid { background-image: none; }
@@ -565,9 +565,9 @@ html.light [class*="rgba(200,245,96"], html.light [class*="rgba(200,_245,_96"] {
 html.light .hero-slab svg.spin-slow, html.light .hero-strata svg.spin-slow { opacity: 0.2 !important; }
 
 /* charcoal hero surface, shared by every screen's lead card */
-.stoq-hero {
-  background: radial-gradient(120% 90% at 100% 0%, rgba(153,69,255, 0.16), rgba(153,69,255, 0) 46%), linear-gradient(180deg, #160b2a, #0e0820);
-  box-shadow: 0 1px 0 rgba(255,255,255, 0.06) inset, 0 0 0 1px rgba(0,0,0, 0.5), 0 18px 40px -18px rgba(16,8,24, 0.55), 0 2px 6px rgba(0,0,0, 0.12);
+.stoq-hero, .hero-slab, .coupon-hero, .hero-strata {
+  background: linear-gradient(150deg, #2a2a2b 0%, #161617 46%, #0d0d0e 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255, 0.06) inset, 0 0 0 1px rgba(255,255,255, 0.08), 0 18px 40px -18px rgba(0,0,0, 0.55), 0 2px 6px rgba(0,0,0, 0.12);
 }
 /* plain list rows: inset hairline between rows, none after the last */
 .q-row { position: relative; }
@@ -667,23 +667,23 @@ html.light .ob-title { color: #110a26; }
 /* landing header */
 .site-hdr { background: rgba(16,8,31,0.88); border-color: transparent; }
 .site-hdr.site-hdr-solid { background: rgba(16,8,31,0.96); border-color: rgba(255,255,255,0.07); }
-html.light .site-hdr { background: rgba(238,232,247,0.9); }
-html.light .site-hdr.site-hdr-solid { background: rgba(238,232,247,0.97); border-color: rgba(0,0,0,0.07); }
+html.light .site-hdr { background: rgba(255,255,255,0.9); }
+html.light .site-hdr.site-hdr-solid { background: rgba(255,255,255,0.97); border-color: rgba(0,0,0,0.07); }
 
 /* ================= landing world (locked colours, both themes) ================= */
 .lp {
-  --lp-bg: #0a0618; --lp-c1: #ede6fb; --lp-c2: rgba(237,230,251,0.78); --lp-dim: #957db6; --lp-mute: #8b71af; --lp-line: rgba(237,230,251,0.1);
-  --color-bg: #0a0618; --color-bg-2: #0f071c; --color-surface: #120822; --color-surface-2: #160b2a; --color-surface-3: #1c0d35;
+  --lp-bg: #000000; --lp-c1: #ede6fb; --lp-c2: rgba(237,230,251,0.78); --lp-dim: #957db6; --lp-mute: #8b71af; --lp-line: rgba(237,230,251,0.1);
+  --color-bg: #000000; --color-bg-2: #0f071c; --color-surface: #120822; --color-surface-2: #160b2a; --color-surface-3: #1c0d35;
   --color-line: rgba(237,230,251,0.09); --color-line-2: rgba(237,230,251,0.16);
   --color-ink: #ede6fb; --color-dim: #957db6; --color-faint: #806da1;
-  background: #0a0618; color: #ede6fb;
+  background: #000000; color: #ede6fb;
 }
 html.light .lp {
-  --lp-bg: #efe9fb; --lp-c1: #120a27; --lp-c2: rgba(17,8,33,0.78); --lp-dim: #4f4266; --lp-mute: #79649c; --lp-line: rgba(17,8,33,0.12);
-  --color-bg: #efe9fb; --color-bg-2: #dacbee; --color-surface: #f6f2fd; --color-surface-2: #ded2f0; --color-surface-3: #d4cbe1;
+  --lp-bg: #ffffff; --lp-c1: #120a27; --lp-c2: rgba(17,8,33,0.78); --lp-dim: #4f4266; --lp-mute: #79649c; --lp-line: rgba(17,8,33,0.12);
+  --color-bg: #ffffff; --color-bg-2: #dacbee; --color-surface: #f6f2fd; --color-surface-2: #ded2f0; --color-surface-3: #d4cbe1;
   --color-line: rgba(17,8,33,0.1); --color-line-2: rgba(17,8,33,0.16);
   --color-ink: #120a27; --color-dim: #4f4266; --color-faint: #5a4b75;
-  background: #efe9fb; color: #120a27;
+  background: #ffffff; color: #120a27;
 }
 /* on-image content always reads cream on dark, whatever the theme */
 .lp .on-dark, html.light .lp .on-dark { --lp-c1: #ede6fb; --lp-c2: rgba(237,230,251,0.82); --lp-dim: #a692c1; }
@@ -843,3 +843,13 @@ html.light .cp-tf-on { background: #0f071c; color: #ffffff; } html.light .cp-tf-
 /* text on the up (long) colour */
 .on-up:not(:disabled) { color: #ffffff; }
 html.light .on-up:not(:disabled) { color: #fff; }
+
+/* Home ticket: charcoal in both themes, notches on the perforation (left/right on a phone, top/bottom on desktop) */
+.hero-ticket { --cy: 50%; --cx: 60%; background: linear-gradient(150deg, #2a2a2b 0%, #161617 46%, #0d0d0e 100%); border: 1px solid rgba(255,255,255,0.09); box-shadow: 0 30px 70px -40px rgba(0,0,0,0.55);
+  -webkit-mask: radial-gradient(circle 15px at 0 var(--cy), transparent 97%, #000 100%) left / 51% 100% no-repeat, radial-gradient(circle 15px at 100% var(--cy), transparent 97%, #000 100%) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 15px at 0 var(--cy), transparent 97%, #000 100%) left / 51% 100% no-repeat, radial-gradient(circle 15px at 100% var(--cy), transparent 97%, #000 100%) right / 51% 100% no-repeat; }
+@media (min-width: 768px) { .hero-ticket {
+  -webkit-mask: radial-gradient(circle 15px at var(--cx) 0, transparent 97%, #000 100%) top / 100% 51% no-repeat, radial-gradient(circle 15px at var(--cx) 100%, transparent 97%, #000 100%) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle 15px at var(--cx) 0, transparent 97%, #000 100%) top / 100% 51% no-repeat, radial-gradient(circle 15px at var(--cx) 100%, transparent 97%, #000 100%) bottom / 100% 51% no-repeat; } }
+html.light .hero-ticket { box-shadow: none; border-color: transparent; }
+html.light .hero-ticket .holo { opacity: 0.08; mix-blend-mode: screen; }

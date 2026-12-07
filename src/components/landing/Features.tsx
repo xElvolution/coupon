@@ -11,7 +11,7 @@ import { HeroCard } from "@/components/ui/HeroCard";
 import { RollNum } from "@/components/studio/quiet/kit";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { useSparks } from "@/components/ui/kit";
-import { StrataMotif } from "@/components/brand/Strata";
+import { MeshMark } from "@/components/ui/NetGrid";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const rise = { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "0px 0px -10% 0px" }, transition: { duration: 0.5, ease } };
@@ -126,7 +126,7 @@ export function FeatureGrid() {
         </PillCard>
         <PillCard>
           <div className="text-[13px] font-medium text-white/60">Split</div>
-          <div className="mt-3 flex justify-start"><StrataMotif size={72} /></div>
+          <div className="mt-3 flex justify-start"><MeshMark size={72} opacity={0.55} color="#b57cff" /></div>
           <p className="mt-3 text-[15px] font-semibold leading-snug text-white">Split a stock into a price share and a dividend coupon, or put them back together any time.</p>
           <div className="mt-auto"><CardAction href="/app/split">Split a stock</CardAction></div>
         </PillCard>
