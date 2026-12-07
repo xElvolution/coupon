@@ -1,4 +1,5 @@
 "use client";
+import { chgTone, signedPct } from "@/lib/pct";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -11,11 +12,11 @@ import { HeroCard } from "@/components/ui/HeroCard";
 import { RollNum } from "@/components/studio/quiet/kit";
 import { usePredictMarkets } from "@/components/predict/usePredictMarkets";
 import { useSparks } from "@/components/ui/kit";
-import { StrataMotif } from "@/components/brand/Strata";
+import { MeshMark } from "@/components/ui/NetGrid";
 
 const ease = [0.16, 1, 0.3, 1] as const;
 const rise = { initial: { opacity: 0, y: 20 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "0px 0px -10% 0px" }, transition: { duration: 0.5, ease } };
-const pct = (v: number | null | undefined) => (v == null ? "" : `${v >= 0 ? "\u25B2\u2009" : ""}${(v * 100).toFixed(2)}%`);
+const pct = (v: number | null | undefined) => signedPct(v);
 
 function MiniRow({ sym, name, price, ch, onClick, active }: { sym: string; name: string; price: number | null; ch: number | null; onClick?: () => void; active?: boolean }) {
   const Comp = onClick ? "button" : "div";
@@ -126,7 +127,7 @@ export function FeatureGrid() {
         </PillCard>
         <PillCard>
           <div className="text-[13px] font-medium text-white/60">Split</div>
-          <div className="mt-3 flex justify-start"><StrataMotif size={72} /></div>
+          <div className="mt-3 flex justify-start"><MeshMark size={72} opacity={0.55} color="#b57cff" /></div>
           <p className="mt-3 text-[15px] font-semibold leading-snug text-white">Split a stock into a price share and a dividend coupon, or put them back together any time.</p>
           <div className="mt-auto"><CardAction href="/app/split">Split a stock</CardAction></div>
         </PillCard>
@@ -237,7 +238,7 @@ function CardPrice({ value, change }: { value?: number | null; change?: number |
         {value != null ? <RollNum value={value} prefix="$" decimals={value >= 1000 ? 0 : 2} className="display text-[36px] leading-none text-white" /> : "-"}
       </div>
       <div className={`pb-1 fig text-[14px] font-semibold ${change == null ? "text-white/60" : up ? "text-up" : "text-down"}`}>
-        {change == null ? "" : `${up ? "\u25B2\u2009" : ""}${(change * 100).toFixed(2)}%`}
+        {signedPct(change)}
       </div>
     </div>
   );

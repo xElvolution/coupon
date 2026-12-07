@@ -1,4 +1,5 @@
 "use client";
+import { chgTone, signedPct } from "@/lib/pct";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Logo } from "@/components/perps/parts";
@@ -13,13 +14,13 @@ export const fmtPrice = (n: number | null) => {
   if (n > 0 && n < 0.01) return `$${n.toLocaleString("en-US", { minimumSignificantDigits: 3, maximumSignificantDigits: 3, maximumFractionDigits: 10 })}`;
   return `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 10 ? 4 : 2 })}`;
 };
-export const fmtPct = (n: number | null) => (n == null ? "" : `${n >= 0 ? "\u25B2\u2009" : ""}${(n * 100).toFixed(2)}%`);
+export const fmtPct = (n: number | null) => signedPct(n);
 
 export function PctPill({ v, solid = false }: { v: number | null; solid?: boolean }) {
-  const up = (v ?? 0) >= 0;
   if (v == null) return null;
+  const tone = chgTone(v);
   return (
-    <span className={`num fig inline-flex min-w-[62px] justify-center rounded-full px-2 py-[3px] text-[12px] font-semibold ${solid ? (up ? "bg-up text-bg" : "pm-no") : up ? "bg-up/12 text-up" : "bg-down/12 text-down"}`}>{fmtPct(v)}</span>
+    <span className={`num fig inline-flex min-w-[62px] justify-center rounded-full px-2 py-[3px] text-[12px] font-semibold ${solid ? (tone === "text-up" ? "bg-up on-up" : tone === "text-down" ? "pm-no" : "bg-surface-3 text-dim") : tone === "text-up" ? "bg-up/12 text-up" : tone === "text-down" ? "bg-down/12 text-down" : "bg-surface-3 text-dim"}`}>{fmtPct(v)}</span>
   );
 }
 
@@ -40,9 +41,9 @@ export const fmtUsdShort = (n: number | null | undefined) => {
 
 export function SparkCell({ data, change7d }: { data: number[] | undefined; change7d: number | null }) {
   return (
-    <span className="hidden flex-col items-end justify-center justify-self-end md:flex">
+    <span className="hidden flex-col items-center justify-center justify-self-center md:flex">
       <Spark data={data} w={72} h={24} up={change7d == null ? undefined : change7d >= 0} />
-      {change7d != null && <span className={`num fig text-[10px] leading-3 ${change7d >= 0 ? "text-up" : "text-down"}`}>{fmtPct(change7d)}</span>}
+      {change7d != null && <span className={`num fig text-[10px] leading-3 ${chgTone(change7d)}`}>{fmtPct(change7d)}</span>}
     </span>
   );
 }
@@ -62,15 +63,15 @@ export function AssetRow({ a, i = 0, showDiv = true }: { a: Asset; i?: number; s
         <span className="fig hidden whitespace-nowrap text-right text-[14px] font-medium text-ink md:block">{fmtPrice(a.price)}</span>
         <span className="fig whitespace-nowrap text-right md:hidden">
           <span className="block text-[15px] font-medium leading-5 text-ink">{fmtPrice(a.price)}</span>
-          {a.change24h != null && <span className={`block text-[12px] leading-4 ${a.change24h >= 0 ? "text-up" : "text-down"}`}>{fmtPct(a.change24h)}</span>}
+          {a.change24h != null && <span className={`block text-[12px] leading-4 ${chgTone(a.change24h)}`}>{fmtPct(a.change24h)}</span>}
         </span>
-        <span className="hidden justify-self-end md:block"><PctPill v={a.change24h} /></span>
+        <span className="hidden justify-self-center md:block"><PctPill v={a.change24h} /></span>
         <SparkCell data={a.spark} change7d={a.change7d} />
         <span className="num fig hidden whitespace-nowrap text-right text-[13px] font-medium text-ink md:block">{fmtUsdShort(a.volume24h)}</span>
         <span className="num fig hidden whitespace-nowrap text-right text-[13px] font-medium text-ink md:block">{fmtUsdShort(a.marketCap)}</span>
         <span className="hidden min-w-0 text-right text-[12px] md:block">
           {a.div?.payer ? (
-            <span className="fig font-medium text-lime">{(a.div.yield * 100).toFixed(2)}% / yr</span>
+            <span className="fig font-medium text-ink">{(a.div.yield * 100).toFixed(2)}% / yr</span>
           ) : (
             <span className="text-faint">None</span>
           )}
@@ -87,11 +88,11 @@ export function AssetTable({ rows, empty = "Nothing here yet.", showDiv = true, 
       <div className={`hidden ${MD_COLS} gap-x-3 border-b border-line px-4 py-2 text-[11px] font-medium text-faint md:grid`}>
         <span>Name</span>
         <span className="text-right">Price</span>
-        <span className="text-right">24h</span>
-        <span className="text-right">7d</span>
+        <span className="text-center">24h</span>
+        <span className="text-center">7d</span>
         <span className="text-right">24h volume</span>
         <span className="text-right">Market cap</span>
-        <span className="inline-flex items-center justify-end gap-0.5">Dividends{info}</span>
+        <span className="text-right"><span className="relative inline-block">Dividends<span className="absolute right-full top-1/2 mr-0.5 -translate-y-1/2">{info}</span></span></span>
         <span />
       </div>
       <AnimatePresence initial={false}>

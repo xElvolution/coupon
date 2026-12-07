@@ -97,17 +97,17 @@ export default function WhoBuys() {
             <div className="mt-3">
               {seller ? (
                 <>
-                  {row("Paid today", ready ? usd(cash) : "—", "Estimate, from the last 12 months of onchain yield, after the live discount to fair value.")}
+                  {row("Paid today", ready ? usd(cash) : "", "Estimate, from the last 12 months of onchain yield, after the live discount to fair value.")}
                   {row("You keep", "100% pSPYx", `${units || 0} pSPYx keeps the price of the stock.`)}
                 </>
               ) : buyerChoice === "income" ? (
                 <>
-                  {row("You pay today", ready ? usd(cash) : "—", "Estimate. Coupons are bid below fair value.")}
-                  {row("You collect", ready ? usd(divUsd) : "—", "Estimate of dividend value over the term, from trailing onchain yield.")}
+                  {row("You pay today", ready ? usd(cash) : "", "Estimate. Coupons are bid below fair value.")}
+                  {row("You collect", ready ? usd(divUsd) : "", "Estimate of dividend value over the term, from trailing onchain yield.")}
                 </>
               ) : (
                 <>
-                  {row("You pay today", ready ? usd(units * px * (1 - SELL_DISCOUNT * 0.5)) : "—", "Estimate for the price-share side, marked off the live SPYx price.")}
+                  {row("You pay today", ready ? usd(units * px * (1 - SELL_DISCOUNT * 0.5)) : "", "Estimate for the price-share side, marked off the live SPYx price.")}
                   {row("You keep", `${units || 0} pSPYx`, "The share follows the stock. Income is sold off.")}
                 </>
               )}

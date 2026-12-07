@@ -89,7 +89,7 @@ export default function DepositSheet({ open, onClose }: { open: boolean; onClose
                     return (
                       <div key={t.symbol} className="flex items-center justify-between gap-3 p-3.5">
                         <div className="flex min-w-0 items-center gap-3">
-                          {m ? <TokenDot m={m} size={36} /> : <span className="num grid h-9 w-9 shrink-0 place-items-center rounded-full border border-lime/40 bg-lime/10 text-[9px] text-lime">USDC</span>}
+                          {m ? <TokenDot m={m} size={36} /> : <span className="num grid h-9 w-9 shrink-0 place-items-center rounded-full border border-lime/40 bg-lime/10 text-[9px] text-ink">USDC</span>}
                           <div className="min-w-0"><div className="num text-[14px] text-ink">{t.symbol}</div><div className="num text-[11.5px] text-dim">{units(t.bal, 2)} held</div></div>
                         </div>
                         <button disabled={busy || wait > 0 || noMarket || !v.deployed} onClick={() => claim(t.symbol)} className="btn btn-lime h-11 shrink-0 rounded-full px-4 text-[13px]">

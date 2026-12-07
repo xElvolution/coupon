@@ -41,7 +41,7 @@ export function QuickActions() {
             <motion.span
               whileTap={{ scale: 0.95 }}
               transition={SPRING}
-              className="qa-chip relative grid h-14 w-14 place-items-center rounded-[20px] border border-line bg-surface text-lime"
+              className="qa-chip relative grid h-14 w-14 place-items-center rounded-[20px] border border-line bg-surface text-ink"
             >
               <FlatIcon name={it.icon} size={22} />
               {it.badge && (

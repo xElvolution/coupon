@@ -10,8 +10,7 @@ import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { HeroCard } from "@/components/ui/HeroCard";
-import { NetGrid } from "@/components/ui/NetGrid";
-import { StrataDepth } from "@/components/brand/Strata";
+import { MeshMark, NetGrid } from "@/components/ui/NetGrid";
 import { buildAutopilot } from "./buildTx";
 import { blendYield, receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
@@ -92,36 +91,36 @@ export function ProductsHub() {
           </>
         }
       />
-      <HeroCard>
-        <div className="md:flex md:items-end md:gap-8">
+      <HeroCard pad="p-4 md:px-6 md:py-5" netClass="md:hidden">
+        <div className="md:flex md:items-center md:gap-8">
           <div className="min-w-0 md:flex-1">
             {yld != null ? (
               <>
                 <div className="text-[14px] text-white/60">{t("Income Autopilot")}</div>
-                <div className="mt-3 flex items-baseline gap-2">
-                  <span className="display tab-num text-[52px] leading-none text-white">{(yld * 100).toFixed(2)}</span>
-                  <span className="text-[20px] font-medium text-white/50">% {t("a year")}</span>
+                <div className="mt-2 flex items-baseline gap-2 md:mt-1.5">
+                  <span className="display tab-num text-[52px] leading-none text-white md:text-[40px]">{(yld * 100).toFixed(2)}</span>
+                  <span className="text-[20px] font-medium text-white/50 md:text-[17px]">% {t("a year")}</span>
                 </div>
-                <div className="mt-2.5 text-[14px] leading-snug text-white/55">{t("Blend of live trailing yields.")}</div>
+                <div className="mt-2 text-[14px] leading-snug text-white/55 md:mt-1.5">{t("Blend of live trailing yields.")}</div>
               </>
             ) : (
-              <div className="display text-[32px] leading-[1.05] tracking-[-0.04em] text-white">{t("Income Autopilot")}</div>
+              <div className="display text-[32px] leading-[1.05] tracking-[-0.04em] text-white md:text-[28px]">{t("Income Autopilot")}</div>
             )}
-            <motion.div whileTap={{ scale: 0.96 }} transition={pressSpring} className="mt-5">
-              <Link href="/app/autopilot" className="flex h-[50px] items-center justify-center gap-2 rounded-full bg-lime text-[15.5px] font-semibold text-[#ffffff]">
+            <motion.div whileTap={{ scale: 0.96 }} transition={pressSpring} className="mt-4 md:mt-3.5 md:inline-block">
+              <Link href="/app/autopilot" className="flex h-12 items-center justify-center gap-2 rounded-full bg-lime text-[15px] font-semibold text-[#ffffff] md:h-11 md:px-6">
                 {t("Start with Income Autopilot")}
               </Link>
             </motion.div>
           </div>
-          <div className="hidden w-[34%] shrink-0 md:block">
-            <StrataDepth height={96} />
+          <div className="relative hidden h-[128px] w-[34%] shrink-0 items-center justify-center md:flex">
+            <MeshMark size={150} opacity={0.5} />
           </div>
         </div>
       </HeroCard>
       {GROUPS.map((g, gi) => (
         <section key={g.title}>
           <h2 className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t(g.title)}</h2>
-          <div className="grid grid-cols-1 gap-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-3 lg:gap-3">
             {g.items.map((p, i) => (
               <motion.div
                 key={p.href}
@@ -133,16 +132,17 @@ export function ProductsHub() {
                   <motion.div
                     whileTap={{ scale: 0.96 }}
                     transition={pressSpring}
-                    className="product-tile relative overflow-hidden rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2"
+                    className="product-tile relative overflow-hidden rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2 lg:flex lg:min-h-[176px] lg:flex-col lg:justify-between lg:p-5"
                   >
                     <NetGrid place="corner" size={200} className="md:hidden" />
-                    <div className="relative flex items-center gap-3">
+                    <div className="relative flex items-center gap-3 lg:items-start lg:justify-between">
                       <div className="product-chip grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#110a26] text-white">
                         <FlatIcon name={p.icon} size={20} />
                       </div>
-                      <div className="min-w-0 flex-1 text-[15px] font-semibold leading-tight tracking-[-0.015em] text-ink">{t(p.title)}</div>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-faint" aria-hidden><path d="M7 17 17 7M8 7h9v9" /></svg>
+                      <div className="min-w-0 flex-1 text-[15px] font-semibold leading-tight tracking-[-0.015em] text-ink lg:hidden">{t(p.title)}</div>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-faint lg:mt-1" aria-hidden><path d="M7 17 17 7M8 7h9v9" /></svg>
                     </div>
+                    <div className="relative hidden text-[16px] font-semibold leading-tight tracking-[-0.015em] text-ink lg:block">{t(p.title)}</div>
                   </motion.div>
                 </Link>
               </motion.div>

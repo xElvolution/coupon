@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 
 export default function SiteNav() {
   const [scrolled, setSolid] = useState(false);
@@ -28,6 +29,7 @@ export default function SiteNav() {
           <a href="/#faq" className="lp-link">FAQ</a>
         </nav>
         <div className="flex items-center gap-2">
+          <ThemeToggle className="lp-hdr-btn lp-h44" />
           <Link href="/app" className="lp-pill inline-flex lp-h44 items-center gap-1.5 rounded-full px-5 text-[14px] font-semibold">Open app <span aria-hidden>→</span></Link>
         </div>
       </div>

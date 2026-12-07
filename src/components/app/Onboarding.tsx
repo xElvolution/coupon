@@ -1,4 +1,5 @@
 "use client";
+import { signedPct } from "@/lib/pct";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useTime, useTransform } from "framer-motion";
 import { useUniverse } from "@/components/ui/useUniverse";
@@ -10,7 +11,7 @@ import FlatIcon from "@/components/v3/FlatIcon";
 import { Mark } from "@/components/v3/Brand";
 import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
 
-const KEY = "coupon.onboarded";
+const SESSION = "coupon.onboarded.session";
 
 const COPY = [
   { chip: null as null | { icon: "convert" | "calendar" | "perps"; label: string }, h: ["Stocks and crypto,", "in one place."], p: "Hold Apple, the S&P 500 or SOL side by side. One USDC balance pays for all of it." },
@@ -42,7 +43,7 @@ function Visual({ n }: { n: number }) {
   const aapl = by("AAPLx"), sol = by("SOL"), spy = by("SPYx");
   const ups = useMemo(() => upcoming(assets).slice(0, 2), [assets]);
   const px = (a?: { price: number | null }) => (a?.price ? `$${fmtPx(a.price)}` : "");
-  const chg = (c?: number | null) => (c == null ? "" : `${c >= 0 ? "\u25B2\u2009" : "\u2212"}${Math.abs(c * 100).toFixed(2)}%`);
+  const chg = (c?: number | null) => signedPct(c);
   if (n === 0) return (
     <>
       <Blob />
@@ -211,13 +212,14 @@ export default function Onboarding() {
   const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => { if (privyReady) return; const t = setTimeout(() => setGaveUp(true), 6000); return () => clearTimeout(t); }, [privyReady]);
   const authReady = privyReady || gaveUp;
-  // only signed-out visitors see it; a signed-in user never does, even with storage cleared
+  // signed-out visitors see it once per visit; signed-in accounts never do. ?onboarding=1 always opens it.
   useEffect(() => {
     if (!authReady) return;
-    if (authed) { setOpen(false); try { localStorage.setItem(KEY, "1"); } catch { /* storage blocked */ } return; }
-    try { if (!localStorage.getItem(KEY) || new URLSearchParams(location.search).get("onboarding") === "1") setOpen(true); } catch { /* storage blocked */ }
+    if (new URLSearchParams(location.search).get("onboarding") === "1") { setOpen(true); return; }
+    if (authed) { setOpen(false); return; }
+    try { setOpen(sessionStorage.getItem(SESSION) !== "1"); } catch { setOpen(true); }
   }, [authReady, authed]);
-  const done = () => { try { localStorage.setItem(KEY, "1"); } catch { /* storage blocked */ } setOpen(false); };
+  const done = () => { try { sessionStorage.setItem(SESSION, "1"); } catch { /* storage blocked */ } setOpen(false); };
   const go = (k: number) => { dir.current = k >= n ? 1 : -1; setN(Math.max(0, Math.min(2, k))); };
   const next = () => (n < 2 ? go(n + 1) : done());
   const c = COPY[n];

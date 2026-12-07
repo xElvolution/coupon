@@ -1,4 +1,5 @@
 "use client";
+import { chgTone, signedPct } from "@/lib/pct";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -618,7 +619,7 @@ export default function ConvertDesk() {
                     title={`USDC → ${tk.symbol}`}
                     sub={tk.name}
                     value={px != null ? usd(px) : undefined}
-                    hint={ch != null ? `${ch >= 0 ? "\u25B2\u2009" : ""}${(ch * 100).toFixed(2)}%` : undefined}
+                    hint={ch != null ? signedPct(ch) : undefined}
                     tone={ch == null ? undefined : ch >= 0 ? "up" : "down"}
                     onClick={() => { setPayId("usdc"); setGetId(tk.id); setAmt(""); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                   />

@@ -52,12 +52,12 @@ export default function DividendsPage() {
       <div className="stoq-hero on-dark relative overflow-hidden rounded-[28px] p-5">
         <NetGrid />
         <div className="relative">
-        <div className="flex items-center gap-1.5 text-[14px] text-dim"><CouponGlyph size={13} className="text-lime" /> Dividends</div>
-        <h1 className="mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[38px]">{up[0] ? <>Next payout in <span className="text-lime">{untilText(up[0].next.at, now)}</span> from {up[0].a.ticker}</> : "Get paid when your stocks pay"}</h1>
+        <div className="flex items-center gap-1.5 text-[14px] text-dim"><CouponGlyph size={13} className="text-ink" /> Dividends</div>
+        <h1 className="mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[38px]">{up[0] ? <>Next payout in <span className="text-ink">{untilText(up[0].next.at, now)}</span> from {up[0].a.ticker}</> : "Get paid when your stocks pay"}</h1>
         <div className="mt-1.5 flex items-center gap-1 text-[13px] text-dim">Every dividend, past and next<Info title="Dividends" size={15}><p>Every stock on Stoq that pays a dividend, when it paid, and when it is likely to pay next.</p><p>Collect them by holding a dividend coupon, splitting a stock, or going long a stock perp.</p></Info></div>
         <div className="mt-5 grid max-w-xl grid-cols-3 gap-2">
           <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Stocks paying</div><div className="num mt-1 text-[20px] font-semibold text-ink">{payers.length}</div></div>
-          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Average yield</div><div className="num mt-1 text-[20px] font-semibold text-lime">{(avg * 100).toFixed(2)}%</div></div>
+          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Average yield</div><div className="num mt-1 text-[20px] font-semibold text-ink">{(avg * 100).toFixed(2)}%</div></div>
           <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Payouts, 12m</div><div className="num mt-1 text-[20px] font-semibold text-ink">{lastYear}</div></div>
         </div>
         </div>
@@ -104,7 +104,7 @@ export default function DividendsPage() {
                 <Link key={e.symbol + e.kind} href={`/app/asset/${e.symbol}`} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-surface-2">
                   <Logo symbol={e.symbol} size={26} />
                   <span className="flex-1 text-[13px] text-ink">{e.ticker} <span className="text-dim">· {e.kind === "paid" ? "paid" : e.kind === "scheduled" ? "scheduled" : "expected (estimate)"} {fmtDate(e.at, true)}</span></span>
-                  <span className="num text-[12.5px] text-lime">{e.usd ? `≈ $${e.usd.toFixed(2)}/share` : ""}</span>
+                  <span className="num text-[12.5px] text-ink">{e.usd ? `≈ $${e.usd.toFixed(2)}/share` : ""}</span>
                 </Link>
               ))}
             </div>
@@ -133,7 +133,7 @@ export default function DividendsPage() {
           <Link key={e.symbol + e.at} href={`/app/asset/${e.symbol}`} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-line px-3 py-2.5 last:border-0 hover:bg-surface-2/60">
             <span className="flex items-center gap-2.5"><Logo symbol={e.symbol} size={36} /><span className="text-[15px] font-semibold text-ink">{e.ticker}</span></span>
             <span className="num text-[12px] text-dim">{fmtDate(e.at, true)}</span>
-            <span className="num w-[110px] text-right text-[12.5px] text-lime">{e.usd ? `≈ $${e.usd.toFixed(2)}/share` : "·"}</span>
+            <span className="num w-[110px] text-right text-[12.5px] text-ink">{e.usd ? `≈ $${e.usd.toFixed(2)}/share` : "·"}</span>
           </Link>
         ))}
         <div className="flex justify-end px-3 py-2"><Info title="About amounts" size={15}><p>Amounts per share use today’s price. xStocks pay dividends as extra stock on the ex-date, so there is no separate pay date.</p></Info></div>

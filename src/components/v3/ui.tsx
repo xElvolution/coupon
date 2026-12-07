@@ -1,4 +1,5 @@
 "use client";
+import { chgTone, signedPct } from "@/lib/pct";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -125,7 +126,7 @@ export function Eye({ hide, onClick }: { hide: boolean; onClick: () => void }) {
 }
 
 export const money = (n: number | null | undefined, hide = false, d = 2) => (hide ? "••••••" : n == null || !isFinite(n) ? "" : `${n < 0 ? "-" : ""}$${Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`);
-export const pctS = (n: number | null | undefined, d = 2) => (n == null ? "" : `${n >= 0 ? "\u25B2\u2009" : ""}${(n * 100).toFixed(d)}%`);
+export const pctS = (n: number | null | undefined, d = 2) => signedPct(n, d);
 
 export function Card({ children, className = "", ...rest }: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={`card-v3 rounded-[24px] border border-white/[0.07] bg-white/[0.025] ${className}`} {...rest}>{children}</div>;

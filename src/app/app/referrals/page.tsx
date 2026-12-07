@@ -1,6 +1,6 @@
 "use client";
 import { CouponGlyph } from "@/components/ui/kit";
-import { StrataDepth } from "@/components/brand/Strata";
+import { Mesh } from "@/components/ui/NetGrid";
 import { StoqWordmark } from "@/components/brand/Stoq";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -114,7 +114,7 @@ async function ticketPng(code: string, shortLink: string) {
   g.letterSpacing = "0px";
   g.fontStretch = "normal";
 
-  // invite pass: a purple card with Strata bands
+  // invite pass: a purple card with the moving mesh
   const tx = x + 72, ty = y + 400;
   g.fillStyle = LIME;
   round(tx, ty, 360, 200, 28);
@@ -176,7 +176,7 @@ function InviteVisual() {
           className="relative h-[118px] w-[168px] overflow-hidden rounded-[18px] bg-lime shadow-[0_22px_40px_-18px_rgba(153,69,255,0.7)]"
           style={{ transform: "rotateX(14deg)" }}
         >
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 opacity-60"><StrataDepth height={44} spread={false} /></div>
+          <Mesh size={190} opacity={0.32} color="#ffffff" core={0} style={{ right: -40, bottom: -50 }} />
           <div className="relative px-5 pt-4">
             <StoqWordmark height={22} ink="#ffffff" />
             <div className="mt-1 text-[15px] font-semibold leading-tight tracking-tight text-white">Invite pass</div>
@@ -340,7 +340,7 @@ export default function InvitePage() {
                 transition={{ delay: 0.16 + i * 0.06 }}
                 className="ref-tile w-[148px] shrink-0 md:w-auto snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
               >
-                <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-lime/25 bg-lime/10 text-lime">
+                <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-line bg-surface-3 text-ink">
                   <Glyph d={s.ico} size={18} />
                 </span>
                 <div className="mt-3 text-[13px] font-semibold text-ink">{t(s.t)}</div>
@@ -394,7 +394,7 @@ export default function InvitePage() {
                   transition={{ delay: 0.16 + i * 0.06 }}
                   className="ref-tile w-[148px] shrink-0 md:w-auto snap-start rounded-[24px] border border-white/[0.08] bg-white/[0.04] p-4"
                 >
-                  <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-lime/25 bg-lime/10 text-lime">
+                  <span className="ref-chip grid h-11 w-11 place-items-center rounded-[14px] border border-line bg-surface-3 text-ink">
                     <Glyph d={s.ico} size={18} />
                   </span>
                   <div className="mt-3 text-[13px] font-semibold text-ink">{t(s.t)}</div>
@@ -417,7 +417,7 @@ export default function InvitePage() {
               </div>
             </div>
             <div className="ref-tile mt-3 flex flex-col items-center rounded-[24px] border border-dashed border-white/[0.1] bg-white/[0.02] px-5 py-8 text-center">
-              <span className="grid h-12 w-12 place-items-center rounded-full border border-lime/20 bg-lime/10 text-lime">
+              <span className="grid h-12 w-12 place-items-center rounded-full border border-line bg-surface-3 text-ink">
                 <Glyph d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" size={20} />
               </span>
               <div className="mt-3 text-[14px] font-semibold text-ink">{t("No friends have joined yet")}</div>
@@ -438,14 +438,14 @@ export default function InvitePage() {
               onClick={() => setShareOpen(false)}
               className="flex min-h-[52px] items-center gap-3 rounded-xl px-1 text-ink hover:bg-white/[0.04]"
             >
-              <span className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-lime">
+              <span className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-ink">
                 <Glyph d={s.d} size={16} />
               </span>
               <span className="text-[15px] font-medium">{s.label}</span>
             </a>
           ))}
           <button type="button" onClick={() => { copyLink(); setShareOpen(false); }} className="flex min-h-[52px] w-full items-center gap-3 rounded-xl px-1 text-left text-ink hover:bg-white/[0.04]">
-            <span className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-lime">
+            <span className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.08] bg-white/[0.04] text-ink">
               <Glyph d={copied === "link" ? "M5 12.5l4.5 4.5L19 7.5" : "M9 9h10v10H9zM5 15V5h10"} size={16} />
             </span>
             <span className="text-[15px] font-medium">{copied === "link" ? t("Copied") : t("Copy")}</span>

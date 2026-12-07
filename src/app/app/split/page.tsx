@@ -11,7 +11,7 @@ import { useVault, posOf } from "@/components/useVault";
 import { ActionButton } from "@/components/app/ActionButton";
 import TradeTabs from "@/components/ui/TradeTabs";
 import { AmountField, GasNote, Row, TestNote, TickerChips, TxModal } from "@/components/app/ui";
-import { StrataDepth } from "@/components/brand/Strata";
+import { NetGrid } from "@/components/ui/NetGrid";
 import { units, pct } from "@/lib/format";
 import { X_DECIMALS, fromRaw, shareValue, toRaw } from "@/lib/vault/sdk";
 import { CouponTerm } from "@/components/term/CouponTerm";
@@ -108,13 +108,13 @@ function SplitInner() {
 
         <div className="flex min-w-0 flex-col gap-4 lg:gap-5">
           <div className="card relative min-w-0 overflow-hidden p-4 sm:p-7">
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 opacity-[0.14]"><StrataDepth height={96} spread={false} /></div>
+            <NetGrid place="bottom" size={300} />
             <div className="flex items-center justify-between gap-3">
               <div className="text-[14px] font-semibold text-ink">Your {x}</div>
               <button onClick={openDeposit} className="-my-2 inline-flex h-9 items-center text-xs text-lime hover:underline">Deposit →</button>
             </div>
             <div className="mt-3.5 grid grid-cols-3 gap-2 sm:mt-5 sm:gap-3">
-              {[[x, pos.x, "text-ink"], [`p${x}`, pos.p, "text-share"], [`d${x}`, pos.d, "text-lime"]].map(([k, val, c]) => (
+              {[[x, pos.x, "text-ink"], [`p${x}`, pos.p, "text-share"], [`d${x}`, pos.d, "text-ink"]].map(([k, val, c]) => (
                 <div key={k as string} className="min-w-0 rounded-[18px] bg-surface-2 p-3 sm:p-4">
                   <div className="num truncate text-xs text-dim">{k as string}</div>
                   <motion.div key={String(val)} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`num mt-1.5 truncate text-lg sm:mt-2 sm:text-xl ${c}`}>{v.owner ? units(fromRaw(val as bigint, X_DECIMALS), 2) : "0.00"}</motion.div>
@@ -133,7 +133,7 @@ function SplitInner() {
           <div className="card min-w-0 p-4 sm:p-7">
             <div className="text-[13px] text-dim">How d{x} gets paid</div>
             <div className="mt-2 flex items-center gap-1 text-lg font-semibold text-ink sm:mt-3 sm:text-xl">When {m?.under ?? x} pays, coupon holders get it.<Info title="How payouts work" size={15}><p>The stock pays its dividend as a little more stock per token. Stoq sees that onchain and sends the extra to whoever holds the dividend coupon. Tap Claim to collect it.</p></Info></div>
-            <div className="mt-3.5 flex items-center justify-between rounded-[16px] bg-surface-2 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-lime">{pct(m?.trailingYield, 3)}</span></div>
+            <div className="mt-3.5 flex items-center justify-between rounded-[16px] bg-surface-2 px-3.5 py-2.5 text-xs sm:mt-5 sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Paid over the last 12 months</span><span className="num text-ink">{pct(m?.trailingYield, 3)}</span></div>
             <Link href={`/app/coupons/${x}`} className="mt-2 flex items-center justify-between gap-2 rounded-[16px] bg-surface-2 px-3.5 py-2.5 text-xs sm:px-4 sm:py-3 sm:text-sm"><span className="text-dim">Your coupon</span><span className="min-w-0 truncate text-ink"><CouponTerm symbol={x} short /> <span className="text-lime">›</span></span></Link>
           </div>
         </div>

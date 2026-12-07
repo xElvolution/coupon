@@ -153,10 +153,10 @@ export function MarketArtwork({
           {probability != null && (
             <div className="shrink-0 text-right">
               <div className="flex items-baseline justify-end gap-1">
-                <span className="num text-[30px] font-semibold leading-none tracking-[-0.04em] text-lime">{probability}%</span>
+                <span className="num text-[30px] font-semibold leading-none tracking-[-0.04em] text-ink">{probability}%</span>
               </div>
               <div className="mt-1 text-[11px] text-white/50">
-                {t("chance")}{change24h && <span className={`num ms-1.5 ${up ? "text-lime" : "text-[#ff8e78]"}`}>{change24h}</span>}
+                {t("chance")}{change24h && <span className={`num ms-1.5 ${up ? "text-up" : "text-down"}`}>{change24h}</span>}
               </div>
             </div>
           )}

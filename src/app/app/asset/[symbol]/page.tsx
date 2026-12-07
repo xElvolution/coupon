@@ -43,19 +43,19 @@ function DividendHero({ d, ticker }: { d: DivInfo; ticker: string }) {
       <NetGrid />
       <div className="relative p-5">
         <div className="flex items-center justify-between">
-          <span className="flex items-center gap-1.5 text-[14px] text-dim"><CouponGlyph size={13} className="text-lime" /> Earn dividends</span>
+          <span className="flex items-center gap-1.5 text-[14px] text-dim"><CouponGlyph size={13} className="text-ink" /> Earn dividends</span>
           <span className="num rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] text-ink">{(d.yield * 100).toFixed(2)}% a year</span>
         </div>
         {d.next ? (
           <>
-            <div className="mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[34px]">Next payout in <span className="text-lime">{untilText(d.next.at, now)}</span></div>
+            <div className="mt-3 text-[30px] font-semibold leading-[1.08] tracking-[-0.04em] text-ink sm:text-[34px]">Next payout in <span className="text-ink">{untilText(d.next.at, now)}</span></div>
             <div className="mt-1 text-[12.5px] text-dim">Around {fmtDate(d.next.at, true)} · {d.next.kind === "scheduled" ? "scheduled on chain" : `estimate, ${ticker} usually pays every ${d.cadenceDays} days`}</div>
           </>
         ) : <div className="mt-2 text-[20px] font-semibold text-ink">Pays dividends</div>}
 
         <div className="mt-4 grid grid-cols-3 gap-2">
           <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Last payout</div><div className="num mt-1 text-[15px] font-semibold text-ink">{d.last?.perShare ? `$${d.last.perShare.toFixed(2)}` : "·"}</div><div className="text-[10.5px] text-faint">{d.last ? fmtDate(d.last.at) : ""} per share</div></div>
-          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Per year</div><div className="num mt-1 text-[15px] font-semibold text-lime">{d.perYearUsd ? `$${d.perYearUsd.toFixed(2)}` : "·"}</div><div className="text-[10.5px] text-faint">per share, last 12m</div></div>
+          <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">Per year</div><div className="num mt-1 text-[15px] font-semibold text-ink">{d.perYearUsd ? `$${d.perYearUsd.toFixed(2)}` : "·"}</div><div className="text-[10.5px] text-faint">per share, last 12m</div></div>
           <div className="rounded-[16px] bg-white/[0.06] px-3 py-2.5"><div className="text-[11.5px] text-dim">How often</div><div className="num mt-1 text-[15px] font-semibold text-ink">{d.cadenceDays ? (d.cadenceDays < 45 ? "Monthly" : d.cadenceDays < 120 ? "Quarterly" : "Yearly") : "·"}</div><div className="text-[10.5px] text-faint">{d.events.length} payouts on chain</div></div>
         </div>
 

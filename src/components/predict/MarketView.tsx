@@ -299,7 +299,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
             <h1 className="text-[19px] font-semibold leading-[1.25] tracking-[-0.02em] text-white sm:text-[26px]">{m.spec.question}</h1>
             <div className="mt-4 flex flex-wrap items-end justify-between gap-2">
               <div className="flex items-baseline gap-2">
-                <span className="num text-[52px] font-semibold leading-none tracking-[-0.045em] text-lime">{pctStr(price)}</span>
+                <span className="num text-[52px] font-semibold leading-none tracking-[-0.045em] text-ink">{pctStr(price)}</span>
                 <span className="text-[15px] text-white/55">chance</span>
                 <span className="num rounded-full bg-white/10 px-2.5 py-1 text-[11.5px] font-medium text-white/70">{m.trades.filter((x) => x.price != null).length} fills</span>
               </div>

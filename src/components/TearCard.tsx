@@ -136,7 +136,7 @@ export default function TearCard() {
             <div className="relative mt-2 flex items-end justify-between px-1">
               <div>
                 <div className="micro !text-[9px] text-dim">Cash today</div>
-                <div className="num text-lg text-lime">{usd(spy?.bid != null ? spy.bid * 100 : null)}</div>
+                <div className="num text-lg text-ink">{usd(spy?.bid != null ? spy.bid * 100 : null)}</div>
                 <div className="text-[10px] leading-tight text-dim">for 100 SPYx, based on last year&apos;s payouts</div>
               </div>
 

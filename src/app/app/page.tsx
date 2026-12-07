@@ -1,4 +1,5 @@
 "use client";
+import { chgTone, signedPct } from "@/lib/pct";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
@@ -174,7 +175,7 @@ export default function Home() {
                 title={a.ticker || a.symbol.replace(/x$/, "")}
                 sub={tab === "hot" && stats[a.symbol]?.vol24 ? `${a.name} · Vol ${compactUsd(stats[a.symbol].vol24)}` : tab === "new" && stats[a.symbol]?.created ? `${a.name} · ${age(stats[a.symbol].created!)}` : tab === "div" && a.div ? `${a.name} · ${(a.div.yield * 100).toFixed(2)}% yield` : a.name}
                 value={fmtPrice(a.price)}
-                hint={a.change24h == null ? undefined : `${up ? "\u25B2\u2009" : ""}${(a.change24h * 100).toFixed(2)}%`}
+                hint={a.change24h == null ? undefined : signedPct(a.change24h)}
                 tone={a.change24h == null ? undefined : up ? "up" : "down"}
               />
             );

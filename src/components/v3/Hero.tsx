@@ -11,7 +11,6 @@ import { upcoming } from "@/components/dividends/parts";
 import { untilText } from "@/lib/dividends";
 import FlatIcon from "./FlatIcon";
 import { NetGrid } from "@/components/ui/NetGrid";
-import { StrataDepth } from "@/components/brand/Strata";
 import { SkelBar } from "@/components/ui/shell";
 import { Eye, Info, money, useHidden } from "./ui";
 import { useI18n } from "@/lib/i18n";
@@ -28,7 +27,7 @@ export function CountUp({ v, hide, d = 2, className = "" }: { v: number; hide: b
   return <span className={className}>{money(n, hide, d)}</span>;
 }
 
-/** The home focal piece: one deep purple card. Your money up top, Strata depth bands, then your next dividend. */
+/** The home focal piece: one deep purple card. Your money up top, the moving mesh in the corner, then your next dividend. */
 export function HeroTicket({ ready = true, total, openPnl, projected, claimable, assets }: { ready?: boolean; total: number; openPnl: number; projected: number; claimable: number; assets: Asset[] }) {
   const { t, lang } = useI18n();
   const { hide, toggle } = useHidden();
@@ -45,21 +44,13 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
     const r = e.currentTarget.getBoundingClientRect();
     mx.set((e.clientX - r.left) / r.width - 0.5);
   };
-  const tk = useRef<HTMLDivElement>(null), perf = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const t = tk.current, p = perf.current;
-    if (!t || !p) return;
-    const fit = () => { t.style.setProperty("--cy", `${p.offsetTop + p.offsetHeight / 2}px`); t.style.setProperty("--cx", `${p.offsetLeft + p.offsetWidth / 2}px`); };
-    fit();
-    const ro = new ResizeObserver(fit); ro.observe(t);
-    return () => ro.disconnect();
-  }, []);
+  const tk = useRef<HTMLDivElement>(null);
 
   return (
     <div className="relative mx-auto w-full max-w-[760px]">
       <motion.div onPointerMove={onMove} onPointerLeave={() => mx.set(0)} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }} className="relative">
-        <div ref={tk} className="hero-strata on-dark relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(150deg,rgba(26,12,50,0.92),rgba(13,6,26,0.94)_45%,rgba(11,5,22,0.96))] shadow-[0_30px_80px_-40px_rgba(153,69,255,0.3)]">
-          <NetGrid className="md:hidden" />
+        <div ref={tk} className="hero-home on-dark relative overflow-hidden rounded-[28px] border border-white/10 bg-[linear-gradient(150deg,rgba(26,12,50,0.92),rgba(13,6,26,0.94)_45%,rgba(11,5,22,0.96))] shadow-[0_30px_80px_-40px_rgba(153,69,255,0.3)]">
+          <NetGrid size={340} strength={0.3} />
           <div className="holo absolute inset-0 opacity-40 mix-blend-screen md:hidden" />
           <motion.div className="absolute inset-0" style={{ background: glare }} />
           <div className="sweep absolute inset-0" />
@@ -101,10 +92,7 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
                 <button onClick={() => setVisible(true)} className="mt-4 inline-flex h-[50px] shrink-0 items-center justify-center whitespace-nowrap rounded-full bg-lime px-8 text-[15.5px] font-semibold text-[#ffffff]">{t("Connect wallet")}</button>
                 </>
               )}
-              {/* Strata sits under the yield copy so the caption can use the full left column */}
-              <div ref={perf} className="relative mt-4 w-full md:mt-6">
-                <StrataDepth height={58} className="block md:h-[88px]" />
-              </div>
+              
             </div>
             {/* stub: the dividend */}
             <div className="flex flex-col items-start px-5 pb-5 pt-3.5 text-left md:w-[240px] md:shrink-0 md:py-8">
@@ -123,7 +111,7 @@ export function HeroTicket({ ready = true, total, openPnl, projected, claimable,
                     <span className="text-[14px] font-semibold text-ink">{next.a.ticker}</span>
                     {next.next.kind === "estimated" && <span className="rounded-full bg-white/[0.07] px-1.5 py-0.5 text-[9px] font-bold text-dim">{t("Est.")}</span>}
                   </div>
-                  <div className="display tab-num text-[26px] leading-none text-lime md:text-[30px]">{untilText(next.next.at, now, lang)}</div>
+                  <div className="display tab-num text-[26px] leading-none text-ink md:text-[30px]">{untilText(next.next.at, now, lang)}</div>
                 </Link>
               ) : <div className="mt-2 h-8 w-32 animate-pulse rounded-xl bg-white/[0.04]" />}
               {w.connected && ready && (

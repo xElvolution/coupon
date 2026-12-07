@@ -102,8 +102,10 @@ function Inner() {
       <div className="-mt-1 mb-4 flex items-center justify-center gap-1 text-[13px] text-dim">Limit, TWAP and recurring orders<Info title="How the order desk works" size={15}><p>Your funds wait in your own desk escrow on chain. A keeper fills limits when the pool reaches your price, TWAP slices on schedule and recurring buys every period, each with a price guard. Cancel any time to get the unspent part back.</p></Info></div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.05fr_1fr] lg:gap-5">
         <div className="card min-w-0 rounded-[28px] p-4 sm:p-7">
-          <Seg options={[["limit", "Limit"], ["twap", "TWAP"], ["recurring", "Recurring"]]} value={kind} onChange={(k) => { setKind(k); setAmt(""); if (k === "recurring") setSlices("12"); else if (k === "twap") setSlices("4"); }} />
-          <div className="mt-3.5 sm:mt-5"><TickerChips markets={listed} value={x} onChange={setX} /></div>
+          <div className="flex justify-center">
+            <Seg options={[["limit", "Limit"], ["twap", "TWAP"], ["recurring", "Recurring"]]} value={kind} onChange={(k) => { setKind(k); setAmt(""); if (k === "recurring") setSlices("12"); else if (k === "twap") setSlices("4"); }} />
+          </div>
+          <div className="mt-3.5 sm:mt-5"><TickerChips markets={listed} value={x} onChange={setX} center /></div>
           <div className="mt-3 flex items-center justify-between gap-2">
             <label className="relative inline-flex h-9 min-w-0 items-center rounded-full bg-surface-3 pl-3 pr-7 text-[13px] font-semibold text-ink">
               <span className="sr-only">Coupon or share</span>

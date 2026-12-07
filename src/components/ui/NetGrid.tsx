@@ -46,13 +46,22 @@ export function DotGrid({ opacity = 0.05 }: { opacity?: number }) {
 }
 
 /** The animated net that sits in the corner of every charcoal hero. */
-export function NetGrid({ className = "", size = 320, place = "corner" }: { className?: string; size?: number; place?: "corner" | "bottom" | "subtle" }) {
+export function NetGrid({ className = "", size = 320, place = "corner", strength }: { className?: string; size?: number; place?: "corner" | "bottom" | "subtle"; strength?: number }) {
   const subtle = place === "subtle";
   const s = subtle ? Math.min(size, 240) : size;
   return (
     <div aria-hidden className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
       <DotGrid opacity={subtle ? 0.03 : 0.05} />
-      <Mesh size={s} opacity={subtle ? 0.08 : 0.17} core={subtle ? 0 : 0.42} style={place === "bottom" ? { right: -s * 0.45, bottom: -s * 0.5 } : { right: -s * (subtle ? 0.55 : 0.42), top: -s * (subtle ? 0.55 : 0.4) }} />
+      <Mesh size={s} opacity={strength ?? (subtle ? 0.08 : 0.17)} core={subtle ? 0 : 0.42} style={place === "bottom" ? { right: -s * 0.45, bottom: -s * 0.5 } : { right: -s * (subtle ? 0.55 : 0.42), top: -s * (subtle ? 0.55 : 0.4) }} />
     </div>
+  );
+}
+
+/** The mesh as an inline mark: same moving curves, sized for empty states and feature cards. */
+export function MeshMark({ size = 96, opacity = 0.5, color = "#9945FF", className = "" }: { size?: number; opacity?: number; color?: string; className?: string }) {
+  return (
+    <span aria-hidden className={`relative inline-block shrink-0 ${className}`} style={{ width: size, height: size }}>
+      <Mesh size={size} opacity={opacity} color={color} core={0} className="left-0 top-0" />
+    </span>
   );
 }

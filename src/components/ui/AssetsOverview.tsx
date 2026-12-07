@@ -1,4 +1,5 @@
 "use client";
+import { chgTone, signedPct } from "@/lib/pct";
 import { StoqGlyph, StoqWordmark } from "@/components/brand/Stoq";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -109,7 +110,7 @@ function ActionSheet({ kind, a, hide, onClose, onDeposit }: { kind: AccAct | nul
   return (
     <Sheet open={kind != null} onClose={onClose}>
       <div className="flex flex-col items-center text-center">
-        <span className="grid h-14 w-14 place-items-center rounded-full border border-lime/30 bg-lime/10 text-lime shadow-[0_0_40px_-10px_rgba(153,69,255,0.6)]"><FlatIcon name={ico} size={26} /></span>
+        <span className="grid h-14 w-14 place-items-center rounded-full border border-line bg-surface-3 text-ink shadow-[0_0_40px_-10px_rgba(153,69,255,0.6)]"><FlatIcon name={ico} size={26} /></span>
         <div className="mt-3 text-[19px] font-semibold text-ink">{k}</div>
         <div className="mt-0.5 text-[13px] text-dim">{line}</div>
       </div>
@@ -249,7 +250,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
           <div />
         </div>
 
-        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(153,69,255,0.16) 0%, rgba(212,187,255,0.07) 45%, #0d0618 100%)" }}>
+        <section className="on-dark hero-slab relative mt-6 overflow-hidden rounded-[28px] border border-white/[0.06] p-5">
           <NetGrid />
           <div className="relative">
           <div className="flex items-center justify-end"><Wordmark /></div>
@@ -419,7 +420,7 @@ export function AssetsOverview({ ready = true, address, total, cash, accounts, h
 
   return (
     <div className="mx-auto max-w-[640px] px-3 sm:px-0">
-      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5" style={{ background: "linear-gradient(150deg, rgba(153,69,255,0.16) 0%, rgba(212,187,255,0.07) 45%, #0d0618 100%)" }}>
+      <section className="on-dark hero-slab relative overflow-hidden rounded-[28px] border border-white/[0.06] p-5">
         <NetGrid />
         <div className="relative">
         <>
@@ -497,7 +498,7 @@ function HoldChips() {
             logo={a.symbol}
             name={a.ticker}
             amount={`$${a.price! >= 1000 ? a.price!.toLocaleString("en-US", { maximumFractionDigits: 0 }) : a.price!.toFixed(2)}`}
-            change={a.change24h != null ? <span className={a.change24h >= 0 ? "text-up" : "text-down"}>{`${a.change24h >= 0 ? "\u25B2\u2009" : ""}${(a.change24h * 100).toFixed(2)}% today`}</span> : undefined}
+            change={a.change24h != null ? <span className={chgTone(a.change24h)}>{`${signedPct(a.change24h)} today`}</span> : undefined}
             action={a.div && a.div.yield > 0 ? `${(a.div.yield * 100).toFixed(2)}% yield` : a.kind === "crypto" ? "Trades 24/7" : undefined}
           />
         ))}

@@ -55,7 +55,7 @@ export default function FarmsPage() {
             <PairLogo p={p} size={30} />
             <span className="min-w-0">
               <PairName p={p} suffix=" LP" className="text-[14.5px] leading-5" />
-              <span className="block truncate text-[11.5px] leading-4 text-dim">{mine > 0 || pending > 0 ? <span className="text-lime">You: {usd(mineUsd)}{pending ? ` · ${usd(pending, 4)} pending` : ""}</span> : "Earns USDC"}</span>
+              <span className="block truncate text-[11.5px] leading-4 text-dim">{mine > 0 || pending > 0 ? <span className="text-ink">You: {usd(mineUsd)}{pending ? ` · ${usd(pending, 4)} pending` : ""}</span> : "Earns USDC"}</span>
             </span>
           </span>
           <span className="fig text-right text-[13.5px] font-medium text-ink">{usd(stakedUsd, 0)}</span>

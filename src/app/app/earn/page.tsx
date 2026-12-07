@@ -41,7 +41,7 @@ export default function EarnPage() {
             <PairLogo p={p} size={30} />
             <span className="min-w-0">
               <span className="block truncate text-[14.5px] font-semibold leading-5 text-ink">{p.under} share vault</span>
-              <span className="block truncate text-[11.5px] leading-4 text-dim">{mineUsd ? <span className="text-lime">You: {usd(mineUsd)}</span> : `${vs?.harvests ?? 0} harvests${growth ? ` · +${pct(growth, 1)} share price` : ""}`}</span>
+              <span className="block truncate text-[11.5px] leading-4 text-dim">{mineUsd ? <span className="text-ink">You: {usd(mineUsd)}</span> : `${vs?.harvests ?? 0} harvests${growth ? ` · +${pct(growth, 1)} share price` : ""}`}</span>
             </span>
           </span>
           <span className="fig text-right text-[13.5px] font-medium text-ink">{usd(tvl, 0)}</span>

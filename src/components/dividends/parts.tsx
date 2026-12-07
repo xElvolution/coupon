@@ -76,7 +76,7 @@ export function NextPayouts({ assets, limit = 6, title = "Upcoming dividends" }:
   return (
     <div className="panel overflow-hidden">
       <div className="panel-h">
-        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><span className="text-lime"><CouponGlyph size={13} /></span>{title}</span>
+        <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink"><span className="text-ink"><CouponGlyph size={13} /></span>{title}</span>
         <Link href="/app/dividends" className="text-[11.5px] text-dim hover:text-lime">Calendar ›</Link>
       </div>
       {up.length === 0 && <div className="p-4 text-[12px] text-dim">Loading dividend history…</div>}
@@ -88,7 +88,7 @@ export function NextPayouts({ assets, limit = 6, title = "Upcoming dividends" }:
             <span className="block text-[11px] text-dim">{fmtDate(next.at)} · {next.kind === "scheduled" ? <span className="text-lime">scheduled</span> : "estimate"}</span>
           </span>
           <span className="num text-right">
-            <span className="block text-[13px] text-lime">in {untilText(next.at, now)}</span>
+            <span className="block text-[13px] text-ink">in {untilText(next.at, now)}</span>
             <span className="block text-[11px] text-dim">{d.last?.perShare ? `last ≈ $${d.last.perShare.toFixed(2)}/share` : `${(d.yield * 100).toFixed(2)}% a year`}</span>
           </span>
         </Link>
@@ -103,12 +103,12 @@ export function IncomeCard({ claimable, projected, total, connected, className =
   return (
     <div className={`stub div-glow rounded-2xl border border-lime/20 p-4 ${className}`}>
       <div className="flex items-center justify-between">
-        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-lime"><CouponGlyph size={13} /> Dividend income</span>
+        <span className="flex items-center gap-1.5 text-[12px] font-semibold text-ink"><CouponGlyph size={13} /> Dividend income</span>
         <Link href="/app/dividends" className="text-[11px] text-dim hover:text-lime">Details ›</Link>
       </div>
       <div className="mt-3 grid grid-cols-3 gap-3">
         <div><div className="lbl">Ready to collect</div><div className="num mt-1 text-[19px] font-semibold text-ink">${claimable.toFixed(2)}</div></div>
-        <div className="border-l border-dashed border-line-2 pl-3"><div className="lbl">Next 12 months</div><div className="num mt-1 text-[19px] font-semibold text-lime">${projected.toFixed(2)}</div></div>
+        <div className="border-l border-dashed border-line-2 pl-3"><div className="lbl">Next 12 months</div><div className="num mt-1 text-[19px] font-semibold text-ink">${projected.toFixed(2)}</div></div>
         <div className="border-l border-dashed border-line-2 pl-3"><div className="lbl">Your yield</div><div className="num mt-1 text-[19px] font-semibold text-ink">{(y * 100).toFixed(2)}%</div></div>
       </div>
       <div className="mt-3"><Src>{connected ? "Ready to collect is read from your vault on chain. Next 12 months is a projection from each stock’s last year of dividends." : "Connect a wallet to see dividends you hold. Projections use each stock’s last year of dividends."}</Src></div>

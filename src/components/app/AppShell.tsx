@@ -16,6 +16,7 @@ import { Sheet, pctS, money } from "../v3/ui";
 import { EmptyArt } from "../ui/EmptyArt";
 import DepositSheet, { openDeposit } from "./DepositSheet";
 import { useWallet } from "@/lib/wallet";
+import ThemeToggle from "@/components/ui/ThemeToggle";
 import { useWalletModal } from "@/lib/wallet";
 import { useTotals } from "../ui/useTotals";
 import { SkelBar } from "../ui/shell";
@@ -157,7 +158,7 @@ function AccountSheet({ open, onClose }: { open: boolean; onClose: () => void })
       <nav className="mt-4 overflow-hidden rounded-[22px] border border-white/[0.07]">
         {MENU.map(([href, label, d]) => (
           <Link key={href} href={href} onClick={onClose} className="flex min-h-[56px] items-center gap-3 border-b border-white/[0.06] px-4 last:border-b-0 hover:bg-white/[0.03]">
-            <span className="grid h-9 w-9 place-items-center rounded-xl bg-lime/10 text-lime"><Glyph d={d} size={18} /></span>
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-surface-3 text-ink"><Glyph d={d} size={18} /></span>
             <span className="flex-1 text-[14px] font-medium text-ink">{label}</span>
             <span className="text-faint"><Glyph d="M9 6l6 6-6 6" size={16} /></span>
           </Link>
@@ -222,6 +223,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button onClick={() => setSearch(true)} aria-label="Search" className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-white/[0.06] px-4 text-left text-[14px] text-dim">
             <Glyph d={SEARCH} size={16} /><span className="truncate">{t("Search stocks, coupons")}</span>
           </button>
+          <ThemeToggle className="hdr-btn text-dim hover:text-ink" />
           <BellButton unread={unread} onClick={openN} className="hdr-btn" />
         </div>
         {/* desktop: brand, nav capsule, actions */}
@@ -237,6 +239,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
           <div className="flex items-center gap-2">
             <button onClick={() => setSearch(true)} aria-label="Search" className="glass grid h-10 w-10 place-items-center rounded-full text-dim transition-colors hover:text-ink"><Glyph d={SEARCH} size={18} /></button>
+            <ThemeToggle className="glass grid h-10 w-10 text-dim hover:text-ink" />
             <BellButton unread={unread} onClick={openN} className="glass" />
             <button onClick={() => setAccount(true)} aria-label="Account" className="glass grid h-10 w-10 place-items-center rounded-full text-dim transition-colors hover:text-ink">
               <MyAvatar size={32} fallback={<Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />} />

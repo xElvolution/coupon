@@ -314,17 +314,17 @@ function DividendFunding({ m, asset, now }: { m: PerpMarketLive | null; asset: A
   return (
     <div className="overflow-hidden rounded-[24px] bg-surface">
       <div className="flex items-center justify-between px-3 pt-3">
-        <span className={`flex items-center gap-1.5 text-[12.5px] font-semibold ${stock ? "text-lime" : "text-ink"}`}>{stock && <CouponGlyph size={13} />}{stock ? "Dividends + funding" : "Funding"}</span>
+        <span className={`flex items-center gap-1.5 text-[12.5px] font-semibold ${"text-ink"}`}>{stock && <CouponGlyph size={13} />}{stock ? "Dividends + funding" : "Funding"}</span>
         <span className="text-[10.5px] text-faint">per year, long side</span>
       </div>
       <div className="grid grid-cols-3 gap-2 px-3 py-3">
-        <div><div className="lbl">Dividends</div><div className="num mt-1 text-[15px] font-semibold text-lime">{stock ? `+${(carry * 100).toFixed(2)}%` : "0%"}</div></div>
+        <div><div className="lbl">Dividends</div><div className="num mt-1 text-[15px] font-semibold text-ink">{stock ? `+${(carry * 100).toFixed(2)}%` : "0%"}</div></div>
         <div><div className="lbl">Funding</div><div className={`num mt-1 text-[15px] font-semibold ${fundL == null ? "text-faint" : fundL < 0 ? "text-down" : "text-up"}`}>{fundL == null ? "Unavailable" : `${fundL >= 0 ? "+" : "-"}${Math.abs(fundL * 100).toFixed(2)}%`}</div></div>
         <div><div className="lbl">Net for longs</div><div className={`num mt-1 text-[15px] font-semibold ${net == null ? "text-faint" : net >= 0 ? "text-up" : "text-down"}`}>{net == null ? "Unavailable" : `${net >= 0 ? "+" : ""}${(net * 100).toFixed(2)}%`}</div></div>
       </div>
       {stock && d?.next && (
         <div className="mx-3 mb-3 flex items-center justify-between rounded-lg border border-dashed border-lime/30 px-3 py-2">
-          <span className="text-[12px] text-ink">Next dividend in <span className="num font-semibold text-lime">{untilText(d.next.at, now)}</span></span>
+          <span className="text-[12px] text-ink">Next dividend in <span className="num font-semibold text-ink">{untilText(d.next.at, now)}</span></span>
           <span className="text-[10.5px] text-dim">{d.next.kind === "scheduled" ? "scheduled on chain" : "estimate"}</span>
         </div>
       )}
@@ -862,7 +862,7 @@ function MarketPicker({ open, onClose, markets, assets, onPick, active }: { open
                 <button key={sp.symbol} onClick={() => onPick(sp.symbol)} className={`grid w-full grid-cols-[1fr_auto_auto] items-center gap-x-3 rounded-lg px-2 py-2.5 text-left hover:bg-surface-2 ${sp.symbol === active ? "bg-surface-2" : ""}`}>
                   <span className="flex items-center gap-2"><Logo symbol={sp.symbol} size={26} /><span><span className="flex items-center gap-1.5"><span className="num text-sm font-bold text-ink">{sp.underlying}-PERP</span><AssetChip kind={sp.kind === "xstock" ? "stock" : "crypto"} /></span><span className="block text-[10px] text-dim">{sp.name} · {live ? <span className="text-up">live</span> : "opening soon"}</span></span></span>
                   <span className="num text-right text-xs"><span className="block text-ink">{fmtPx(px)}</span><span className={(ch ?? 0) >= 0 ? "text-up" : "text-down"}>{ch == null ? "-" : `${signed(ch * 100)}%`}</span></span>
-                  <span className="num w-[72px] text-right text-[11px]">{a?.div?.payer ? <span className="text-lime">{(a.div.yield * 100).toFixed(2)}%</span> : <span className="text-faint">None</span>}</span>
+                  <span className="num w-[72px] text-right text-[11px]">{a?.div?.payer ? <span className="text-ink">{(a.div.yield * 100).toFixed(2)}%</span> : <span className="text-faint">None</span>}</span>
                 </button>
               );
             })}

@@ -60,7 +60,7 @@ export default function PoolsPage() {
             <PairLogo p={p} size={30} />
             <span className="min-w-0">
               <PairName p={p} className="text-[14.5px] leading-5" />
-              <span className="block truncate text-[11.5px] leading-4 text-dim">{mine > 0 ? <span className="text-lime">You: {usd(mineUsd)}</span> : p.side === "d" ? <CouponTerm symbol={p.symbol} short /> : `${p.name} share`}</span>
+              <span className="block truncate text-[11.5px] leading-4 text-dim">{mine > 0 ? <span className="text-ink">You: {usd(mineUsd)}</span> : p.side === "d" ? <CouponTerm symbol={p.symbol} short /> : `${p.name} share`}</span>
             </span>
           </span>
           <span className="hidden text-right md:block">

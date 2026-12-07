@@ -1,4 +1,5 @@
 "use client";
+import { chgTone, signedPct } from "@/lib/pct";
 import { PageSkeleton } from "@/components/ui/shell";
 import Link from "next/link";
 import { Suspense, useMemo, useState, type ReactNode } from "react";
@@ -75,7 +76,7 @@ function NextPayout({ a }: { a: Asset }) {
 
 function Yield({ a, suffix = "" }: { a: Asset; suffix?: string }) {
   return a.div?.payer
-    ? <span className="fig font-medium text-lime">{(a.div.yield * 100).toFixed(2)}%{suffix}</span>
+    ? <span className="fig font-medium text-ink">{(a.div.yield * 100).toFixed(2)}%{suffix}</span>
     : <span className="text-faint">None</span>;
 }
 
@@ -97,9 +98,9 @@ function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chi
       <div className={`hidden ${cols} gap-x-3 border-b border-line px-4 py-2 text-[11px] font-medium text-faint md:grid`}>
         <span>Name</span>
         <span className="text-right">Price</span>
-        <span className="text-right">24h</span>
-        <span className="text-right">7d</span>
-        <span className="inline-flex items-center justify-end gap-0.5">Dividends<AboutData /></span>
+        <span className="text-center">24h</span>
+        <span className="text-center">7d</span>
+        <span className="text-right"><span className="relative inline-block">Dividends<span className="absolute right-full top-1/2 mr-0.5 -translate-y-1/2"><AboutData /></span></span></span>
         {showFunding && <span className="text-right">Funding / 1h</span>}
         {showOi && <span className="text-right">Open interest</span>}
         <span />
@@ -126,13 +127,13 @@ function PerpRows({ assets, chip, perps, onReset }: { assets: Asset[]; chip: Chi
               <span className="fig whitespace-nowrap text-right md:hidden">
                 <span className="block text-[15px] font-medium leading-5 text-ink">{fmtPrice(price)}</span>
                 <span className="flex items-center justify-end gap-1.5 text-[11.5px] leading-4">
-                  <span className={ch == null ? "text-faint" : ch >= 0 ? "text-up" : "text-down"}>{ch == null ? "" : fmtPct(ch)}</span>
+                  <span className={ch == null ? "text-faint" : chgTone(ch)}>{ch == null ? "" : fmtPct(ch)}</span>
                   {live && <span className="text-faint">{showFunding ? `${(live.fundingLongHour * 100).toFixed(3)}%` : ""}{showOi ? `${showFunding ? ", " : ""}OI ${fmtCompact(live.longOi + live.shortOi)}` : ""}</span>}
                 </span>
               </span>
-              <span className="hidden justify-self-end md:block"><PctPill v={ch} /></span>
+              <span className="hidden justify-self-center md:block"><PctPill v={ch} /></span>
               <SparkCell data={a?.spark} change7d={a?.change7d ?? null} />
-              <span className="hidden min-w-0 text-right text-[12px] md:block">{a?.div?.payer ? <span className="fig font-medium text-lime">{(a.div.yield * 100).toFixed(2)}% / yr</span> : <span className="text-faint">None</span>}</span>
+              <span className="hidden min-w-0 text-right text-[12px] md:block">{a?.div?.payer ? <span className="fig font-medium text-ink">{(a.div.yield * 100).toFixed(2)}% / yr</span> : <span className="text-faint">None</span>}</span>
               {showFunding && <span className="num hidden text-right text-[12px] md:block">{live && Number.isFinite(live.fundingLongHour) ? <span className={live.fundingLongHour >= 0 ? "text-up" : "text-down"}>{(live.fundingLongHour * 100).toFixed(3)}%</span> : <span className="text-faint">None</span>}</span>}
               {showOi && <span className="num fig hidden whitespace-nowrap text-right text-[13px] font-medium text-ink md:block">{oi != null && Number.isFinite(oi) ? fmtCompact(oi) : <span className="font-medium text-faint">None</span>}</span>}
               <span className="hidden justify-self-end md:block"><Star on={w.has(s.symbol)} onClick={() => w.toggle(s.symbol)} /></span>
@@ -152,9 +153,9 @@ function StockDividendRows({ rows, info }: { rows: Asset[]; info?: ReactNode }) 
       <div className={`hidden ${MD_COLS} gap-x-3 border-b border-line px-4 py-2 text-[11px] font-medium text-faint md:grid`}>
         <span>Name</span>
         <span className="text-right">Price</span>
-        <span className="text-right">24h</span>
-        <span className="text-right">7d</span>
-        <span className="inline-flex items-center justify-end gap-0.5">Yearly yield{info}</span>
+        <span className="text-center">24h</span>
+        <span className="text-center">7d</span>
+        <span className="text-right"><span className="relative inline-block">Yearly yield<span className="absolute right-full top-1/2 mr-0.5 -translate-y-1/2">{info}</span></span></span>
         <span className="text-right">Last payout</span>
         <span className="text-right">Next payout</span>
         <span />
@@ -178,7 +179,7 @@ function StockDividendRows({ rows, info }: { rows: Asset[]; info?: ReactNode }) 
                 </>
               ) : <span className="text-[11.5px] text-faint">None</span>}
             </span>
-            <span className="hidden justify-self-end md:block"><PctPill v={a.change24h} /></span>
+            <span className="hidden justify-self-center md:block"><PctPill v={a.change24h} /></span>
             <SparkCell data={a.spark} change7d={a.change7d} />
             <span className="num hidden text-right text-[13px] md:block"><Yield a={a} /></span>
             <span className="num hidden whitespace-nowrap text-right text-[12px] md:block"><LastPayout a={a} /></span>

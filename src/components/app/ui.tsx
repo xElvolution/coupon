@@ -56,9 +56,9 @@ export function TokenDot({ m, size = 36, badge }: { m: Pick<MarketSnapshot, "x" 
   );
 }
 
-export function TickerChips({ markets, value, onChange, page = false }: { markets: MarketSnapshot[]; value: string; onChange: (x: string) => void; page?: boolean }) {
+export function TickerChips({ markets, value, onChange, page = false, center = false }: { markets: MarketSnapshot[]; value: string; onChange: (x: string) => void; page?: boolean; center?: boolean }) {
   return (
-    <div className={`no-scrollbar flex snap-x gap-1.5 overflow-x-auto pb-1 ${page ? "-mx-4 scroll-px-4 px-4" : "-mx-5 scroll-px-5 px-5"} [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-28px),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]`}>
+    <div className={center ? "flex flex-wrap justify-center gap-1.5" : `no-scrollbar flex snap-x gap-1.5 overflow-x-auto pb-1 ${page ? "-mx-4 scroll-px-4 px-4" : "-mx-5 scroll-px-5 px-5"} [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-28px),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]`}>
       {markets.map((m) => (
         <button key={m.x} onClick={() => onChange(m.x)} aria-pressed={value === m.x} className={`relative flex h-11 shrink-0 snap-start items-center rounded-full border px-4 text-sm transition-colors sm:h-9 sm:px-3.5 ${value === m.x ? "border-transparent text-bg" : "border-transparent bg-surface-3 text-dim hover:text-ink"}`}>
           {value === m.x && <motion.span layoutId="chip" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
@@ -110,7 +110,7 @@ export function Row({ k, v, accent }: { k: React.ReactNode; v: React.ReactNode; 
   return (
     <div className="flex items-center justify-between gap-4 py-2 text-xs sm:py-2.5 sm:text-sm">
       <span className="min-w-0 text-dim">{k}</span>
-      <span className={`num shrink-0 whitespace-nowrap text-right ${accent ? "text-lime" : "text-ink"}`}>{v}</span>
+      <span className={`num shrink-0 whitespace-nowrap text-right ${accent ? "font-semibold text-ink" : "text-ink"}`}>{v}</span>
     </div>
   );
 }
@@ -189,7 +189,7 @@ export function StickyAction({ label, value, accent, children }: { label: string
       <div className="rounded-2xl border border-line-2 bg-surface/95 p-2.5 shadow-[0_-12px_40px_-12px_rgba(0,0,0,.8)] backdrop-blur-[14px]">
         <div className="flex items-center justify-between gap-3 px-2 pb-2">
           <span className="text-[11px] font-medium text-dim">{label}</span>
-          <span className={`num whitespace-nowrap text-base ${accent ? "text-lime" : "text-ink"}`}>{value}</span>
+          <span className={`num whitespace-nowrap text-base ${accent ? "font-semibold text-ink" : "text-ink"}`}>{value}</span>
         </div>
         {children}
       </div>

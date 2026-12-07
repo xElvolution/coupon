@@ -1,5 +1,6 @@
 "use client";
 
+import { signedPct } from "@/lib/pct";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useReducedMotion } from "@/lib/reduced-motion";
@@ -45,7 +46,7 @@ function HoldingsLine({ spark, change }: { spark?: number[]; change: number | nu
     <div className="-mx-3 sm:mx-0">
       <div className="flex items-baseline justify-between px-3 sm:px-0">
         <div className="text-[13px] text-dim">{t("Holdings, 7 days")}</div>
-        <div className={`fig text-[13px] font-medium ${up ? "text-up" : "text-down"}`}>{up ? "\u25B2\u2009" : ""}{pct(change, 1)}</div>
+        <div className={`fig text-[13px] font-medium ${up ? "text-up" : "text-down"}`}>{signedPct(change, 1)}</div>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="mt-1 block h-[130px] w-full">
         <line x1="0" x2={W} y1={pts[0][1]} y2={pts[0][1]} stroke="var(--color-line-2)" strokeDasharray="2 4" vectorEffect="non-scaling-stroke" />
@@ -227,7 +228,7 @@ function TraderCard({ l, onOpen, idx }: { l: Leader; onOpen: () => void; idx: nu
       </div>
       <div className="mt-3"><Spark data={l.spark} up={up} /></div>
       <div className="mt-auto pt-2.5">
-        <div className={`num text-[20px] font-semibold leading-none tracking-[-0.03em] ${l.change7d == null || flat ? "pm-s" : up ? "pm-pct" : "cp-dn"}`}>{l.change7d == null ? "-" : flat ? "0.0%" : `${up ? "\u25B2\u2009" : ""}${pct(l.change7d, 1)}`}<span className="pm-s ml-1 text-[11px] font-normal tracking-normal">7d</span></div>
+        <div className={`num text-[20px] font-semibold leading-none tracking-[-0.03em] ${l.change7d == null || flat ? "pm-s" : up ? "text-up" : "cp-dn"}`}>{l.change7d == null ? "-" : flat ? "0.0%" : signedPct(l.change7d, 1)}<span className="pm-s ml-1 text-[11px] font-normal tracking-normal">7d</span></div>
         <div className="pm-s num mt-2 flex justify-between gap-2 text-[11px]"><span>{usd(l.holdings, 0)} {t("held")}</span><span>{usd(l.monthly)}/{t("mo")}</span></div>
       </div>
     </motion.button>
@@ -260,7 +261,7 @@ export function TraderProfile({ l, onCopy, compact = false }: { l: Leader; onCop
       </div>
       <div>
         <div className="flex items-center justify-between">
-          <div><div className="text-[12px] text-dim">{t("Holdings value")}, {tf === "1D" ? "24h" : "7 days"}</div><div className={`num text-[22px] font-semibold ${ch == null ? "text-dim" : ch >= 0 ? "text-up" : "text-down"}`}>{ch == null ? "-" : `${ch >= 0 ? "\u25B2\u2009" : ""}${pct(ch, 2)}`}</div></div>
+          <div><div className="text-[12px] text-dim">{t("Holdings value")}, {tf === "1D" ? "24h" : "7 days"}</div><div className={`num text-[22px] font-semibold ${ch == null ? "text-dim" : ch >= 0 ? "text-up" : "text-down"}`}>{ch == null ? "-" : signedPct(ch, 2)}</div></div>
           <div className="cp-chip relative grid grid-cols-2 rounded-full p-1">{(["1D", "7D"] as const).map((x) => <button key={x} type="button" aria-pressed={tf === x} onClick={() => setTf(x)} className={`relative z-[1] h-9 min-w-[48px] rounded-full px-3 text-[12.5px] font-semibold ${tf === x ? "cp-tf-on" : "cp-tf-off"}`}>{x}</button>)}</div>
         </div>
         <div className="mt-2"><Spark data={spark} up={(ch ?? 0) >= 0} h={compact ? 90 : 130} /></div>

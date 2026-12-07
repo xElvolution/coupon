@@ -115,7 +115,7 @@ export function NotesSheet({ open, onClose, notes }: { open: boolean; onClose: (
         <div className="-mx-1 divide-y divide-white/[0.06]">
           {notes.map((n) => (
             <Link key={n.id} href={n.href} onClick={onClose} className="flex items-start gap-3 rounded-xl px-1 py-3 hover:bg-white/[0.03]">
-              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${n.tone === "warn" ? "bg-warn/10 text-warn" : n.tone === "good" ? "bg-up/10 text-up" : "bg-lime/10 text-lime"}`}><FlatIcon name={n.ico} size={18} /></span>
+              <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full ${n.tone === "warn" ? "bg-warn/10 text-warn" : n.tone === "good" ? "bg-up/10 text-up" : "bg-surface-3 text-ink"}`}><FlatIcon name={n.ico} size={18} /></span>
               <span className="min-w-0"><span className="block text-[14px] font-semibold text-ink">{n.title}</span><span className="block text-[12px] leading-snug text-dim">{n.sub}</span></span>
             </Link>
           ))}
