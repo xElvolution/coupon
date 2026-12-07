@@ -120,7 +120,7 @@ export function Star({ on, onClick, size = 16 }: { on: boolean; onClick: () => v
 
 export function Seg<T extends string>({ value, onChange, items, id, size = "md" }: { value: T; onChange: (v: T) => void; items: readonly (readonly [T, React.ReactNode])[]; id: string; size?: "sm" | "md" }) {
   return (
-    <div className="no-scrollbar flex gap-1 overflow-x-auto">
+    <div className="no-scrollbar row-c flex gap-1 overflow-x-auto">
       {items.map(([k, l]) => (
         <button key={k} onClick={() => onChange(k)} className={`relative whitespace-nowrap rounded-full px-3 ${size === "sm" ? "h-8 text-[12px]" : "h-9 text-[13px]"} font-semibold transition-colors ${value === k ? "text-bg" : "text-dim hover:text-ink border border-line-2"}`}>
           {value === k && <motion.span layoutId={`seg-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}
@@ -133,7 +133,7 @@ export function Seg<T extends string>({ value, onChange, items, id, size = "md" 
 
 export function Tabs<T extends string>({ value, onChange, items, id }: { value: T; onChange: (v: T) => void; items: readonly (readonly [T, React.ReactNode])[]; id: string }) {
   return (
-    <div className="no-scrollbar flex gap-1.5 overflow-x-auto px-3 pt-3">
+    <div className="no-scrollbar row-c flex gap-1.5 overflow-x-auto px-3 pt-3">
       {items.map(([k, l]) => (
         <button key={k} aria-pressed={value === k} onClick={() => onChange(k)} className={`relative h-10 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold transition-colors ${value === k ? "text-bg" : "bg-surface-3 text-dim hover:text-ink"}`}>
           {value === k && <motion.span layoutId={`tab-${id}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 38 }} />}

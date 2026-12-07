@@ -33,7 +33,7 @@ export default function WhatsNewPage() {
           </ul>
         </section>
       ))}
-      <div className="flex flex-wrap gap-2 text-[13px]">
+      <div className="flex flex-wrap justify-center gap-2 text-[13px]">
         {[["/app/perps", "Open perps"], ["/app/borrow", "Coupon loans"], ["/app/trade/orders", "Order desk"], ["/app/alerts", "Alerts"]].map(([h, t]) => <Link key={h} href={h} className="rounded-full bg-surface px-4 py-2 font-semibold text-ink hover:bg-surface-2">{t}</Link>)}
       </div>
     </div>

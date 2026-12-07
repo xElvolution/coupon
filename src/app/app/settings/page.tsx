@@ -120,7 +120,7 @@ export default function Settings() {
         )}
 
         <div className="lg:grid lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-x-8">
-        <div role="tablist" className="no-scrollbar mt-5 flex gap-1.5 overflow-x-auto lg:col-start-2 lg:row-start-1">
+        <div role="tablist" className="no-scrollbar row-c mt-5 flex gap-1.5 overflow-x-auto lg:col-start-2 lg:row-start-1">
           {TABS.map(([k, l]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} aria-label={t(l)} className={`relative h-10 min-w-0 flex-auto whitespace-nowrap rounded-full px-2 text-[12px] font-medium transition-colors sm:px-4 sm:text-[14px] ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{t(l)}</button>)}
         </div>
 

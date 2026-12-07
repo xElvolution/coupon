@@ -318,7 +318,7 @@ export function MarketView({ m, initialSide, reload, embedded, onClose }: { m: M
           </HeroCard>
 
           <div className="overflow-hidden rounded-[24px] bg-surface">
-            <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto px-3 pb-1 pt-3 sm:px-4">
+            <div className="no-scrollbar row-c flex items-center gap-1.5 overflow-x-auto px-3 pb-1 pt-3 sm:px-4">
               {([["trades", `Trades (${m.trades.filter((x) => x.price != null).length})`], ["depth", "Depth"], ["liquidity", "Liquidity"], ["rules", "Rules & settlement"], ["mine", "My position"]] as [Tab, string][]).map(([k, l]) => (
                 <button key={k} type="button" onClick={() => setTab(k)} className={`h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition-colors ${tab === k ? "bg-ink text-bg" : "bg-surface-3 text-dim"}`}>{l}</button>
               ))}

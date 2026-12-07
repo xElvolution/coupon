@@ -136,7 +136,7 @@ export function HeroFigure({ label, value, kind = "usd", digits = 2, hint, logos
 
 export function Pills<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { id: T; label: ReactNode; logo?: string }[] }) {
   return (
-    <div className="no-scrollbar flex gap-1.5 overflow-x-auto">
+    <div className="no-scrollbar row-c flex gap-1.5 overflow-x-auto">
       {items.map((it) => (
         <motion.button
           key={it.id}

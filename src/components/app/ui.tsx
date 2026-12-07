@@ -58,7 +58,7 @@ export function TokenDot({ m, size = 36, badge }: { m: Pick<MarketSnapshot, "x" 
 
 export function TickerChips({ markets, value, onChange, page = false, center = false }: { markets: MarketSnapshot[]; value: string; onChange: (x: string) => void; page?: boolean; center?: boolean }) {
   return (
-    <div className={center ? "flex flex-wrap justify-center gap-1.5" : `no-scrollbar flex snap-x gap-1.5 overflow-x-auto pb-1 ${page ? "-mx-4 scroll-px-4 px-4" : "-mx-5 scroll-px-5 px-5"} [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-28px),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]`}>
+    <div className={center ? "flex flex-wrap justify-center gap-1.5" : `no-scrollbar row-c flex snap-x gap-1.5 overflow-x-auto pb-1 ${page ? "-mx-4 scroll-px-4 px-4" : "-mx-5 scroll-px-5 px-5"} [mask-image:linear-gradient(90deg,transparent,#000_16px,#000_calc(100%-28px),transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]`}>
       {markets.map((m) => (
         <button key={m.x} onClick={() => onChange(m.x)} aria-pressed={value === m.x} className={`relative flex h-11 shrink-0 snap-start items-center rounded-full border px-4 text-sm transition-colors sm:h-9 sm:px-3.5 ${value === m.x ? "border-transparent text-bg" : "border-transparent bg-surface-3 text-dim hover:text-ink"}`}>
           {value === m.x && <motion.span layoutId="chip" className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}
@@ -74,7 +74,7 @@ export function TickerChips({ markets, value, onChange, page = false, center = f
 
 export function Seg<T extends string>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="flex w-full rounded-full bg-surface-3 p-1 sm:inline-flex sm:w-auto">
+    <div className="flex w-full rounded-full bg-surface-3 p-1 sm:mx-auto sm:w-fit">
       {options.map(([k, l]) => (
         <button key={k} onClick={() => onChange(k)} aria-pressed={value === k} className={`relative h-10 flex-1 whitespace-nowrap rounded-full px-3.5 text-xs transition-colors sm:h-9 sm:flex-none sm:px-4 sm:text-sm ${value === k ? "text-bg" : "text-dim hover:text-ink"}`}>
           {value === k && <motion.span layoutId={`seg-${options.map((o) => o[0]).join("")}`} className="absolute inset-0 rounded-full bg-ink" transition={{ type: "spring", stiffness: 500, damping: 36 }} />}

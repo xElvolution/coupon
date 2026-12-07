@@ -158,7 +158,7 @@ export default function Home() {
       <Payouts />
       <section>
         <SectionHeader title={t("Markets")} href="/app/markets" link={t("See all")} />
-        <div role="tablist" aria-label={t("Market lists")} className="no-scrollbar -mx-1 mb-2 flex gap-1 overflow-x-auto px-1">
+        <div role="tablist" aria-label={t("Market lists")} className="no-scrollbar row-c -mx-1 mb-2 flex gap-1 overflow-x-auto px-1">
           {TABS.map(([k, l]) => (
             <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`h-8 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-semibold transition-colors ${tab === k ? "bg-ink text-bg" : "text-dim hover:text-ink"}`}>{l}</button>
           ))}

@@ -86,7 +86,7 @@ export default function PredictionsPage() {
       })()}
 
       <div className="space-y-2.5 pt-1">
-        <div className="no-scrollbar -mx-3 flex items-center gap-1.5 overflow-x-auto px-3">
+        <div className="no-scrollbar row-c -mx-3 flex items-center gap-1.5 overflow-x-auto px-3">
           {CATS.map((c) => {
             const active = cat === c;
             return (

@@ -508,7 +508,7 @@ export default function ConvertDesk() {
           {side === "pay" ? (
             <input inputMode="decimal" placeholder="0" value={amt} onChange={(e) => setAmt(e.target.value.replace(/[^0-9.]/g, ""))} aria-label={t("You pay")} className="display tab-num min-w-0 flex-1 bg-transparent text-[44px] leading-none text-ink outline-none placeholder:text-faint" />
           ) : (
-            <div className={`display tab-num min-w-0 flex-1 truncate text-[36px] leading-none ${out > 0 ? "text-ink" : "text-faint"}`}>{showAmt}</div>
+            <div className={`display tab-num min-w-0 flex-1 truncate text-[36px] leading-none ${out > 0 ? "text-ink" : "amt-empty"}`}>{showAmt}</div>
           )}
           <Pill t={tok} onClick={() => openPick(side)} />
         </div>

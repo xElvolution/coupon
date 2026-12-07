@@ -340,7 +340,7 @@ export function QFact({ k, v, sub }: { k: ReactNode; v: ReactNode; sub?: ReactNo
 /** Flat chips: inactive is plain dim text, active is a grey pill. 44px hit area. */
 export function QChips<T extends string | number>({ value, items, onPick, scroll = false }: { value: T; items: { id: T; label: ReactNode; icon?: ReactNode }[]; onPick: (v: T) => void; scroll?: boolean }) {
   return (
-    <div className={`flex gap-1 ${scroll ? "no-scrollbar -mx-3 overflow-x-auto px-3" : ""}`}>
+    <div className={`row-c flex gap-1 ${scroll ? "no-scrollbar -mx-3 overflow-x-auto px-3" : ""}`}>
       {items.map((it) => {
         const on = it.id === value;
         return (

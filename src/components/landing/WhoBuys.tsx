@@ -46,7 +46,7 @@ export default function WhoBuys() {
   const flip = (to?: Side) => setSide((s) => to ?? (s === "seller" ? "buyer" : "seller"));
 
   const chips = (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap justify-center gap-1.5">
       {CHIPS.map((n) => (
         <button key={n} type="button" aria-pressed={amt === n} onClick={() => setAmt(n)}
           className={`h-9 rounded-full px-3 font-mono text-[13px] ${amt === n ? "border border-[#9945FF] bg-[#9945FF]/15 text-[#F3ECFF]" : "border border-white/10 bg-white/[0.04] text-white/70"}`}>{n}</button>

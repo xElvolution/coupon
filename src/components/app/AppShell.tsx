@@ -220,7 +220,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           <button onClick={() => setAccount(true)} aria-label="Account" className="hdr-btn grid h-11 w-11 shrink-0 place-items-center rounded-full">
             <MyAvatar size={32} fallback={<Glyph d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20.5a7.5 7.5 0 0 1 15 0" size={18} />} />
           </button>
-          <button onClick={() => setSearch(true)} aria-label="Search" className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-white/[0.06] px-4 text-left text-[14px] text-dim">
+          <button onClick={() => setSearch(true)} aria-label="Search" className="srch-pill flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-white/[0.06] px-4 text-left text-[14px] text-dim">
             <Glyph d={SEARCH} size={16} /><span className="truncate">{t("Search stocks, coupons")}</span>
           </button>
           <ThemeToggle className="hdr-btn text-dim hover:text-ink" />

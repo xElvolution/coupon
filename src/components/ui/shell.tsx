@@ -127,7 +127,7 @@ export function PillTabs<T extends string>({
   items: readonly (readonly [T, string])[];
 }) {
   return (
-    <div className="flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label={id}>
+    <div className="row-c flex gap-2 overflow-x-auto no-scrollbar" role="tablist" aria-label={id}>
       {items.map(([k, l]) => {
         const on = value === k;
         return (

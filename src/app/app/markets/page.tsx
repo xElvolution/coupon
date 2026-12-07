@@ -205,7 +205,7 @@ function MarketsInner() {
     <div className="space-y-3">
       <div className="panel market-panel overflow-hidden">
         <Tabs id="mk-tier" value={tier} onChange={(v) => { setTier(v); if (v !== "spot" && chip === "memes") setChip("all"); }} items={[["spot", "Spot"], ["perps", "Perps"], ["stocks", "Stocks"], ["pools", "Pools"]] as const} />
-        {tier === "pools" ? <div className="pt-2"><PoolRows /></div> : <div className="no-scrollbar flex gap-2 overflow-x-auto px-3 py-3">
+        {tier === "pools" ? <div className="pt-2"><PoolRows /></div> : <div className="no-scrollbar row-c flex gap-2 overflow-x-auto px-3 py-3">
           {PILLS.filter(([k]) => (tier === "spot" || k !== "memes") && (tier !== "stocks" || (k !== "stocks" && k !== "crypto" && k !== "memes"))).map(([k, l]) => (
             <button key={k} onClick={() => setChip(k)} className={`h-9 shrink-0 rounded-full px-4 text-[13.5px] font-medium transition-colors ${chip === k ? "bg-ink text-bg" : "chip-idle bg-white/[0.06] text-dim hover:text-ink"}`}>{l}</button>
           ))}

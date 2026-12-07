@@ -598,7 +598,7 @@ html.light .asset-row:hover { background: transparent; }
 html.light .panel { border-color: transparent; border-radius: 24px; }
 html.light .chip-idle { background-color: var(--color-surface-3) !important; }
 html.light .welcome-glow { display: none; }
-html.light .ref-tile { background: #fff !important; border-color: transparent !important; }
+html.light .ref-tile { background: var(--color-surface) !important; border-color: rgba(15,7,28,0.08) !important; }
 html.light .ref-chip { background: #110a26 !important; border-color: transparent !important; color: #fff; }
 
 /* Shared list card: white/surface, inset hairline between rows */
@@ -841,5 +841,12 @@ html.light .on-up:not(:disabled) { color: #fff; }
 :is(.btn-lime, [class~="bg-lime"][class~="rounded-full"][class*="font-semibold"]):is([class*="h-[5"], [class*="h-14"], [class*="h-12"]):not([class*=" w-1"]):not([class*=" w-["]) { height: 48px !important; font-size: 15px !important; }
 @media (min-width: 768px) {
   :is(.btn-lime, [class~="bg-lime"][class~="rounded-full"][class*="font-semibold"]):is([class*="h-[5"], [class*="h-14"], [class*="h-12"]):not([class*=" w-1"]):not([class*=" w-["]) { height: 44px !important; }
-  :is(.btn-lime, [class~="bg-lime"][class~="rounded-full"][class*="font-semibold"]):is([class*="h-[5"], [class*="h-14"], [class*="h-12"]).w-full { width: fit-content !important; min-width: 220px; margin-inline: auto; padding-inline: 28px; }
 }
+
+/* Tab and chip rows sit centred; a row that overflows still starts at its first item and scrolls */
+.row-c { justify-content: safe center; }
+
+/* empty amounts: a muted tone of the text colour, never lavender */
+input.display::placeholder, input.tab-num::placeholder, input.num::placeholder { color: color-mix(in srgb, var(--color-ink) 38%, transparent) !important; }
+.amt-empty { color: color-mix(in srgb, var(--color-ink) 38%, transparent); }
+html.light .srch-pill { background: #efebf6 !important; color: #4a3d61 !important; }

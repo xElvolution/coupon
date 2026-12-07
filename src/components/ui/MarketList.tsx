@@ -41,9 +41,9 @@ export const fmtUsdShort = (n: number | null | undefined) => {
 
 export function SparkCell({ data, change7d }: { data: number[] | undefined; change7d: number | null }) {
   return (
-    <span className="hidden flex-col items-center justify-center justify-self-center md:flex">
+    <span className="hidden flex-col items-center justify-center gap-1 justify-self-center md:flex">
       <Spark data={data} w={72} h={24} up={change7d == null ? undefined : change7d >= 0} />
-      {change7d != null && <span className={`num fig text-[10px] leading-3 ${chgTone(change7d)}`}>{fmtPct(change7d)}</span>}
+      {change7d != null && <span className={`num fig text-[10.5px] leading-[14px] ${chgTone(change7d)}`}>{fmtPct(change7d)}</span>}
     </span>
   );
 }
