@@ -213,6 +213,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     <div className="app-dense relative min-h-screen">
       <div className="aurora" />
       <div className="grid-fade" />
+      {/* the landing's light-mode paper grain, shown only in light mode */}
+      <div aria-hidden className="app-grain lp-grain pointer-events-none fixed inset-[-50%] z-[45]" />
 
       <header className={`pt-safe sticky top-0 z-50 transition-[background,backdrop-filter] duration-300 ${pairPage ? "max-md:hidden" : ""} ${scrolled ? "bg-bg/80 backdrop-blur-xl" : ""}`}>
         {/* phones: avatar, search pill, bell */}

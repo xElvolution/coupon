@@ -359,17 +359,18 @@ html, body { overflow-x: clip; }
 
 
 /* Light theme (Stoq DESIGN.md): warm paper, white tonal surfaces, charcoal ink, one lime spark. */
+/* light mode: one palette, the landing page's light tokens, used by the landing and every app route */
 html.light {
   --color-bg: #ffffff;
-  --color-bg-2: #f1edf8;
-  --color-surface: #f7f5fb;
-  --color-surface-2: #efebf6;
-  --color-surface-3: #e7def4;
-  --color-line: rgba(15,7,28, 0.07);
-  --color-line-2: rgba(15,7,28, 0.13);
-  --color-ink: #110a26;
-  --color-dim: #52446a;
-  --color-faint: #594a74;
+  --color-bg-2: #dacbee;
+  --color-surface: #f6f2fd;
+  --color-surface-2: #ded2f0;
+  --color-surface-3: #d4cbe1;
+  --color-line: rgba(17,8,33,0.1);
+  --color-line-2: rgba(17,8,33,0.16);
+  --color-ink: #120a27;
+  --color-dim: #4f4266;
+  --color-faint: #5a4b75;
   --color-up: #0a7f55;
   --color-down: #d1242f;
   --color-lime: #9945ff;
@@ -527,9 +528,9 @@ html.light .card, html.light .glass {
   background: #fff; border: 1px solid rgba(15,7,28, 0.045);
   box-shadow: none;
 }
-html.light .glass-strong { background: #fff; border-color: rgba(15,7,28, 0.06); }
-html.light .btn-line { background: #fff; border-color: rgba(15,7,28, 0.1); }
-html.light .btn-line:hover { border-color: rgba(15,7,28, 0.3); color: var(--color-ink); }
+html.light .glass-strong { background: #fff; border-color: rgba(17,8,33, 0.06); }
+html.light .btn-line { background: #fff; border-color: rgba(17,8,33, 0.1); }
+html.light .btn-line:hover { border-color: rgba(17,8,33, 0.3); color: var(--color-ink); }
 html.light .btn-lime:hover { box-shadow: none; transform: none; background: var(--color-lime-2); }
 html.light .lime-glow { box-shadow: none; }
 html.light .on-dark .glass { background: rgba(255,255,255, 0.06); border-color: rgba(255,255,255, 0.08); }
@@ -550,7 +551,7 @@ html.light .dock-pill { background: #110a26; border-color: rgba(0,0,0, 0.4); box
 html.light .dock-pill .text-lime { color: #fff; }
 html.light .dock-pill [class*="bg-lime"] { color: #ffffff; }
 html.light .dock-pill .text-bg { color: #ffffff; }
-html.light .dock-pill [class*="ring-bg"] { --tw-ring-color: #110a26; }
+html.light .dock-pill [class*="ring-bg"] { --tw-ring-color: var(--color-ink); }
 html.light .dock-pill [class*="shadow-["] { box-shadow: none; }
 
 /* sheets and overlays dim and blur the paper */
@@ -565,7 +566,7 @@ html.light [class*="rgba(200,245,96"], html.light [class*="rgba(200,_245,_96"] {
 html.light .hero-slab svg.spin-slow, html.light .hero-home svg.spin-slow { opacity: 0.2 !important; }
 
 /* charcoal hero surface, shared by every screen's lead card */
-.stoq-hero {
+.stoq-hero, html.light .coupon-hero {
   background: radial-gradient(120% 90% at 100% 0%, rgba(153,69,255, 0.16), rgba(153,69,255, 0) 46%), linear-gradient(180deg, #160b2a, #0e0820);
   box-shadow: 0 1px 0 rgba(255,255,255, 0.06) inset, 0 0 0 1px rgba(0,0,0, 0.5), 0 18px 40px -18px rgba(16,8,24, 0.55), 0 2px 6px rgba(0,0,0, 0.12);
 }
@@ -590,7 +591,7 @@ html.light .seg-thumb { background: #110a26; }
 html.light .seg-track .text-bg { color: #f5f1fd; }
 html.light .card-v3 { background: #fff !important; border-color: transparent !important; }
 /* quick actions on paper: white tiles, ink icons */
-html.light .qa-chip { background: var(--color-surface); border-color: rgba(15,7,28,0.06); color: var(--color-ink); }
+html.light .qa-chip { background: var(--color-surface); border-color: rgba(17,8,33,0.06); color: var(--color-ink); }
 /* asset lists: one white card, inset hairlines between rows */
 .asset-card > * + * .asset-row { position: relative; }
 html.light .asset-card > * + * .asset-row::before { content: ""; position: absolute; top: 0; left: 64px; right: 12px; height: 1px; background: var(--color-line); }
@@ -598,7 +599,7 @@ html.light .asset-row:hover { background: transparent; }
 html.light .panel { border-color: transparent; border-radius: 24px; }
 html.light .chip-idle { background-color: var(--color-surface-3) !important; }
 html.light .welcome-glow { display: none; }
-html.light .ref-tile { background: var(--color-surface) !important; border-color: rgba(15,7,28,0.08) !important; }
+html.light .ref-tile { background: var(--color-surface) !important; border-color: var(--color-line) !important; }
 html.light .ref-chip { background: #110a26 !important; border-color: transparent !important; color: #fff; }
 
 /* Shared list card: white/surface, inset hairline between rows */
@@ -629,7 +630,7 @@ html.light .nav-pill { background: #110a26; border-color: rgba(0,0,0,0.06); box-
 
 /* header buttons */
 .hdr-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10); color: rgba(255,255,255,0.78); }
-html.light .hdr-btn { background: #e4d9f2; border-color: rgba(0,0,0,0.06); color: #2f165a; }
+html.light .hdr-btn { background: var(--color-surface); border-color: var(--color-line); color: var(--color-ink); }
 
 /* first visit onboarding */
 .ob-wrap { background: #0c0617; }
@@ -680,10 +681,10 @@ html.light .site-hdr.site-hdr-solid { background: rgba(255,255,255,0.97); border
 }
 html.light .lp {
   --lp-bg: #ffffff; --lp-c1: #120a27; --lp-c2: rgba(17,8,33,0.78); --lp-dim: #4f4266; --lp-mute: #79649c; --lp-line: rgba(17,8,33,0.12);
-  --color-bg: #ffffff; --color-bg-2: #dacbee; --color-surface: #f6f2fd; --color-surface-2: #ded2f0; --color-surface-3: #d4cbe1;
-  --color-line: rgba(17,8,33,0.1); --color-line-2: rgba(17,8,33,0.16);
-  --color-ink: #120a27; --color-dim: #4f4266; --color-faint: #5a4b75;
-  background: #ffffff; color: #120a27;
+  /* inherit the one light palette from html.light (no landing-only copy) */
+  --color-bg: inherit; --color-bg-2: inherit; --color-surface: inherit; --color-surface-2: inherit; --color-surface-3: inherit;
+  --color-line: inherit; --color-line-2: inherit; --color-ink: inherit; --color-dim: inherit; --color-faint: inherit;
+  background: var(--color-bg); color: var(--color-ink);
 }
 /* on-image content always reads cream on dark, whatever the theme */
 .lp .on-dark, html.light .lp .on-dark { --lp-c1: #ede6fb; --lp-c2: rgba(237,230,251,0.82); --lp-dim: #a692c1; }
@@ -759,7 +760,7 @@ html.light .pm-hold { background: #e6d6f7; color: #35006b; }
 
 /* segmented control, locked */
 .q-seg { background: #21153f; } .q-seg-thumb { background: #f5f1fd; } .q-seg-on { color: #110a26; } .q-seg-off { color: rgba(255,255,255,0.66); }
-html.light .q-seg { background: #e2d6f2; } html.light .q-seg-thumb { background: #110a26; } html.light .q-seg-on { color: #ffffff; } html.light .q-seg-off { color: #52446a; }
+html.light .q-seg { background: var(--color-surface-3); } html.light .q-seg-thumb { background: #110a26; } html.light .q-seg-on { color: #ffffff; } html.light .q-seg-off { color: var(--color-dim); }
 /* fixed CTA block on studio pages: room so the last row never sits under it */
 .q-cta-room { height: calc(150px + env(safe-area-inset-bottom)); margin-bottom: -7rem; }
 @media (min-width: 768px) { .q-cta-room { height: 1.5rem; margin-bottom: 0; } }
@@ -778,17 +779,17 @@ html.light .q-seg { background: #e2d6f2; } html.light .q-seg-thumb { background:
 .ap-bar { background: linear-gradient(to top, #0a0618 55%, rgba(10,5,18,0)); }
 .ap-bar-in { background: #170e30; box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 12px 30px -12px rgba(0,0,0,0.6); }
 .ap-buy { background: #531294; color: #ffffff; } .ap-sell { background: #ef454a; color: #ffffff; }
-html.light .ap-v { color: #0f071c; } html.light .ap-k { color: rgba(15,7,28,0.66); }
+html.light .ap-v { color: var(--color-ink); } html.light .ap-k { color: rgba(17,8,33,0.66); }
 html.light .ap-up { color: #0a7f55; } html.light .ap-dn { color: #d1242f; }
-html.light .ap-dot-k { background: rgba(15,7,28,0.4); }
-html.light .ap-rule { border-color: rgba(15,7,28,0.09); }
-html.light .ap-tab-bar { background: #0f071c; }
-html.light .ap-pill { background: rgba(15,7,28,0.05); color: rgba(15,7,28,0.8); box-shadow: inset 0 0 0 1px rgba(15,7,28,0.1); }
-html.light .ap-chip { background: #ece5f6; color: #0f071c; }
-html.light .ap-card { background: #ffffff; box-shadow: 0 0 0 1px rgba(15,7,28,0.07); }
-html.light .ap-skel { fill: rgba(15,7,28,0.07); }
-html.light .ap-bar { background: linear-gradient(to top, #f4effa 55%, rgba(244,239,250,0)); }
-html.light .ap-bar-in { background: #ffffff; box-shadow: 0 0 0 1px rgba(15,7,28,0.08), 0 12px 30px -14px rgba(13,6,24,0.35); }
+html.light .ap-dot-k { background: rgba(17,8,33,0.4); }
+html.light .ap-rule { border-color: rgba(17,8,33,0.09); }
+html.light .ap-tab-bar { background: var(--color-ink); }
+html.light .ap-pill { background: rgba(17,8,33,0.05); color: rgba(17,8,33,0.8); box-shadow: inset 0 0 0 1px rgba(17,8,33,0.1); }
+html.light .ap-chip { background: var(--color-surface); color: var(--color-ink); }
+html.light .ap-card { background: #ffffff; box-shadow: 0 0 0 1px rgba(17,8,33,0.07); }
+html.light .ap-skel { fill: rgba(17,8,33,0.07); }
+html.light .ap-bar { background: linear-gradient(to top, #ffffff 55%, rgba(255,255,255,0)); }
+html.light .ap-bar-in { background: #ffffff; box-shadow: 0 0 0 1px rgba(17,8,33,0.08), 0 12px 30px -14px rgba(13,6,24,0.35); }
 @media (min-width: 768px) { .ap-bar, html.light .ap-bar { background: transparent; } }
 
 /* Pair list sheet */
@@ -799,13 +800,13 @@ html.light .ap-bar-in { background: #ffffff; box-shadow: 0 0 0 1px rgba(15,7,28,
 .ps-chip-on { background: #251843; color: rgba(255,255,255,0.95); }
 .ps-row { transition: background .15s; } .ps-row:active, .ps-row-on { background: rgba(255,255,255,0.05); }
 .ps-pill-up { background: rgba(22,199,132,0.14); color: #16c784; } .ps-pill-dn { background: rgba(234,57,67,0.14); color: #ff5560; } .ps-pill-0 { background: #251843; color: rgba(255,255,255,0.6); }
-html.light .ps-t { color: #0f071c; } html.light .ps-dim { color: rgba(15,7,28,0.66); } html.light .ps-on { color: #0f071c; }
-html.light .ps-search { background: #ece5f6; color: #0f071c; }
-html.light .ps-search input::placeholder { color: rgba(15,7,28,0.42); }
-html.light .ps-rule { border-color: rgba(15,7,28,0.09); }
-html.light .ps-chip-on { background: #0f071c; color: #ffffff; }
-html.light .ps-row:active, html.light .ps-row-on { background: rgba(15,7,28,0.04); }
-html.light .ps-pill-0 { background: #ece5f6; color: rgba(15,7,28,0.6); }
+html.light .ps-t { color: var(--color-ink); } html.light .ps-dim { color: rgba(17,8,33,0.66); } html.light .ps-on { color: var(--color-ink); }
+html.light .ps-search { background: var(--color-surface); color: var(--color-ink); }
+html.light .ps-search input::placeholder { color: rgba(17,8,33,0.42); }
+html.light .ps-rule { border-color: rgba(17,8,33,0.09); }
+html.light .ps-chip-on { background: var(--color-ink); color: #ffffff; }
+html.light .ps-row:active, html.light .ps-row-on { background: rgba(17,8,33,0.04); }
+html.light .ps-pill-0 { background: var(--color-surface); color: rgba(17,8,33,0.6); }
 
 /* Copy board */
 .cp-dn { color: #ea3943; } html.light .cp-dn { color: #d1242f; }
@@ -815,7 +816,7 @@ html.light .ps-pill-up { background: rgba(10,127,85,0.1); color: #0a7f55; } html
 .cp-skel { background: rgba(255,255,255,0.06); } html.light .cp-skel { background: rgba(15,7,28,0.06); }
 .cp-chip { background: #1e133a; color: rgba(255,255,255,0.9); } html.light .cp-chip { background: #ece5f6; color: #0f071c; }
 .cp-tf-on { background: #9945ff; color: #ffffff; } .cp-tf-off { color: rgba(255,255,255,0.7); }
-html.light .cp-tf-on { background: #0f071c; color: #ffffff; } html.light .cp-tf-off { color: rgba(15,7,28,0.66); }
+html.light .cp-tf-on { background: var(--color-ink); color: #ffffff; } html.light .cp-tf-off { color: rgba(17,8,33,0.66); }
 .cp-follow { background: #9945ff; color: #ffffff; } html.light .cp-follow { background: #0f071c; color: #ffffff; }
 
 /* Predict cards: Yes/No buttons that carry the live price */
@@ -849,4 +850,8 @@ html.light .on-up:not(:disabled) { color: #fff; }
 /* empty amounts: a muted tone of the text colour, never lavender */
 input.display::placeholder, input.tab-num::placeholder, input.num::placeholder { color: color-mix(in srgb, var(--color-ink) 38%, transparent) !important; }
 .amt-empty { color: color-mix(in srgb, var(--color-ink) 38%, transparent); }
-html.light .srch-pill { background: #efebf6 !important; color: #4a3d61 !important; }
+html.light .srch-pill { background: var(--color-surface) !important; color: var(--color-dim) !important; }
+.tile-art { color: rgba(153,69,255,0.42); }
+html.light .tile-art { color: rgba(112,31,194,0.3); }
+.app-grain { display: none; }
+html.light .app-grain { display: block; }

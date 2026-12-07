@@ -100,6 +100,7 @@ export default function Settings() {
   const docs = [["terms", "Terms of use"], ["privacy", "Privacy policy"], ["risk", "Risk disclosure"], ["cookies", "Cookie preferences"]] as const;
   return createPortal(
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#9945FF", "--color-lime-2": "#B57CFF" } as React.CSSProperties}>
+      <div aria-hidden className="app-grain lp-grain pointer-events-none fixed inset-[-50%] z-[45]" />
       <div className="mx-auto max-w-[640px] px-5 pb-16 lg:max-w-[1040px]" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_auto] items-center">
           <button aria-label="Back" onClick={() => (((window as unknown as { __couponNav?: number }).__couponNav ?? 0) > 1 ? router.back() : router.push("/app"))} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>

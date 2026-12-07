@@ -180,6 +180,7 @@ function HistoryPage({ open, onClose, rows, initialAcct, onDeposit }: { open: bo
   const chip = "flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white/[0.06] px-3.5 text-[13px] font-medium text-ink";
   return createPortal(
     <div className="fixed inset-0 z-[110] overflow-y-auto bg-bg" style={{ "--color-lime": "#9945FF", "--color-lime-2": "#B57CFF" } as React.CSSProperties}>
+      <div aria-hidden className="app-grain lp-grain pointer-events-none fixed inset-[-50%] z-[45]" />
       <div className="mx-auto max-w-[640px] px-5 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_40px] items-center">
           <button aria-label="Back" onClick={onClose} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 5l-7 7 7 7" /></svg></button>
@@ -243,6 +244,7 @@ function AccountPage({ a, hide, flip, onBack, onHistory, onDeposit, onReader }: 
   const back = () => history.back();
   return createPortal(
     <div className="fixed inset-0 z-[100] overflow-y-auto bg-bg" style={{ "--color-lime": "#9945FF", "--color-lime-2": "#B57CFF" } as React.CSSProperties}>
+      <div aria-hidden className="app-grain lp-grain pointer-events-none fixed inset-[-50%] z-[45]" />
       <div className="mx-auto max-w-[640px] px-6 pb-16" style={{ paddingTop: "max(14px, env(safe-area-inset-top))" }}>
         <div className="grid grid-cols-[40px_1fr_40px] items-center">
           <button aria-label="Back" onClick={back} className="grid h-9 w-9 place-items-center rounded-full text-ink"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M15 6l-6 6 6 6" /></svg></button>

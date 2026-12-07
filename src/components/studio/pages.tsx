@@ -8,9 +8,10 @@ import { StudioHeader, pressSpring } from "./ui";
 import { mixForTarget } from "@/lib/studio/math";
 import { useMarkets } from "@/components/useMarkets";
 import { useVault } from "@/components/useVault";
-import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { HeroCard } from "@/components/ui/HeroCard";
-import { MeshMark, NetGrid } from "@/components/ui/NetGrid";
+import { MeshMark } from "@/components/ui/NetGrid";
+import { ProductTile, useHubStats, usdShort, type HubItem } from "./hub";
+import type { MarketSnapshot } from "@/lib/types";
 import { buildAutopilot } from "./buildTx";
 import { blendYield, receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
@@ -33,51 +34,70 @@ function Shell({ title, info, children, cta, hero }: { title: string; info: Reac
   );
 }
 
-const GROUPS: { title: string; items: { href: string; title: string; icon: FlatName }[] }[] = [
+const n = (v: number | null, one: string, many: string) => (v == null ? { v: null, k: many } : { v: String(v), k: v === 1 ? one : many });
+const pctOr = (v: number | null) => (v == null || !Number.isFinite(v) ? null : `${(v * 100).toFixed(2)}%`);
+function maxPct(m: MarketSnapshot[], f: (x: MarketSnapshot) => number) {
+  const v = m.map(f).filter((x) => Number.isFinite(x));
+  if (!v.length) return null;
+  const top = Math.max(...v);
+  return top > 0 ? `${(top * 100).toFixed(2)}%` : null;
+}
+const stocks = (m: MarketSnapshot[]) => n(m.length || null, "stock", "stocks");
+
+const GROUPS: { title: string; items: HubItem[] }[] = [
   { title: "Liquidity", items: [
-    { href: "/app/pools", title: "Liquidity Pools", icon: "layers" },
-    { href: "/app/farms", title: "Farms", icon: "pulse" },
-    { href: "/app/earn", title: "Earn vaults", icon: "earn" },
-    { href: "/app/coupons", title: "Fixed yield coupons", icon: "earn" },
-    { href: "/app/perps", title: "Perps LP pool", icon: "perps" },
+    { href: "/app/pools", title: "Liquidity Pools", icon: "layers", art: "rings", line: "Add coupons or shares with USDC and earn the swap fees.", stat: (s) => ({ v: usdShort(s.poolsTvl), k: "in the pools" }) },
+    { href: "/app/farms", title: "Farms", icon: "pulse", art: "wave", line: "Stake your pool tokens and collect the dividend sweeps.", stat: (s) => n(s.farms, "farm", "farms") },
+    { href: "/app/earn", title: "Earn vaults", icon: "earn", art: "donut", line: "One deposit that harvests and compounds for you.", stat: (s) => n(s.vaults, "vault", "vaults") },
+    { href: "/app/coupons", title: "Fixed yield coupons", icon: "earn", art: "bars", line: "Lock a set rate on a stock's next year of dividends.", stat: (s) => ({ v: pctOr(s.fixedApy), k: "top fixed rate" }) },
+    { href: "/app/perps", title: "Perps LP pool", icon: "perps", art: "candles", line: "Back the perps market and earn from trading fees.", stat: (s) => ({ v: usdShort(s.perpNav), k: "pool value" }) },
   ] },
   { title: "Earn", items: [
-    { href: "/app/autopilot", title: "Income Autopilot", icon: "earn" },
-    { href: "/app/floor", title: "Dividend Floor", icon: "lock" },
-    { href: "/app/preipo", title: "Pre-IPO coupons", icon: "gift" },
-    { href: "/app/copilot", title: "Stoq Copilot", icon: "spark" },
-    { href: "/app/borrow", title: "Coupon Loans", icon: "lock" },
+    { href: "/app/autopilot", title: "Income Autopilot", icon: "earn", art: "pie", line: "Pick a monthly income and get a coupon mix that pays it.", stat: (_s, m) => ({ v: pctOr(m.length ? autopilotYield(m) : null), k: "a year, blended" }) },
+    { href: "/app/floor", title: "Dividend Floor", icon: "lock", art: "shield", line: "Keep upside on a stock with its dividends set aside as a floor.", stat: (_s, m) => ({ v: maxPct(m, (x) => x.trailingYield), k: "top trailing yield" }) },
+    { href: "/app/preipo", title: "Pre-IPO coupons", icon: "gift", art: "spark", line: "Exposure to private companies before they list.", stat: (s) => n(s.preipoLive, "live listing", "live listings") },
+    { href: "/app/copilot", title: "Stoq Copilot", icon: "spark", art: "orbit", line: "Ask in plain words and get a plan you can sign.", stat: (_s, m) => ({ v: m.length ? String(m.length) : null, k: "stocks it can plan" }) },
+    { href: "/app/borrow", title: "Coupon Loans", icon: "lock", art: "link", line: "Borrow USDC against your coupons without selling them.", stat: (_s, m) => ({ v: m.length ? String(m.length) : null, k: "coupons accepted" }) },
   ] },
   { title: "Trade", items: [
-    { href: "/app/strips", title: "Coupon Strips", icon: "split" },
-    { href: "/app/strategies", title: "Strategy Blocks", icon: "layers" },
-    { href: "/app/leverage", title: "Capped Leverage", icon: "perps" },
-    { href: "/app/div-predict", title: "Dividend Predict", icon: "predict" },
-    { href: "/app/trade/orders", title: "Order Desk", icon: "list" },
+    { href: "/app/strips", title: "Coupon Strips", icon: "split", art: "split", line: "Trade each future payout on its own.", stat: (_s, m) => ({ v: m.length ? String(m.reduce((a, x) => a + x.bumps.length, 0)) : null, k: "payouts on record" }) },
+    { href: "/app/strategies", title: "Strategy Blocks", icon: "layers", art: "blocks", line: "Stack ready-made moves into one trade.", stat: (_s, m) => ({ v: maxPct(m, (x) => x.sinceLaunch), k: "best since launch" }) },
+    { href: "/app/leverage", title: "Capped Leverage", icon: "perps", art: "gauge", line: "Leverage with a hard cap on what you can lose.", stat: (s) => n(s.perpMarkets, "live market", "live markets") },
+    { href: "/app/div-predict", title: "Dividend Predict", icon: "predict", art: "dial", line: "Call the next payout and get paid if you're right.", stat: (s) => n(s.divMarkets, "open market", "open markets") },
+    { href: "/app/trade/orders", title: "Order Desk", icon: "list", art: "ticket", line: "Limit, TWAP and recurring orders that fill on chain.", stat: (_s, m) => ({ v: m.length ? String(m.length) : null, k: "pairs to trade" }) },
   ] },
   { title: "Safety", items: [
-    { href: "/app/margin", title: "One Margin", icon: "grid" },
-    { href: "/app/proof", title: "Live Proof Board", icon: "list" },
-    { href: "/app/alerts", title: "Alerts", icon: "bell" },
+    { href: "/app/margin", title: "One Margin", icon: "grid", art: "grid", line: "One balance backs every position you hold.", stat: (s) => ({ v: usdShort(s.perpNav), k: "perps pool value" }) },
+    { href: "/app/proof", title: "Live Proof Board", icon: "list", art: "check", line: "Every reserve and payout, checked on chain.", stat: (s) => ({ v: usdShort(s.poolsTvl), k: "reserves shown" }) },
+    { href: "/app/alerts", title: "Alerts", icon: "bell", art: "bell", line: "A ping for prices, payouts and loan health.", stat: (_s, m) => { const c = m.filter((x) => x.priceSource !== "none").length; return { v: c ? String(c) : null, k: "live price feeds" }; } },
   ] },
   { title: "Social", items: [
-    { href: "/app/copy", title: "Copy a Portfolio", icon: "copy" },
-    { href: "/app/leaderboard", title: "Holder Leaderboard", icon: "trophy" },
-    { href: "/app/competitions", title: "Competitions", icon: "spark" },
-    { href: "/app/whats-new", title: "What's new", icon: "pulse" },
+    { href: "/app/copy", title: "Copy a Portfolio", icon: "copy", art: "people", line: "Follow a leader's book with your own size.", stat: (s) => n(s.leaders, "leader", "leaders") },
+    { href: "/app/leaderboard", title: "Holder Leaderboard", icon: "trophy", art: "podium", line: "See who holds and earns the most.", stat: () => ({ v: null, k: "top holders" }) },
+    { href: "/app/competitions", title: "Competitions", icon: "spark", art: "flag", line: "Trade in a season and climb the board.", stat: () => ({ v: null, k: "this season" }) },
+    { href: "/app/whats-new", title: "What's new", icon: "pulse", art: "pulse", line: "Every release, in plain words.", stat: () => ({ v: null, k: "release notes" }) },
   ] },
 ];
+
+function autopilotYield(m: MarketSnapshot[]) {
+  const mix = mixForTarget(1, m);
+  if (!mix.legs.length) return null;
+  const v = blendYield(mix.legs);
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
 
 export function ProductsHub() {
   const { t } = useI18n();
   const { data: snap } = useMarkets();
+  const stats = useHubStats();
+  const markets = useMemo(() => snap?.markets ?? [], [snap]);
+  const mix = useMemo(() => (markets.length ? mixForTarget(1, markets) : null), [markets]);
   const yld = useMemo(() => {
-    if (!snap?.markets.length) return null;
-    const mix = mixForTarget(1, snap.markets);
-    if (!mix.legs.length) return null;
+    if (!mix?.legs.length) return null;
     const v = blendYield(mix.legs);
     return Number.isFinite(v) && v > 0 ? v : null;
-  }, [snap]);
+  }, [mix]);
+  const legs = useMemo(() => (mix?.legs ?? []).slice().sort((a, b) => b.weight - a.weight).slice(0, 3), [mix]);
   return (
     <div className="space-y-6 pb-28">
       <StudioHeader
@@ -91,62 +111,44 @@ export function ProductsHub() {
           </>
         }
       />
-      <HeroCard pad="p-4 md:px-6 md:py-5" netClass="md:hidden">
-        <div className="md:flex md:items-center md:gap-8">
-          <div className="min-w-0 md:flex-1">
-            {yld != null ? (
-              <>
-                <div className="text-[14px] text-white/60">{t("Income Autopilot")}</div>
-                <div className="mt-2 flex items-baseline gap-2 md:mt-1.5">
-                  <span className="display tab-num text-[52px] leading-none text-white md:text-[40px]">{(yld * 100).toFixed(2)}</span>
-                  <span className="text-[20px] font-medium text-white/50 md:text-[17px]">% {t("a year")}</span>
-                </div>
-                <div className="mt-2 text-[14px] leading-snug text-white/55 md:mt-1.5">{t("Blend of live trailing yields.")}</div>
-              </>
-            ) : (
-              <div className="display text-[32px] leading-[1.05] tracking-[-0.04em] text-white md:text-[28px]">{t("Income Autopilot")}</div>
-            )}
-            <motion.div whileTap={{ scale: 0.96 }} transition={pressSpring} className="mt-4 md:mt-3.5 md:inline-block">
-              <Link href="/app/autopilot" className="flex h-12 items-center justify-center gap-2 rounded-full bg-lime text-[15px] font-semibold text-[#ffffff] md:h-11 md:px-6">
+      <HeroCard pad="p-4 md:p-5" netClass="md:hidden">
+        <div className="relative md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,340px)] md:items-center md:gap-6">
+          <div className="min-w-0">
+            <div className="text-[14px] text-white/60">{t("Income Autopilot")}</div>
+            <div className="mt-1.5 flex items-baseline gap-2">
+              <span className="display tab-num text-[44px] leading-none text-white md:text-[40px]">{yld != null ? (yld * 100).toFixed(2) : "\u2013"}</span>
+              <span className="text-[17px] font-medium text-white/55">% {t("a year")}</span>
+            </div>
+            <div className="mt-1.5 text-[13.5px] leading-snug text-white/60">{t("Pick a monthly income. We build the coupon mix that pays it.")}</div>
+            <motion.div whileTap={{ scale: 0.96 }} transition={pressSpring} className="mt-3.5 md:inline-block">
+              <Link href="/app/autopilot" className="flex h-12 items-center justify-center gap-2 rounded-full bg-lime px-6 text-[15px] font-semibold text-[#ffffff] md:h-11">
                 {t("Start with Income Autopilot")}
               </Link>
             </motion.div>
           </div>
-          <div className="relative hidden h-[128px] w-[34%] shrink-0 items-center justify-center md:flex">
-            <MeshMark size={150} opacity={0.5} />
+          <div className="relative mt-4 md:mt-0">
+            <span className="pointer-events-none absolute -right-3 -top-6 hidden md:block"><MeshMark size={120} opacity={0.35} /></span>
+            <div className="relative rounded-[18px] border border-white/[0.08] bg-white/[0.04] p-3">
+              <div className="flex items-center justify-between px-1 pb-1.5 text-[12px] text-white/55"><span>{t("Today's mix")}</span><span>{t("Weight, yield")}</span></div>
+              {legs.length ? legs.map((l) => (
+                <div key={l.x} className="flex items-center justify-between gap-3 rounded-[12px] px-1 py-1.5">
+                  <span className="text-[14px] font-semibold text-white">{l.under}</span>
+                  <span className="num flex items-center gap-3 text-[13px]">
+                    <span className="h-1.5 w-16 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-white/70" style={{ width: `${Math.max(4, Math.round(l.weight * 100))}%` }} /></span>
+                    <span className="w-10 text-right text-white/70">{Math.round(l.weight * 100)}%</span>
+                    <span className="w-12 text-right text-white">{(l.yield * 100).toFixed(2)}%</span>
+                  </span>
+                </div>
+              )) : <div className="px-1 py-3 text-[13px] text-white/55">{t("Reading live yields")}</div>}
+            </div>
           </div>
         </div>
       </HeroCard>
       {GROUPS.map((g, gi) => (
         <section key={g.title}>
           <h2 className="mb-3 text-[19px] font-semibold tracking-[-0.02em] text-ink">{t(g.title)}</h2>
-          <div className="grid grid-cols-1 gap-2 lg:grid-cols-3 lg:gap-3">
-            {g.items.map((p, i) => (
-              <motion.div
-                key={p.href}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: gi * 0.05 + i * 0.04, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <Link href={p.href} className="group block">
-                  <motion.div
-                    whileTap={{ scale: 0.96 }}
-                    transition={pressSpring}
-                    className="product-tile relative overflow-hidden rounded-[24px] bg-surface p-4 transition-colors group-hover:bg-surface-2 lg:flex lg:min-h-[140px] lg:flex-col lg:justify-between lg:p-5"
-                  >
-                    <NetGrid place="corner" size={200} className="md:hidden" />
-                    <div className="relative flex items-center gap-3 lg:items-start lg:justify-between">
-                      <div className="product-chip grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-[#110a26] text-white">
-                        <FlatIcon name={p.icon} size={20} />
-                      </div>
-                      <div className="min-w-0 flex-1 text-[15px] font-semibold leading-tight tracking-[-0.015em] text-ink lg:hidden">{t(p.title)}</div>
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-faint lg:mt-1" aria-hidden><path d="M7 17 17 7M8 7h9v9" /></svg>
-                    </div>
-                    <div className="relative hidden text-[16px] font-semibold leading-tight tracking-[-0.015em] text-ink lg:block">{t(p.title)}</div>
-                  </motion.div>
-                </Link>
-              </motion.div>
-            ))}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6 lg:gap-3">
+            {g.items.map((p, i) => <ProductTile key={p.href} it={p} s={stats} m={markets} t={t} i={i} n={g.items.length} delay={gi * 0.05 + i * 0.04} />)}
           </div>
         </section>
       ))}
