@@ -1,6 +1,6 @@
 "use client";
 import { CouponGlyph } from "@/components/ui/kit";
-import { Mesh } from "@/components/ui/NetGrid";
+import { StrataDepth } from "@/components/brand/Strata";
 import { StoqWordmark } from "@/components/brand/Stoq";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -114,7 +114,7 @@ async function ticketPng(code: string, shortLink: string) {
   g.letterSpacing = "0px";
   g.fontStretch = "normal";
 
-  // invite pass: a purple card with the moving mesh
+  // invite pass: a purple card with Strata bands
   const tx = x + 72, ty = y + 400;
   g.fillStyle = LIME;
   round(tx, ty, 360, 200, 28);
@@ -176,7 +176,7 @@ function InviteVisual() {
           className="relative h-[118px] w-[168px] overflow-hidden rounded-[18px] bg-lime shadow-[0_22px_40px_-18px_rgba(153,69,255,0.7)]"
           style={{ transform: "rotateX(14deg)" }}
         >
-          <Mesh size={190} opacity={0.32} color="#ffffff" core={0} style={{ right: -40, bottom: -50 }} />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 opacity-60"><StrataDepth height={44} spread={false} /></div>
           <div className="relative px-5 pt-4">
             <StoqWordmark height={22} ink="#ffffff" />
             <div className="mt-1 text-[15px] font-semibold leading-tight tracking-tight text-white">Invite pass</div>

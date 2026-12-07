@@ -17,10 +17,10 @@ function isTheme(v: string | null): v is Theme {
   return v === "dark" || v === "light" || v === "system";
 }
 
-/** Resolves the saved theme, or the device preference when set to system. */
-export function resolveTheme(theme: Theme): "light" | "dark" {
-  if (theme === "light" || theme === "dark") return theme;
-  try { return window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"; } catch { return "dark"; }
+/** Stoq Finance ships one deep purple theme; every saved preference resolves to it. */
+export function resolveTheme(_theme: Theme): "light" | "dark" {
+  void _theme;
+  return "dark";
 }
 
 export function applyLang(lang: Lang) {
@@ -37,7 +37,8 @@ export function applyTheme(theme: Theme) {
   de.classList.toggle("light", mode === "light");
   de.setAttribute("data-theme", mode);
   try { localStorage.setItem(THEME_KEY, theme); } catch {}
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", mode === "light" ? "#ffffff" : "#000000"));
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m) m.setAttribute("content", mode === "light" ? "#eee8f7" : "#0e0820");
 }
 
 type Ctx = {

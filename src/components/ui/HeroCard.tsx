@@ -13,7 +13,7 @@ export function HeroCard({ children, className = "", pad = "p-5", net = "corner"
       onClick={onClick}
       className={`stoq-hero on-dark relative overflow-hidden rounded-[28px] text-white ${pad} ${className}`}
     >
-      {net !== "none" && <NetGrid place={net} />}
+      {net !== "none" && <NetGrid place={net} className="md:hidden" />}
       <div className="relative h-full">{children}</div>
     </motion.div>
   );

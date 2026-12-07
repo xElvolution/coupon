@@ -11,6 +11,7 @@ import { useVault } from "@/components/useVault";
 import FlatIcon, { type FlatName } from "@/components/v3/FlatIcon";
 import { HeroCard } from "@/components/ui/HeroCard";
 import { NetGrid } from "@/components/ui/NetGrid";
+import { StrataDepth } from "@/components/brand/Strata";
 import { buildAutopilot } from "./buildTx";
 import { blendYield, receipt, useClockSession } from "./quiet/kit";
 import { IncomeLine12, QuietError, QuietFacts, QuietHero, QuietLoading, QuietMix, QuietPresets, QuietRisks } from "./AutopilotQuiet";
@@ -112,8 +113,8 @@ export function ProductsHub() {
               </Link>
             </motion.div>
           </div>
-          <div className="relative hidden h-28 w-[34%] shrink-0 overflow-hidden md:block">
-            <NetGrid size={220} />
+          <div className="hidden w-[34%] shrink-0 md:block">
+            <StrataDepth height={96} />
           </div>
         </div>
       </HeroCard>
